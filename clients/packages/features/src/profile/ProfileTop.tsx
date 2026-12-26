@@ -25,10 +25,11 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
     let frame = 0;
     const follow = () => {
       frame = 0;
-      // It darkens over the first half of the photo; the blur takes all of it and hardly
-      // shows at first, so that the face stays a face for a while (user decision 2026-12-26).
+      // It sinks into the page's colour, half of the way over the first half of the photo, and
+      // is gone before the page has passed it; the blur hardly shows at first, so that the
+      // face stays a face for a while (user decisions 2026-12-26).
       const moved = Math.max(0, window.scrollY / Math.max(1, el.offsetHeight));
-      el.style.setProperty('--ch-cover-depth', Math.min(1, moved * 2).toFixed(3));
+      el.style.setProperty('--ch-cover-dim', Math.min(1, moved < 0.5 ? moved * 0.9 : 0.45 + (moved - 0.5) * 1.4).toFixed(3));
       el.style.setProperty('--ch-cover-blur', (Math.min(1, moved) ** 1.5).toFixed(3));
     };
     const onScroll = () => { frame ||= requestAnimationFrame(follow); };

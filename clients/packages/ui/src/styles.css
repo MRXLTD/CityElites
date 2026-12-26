@@ -361,7 +361,7 @@
 /* How far the page has moved over it, 0 to 1 each (ProfileCover). */
 .ch-cover-photo { filter: blur(calc(var(--ch-cover-blur, 0) * 0.75rem)); }
 .ch-cover-under { filter: blur(0.75rem); scale: 1.2; }
-.ch-cover-dim { opacity: calc(var(--ch-cover-depth, 0) * 0.45); }
+.ch-cover-dim { opacity: var(--ch-cover-dim, 0); }
 /* What the name leaves of it, below the bar; tapping it opens the photo. */
 @media (width < 48rem) { .ch-cover-room { height: calc(min(100cqw, 34rem) * 0.56 - var(--ch-cover-bar, 4rem)); } }
 .ch-cover-guest { --ch-cover-bar: 1.5rem; }

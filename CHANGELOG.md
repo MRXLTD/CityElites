@@ -27,6 +27,7 @@ New
 Better
 - Profile photos are rounded squares wherever they are chosen and framed, and at the top of a profile on tablets and desktops.
 - Discover is the middle tab for creators on phones: Home, Bookings, Discover, Inbox, Me.
+- The big photo on a profile fades out completely as you scroll, instead of staying blurred behind the page.
 - The name at the top of the member card is extra bold.
 - iPhone: the card on Home changes as soon as you choose another design, without opening the app again.
 - Tags are coloured again, on glass: orange waits for an answer, the accent is on, green is done, red is off.
