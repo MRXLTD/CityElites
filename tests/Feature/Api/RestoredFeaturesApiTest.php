@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\Fakes\FakeWebPushService;
@@ -125,6 +126,23 @@ class RestoredFeaturesApiTest extends TestCase
 
         $this->post('/api/v1/account/photo', ['photo' => UploadedFile::fake()->image('me.jpg', 800, 600)], ['Accept' => 'application/json'])->assertOk()
             ->assertJsonPath('user.image_url', fn ($url) => is_string($url) && str_contains($url, 'influencers/'));
+    }
+
+    /** The big photo at the top of a profile (user decision 2026-12-26). */
+    public function test_a_profile_has_a_larger_copy_of_a_large_photo(): void
+    {
+        Storage::fake('public');
+        $user = $this->creator->user;
+        Sanctum::actingAs($user);
+        $side = fn (string $url) => getimagesizefromstring(Storage::disk('public')->get(Str::after($url, 'storage/')))[0];
+        foreach ([[2400, 1800, 1200], [900, 1100, 900], [400, 400, 500]] as [$width, $height, $largest]) {
+            $this->post('/api/v1/account/photo', ['photo' => UploadedFile::fake()->image('me.jpg', $width, $height)], ['Accept' => 'application/json'])->assertOk();
+            $profile = $this->getJson('/api/v1/profiles/'.$user->username)->assertOk()->json();
+            $this->assertSame([500, $largest], [$side($profile['image_url']), $side($profile['photo_url'])]);
+            $this->assertSame($largest === 500, $profile['image_url'] === $profile['photo_url']);
+        }
+        $this->creator->refresh()->forceFill(['profile_image' => null])->save();
+        $this->getJson('/api/v1/profiles/'.$user->username)->assertOk()->assertJsonPath('photo_url', null);
     }
 
     public function test_brands_edit_business_details_with_a_plus_phone(): void

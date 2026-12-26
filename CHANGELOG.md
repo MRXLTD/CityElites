@@ -15,6 +15,8 @@ between two builds: those lines stand first and move under the next build's numb
 
 - Profiles: a creator with a Known as name has their own name below it, in brackets.
 - Bookings, requests and invitations: how they stand is shown on the same glass label as "On request" in Discover.
+- Profiles, on phones and in the iPhone app: the photo fills the top of the page, with the name, the accounts and the numbers on it. On tablets and desktop everything about a member stands in one compact row.
+- A new profile photo is kept larger, up to 1200 pixels, so it stays sharp there.
 
 ## 0.16.1
 

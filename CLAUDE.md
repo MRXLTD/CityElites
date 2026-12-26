@@ -598,10 +598,15 @@ spec is not in the repo: ask the user.
   screen readers (`label`), as a brand sees several of one creator.
 - **The Club (U: a grid, never a list)**: approved creators; on phones the
   people come first and filters sit behind a button, on both apps.
-- **Profile block (U)**: never boxed; photo left, then name (a creator with a Known as
-  has their own name below it in brackets, `real_name`, U 2026-12-26), handle, place,
-  audience (brands: open invitations) and the niches as one caps line; the
-  blurred photo runs from the top of the screen into the page.
+- **Profiles (U 2026-12-26)**, creators and brands alike. **Phones and the iPhone: the big
+  photo** (`ProfileCover`): from the top of the screen, as wide as the page, fading into the
+  page's colour where the name stands; on it the status (City Elite's with the crown), name
+  (a Known as has the own name below it in brackets, `real_name`), handle and place, niches
+  as one caps line, the accounts on one line, then the numbers in a row. **Tablets and
+  desktop: compact**: round photo, words, the numbers in a column on the right, the blurred
+  photo behind. Without a photo a phone shows the round one with initials. One `ProfileTop`
+  on each side. `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
+  `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
 - Profiles are public at `/{username}` (guests get a Collaborate strip); hidden when
   suspended, paused, blocked, a brand waiting for approval, or, for guests, by the
