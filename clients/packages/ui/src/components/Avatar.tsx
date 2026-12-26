@@ -18,13 +18,13 @@ const sizes = {
   sm: 'size-12 text-sm',
   md: 'size-16 text-lg',
   lg: 'size-28 text-3xl md:size-36 md:text-4xl',
-  xl: 'size-28 text-3xl md:size-36 md:text-4xl lg:size-44 xl:size-52',
+  xl: 'size-28 text-3xl md:size-40 md:text-4xl lg:size-48 xl:size-58',
 } as const;
 
 const bubbles = { xs: 'size-4 md:size-5', sm: 'size-5', md: 'size-6', lg: 'size-8 md:size-9', xl: 'size-8 md:size-9' } as const;
 const crowns = { xs: 'size-2.5 md:size-3', sm: 'size-3', md: 'size-3.5', lg: 'size-5 md:size-5.5', xl: 'size-5 md:size-5.5' } as const;
 /* On the edge of the circle: the larger the photo, the further in from its corner. */
-const corners = { xs: '-right-0.5 -top-0.5', sm: '-right-0.5 -top-0.5', md: '-right-0.5 -top-0.5', lg: 'right-0 top-0 md:right-0.5 md:top-0.5', xl: 'right-0 top-0 md:right-0.5 md:top-0.5 lg:right-2 lg:top-2 xl:right-3 xl:top-3' } as const;
+const corners = { xs: '-right-0.5 -top-0.5', sm: '-right-0.5 -top-0.5', md: '-right-0.5 -top-0.5', lg: 'right-0 top-0 md:right-0.5 md:top-0.5', xl: 'right-0 top-0 md:right-1.5 md:top-1.5 lg:right-2.5 lg:top-2.5 xl:right-4 xl:top-4' } as const;
 
 export const initials = (name: string) =>
   name

@@ -50,8 +50,8 @@ export function ProfileCover({ src }: { src: string }) {
 /**
  * Who it is, two ways (user decision 2026-12-26). Phones: the big photo
  * (`ProfileCover`) with the name standing on it, the numbers in a row below.
- * Tablets and desktop: a round photo, the words, and the numbers in a column
- * on the right. Without a photo a phone shows the round one with the initials.
+ * Tablets and desktop: a round photo, and beside it the words with the numbers
+ * in one row below them. Without a photo a phone shows the round one with the initials.
  */
 export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean; onPhoto: () => void }) {
   const brand = p.type === 'brand';
@@ -59,18 +59,18 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
   const status = p.standing.label;
   const cities = p.locations?.cities.length ?? 0;
   const place = [`@${p.username}`, p.place, p.locations && p.locations.count > Math.max(1, cities) ? countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany') : null];
-  // On a wide screen each platform's count says it; the count and a reply bound; never a score (a brand's stars excepted, user decision 2026-12-25).
-  const facts: { label: string; value: string; only?: 'phone' | 'wide'; seal?: boolean }[] = [
+  // The count and a reply bound; never a score (a brand's stars excepted, user decision 2026-12-25).
+  const facts: { label: string; value: string; only?: 'wide'; seal?: boolean }[] = [
     // On a phone the status stands on the photo. Brands have none while brand statuses are off (user decision 2026-12-23).
     ...(status ? [{ label: t('standing.title'), value: status, only: 'wide' as const, seal: top }] : []),
     ...(brand ? [{ label: t('rating.brand'), value: p.rating?.label ?? t('rating.brandNew') }] : []),
     { label: t('standing.collaborations'), value: p.standing.completed.toLocaleString('en-GB') },
     { label: t('standing.replies'), value: replyShort(p.reply_minutes) },
-    ...(brand ? [] : [{ label: t('standing.audience'), value: shortCount(p.audience ?? 0), only: 'phone' as const }]),
+    ...(brand ? [] : [{ label: t('standing.audience'), value: shortCount(p.audience ?? 0) }]),
   ];
 
   return (
-    <div className={cx('relative flex flex-col px-5 md:flex-row md:gap-6 md:px-8 xl:gap-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-0')}>
+    <div className={cx('relative flex flex-col px-5 md:flex-row md:items-center xl:items-end md:gap-6 md:px-8 xl:gap-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-4 xl:pt-0')}>
       <button
         type="button"
         aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
@@ -87,27 +87,28 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
             {status}
           </Pill>
         ) : null}
-        <h1 data-page-title="" className={cx('max-w-full font-display ch-head leading-none tracking-tight break-words text-fg', p.name.length > 18 ? 'text-4xl' : 'text-5xl')}>{p.name}</h1>
+        {/* The bar's buttons float at the right: on a wide screen a long name keeps clear of them, on a tablet it begins below. */}
+        <h1 data-page-title="" className={cx('max-w-full font-display ch-head leading-none tracking-tight break-words text-fg', !guest && 'xl:pr-64', p.name.length > 18 ? 'text-4xl' : 'text-5xl')}>{p.name}</h1>
         {p.real_name ? <p className="mt-1.5 max-w-full text-lg break-words text-fg">{t('profile.realName', { name: p.real_name })}</p> : null}
         <p className="mt-1.5 max-w-full text-base break-words text-fg-muted">{place.filter(Boolean).join(' · ')}</p>
         {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}
-        {p.niches.length ? <p className="ch-caps mt-3 text-2xs text-fg-muted md:order-last">{p.niches.join(' · ')}</p> : null}
+        {p.niches.length ? <p className="ch-caps mt-3 text-2xs text-fg-muted">{p.niches.join(' · ')}</p> : null}
         {brand ? <Pill tone="status" className="mt-4">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</Pill> : null}
         {!brand && p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
+        {/* One row on every screen; beside the menu a line stands above it (user decision 2026-12-26). */}
+        <ul aria-label={t('standing.title')} className="mt-5 flex w-full justify-between gap-3 md:justify-start md:gap-6 md:border-t md:border-border md:pt-5 lg:gap-8 xl:gap-11">
+          {facts.map((x) => (
+            <li key={x.label} className={cx('flex min-w-0 flex-col gap-1.5', x.only === 'wide' && 'max-md:hidden')}>
+              <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
+              {/* Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23). */}
+              <span className={cx('flex items-center gap-1.5 whitespace-nowrap font-display text-xl leading-none tracking-tight', x.seal ? 'text-accent' : 'text-fg')}>
+                {x.seal ? <Icon name="logo" size="sm" /> : null}
+                {x.value}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      {/* Beside the menu it begins below the bar's buttons, which stand above it. */}
-      <ul aria-label={t('standing.title')} className={cx('mt-5 flex justify-between gap-3 md:w-36 md:shrink-0 md:flex-col md:justify-start md:gap-4 md:self-start md:border-l md:border-border md:pl-6 xl:w-44 xl:pl-8', guest ? 'md:mt-0' : 'md:mt-12')}>
-        {facts.map((x) => (
-          <li key={x.label} className={cx('flex min-w-0 flex-col gap-1.5', x.only === 'wide' && 'max-md:hidden', x.only === 'phone' && 'md:hidden')}>
-            <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
-            {/* Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23). */}
-            <span className={cx('flex items-center gap-1.5 whitespace-nowrap font-display text-xl leading-none tracking-tight', x.seal ? 'text-accent' : 'text-fg')}>
-              {x.seal ? <Icon name="logo" size="sm" /> : null}
-              {x.value}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
