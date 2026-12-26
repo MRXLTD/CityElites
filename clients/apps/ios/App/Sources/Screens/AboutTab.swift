@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 /// The About tab in blocks (user decision 2026-12-26; the web's `AboutTab`): their
-/// answers, the first on the accent, what is good to know, and their own words.
+/// answers, the first on the accent's artwork, what is good to know, and their own words.
 /// Only what they filled in; one's own empty page says how to begin.
 struct AboutTab: View {
     @Environment(\.theme) private var theme
@@ -35,12 +35,13 @@ struct AboutTab: View {
 
     private func answer(_ x: Profile.About.Answer, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(x.question).controlLabel(size: 10).foregroundStyle(first ? theme.actionFg.opacity(0.7) : theme.fgMuted)
+            Text(x.question).controlLabel(size: 10).foregroundStyle(first ? theme.actionFg : theme.fgMuted)
             Text(x.answer).displayFont(first ? 24 : 20, relativeTo: .title3).foregroundStyle(first ? theme.actionFg : theme.fg)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(first ? theme.action : theme.surface, in: TokenShape(theme.radius.lg))
+        .background { if first { AccentFolds() } else { theme.surface } }
+        .clipShape(TokenShape(theme.radius.lg))
         .overlay { if !first { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) } }
         .accessibilityElement(children: .combine)
     }

@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Button, Card, EmptyState, Icon, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
+import { folds } from '../folds';
 import { aboutIcon } from './about';
 import type { useProfile } from './queries';
 
@@ -20,7 +21,7 @@ function Fact({ icon, label, className, children }: { icon: string; label: strin
 
 /**
  * The About tab in blocks (user decision 2026-12-26): their answers, the first
- * on the accent, what is good to know, and their own words. Only what they
+ * on the accent's artwork, what is good to know, and their own words. Only what they
  * filled in; one's own empty page says how to begin.
  */
 export function AboutTab({ p, onWrite }: { p: Profile; onWrite?: () => void }) {
@@ -40,8 +41,8 @@ export function AboutTab({ p, onWrite }: { p: Profile; onWrite?: () => void }) {
       {a.answers.length ? (
         <ul className={cx('grid gap-3 md:gap-4', a.answers.length > 1 && 'md:grid-cols-2', a.answers.length > 2 && 'lg:grid-cols-3')}>
           {a.answers.map((x, i) => (
-            <li key={x.key} className={cx('flex min-w-0 flex-col gap-3 rounded-lg p-5', i === 0 ? 'bg-action-gradient text-action-fg' : 'bg-surface ring-1 ring-border', a.answers.length === 3 && i === 0 && 'md:max-lg:col-span-2')}>
-              <h3 className={cx('ch-caps text-2xs', i === 0 ? 'opacity-70' : 'text-fg-muted')}>{x.question}</h3>
+            <li key={x.key} style={i === 0 ? folds.style : undefined} className={cx('flex min-w-0 flex-col gap-3 rounded-lg p-5', i === 0 ? folds.className : 'bg-surface ring-1 ring-border', a.answers.length === 3 && i === 0 && 'md:max-lg:col-span-2')}>
+              <h3 className={cx('ch-caps text-2xs', i > 0 && 'text-fg-muted')}>{x.question}</h3>
               <p className={cx('font-display leading-snug break-words', i === 0 ? 'text-2xl' : 'text-xl')}>{x.answer}</p>
             </li>
           ))}

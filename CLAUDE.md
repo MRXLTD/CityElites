@@ -692,7 +692,8 @@ template art, licensed and staying (U 2026-12-25);
 `clients/scripts/banner-folds.php` makes that artwork's folds without their
 colour, which Home's "New for you this week" lays over the member's accent
 (hard-light, U 2026-12-24; a token test keeps its words readable). The highlighted
-plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
+plan, the lime tiles and the first answer on About stand on the same artwork (U 2026-12-26): `features/src/folds.ts`,
+iOS `AccentFolds`.
 
 ## Admin (`/admin`)
 

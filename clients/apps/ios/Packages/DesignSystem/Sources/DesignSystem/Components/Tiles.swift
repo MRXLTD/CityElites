@@ -33,10 +33,12 @@ private struct TileEdge: ViewModifier {
 }
 
 /// The accent with the folds of the site's artwork, their light and dark only.
-private struct AccentFolds: View {
+public struct AccentFolds: View {
     @Environment(\.theme) private var theme
 
-    var body: some View {
+    public init() {}
+
+    public var body: some View {
         theme.action
             .overlay {
                 Image("Folds", bundle: .module).resizable().scaledToFill()
