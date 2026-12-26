@@ -12,6 +12,9 @@ class BrandLocation extends Model
     /** The zone follows the coordinates, whoever adds or moves the place. */
     protected static function booted(): void
     {
+        // Whoever worked only here hears about every place from now on, not about none.
+        static::deleted(fn (self $location) => \App\Domain\Team\TeamMember::query()->where('brand_profile_id', $location->brand_profile_id)
+            ->where('all_locations', false)->whereDoesntHave('locations')->update(['all_locations' => true]));
         static::saving(function (self $l) {
             if ($l->timezone === null || $l->isDirty(['latitude', 'longitude', 'country_code'])) {
                 $l->timezone = \App\Support\Timezones::near((float) $l->latitude, (float) $l->longitude, $l->country_code);

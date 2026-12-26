@@ -6,6 +6,7 @@ use App\Domain\Membership\Setup;
 use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\SupportMessageResource;
 use App\Http\Resources\Api\V1\SupportTicketResource;
@@ -18,7 +19,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Support as conversations (Me → Support, user decision 2026-12-18): each
  * request is a thread with the team, like a booking's chat. Either side can
- * close it; a closed request can be read but not answered or reopened.
+ * close it; a closed request can be read but not answered or reopened. In a
+ * brand's team everyone has their own.
  */
 class SupportController extends Controller
 {
@@ -28,7 +30,7 @@ class SupportController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $tickets = SupportTicket::query()
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', Acting::login($request)->id)
             ->orderByRaw('closed_at is not null')
             ->orderByDesc('last_message_at')
             ->get();
@@ -46,7 +48,7 @@ class SupportController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate($this->rules() + ['body' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
-        $ticket = $this->desk->open($request->user(), $data['body'], $request->file('photo'), $request->file('file'));
+        $ticket = $this->desk->open(Acting::login($request), $data['body'], $request->file('photo'), $request->file('file'));
 
         return response()->json($this->thread($request, $ticket), 201);
     }
@@ -59,7 +61,7 @@ class SupportController extends Controller
     public function legacy(Request $request): JsonResponse
     {
         $data = $request->validate(['message' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
-        $this->desk->open($request->user(), $data['message']);
+        $this->desk->open(Acting::login($request), $data['message']);
 
         return response()->json(['status' => 'received'], 201);
     }
@@ -74,8 +76,9 @@ class SupportController extends Controller
      */
     public function suspended(Request $request): JsonResponse
     {
-        $member = $request->user();
-        abort_unless($member->isSuspended() || $member->brandProfile?->declined_at !== null || Setup::open($member) !== [], 404);
+        $account = $request->user();
+        $member = Acting::login($request);
+        abort_unless($account->isSuspended() || $member->isSuspended() || $account->brandProfile?->declined_at !== null || Setup::open($account) !== [], 404);
         $data = $request->validate(['message' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
 
         $open = SupportTicket::query()->where('user_id', $member->id)->whereNull('closed_at')->latest('id')->first();
@@ -102,7 +105,7 @@ class SupportController extends Controller
     {
         $this->authorizeOwner($request, $ticket);
         $data = $request->validate($this->rules() + ['body' => ['nullable', 'string', 'max:'.SupportDesk::BODY_MAX]]);
-        $message = $this->desk->write($ticket, $request->user(), false, $data['body'] ?? null, $request->file('photo'), $request->file('file'));
+        $message = $this->desk->write($ticket, Acting::login($request), false, $data['body'] ?? null, $request->file('photo'), $request->file('file'));
 
         return (new SupportMessageResource($message))->response()->setStatusCode(201);
     }
@@ -111,7 +114,7 @@ class SupportController extends Controller
     public function close(Request $request, SupportTicket $ticket): JsonResponse
     {
         $this->authorizeOwner($request, $ticket);
-        $this->desk->close($ticket, $request->user(), false);
+        $this->desk->close($ticket, Acting::login($request), false);
 
         return response()->json($this->thread($request, $ticket->fresh()));
     }
@@ -159,6 +162,6 @@ class SupportController extends Controller
 
     private function authorizeOwner(Request $request, ?SupportTicket $ticket): void
     {
-        abort_unless($ticket && $ticket->user_id === $request->user()->id, 404);
+        abort_unless($ticket && $ticket->user_id === Acting::login($request)->id, 404);
     }
 }

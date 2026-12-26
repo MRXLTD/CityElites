@@ -15,7 +15,7 @@ class SupportTicketMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $name = (string) $this->ticket->user?->displayName();
+        $name = $this->ticket->from();
 
         return new Envelope(subject: ($this->first ? 'Support request from ' : 'New message from ').$name.' ['.$this->ticket->code.']');
     }

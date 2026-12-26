@@ -26,7 +26,9 @@ export interface paths {
          * @description Creators: `name`, `known_as`, `phone` (starts with +; only our team sees
          *     it), and until the first setup is done `born_on` (18 or older; after
          *     that only an admin corrects it). Brands: `business_name`, `contact_name`,
-         *     `contact_phone`. Both: `guests_see_profile`. The username cannot be
+         *     `contact_phone`, and `own_name`, how the team knows the person signed in
+         *     (whoever registered the brand is its contact person: theirs is
+         *     `contact_name`). Both: `guests_see_profile`. The username cannot be
          *     changed by members (user decision 2026-12-18; an admin can); a
          *     `username` sent is ignored.
          */
@@ -48,7 +50,9 @@ export interface paths {
          *     /auth/login-code` (who never chose a password has only that); an
          *     optional `reason`. The account goes (live bookings are cancelled first,
          *     so the other party is told); who held the card is kept for admin and
-         *     the number is never issued again. Signs out.
+         *     the number is never issued again. Signs out, unless the login has
+         *     another brand (`signed_in`). In a brand's team only whoever opened the
+         *     brand can do this (`only_main`).
          */
         post: operations["v1.account.destroy"];
         delete?: never;
@@ -89,7 +93,8 @@ export interface paths {
          *     GET /account/open-bookings); undecided requests end. Signs out everywhere
          *     and sends nothing while paused; signing in again
          *     reactivates. A card paused for a year is cancelled (a warning email
-         *     goes out a week before).
+         *     goes out a week before). In a brand's team only whoever opened the brand
+         *     can do this (`only_main`).
          */
         post: operations["v1.account.pause"];
         delete?: never;
@@ -493,6 +498,71 @@ export interface paths {
         post?: never;
         /** Unblock a member */
         delete: operations["v1.blocks.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work for another brand
+         * @description `brand`: the code of one of `brands` in GET /me. From then on send it as
+         *     the header `X-Brand` with every request, so that two windows never mix
+         *     their brands. A paused brand comes back this way.
+         */
+        post: operations["v1.me.brand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open another brand
+         * @description For somebody who logs in for a brand already. It sets itself up and waits
+         *     for our approval like the first one, and has its own team, bookings and plan.
+         */
+        post: operations["v1.me.brands.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/leave-team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave the team
+         * @description Of the brand shown now. Whoever opened it can't (`main_stays`): they
+         *     pause or cancel the membership. `signed_in` is false when it was the
+         *     login's only brand: the login is gone then.
+         */
+        post: operations["v1.me.leave-team"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1627,7 +1697,8 @@ export interface paths {
         /**
          * Unread count
          * @description Cheap; the shell polls it for the Inbox badge: unread messages plus
-         *     unread updates, and each on its own for the two tabs.
+         *     unread updates, and each on its own for the two tabs. `elsewhere`: what
+         *     waits in the other brands of the same login.
          */
         get: operations["v1.inbox.summary"];
         put?: never;
@@ -1772,7 +1843,8 @@ export interface paths {
          * Updates
          * @description The 30 most recent updates for the signed-in account, newest first, with
          *     the unread count (the Inbox's Updates tab). Chat messages are not among
-         *     them: they are in the conversations.
+         *     them: they are in the conversations. Each person of a brand's team has
+         *     their own, about the brand they are working for.
          */
         get: operations["v1.notifications.index"];
         put?: never;
@@ -2033,7 +2105,8 @@ export interface paths {
         /**
          * Download my data
          * @description Everything we keep about the signed-in member as one ZIP: a page to
-         *     read, the same as data, and the files they sent.
+         *     read, the same as data, and the files they sent. Whoever opened a brand
+         *     gets the brand's data too; others in its team only what is about them.
          */
         get: operations["v1.account.export"];
         put?: never;
@@ -2230,6 +2303,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The team
+         * @description Who works for the brand, whoever opened it first, and who is invited.
+         */
+        get: operations["v1.house.team.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/team/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite somebody into the team
+         * @description By `email`: they get a link that lets them join within 14 days, with the
+         *     login they have or a new one. `location_ids` are where they work; leave
+         *     them out for every location. Inviting the same address again sends a new
+         *     link. The answer is the team, and never says whose address it is.
+         */
+        post: operations["v1.house.team.invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/team/invites/{invite}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send an invitation again */
+        post: operations["v1.house.team.resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/team/invites/{invite}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw an invitation */
+        delete: operations["v1.house.team.withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/team/{seat}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take somebody out of the team
+         * @description Not whoever opened the brand (`main_stays`), and not yourself: that is
+         *     POST /me/leave-team.
+         */
+        delete: operations["v1.house.team.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Change where somebody works
+         * @description `location_ids`: the places they hear about; null for every location.
+         */
+        patch: operations["v1.house.team.update"];
+        trace?: never;
+    };
+    "/team/invitation/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a team invitation
+         * @description `invalid_invite` once it was used, withdrawn or two weeks old. `known`:
+         *     the address logs in already, so no name is needed.
+         */
+        get: operations["v1.team.invitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join a team
+         * @description With the link's `token`, and a `name` when the address has no login yet.
+         *     Accepts the terms and logs in, as Log in does (`device_name` for a
+         *     bearer token): later they log in with their email.
+         */
+        post: operations["v1.team.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2367,7 +2585,7 @@ export interface components {
             creator: {
                 id: number;
                 name: string | null;
-                handle: string;
+                handle: string | null;
                 image_url: string | null;
                 /** @description Their audience: followers on every platform together. */
                 followers: number;
@@ -2392,6 +2610,8 @@ export interface components {
             } | null;
             confirmed_at: string | null;
             checked_in_at: string | null;
+            /** @description Brands, on the booking's own page: who of the team scanned the card (or said that they came). */
+            checked_in_by: string | null;
             delivered_at: string | null;
             completed_at: string | null;
             delivery: {
@@ -2438,6 +2658,8 @@ export interface components {
                 at: string;
                 to_status: string | null;
                 mine: boolean;
+                /** @description Brands: who of the team did it. */
+                by: string | null;
                 starts_at: string | null;
                 any_time: boolean;
                 note: string | null;
@@ -2694,6 +2916,8 @@ export interface components {
         ThreadMessageResource: {
             id: number;
             mine: boolean;
+            /** @description Who of the brand's team wrote it, for the team only; null for your own and in a team of one. */
+            author: string | null;
             body: string | null;
             photo_url: string | null;
             file: {
@@ -2757,6 +2981,7 @@ export interface components {
             /** @description How others see the account: a brand's business name, a creator's "known as" or name. */
             display_name: string;
             username: string;
+            /** @description Where the person signed in gets their emails and codes. */
             email: string;
             account_type: string;
             email_verified: boolean;
@@ -2774,6 +2999,17 @@ export interface components {
             welcome_back: boolean;
             /** @description Creators finish their profile when approved; brands still add locations. */
             profile_complete: boolean;
+            /** @description Whether they opened the brand: only they pause or end its membership. Always true for creators. */
+            main: boolean;
+            /** @description Every brand this login works for, the one shown now marked (POST /me/brand changes it). Empty for creators. */
+            brands: {
+                code: string;
+                name: string;
+                image_url: string | null;
+                current: boolean;
+                waiting: boolean;
+                paused: boolean;
+            }[];
             theme_mode: string;
             accent_color: string;
             notification_sound_enabled: boolean;
@@ -2870,7 +3106,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -2919,6 +3155,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -2944,6 +3182,7 @@ export interface operations {
                     business_name?: string;
                     contact_name?: string | null;
                     contact_phone?: string | null;
+                    own_name?: string;
                 };
             };
         };
@@ -2956,7 +3195,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3005,6 +3244,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3036,6 +3277,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         deleted: boolean;
+                        signed_in: boolean;
                     };
                 };
             };
@@ -3145,7 +3387,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3194,6 +3436,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3241,7 +3485,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3290,6 +3534,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3331,7 +3577,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3380,6 +3626,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3443,7 +3691,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3492,6 +3740,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3593,7 +3843,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3642,6 +3892,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3729,7 +3981,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
+                        has_password: boolean | string;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3778,6 +4030,8 @@ export interface operations {
                         /** @constant */
                         max_niches: 4;
                         pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
                     };
                 };
             };
@@ -3830,8 +4084,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @enum {string} */
-                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
+                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
                         };
                     };
                 };
@@ -3939,8 +4192,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @enum {string} */
-                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
+                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
                         };
                     };
                 };
@@ -3996,8 +4248,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @enum {string} */
-                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
+                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
                         };
                     };
                 };
@@ -4053,8 +4304,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @enum {string} */
-                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
+                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
                         };
                     };
                 };
@@ -4200,8 +4450,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @enum {string} */
-                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
+                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
                         };
                     };
                 };
@@ -4344,6 +4593,128 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.me.brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    brand: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.me.brands.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    business_name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.leave-team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        left: boolean;
+                        signed_in: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.me.card": {
@@ -6393,6 +6764,7 @@ export interface operations {
                         unread: number;
                         messages: number;
                         updates: number;
+                        elsewhere: number;
                     };
                 };
             };
@@ -7672,6 +8044,391 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.house.team.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: {
+                            id: number;
+                            name: string;
+                            email: string;
+                            main: boolean;
+                            you: boolean;
+                            all_locations: boolean;
+                            location_ids: number[];
+                            places: string[];
+                            last_active_at: string | null;
+                        }[];
+                        invites: {
+                            id: number;
+                            email: string;
+                            all_locations: boolean;
+                            places: string[];
+                            sent_at: string;
+                            expired: boolean;
+                        }[];
+                        max: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.house.team.invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    location_ids?: number[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: {
+                            id: number;
+                            name: string;
+                            email: string;
+                            main: boolean;
+                            you: boolean;
+                            all_locations: boolean;
+                            location_ids: number[];
+                            places: string[];
+                            last_active_at: string | null;
+                        }[];
+                        invites: {
+                            id: number;
+                            email: string;
+                            all_locations: boolean;
+                            places: string[];
+                            sent_at: string;
+                            expired: boolean;
+                        }[];
+                        max: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.team.resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The invite ID */
+                invite: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: {
+                            id: number;
+                            name: string;
+                            email: string;
+                            main: boolean;
+                            you: boolean;
+                            all_locations: boolean;
+                            location_ids: number[];
+                            places: string[];
+                            last_active_at: string | null;
+                        }[];
+                        invites: {
+                            id: number;
+                            email: string;
+                            all_locations: boolean;
+                            places: string[];
+                            sent_at: string;
+                            expired: boolean;
+                        }[];
+                        max: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.team.withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The invite ID */
+                invite: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: {
+                            id: number;
+                            name: string;
+                            email: string;
+                            main: boolean;
+                            you: boolean;
+                            all_locations: boolean;
+                            location_ids: number[];
+                            places: string[];
+                            last_active_at: string | null;
+                        }[];
+                        invites: {
+                            id: number;
+                            email: string;
+                            all_locations: boolean;
+                            places: string[];
+                            sent_at: string;
+                            expired: boolean;
+                        }[];
+                        max: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.house.team.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The seat ID */
+                seat: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: {
+                            id: number;
+                            name: string;
+                            email: string;
+                            main: boolean;
+                            you: boolean;
+                            all_locations: boolean;
+                            location_ids: number[];
+                            places: string[];
+                            last_active_at: string | null;
+                        }[];
+                        invites: {
+                            id: number;
+                            email: string;
+                            all_locations: boolean;
+                            places: string[];
+                            sent_at: string;
+                            expired: boolean;
+                        }[];
+                        max: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.house.team.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The seat ID */
+                seat: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    location_ids: number[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        members: {
+                            id: number;
+                            name: string;
+                            email: string;
+                            main: boolean;
+                            you: boolean;
+                            all_locations: boolean;
+                            location_ids: number[];
+                            places: string[];
+                            last_active_at: string | null;
+                        }[];
+                        invites: {
+                            id: number;
+                            email: string;
+                            all_locations: boolean;
+                            places: string[];
+                            sent_at: string;
+                            expired: boolean;
+                        }[];
+                        max: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.team.invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        brand: string;
+                        image_url: string | null;
+                        by: string | null;
+                        email: string;
+                        known: boolean;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.team.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    /** @description Needed when the address has no login yet. */
+                    name?: string | null;
+                    device_name?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        token: string | null;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
 }

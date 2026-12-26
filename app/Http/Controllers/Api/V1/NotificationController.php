@@ -15,12 +15,12 @@ class NotificationController extends Controller
      *
      * The 30 most recent updates for the signed-in account, newest first, with
      * the unread count (the Inbox's Updates tab). Chat messages are not among
-     * them: they are in the conversations.
+     * them: they are in the conversations. Each person of a brand's team has
+     * their own, about the brand they are working for.
      */
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $rows = AppNotification::query()->where('user_id', $user->id)->updates()->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
+        $rows = AppNotification::query()->mine()->updates()->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
         $elite = Reputation::elite($rows->map(fn (AppNotification $n) => $n->subject?->influencerProfile?->id));
 
         return response()->json([
@@ -42,7 +42,7 @@ class NotificationController extends Controller
                 'read' => $n->read_at !== null,
                 'created_at' => (string) $n->created_at?->toIso8601String(),
             ])->values()->all(),
-            'unread' => (int) AppNotification::query()->where('user_id', $user->id)->updates()->whereNull('read_at')->count(),
+            'unread' => (int) AppNotification::query()->mine()->updates()->whereNull('read_at')->count(),
         ]);
     }
 
@@ -63,7 +63,7 @@ class NotificationController extends Controller
      */
     public function readAll(Request $request): JsonResponse
     {
-        AppNotification::query()->where('user_id', $request->user()->id)->whereNull('read_at')->update(['read_at' => now()]);
+        AppNotification::query()->mine()->whereNull('read_at')->update(['read_at' => now()]);
 
         return response()->json(['unread' => 0]);
     }

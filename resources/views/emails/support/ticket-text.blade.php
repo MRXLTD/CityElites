@@ -1,4 +1,4 @@
-{!! $ticket->user?->displayName() !!} ({!! $ticket->user?->email !!}) {!! $first ? 'asked for help in the app' : 'wrote in their Support request' !!} {!! $ticket->code !!}:
+{!! $ticket->from() !!} ({!! $ticket->user?->email !!}) {!! $first ? 'asked for help in the app' : 'wrote in their Support request' !!} {!! $ticket->code !!}:
 
 {!! $m->body ?? '(an attachment)' !!}
 

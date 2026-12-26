@@ -39,6 +39,16 @@ class BrandProfile extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Who opens a brand with a login of its own is the first in its team.
+        static::created(function (self $brand): void {
+            if (filled($brand->user?->email)) {
+                \App\Domain\Team\TeamMember::query()->firstOrCreate(['brand_profile_id' => $brand->id, 'user_id' => $brand->user_id], ['main' => true]);
+            }
+        });
+    }
+
     /** Our team has looked at this brand and let it in: it may publish and invite, and others see it (user decision 2026-12-25). */
     public function isApproved(): bool
     {

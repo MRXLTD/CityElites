@@ -2,6 +2,10 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Domain\Membership\Retention;
+use App\Domain\SupportDesk\SupportDesk;
+use App\Domain\Team\Team;
+use App\Domain\Trust\Block;
 use App\Models\AppNotification;
 use App\Models\Campaign;
 use App\Models\Offer;
@@ -43,6 +47,12 @@ class Removal
      */
     public function user(User $user, string $reason = 'The account was closed', ?string $how = null, ?string $memberReason = null): void
     {
+        // Somebody who only works for brands: they leave the teams, the brands stay.
+        if ($user->account_type === 'team') {
+            app(Team::class)->removeLogin($user);
+
+            return;
+        }
         if ($how !== null) {
             $creator = $user->influencerProfile;
             $status = $creator ? (string) (Reputation::forCreator($creator)['status'] ?? '') : '';
@@ -51,7 +61,7 @@ class Removal
                 'code' => $user->code,
                 'account_type' => (string) $user->account_type,
                 'name' => (string) $user->displayName(),
-                'email' => (string) $user->email,
+                'email' => (string) $user->mailbox()?->email,
                 'username' => $user->username,
                 'status' => $status !== '' ? $status : null,
                 'how' => $how,
@@ -64,13 +74,23 @@ class Removal
         $creator = $user->account_type === 'influencer';
         // The leaving member is the actor: only the other party is notified.
         $this->close($user, $user, $creator ? 'influencer' : 'brand', $reason, promote: $creator);
-        $user->signOutEverywhere();
         DB::transaction(function () use ($user) {
             // First, so the history goes with its booking instead of losing its actor halfway through the cascade.
             self::bookings($user)->delete();
-            \App\Domain\SupportDesk\SupportDesk::forget($user);
+            $brand = $user->account_type === 'brand' ? $user->brandProfile : null;
+            // Whoever opened the brand may still work for another one: then only the brand goes, not their login.
+            if ($brand && app(Team::class)->dissolve($brand)) {
+                Retention::forgetBrand($user);
+                Block::query()->where('user_id', $user->id)->orWhere('blocked_user_id', $user->id)->delete();
+                $brand->delete();
+                app(Team::class)->keepLogin($user);
+
+                return;
+            }
+            $user->signOutEverywhere();
+            SupportDesk::forget($user);
             // Their application and what they wrote through the contact form go too.
-            \App\Domain\Membership\Retention::forget($user);
+            Retention::forget($user);
             $user->delete();
         });
     }

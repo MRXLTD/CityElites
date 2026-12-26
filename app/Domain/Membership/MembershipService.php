@@ -89,7 +89,7 @@ class MembershipService
         $places = $brand->locations()->get();
         AdminAlerts::application(MembershipRequest::query()->create([
             'type' => 'brand',
-            'email' => Str::lower($user->email),
+            'email' => Str::lower((string) $user->mailbox()?->email),
             'name' => $brand->contact_name ?: $user->name,
             'handle' => $user->username,
             'business_name' => $brand->business_name,
@@ -104,7 +104,7 @@ class MembershipService
         $user->brandProfile->forceFill(['approved_at' => now(), 'declined_at' => null, 'decline_reason' => null])->save();
         $request->forceFill(['accepted_at' => now()])->save();
         AppNotification::send($user, 'brand_approved', 'Your brand is approved', 'You can publish invitations and invite creators now.', '/invitations/new');
-        Mail::to($user->email)->send(new MembershipWelcome($user));
+        Mail::to($user->mailbox()?->email)->send(new MembershipWelcome($user));
 
         return $user;
     }

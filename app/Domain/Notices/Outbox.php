@@ -19,8 +19,9 @@ final class Outbox
 
     public static function send(User $to, Mailable $mail): void
     {
-        if (! $to->isSuspended() && $to->paused_at === null) {
-            self::to((string) $to->email, $mail, (string) $to->displayName());
+        $box = $to->isSuspended() || $to->paused_at !== null ? null : $to->mailbox();
+        if ($box !== null) {
+            self::to((string) $box->email, $mail, (string) $box->displayName());
         }
     }
 

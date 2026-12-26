@@ -66,7 +66,7 @@ class CollaborationController extends Controller
     {
         $collaboration->load(['offer.campaign', 'brand.user', 'influencer.user', 'slot', 'proposedSlot', 'location', 'events.actor']);
 
-        $messages = CollabMessage::query()->where('collaboration_id', $collaboration->id)->with('sender')->orderBy('id')->get();
+        $messages = CollabMessage::query()->where('collaboration_id', $collaboration->id)->with('sender', 'author')->orderBy('id')->get();
 
         // Dates it can move to: the invitation's other future dates (a full one only if it holds no place yet).
         $moveTo = $collaboration->status->isActive() && in_array($collaboration->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)

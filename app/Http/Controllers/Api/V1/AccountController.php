@@ -8,6 +8,9 @@ use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
 use App\Domain\Social\AccountProof;
 use App\Domain\Social\FollowerSync;
+use App\Domain\Team\Acting;
+use App\Domain\Team\Team;
+use App\Domain\Team\TeamException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\BrandProfile;
@@ -64,7 +67,9 @@ class AccountController extends Controller
      * Creators: `name`, `known_as`, `phone` (starts with +; only our team sees
      * it), and until the first setup is done `born_on` (18 or older; after
      * that only an admin corrects it). Brands: `business_name`, `contact_name`,
-     * `contact_phone`. Both: `guests_see_profile`. The username cannot be
+     * `contact_phone`, and `own_name`, how the team knows the person signed in
+     * (whoever registered the brand is its contact person: theirs is
+     * `contact_name`). Both: `guests_see_profile`. The username cannot be
      * changed by members (user decision 2026-12-18; an admin can); a
      * `username` sent is ignored.
      */
@@ -88,7 +93,12 @@ class AccountController extends Controller
             'business_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:255'],
             'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:255'],
             'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
+            'own_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:120'],
         ], ['phone.regex' => 'Start with + and the country code.', 'contact_phone.regex' => 'Start with + and the country code.']);
+        $login = Acting::login($request);
+        if (isset($data['own_name']) && ! $login->is($user)) {
+            $login->forceFill(['name' => trim($data['own_name'])])->save();
+        }
         if (isset($data['guests_see_profile'])) {
             $user->guests_see_profile = (bool) $data['guests_see_profile'];
         }
@@ -261,7 +271,7 @@ class AccountController extends Controller
      */
     public function requestEmail(Request $request, EmailChangeService $emails): JsonResponse
     {
-        $user = $request->user();
+        $user = Acting::login($request);
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)]]);
         if (strtolower($data['email']) === strtolower($user->email)) {
             throw ValidationException::withMessages(['email' => 'That is already your email address.']);
@@ -277,7 +287,7 @@ class AccountController extends Controller
     public function verifyEmail(Request $request, EmailChangeService $emails): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'size:4']]);
-        $emails->confirmChange($request->user(), $data['code']);
+        $emails->confirmChange(Acting::login($request), $data['code']);
 
         return response()->json($this->payload($request->user()->fresh()));
     }
@@ -289,7 +299,9 @@ class AccountController extends Controller
      * /auth/login-code` (who never chose a password has only that); an
      * optional `reason`. The account goes (live bookings are cancelled first,
      * so the other party is told); who held the card is kept for admin and
-     * the number is never issued again. Signs out.
+     * the number is never issued again. Signs out, unless the login has
+     * another brand (`signed_in`). In a brand's team only whoever opened the
+     * brand can do this (`only_main`).
      */
     public function destroy(Request $request, Leaving $leaving, LoginCodes $codes): JsonResponse
     {
@@ -299,12 +311,17 @@ class AccountController extends Controller
             'code' => ['required_without:password', 'nullable', 'string', 'size:6'],
             'reason' => ['nullable', 'string', 'max:2000'],
         ]);
-        SecurityController::confirmIsMember($user, $codes, $data['password'] ?? null, $data['code'] ?? null);
+        $login = $this->requireMain($request);
+        SecurityController::confirmIsMember($login, $codes, $data['password'] ?? null, $data['code'] ?? null);
 
-        $this->signOutHere($request);
+        // Whoever has another brand goes on with that one, signed in as they are.
+        $goesOn = Acting::seats($login)->count() > 1;
+        if (! $goesOn) {
+            $this->signOutHere($request);
+        }
         $leaving->cancel($user, $data['reason'] ?? null);
 
-        return response()->json(['deleted' => true]);
+        return response()->json(['deleted' => true, 'signed_in' => $goesOn]);
     }
 
     /**
@@ -314,12 +331,13 @@ class AccountController extends Controller
      * GET /account/open-bookings); undecided requests end. Signs out everywhere
      * and sends nothing while paused; signing in again
      * reactivates. A card paused for a year is cancelled (a warning email
-     * goes out a week before).
+     * goes out a week before). In a brand's team only whoever opened the brand
+     * can do this (`only_main`).
      */
     public function pause(Request $request, Leaving $leaving): JsonResponse
     {
-        $user = $request->user();
-        $leaving->pause($user);
+        $this->requireMain($request);
+        $leaving->pause($request->user());
         $this->signOutHere($request);
 
         return response()->json(['paused' => true]);
@@ -344,6 +362,17 @@ class AccountController extends Controller
         ])->values()->all()];
     }
 
+    /** The membership itself is for whoever opened the brand to pause or end. */
+    private function requireMain(Request $request): User
+    {
+        $acting = Acting::for($request->user());
+        if (! $acting->isMain()) {
+            throw TeamException::onlyMain((string) Team::main($acting->seat->brand)?->name);
+        }
+
+        return $acting->login;
+    }
+
     private function signOutHere(Request $request): void
     {
         if ($request->hasSession()) {
@@ -358,12 +387,13 @@ class AccountController extends Controller
     {
         $creator = $user->influencerProfile;
         $brand = $user->brandProfile;
+        $login = Acting::for($user)->login;
         $crawl = app(FollowerSync::class);
 
         return [
             'user' => new UserResource($user),
             /** Cancel my card asks for the password when there is one, else an emailed code. */
-            'has_password' => $user->hasPassword(),
+            'has_password' => $login->hasPassword(),
             /** Whether people who aren't signed in see the profile. */
             'guests_see_profile' => (bool) $user->guests_see_profile,
             /** Creators: only the member and our team see it. */
@@ -401,7 +431,9 @@ class AccountController extends Controller
             'niches' => $creator ? ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->values()->all() : [],
             'niche_ids' => $creator ? $creator->niches()->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all() : [],
             'max_niches' => InfluencerProfile::MAX_NICHES,
-            'pending_email' => $user->pending_email ?? null,
+            'pending_email' => $login->pending_email ?? null,
+            /** In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+            'own_name' => $brand && ! $login->is($user) ? (string) $login->name : null,
         ];
     }
 }

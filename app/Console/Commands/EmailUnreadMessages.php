@@ -4,9 +4,11 @@ namespace App\Console\Commands;
 
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Notices\Outbox;
+use App\Domain\Team\Team;
 use App\Mail\UnreadMessagesMail;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -58,15 +60,44 @@ class EmailUnreadMessages extends Command
                     [$row->collaboration_id, $userId, $row->last_id],
                 );
             }
-            if (! NoticeKind::wants($user, 'messages', 'email')) {
-                continue;
+            foreach ($this->readers($user, $unread) as [$person, $theirs]) {
+                if (NoticeKind::wants($person, 'messages', 'email')) {
+                    Outbox::send($person, new UnreadMessagesMail($person, $this->conversations($user, $theirs->sortByDesc('last_id')->all())));
+                    $sent++;
+                }
             }
-            Outbox::send($user, new UnreadMessagesMail($user, $this->conversations($user, $unread->sortByDesc('last_id')->all())));
-            $sent++;
         }
         $this->info("Unread messages: {$sent} email(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A creator reads for themselves; in a brand's team everyone hears about the places they work at.
+     *
+     * @param  Collection<int, object>  $unread
+     * @return list<array{User, Collection<int, object>}>
+     */
+    private function readers(User $user, Collection $unread): array
+    {
+        $brand = $user->account_type === 'brand' ? $user->brandProfile : null;
+        if ($brand === null) {
+            return [[$user, $unread]];
+        }
+        if ($user->paused_at !== null || $user->isSuspended()) {
+            return [];
+        }
+        $places = DB::table('collaborations')->whereIn('id', $unread->pluck('collaboration_id'))->pluck('brand_location_id', 'id');
+        $readers = [];
+        foreach ($unread as $row) {
+            $place = $places[$row->collaboration_id] ?? null;
+            foreach (Team::audience($brand, $place === null ? null : (int) $place) as $person) {
+                $readers[$person->id] ??= [$person, collect()];
+                $readers[$person->id][1]->push($row);
+            }
+        }
+
+        return array_values($readers);
     }
 
     /**

@@ -27,6 +27,12 @@ final class Retention
         ContactMessage::query()->where('user_id', $user->id)->orWhereRaw('lower(email) = ?', [mb_strtolower((string) $user->email)])->delete();
     }
 
+    /** The brand goes, the person who opened it stays for their other brands. */
+    public static function forgetBrand(User $account): void
+    {
+        self::deleteApplications(MembershipRequest::query()->where('user_id', $account->id));
+    }
+
     /** Daily. */
     public static function sweep(): void
     {

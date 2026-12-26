@@ -2,6 +2,7 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -1121,6 +1122,8 @@ class CollaborationMachine
             'collaboration_id' => $c->id,
             'type' => $type,
             'actor_user_id' => $actor?->id,
+            // Who of the brand's team did it: only the team and our admins see that.
+            'person_name' => $actor && Acting::now()?->account->is($actor) ? Acting::personName() : null,
             'from_status' => $from?->value,
             'to_status' => $to?->value,
             'payload' => $payload ?: null,

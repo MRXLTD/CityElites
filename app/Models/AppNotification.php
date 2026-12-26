@@ -6,6 +6,8 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Notices\NoticeEmails;
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Notices\Push;
+use App\Domain\Team\Acting;
+use App\Domain\Team\Team;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,7 @@ class AppNotification extends Model
 
     protected $fillable = [
         'user_id',
+        'brand_profile_id',
         'type',
         'title',
         'body',
@@ -53,9 +56,23 @@ class AppNotification extends Model
         $query->where('type', '!=', 'message');
     }
 
+    /** Those of whoever is signed in, about the brand they are working for (what is about no brand always shows). */
+    public function scopeMine(Builder $query): void
+    {
+        $brand = Acting::brand();
+        $query->where('user_id', Acting::login(request())?->id ?? 0)
+            ->when($brand, fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('brand_profile_id', $brand->id)->orWhereNull('brand_profile_id')));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The brand whose team this is for. */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(BrandProfile::class, 'brand_profile_id');
     }
 
     /** The member this row is about: their name opens the title, their photo is shown. */
@@ -124,6 +141,25 @@ class AppNotification extends Model
         ?Collaboration $booking = null,
     ): self {
         $about ??= self::subjectFromImage($imageUrl);
+        // A brand's update goes to everyone in its team whom the place concerns, each with a row and switches of their own.
+        $brand = $recipient->account_type === 'brand' ? $recipient->brandProfile : null;
+        $people = $brand ? Team::audience($brand, $booking?->brand_location_id) : collect();
+        $rows = ($people->isEmpty() ? collect([$recipient]) : $people)
+            ->map(fn (User $person) => self::tell($person, $brand, $type, $title, $body, $url, $imageUrl, $about, $booking));
+
+        return $rows->first();
+    }
+
+    /** For one person alone, also when others work for the same brand: an answer to their own support request. */
+    public static function toPerson(User $person, string $type, string $title, ?string $body = null, ?string $url = null, ?BrandProfile $brand = null): self
+    {
+        return self::tell($person, $brand, $type, $title, $body, $url, null, null, null);
+    }
+
+    private static function tell(User $recipient, ?BrandProfile $brand, string $type, string $title, ?string $body, ?string $url, ?string $imageUrl, ?User $about, ?Collaboration $booking): self
+    {
+        // A paused or suspended brand: the row is kept, its people hear nothing.
+        $shut = $brand !== null && ($brand->user->paused_at !== null || $brand->user->isSuspended());
         $subject = ['subject_user_id' => $about?->id, 'subject_name' => $about && str_starts_with($title, (string) $about->displayName()) ? $about->displayName() : null];
 
         if ($type === 'message') {
@@ -137,8 +173,9 @@ class AppNotification extends Model
                 $latest->read_at = null;
                 $latest->created_at = now();
                 $latest->save();
-
-                $latest->deliverPush($recipient);
+                if (! $shut) {
+                    $latest->deliverPush($recipient);
+                }
 
                 return $latest;
             }
@@ -146,6 +183,7 @@ class AppNotification extends Model
 
         $notification = static::create([
             'user_id' => $recipient->id,
+            'brand_profile_id' => $brand?->id,
             'type' => $type,
             'title' => $title,
             'body' => $body,
@@ -154,8 +192,10 @@ class AppNotification extends Model
             ...$subject,
         ]);
 
-        $notification->deliverPush($recipient);
-        NoticeEmails::send($recipient, $notification, $booking);
+        if (! $shut) {
+            $notification->deliverPush($recipient);
+            NoticeEmails::send($recipient, $notification, $booking);
+        }
 
         return $notification;
     }

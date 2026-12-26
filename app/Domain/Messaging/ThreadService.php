@@ -4,6 +4,7 @@ namespace App\Domain\Messaging;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
+use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Models\AppNotification;
 use App\Models\User;
@@ -105,6 +106,8 @@ class ThreadService
         $message = CollabMessage::query()->create([
             'collaboration_id' => $c->id,
             'sender_user_id' => $sender->id,
+            // Who of a brand's team wrote it: only the team is told.
+            'author_user_id' => Acting::now()?->account->is($sender) ? Acting::now()->login->id : $sender->id,
             'body' => $body === '' ? null : $body,
             'attachment_path' => $path,
             'attachment_mime' => $mime,
@@ -262,7 +265,7 @@ class ThreadService
 
     private function assertOwnAndFresh(CollabMessage $message, User $user): void
     {
-        if ($message->sender_user_id !== $user->id) {
+        if (! $message->isBy($user)) {
             throw new MessagingException('forbidden', 'You can only change your own messages.', 403);
         }
         if ($message->isGone()) {
@@ -297,6 +300,7 @@ class ThreadService
             "/inbox/{$c->code}",
             $sender->profileImageUrl(),
             $sender,
+            $c,
         );
     }
 }

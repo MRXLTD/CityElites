@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
+use App\Domain\Team\Acting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +26,8 @@ class ThreadMessageResource extends JsonResource
         return [
             'id' => (int) $m->id,
             'mine' => $m->sender_user_id === $request->user()->id,
+            /** Who of the brand's team wrote it, for the team only; null for your own and in a team of one. */
+            'author' => $this->author($m, $request),
             'body' => $m->body,
             'photo_url' => $m->attachment_path && $m->attachment_name === null ? route('api.v1.messages.attachment', $m->id, false) : null,
             'file' => $m->attachment_path && $m->attachment_name !== null ? [
@@ -36,9 +39,19 @@ class ThreadMessageResource extends JsonResource
             'edited' => $m->edited_at !== null,
             'created_at' => $m->created_at->toIso8601String(),
             /** Can still be edited or unsent by you. */
-            'changeable' => $m->sender_user_id === $request->user()->id
+            'changeable' => $m->isBy($request->user())
                 && ! $m->isGone()
                 && $m->created_at->gte(now()->subMinutes(ThreadService::EDIT_WINDOW_MINUTES)),
         ];
+    }
+
+    private function author(CollabMessage $m, Request $request): ?string
+    {
+        $login = Acting::login($request);
+        if ($m->sender_user_id !== $request->user()->id || $m->author_user_id === null || $m->author_user_id === $login?->id) {
+            return null;
+        }
+
+        return $m->author === null ? null : (string) $m->author->name;
     }
 }

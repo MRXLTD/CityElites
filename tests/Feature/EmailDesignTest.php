@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
+use App\Domain\Team\TeamInvite;
 use App\Domain\Trust\Report;
 use App\Mail\AdminEmailChangedMail;
 use App\Mail\AdminNoticeMail;
@@ -20,6 +21,7 @@ use App\Mail\ReportMail;
 use App\Mail\SupportReplyMail;
 use App\Mail\SupportTicketMail;
 use App\Mail\SupportTicketReplyMail;
+use App\Mail\TeamInviteMail;
 use App\Mail\UnreadMessagesMail;
 use App\Mail\WeeklyInvitationsMail;
 use App\Models\AppNotification;
@@ -59,6 +61,7 @@ class EmailDesignTest extends TestCase
             new SupportTicketMail($ticket, $message, true),
             new SupportTicketReplyMail($ticket, $message),
             new NoticeMail($user, $notice, 'requests', ['Invitation' => 'Lunch & wine', 'When' => 'Friday 25 December, 19:00', 'Where' => '1 Test Street, Riga']),
+            new TeamInviteMail((new TeamInvite)->forceFill(['email' => 'ana@example.test'])->setRelation('brand', $this->makeBrand()->forceFill(['business_name' => "Anna's Table"]))->setRelation('inviter', $user), 'abc'),
             new UnreadMessagesMail($user, [
                 ['name' => "Anna's Table", 'code' => 'CABCD', 'title' => 'Lunch & wine', 'count' => 2, 'preview' => "See you at 7? It's on us."],
                 ['name' => 'Harbour Kitchen', 'code' => 'CABCE', 'title' => 'Sunday brunch', 'count' => 1, 'preview' => 'Photo'],

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Notices\NoticeKind;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
@@ -37,7 +38,8 @@ class PreferencesController extends Controller
             'notifications.*.push' => ['sometimes', 'boolean'],
         ]);
 
-        $user = $request->user();
+        // How the app looks and what they hear about is the person's own, whichever brand they work for.
+        $user = Acting::login($request);
         if (isset($data['card_finish']) || isset($data['card_shimmer'])) {
             $status = $user->influencerProfile ? Reputation::forCreator($user->influencerProfile)['status'] : 'member';
             foreach (['card_finish' => CardStyle::finishesFor($status), 'card_shimmer' => CardStyle::shimmersFor($status)] as $field => $open) {
@@ -54,7 +56,7 @@ class PreferencesController extends Controller
         }
         $user->update($data);
 
-        return new UserResource($request->user()->fresh());
+        return new UserResource($user->fresh());
     }
 
     /**

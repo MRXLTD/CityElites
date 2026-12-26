@@ -30,8 +30,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -225,6 +228,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -246,7 +256,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -259,7 +270,7 @@
             },
             "patch": {
                 "operationId": "v1.account.update",
-                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`. Both: `guests_see_profile`. The username cannot be\nchanged by members (user decision 2026-12-18; an admin can); a\n`username` sent is ignored.",
+                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). Both: `guests_see_profile`. The username cannot be\nchanged by members (user decision 2026-12-18; an admin can); a\n`username` sent is ignored.",
                 "summary": "Update account details",
                 "tags": [
                     "Account"
@@ -314,6 +325,10 @@
                                         ],
                                         "pattern": "^\\+[1-9][0-9().-]{6,28}$",
                                         "maxLength": 30
+                                    },
+                                    "own_name": {
+                                        "type": "string",
+                                        "maxLength": 120
                                     }
                                 }
                             }
@@ -332,8 +347,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -527,6 +545,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -548,7 +573,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -566,7 +592,7 @@
         "/account/delete": {
             "post": {
                 "operationId": "v1.account.destroy",
-                "description": "Confirmed with the `password`, or with a `code` from `POST\n/auth/login-code` (who never chose a password has only that); an\noptional `reason`. The account goes (live bookings are cancelled first,\nso the other party is told); who held the card is kept for admin and\nthe number is never issued again. Signs out.",
+                "description": "Confirmed with the `password`, or with a `code` from `POST\n/auth/login-code` (who never chose a password has only that); an\noptional `reason`. The account goes (live bookings are cancelled first,\nso the other party is told); who held the card is kept for admin and\nthe number is never issued again. Signs out, unless the login has\nanother brand (`signed_in`). In a brand's team only whoever opened the\nbrand can do this (`only_main`).",
                 "summary": "Cancel my card (Leave)",
                 "tags": [
                     "Account"
@@ -613,10 +639,14 @@
                                     "properties": {
                                         "deleted": {
                                             "type": "boolean"
+                                        },
+                                        "signed_in": {
+                                            "type": "boolean"
                                         }
                                     },
                                     "required": [
-                                        "deleted"
+                                        "deleted",
+                                        "signed_in"
                                     ]
                                 }
                             }
@@ -719,7 +749,7 @@
         "/account/pause": {
             "post": {
                 "operationId": "v1.account.pause",
-                "description": "Not possible while bookings are open (`open_bookings`, listed by\nGET /account/open-bookings); undecided requests end. Signs out everywhere\nand sends nothing while paused; signing in again\nreactivates. A card paused for a year is cancelled (a warning email\ngoes out a week before).",
+                "description": "Not possible while bookings are open (`open_bookings`, listed by\nGET /account/open-bookings); undecided requests end. Signs out everywhere\nand sends nothing while paused; signing in again\nreactivates. A card paused for a year is cancelled (a warning email\ngoes out a week before). In a brand's team only whoever opened the brand\ncan do this (`only_main`).",
                 "summary": "Pause membership (Leave)",
                 "tags": [
                     "Account"
@@ -809,8 +839,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1004,6 +1037,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -1025,7 +1065,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -1123,8 +1164,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1318,6 +1362,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -1339,7 +1390,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -1406,8 +1458,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1601,6 +1656,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -1622,7 +1684,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -1748,8 +1811,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1943,6 +2009,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -1964,7 +2037,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -2156,8 +2230,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -2351,6 +2428,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -2372,7 +2456,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -2523,8 +2608,11 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
+                                            "type": [
+                                                "boolean",
+                                                "string"
+                                            ]
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -2718,6 +2806,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
                                         }
                                     },
                                     "required": [
@@ -2739,7 +2834,8 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
-                                        "pending_email"
+                                        "pending_email",
+                                        "own_name"
                                     ]
                                 }
                             }
@@ -2829,11 +2925,18 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "Your card has been deactivated.",
-                                                        "Your membership has been deactivated.",
-                                                        "Your account has been deactivated."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Your card has been deactivated.",
+                                                                "Your membership has been deactivated.",
+                                                                "Your account has been deactivated."
+                                                            ]
+                                                        }
                                                     ]
                                                 }
                                             },
@@ -3058,11 +3161,18 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "Your card has been deactivated.",
-                                                        "Your membership has been deactivated.",
-                                                        "Your account has been deactivated."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Your card has been deactivated.",
+                                                                "Your membership has been deactivated.",
+                                                                "Your account has been deactivated."
+                                                            ]
+                                                        }
                                                     ]
                                                 }
                                             },
@@ -3177,11 +3287,18 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "Your card has been deactivated.",
-                                                        "Your membership has been deactivated.",
-                                                        "Your account has been deactivated."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Your card has been deactivated.",
+                                                                "Your membership has been deactivated.",
+                                                                "Your account has been deactivated."
+                                                            ]
+                                                        }
                                                     ]
                                                 }
                                             },
@@ -3296,11 +3413,18 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "Your card has been deactivated.",
-                                                        "Your membership has been deactivated.",
-                                                        "Your account has been deactivated."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Your card has been deactivated.",
+                                                                "Your membership has been deactivated.",
+                                                                "Your account has been deactivated."
+                                                            ]
+                                                        }
                                                     ]
                                                 }
                                             },
@@ -3584,11 +3708,18 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "Your card has been deactivated.",
-                                                        "Your membership has been deactivated.",
-                                                        "Your account has been deactivated."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Your card has been deactivated.",
+                                                                "Your membership has been deactivated.",
+                                                                "Your account has been deactivated."
+                                                            ]
+                                                        }
                                                     ]
                                                 }
                                             },
@@ -3878,6 +4009,205 @@
                                     },
                                     "required": [
                                         "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/brand": {
+            "post": {
+                "operationId": "v1.me.brand",
+                "description": "`brand`: the code of one of `brands` in GET /me. From then on send it as\nthe header `X-Brand` with every request, so that two windows never mix\ntheir brands. A paused brand comes back this way.",
+                "summary": "Work for another brand",
+                "tags": [
+                    "Brand"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "brand": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 5
+                                    }
+                                },
+                                "required": [
+                                    "brand"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/brands": {
+            "post": {
+                "operationId": "v1.me.brands.store",
+                "description": "For somebody who logs in for a brand already. It sets itself up and waits\nfor our approval like the first one, and has its own team, bookings and plan.",
+                "summary": "Open another brand",
+                "tags": [
+                    "Brand"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "business_name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "business_name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/leave-team": {
+            "post": {
+                "operationId": "v1.me.leave-team",
+                "description": "Of the brand shown now. Whoever opened it can't (`main_stays`): they\npause or cancel the membership. `signed_in` is false when it was the\nlogin's only brand: the login is gone then.",
+                "summary": "Leave the team",
+                "tags": [
+                    "Brand"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "left": {
+                                            "type": "boolean"
+                                        },
+                                        "signed_in": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "left",
+                                        "signed_in"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -8368,7 +8698,7 @@
         "/inbox/summary": {
             "get": {
                 "operationId": "v1.inbox.summary",
-                "description": "Cheap; the shell polls it for the Inbox badge: unread messages plus\nunread updates, and each on its own for the two tabs.",
+                "description": "Cheap; the shell polls it for the Inbox badge: unread messages plus\nunread updates, and each on its own for the two tabs. `elsewhere`: what\nwaits in the other brands of the same login.",
                 "summary": "Unread count",
                 "tags": [
                     "Message"
@@ -8389,12 +8719,16 @@
                                         },
                                         "updates": {
                                             "type": "integer"
+                                        },
+                                        "elsewhere": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
                                         "unread",
                                         "messages",
-                                        "updates"
+                                        "updates",
+                                        "elsewhere"
                                     ]
                                 }
                             }
@@ -8966,7 +9300,7 @@
         "/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
-                "description": "The 30 most recent updates for the signed-in account, newest first, with\nthe unread count (the Inbox's Updates tab). Chat messages are not among\nthem: they are in the conversations.",
+                "description": "The 30 most recent updates for the signed-in account, newest first, with\nthe unread count (the Inbox's Updates tab). Chat messages are not among\nthem: they are in the conversations. Each person of a brand's team has\ntheir own, about the brand they are working for.",
                 "summary": "Updates",
                 "tags": [
                     "Notification"
@@ -10625,7 +10959,7 @@
         "/account/export": {
             "get": {
                 "operationId": "v1.account.export",
-                "description": "Everything we keep about the signed-in member as one ZIP: a page to\nread, the same as data, and the files they sent.",
+                "description": "Everything we keep about the signed-in member as one ZIP: a page to\nread, the same as data, and the files they sent. Whoever opened a brand\ngets the brand's data too; others in its team only what is about them.",
                 "summary": "Download my data",
                 "tags": [
                     "Security"
@@ -11406,6 +11740,1098 @@
                     }
                 }
             }
+        },
+        "/house/team": {
+            "get": {
+                "operationId": "v1.house.team.index",
+                "description": "Who works for the brand, whoever opened it first, and who is invited.",
+                "summary": "The team",
+                "tags": [
+                    "Team"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "members": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "you": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "location_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "main",
+                                                    "you",
+                                                    "all_locations",
+                                                    "location_ids",
+                                                    "places",
+                                                    "last_active_at"
+                                                ]
+                                            }
+                                        },
+                                        "invites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "expired": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "email",
+                                                    "all_locations",
+                                                    "places",
+                                                    "sent_at",
+                                                    "expired"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "members",
+                                        "invites",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/team/invites": {
+            "post": {
+                "operationId": "v1.house.team.invite",
+                "description": "By `email`: they get a link that lets them join within 14 days, with the\nlogin they have or a new one. `location_ids` are where they work; leave\nthem out for every location. Inviting the same address again sends a new\nlink. The answer is the team, and never says whose address it is.",
+                "summary": "Invite somebody into the team",
+                "tags": [
+                    "Team"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "location_ids": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 10,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "members": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "you": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "location_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "main",
+                                                    "you",
+                                                    "all_locations",
+                                                    "location_ids",
+                                                    "places",
+                                                    "last_active_at"
+                                                ]
+                                            }
+                                        },
+                                        "invites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "expired": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "email",
+                                                    "all_locations",
+                                                    "places",
+                                                    "sent_at",
+                                                    "expired"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "members",
+                                        "invites",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/team/invites/{invite}/resend": {
+            "post": {
+                "operationId": "v1.house.team.resend",
+                "summary": "Send an invitation again",
+                "tags": [
+                    "Team"
+                ],
+                "parameters": [
+                    {
+                        "name": "invite",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invite ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "members": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "you": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "location_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "main",
+                                                    "you",
+                                                    "all_locations",
+                                                    "location_ids",
+                                                    "places",
+                                                    "last_active_at"
+                                                ]
+                                            }
+                                        },
+                                        "invites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "expired": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "email",
+                                                    "all_locations",
+                                                    "places",
+                                                    "sent_at",
+                                                    "expired"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "members",
+                                        "invites",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/team/invites/{invite}": {
+            "delete": {
+                "operationId": "v1.house.team.withdraw",
+                "summary": "Withdraw an invitation",
+                "tags": [
+                    "Team"
+                ],
+                "parameters": [
+                    {
+                        "name": "invite",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invite ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "members": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "you": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "location_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "main",
+                                                    "you",
+                                                    "all_locations",
+                                                    "location_ids",
+                                                    "places",
+                                                    "last_active_at"
+                                                ]
+                                            }
+                                        },
+                                        "invites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "expired": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "email",
+                                                    "all_locations",
+                                                    "places",
+                                                    "sent_at",
+                                                    "expired"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "members",
+                                        "invites",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/team/{seat}": {
+            "patch": {
+                "operationId": "v1.house.team.update",
+                "description": "`location_ids`: the places they hear about; null for every location.",
+                "summary": "Change where somebody works",
+                "tags": [
+                    "Team"
+                ],
+                "parameters": [
+                    {
+                        "name": "seat",
+                        "in": "path",
+                        "required": true,
+                        "description": "The seat ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "location_ids": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 10,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "location_ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "members": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "you": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "location_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "main",
+                                                    "you",
+                                                    "all_locations",
+                                                    "location_ids",
+                                                    "places",
+                                                    "last_active_at"
+                                                ]
+                                            }
+                                        },
+                                        "invites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "expired": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "email",
+                                                    "all_locations",
+                                                    "places",
+                                                    "sent_at",
+                                                    "expired"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "members",
+                                        "invites",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.house.team.destroy",
+                "description": "Not whoever opened the brand (`main_stays`), and not yourself: that is\nPOST /me/leave-team.",
+                "summary": "Take somebody out of the team",
+                "tags": [
+                    "Team"
+                ],
+                "parameters": [
+                    {
+                        "name": "seat",
+                        "in": "path",
+                        "required": true,
+                        "description": "The seat ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "members": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "you": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "location_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "main",
+                                                    "you",
+                                                    "all_locations",
+                                                    "location_ids",
+                                                    "places",
+                                                    "last_active_at"
+                                                ]
+                                            }
+                                        },
+                                        "invites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "all_locations": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "places": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "expired": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "email",
+                                                    "all_locations",
+                                                    "places",
+                                                    "sent_at",
+                                                    "expired"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "members",
+                                        "invites",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/team/invitation/{token}": {
+            "get": {
+                "operationId": "v1.team.invitation",
+                "description": "`invalid_invite` once it was used, withdrawn or two weeks old. `known`:\nthe address logs in already, so no name is needed.",
+                "summary": "Read a team invitation",
+                "tags": [
+                    "TeamInvite"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "brand": {
+                                            "type": "string"
+                                        },
+                                        "image_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        },
+                                        "known": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "brand",
+                                        "image_url",
+                                        "by",
+                                        "email",
+                                        "known"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/team/accept": {
+            "post": {
+                "operationId": "v1.team.accept",
+                "description": "With the link's `token`, and a `name` when the address has no login yet.\nAccepts the terms and logs in, as Log in does (`device_name` for a\nbearer token): later they log in with their email.",
+                "summary": "Join a team",
+                "tags": [
+                    "TeamInvite"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Needed when the address has no login yet.",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "device_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "token": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
         }
     },
     "components": {
@@ -11937,7 +13363,10 @@
                                 ]
                             },
                             "handle": {
-                                "type": "string"
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             },
                             "image_url": {
                                 "type": [
@@ -12048,6 +13477,13 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "checked_in_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Brands, on the booking's own page: who of the team scanned the card (or said that they came)."
                     },
                     "delivered_at": {
                         "type": [
@@ -12255,6 +13691,13 @@
                                 "mine": {
                                     "type": "boolean"
                                 },
+                                "by": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Brands: who of the team did it."
+                                },
                                 "starts_at": {
                                     "type": [
                                         "string",
@@ -12276,6 +13719,7 @@
                                 "at",
                                 "to_status",
                                 "mine",
+                                "by",
                                 "starts_at",
                                 "any_time",
                                 "note"
@@ -12309,6 +13753,7 @@
                     "location",
                     "confirmed_at",
                     "checked_in_at",
+                    "checked_in_by",
                     "delivered_at",
                     "completed_at",
                     "delivery",
@@ -13309,6 +14754,13 @@
                     "mine": {
                         "type": "boolean"
                     },
+                    "author": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who of the brand's team wrote it, for the team only; null for your own and in a team of one."
+                    },
                     "body": {
                         "type": [
                             "string",
@@ -13375,6 +14827,7 @@
                 "required": [
                     "id",
                     "mine",
+                    "author",
                     "body",
                     "photo_url",
                     "file",
@@ -13518,7 +14971,8 @@
                         "type": "string"
                     },
                     "email": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Where the person signed in gets their emails and codes."
                     },
                     "account_type": {
                         "type": "string"
@@ -13559,6 +15013,48 @@
                     "profile_complete": {
                         "type": "boolean",
                         "description": "Creators finish their profile when approved; brands still add locations."
+                    },
+                    "main": {
+                        "type": "boolean",
+                        "description": "Whether they opened the brand: only they pause or end its membership. Always true for creators."
+                    },
+                    "brands": {
+                        "type": "array",
+                        "description": "Every brand this login works for, the one shown now marked (POST /me/brand changes it). Empty for creators.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "code": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "image_url": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "current": {
+                                    "type": "boolean"
+                                },
+                                "waiting": {
+                                    "type": "boolean"
+                                },
+                                "paused": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "code",
+                                "name",
+                                "image_url",
+                                "current",
+                                "waiting",
+                                "paused"
+                            ]
+                        }
                     },
                     "theme_mode": {
                         "type": "string"
@@ -13672,6 +15168,8 @@
                     "declined",
                     "welcome_back",
                     "profile_complete",
+                    "main",
+                    "brands",
                     "theme_mode",
                     "accent_color",
                     "notification_sound_enabled",

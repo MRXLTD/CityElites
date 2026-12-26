@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
+use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
@@ -34,7 +35,7 @@ class ProfileController extends Controller
             ->when(PublicCode::isCode($username), fn ($q) => $q->where('code', $username), fn ($q) => $q->where('username', strtolower($username)))
             ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->whereNull('paused_at')->firstOrFail();
         // Guests too: the viewer may be nobody (cookie session or bearer token otherwise).
-        $viewer = $request->user('sanctum') ?? $request->user();
+        $viewer = Acting::viewer($request);
         // Guests only where the member lets them; nobody sees a brand before we approved it, nor whom they blocked or who blocked them.
         abort_unless($viewer?->id === $user->id || (
             ($viewer !== null || $user->guests_see_profile)

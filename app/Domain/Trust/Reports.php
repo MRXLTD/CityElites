@@ -120,7 +120,7 @@ class Reports
 
         Outbox::to((string) $report->reporterEmail(), ReportMail::decided($report));
         if ($status !== 'dismissed') {
-            Outbox::to((string) $report->reported?->email, ReportMail::reason($report));
+            Outbox::to((string) $report->reported?->mailbox()?->email, ReportMail::reason($report));
         }
     }
 }

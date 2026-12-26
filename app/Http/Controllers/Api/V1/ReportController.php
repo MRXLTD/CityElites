@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Team\Acting;
 use App\Domain\Trust\Report;
 use App\Domain\Trust\Reports;
 use App\Http\Controllers\Controller;
@@ -29,7 +30,7 @@ class ReportController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         // Guests too: the reporter may be nobody (cookie session or bearer token otherwise).
-        $by = $request->user('sanctum') ?? $request->user();
+        $by = Acting::viewer($request);
         $data = $request->validate([
             'subject' => ['required', 'string', Rule::in(array_keys(Report::SUBJECTS))],
             'username' => ['required_if:subject,profile', 'nullable', 'string', 'max:255'],

@@ -6,6 +6,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Membership\DataExport;
 use App\Domain\Membership\SignIns;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class SecurityController extends Controller
      */
     public function password(Request $request, ResetUserPassword $action, LoginCodes $codes): array
     {
-        $user = $request->user();
+        $user = Acting::login($request);
         $data = $request->validate([
             'current_password' => ['required_without:code', 'nullable', 'string'],
             'code' => ['required_without:current_password', 'nullable', 'string', 'size:6'],
@@ -54,7 +55,7 @@ class SecurityController extends Controller
      */
     public function index(Request $request): array
     {
-        return ['data' => SignIns::of($request->user(), $request)];
+        return ['data' => SignIns::of(Acting::login($request), $request)];
     }
 
     /**
@@ -64,9 +65,9 @@ class SecurityController extends Controller
      */
     public function destroy(Request $request, string $id): JsonResponse
     {
-        abort_unless(SignIns::end($request->user(), $id), 404);
+        abort_unless(SignIns::end(Acting::login($request), $id), 404);
 
-        return response()->json(['data' => SignIns::of($request->user(), $request)]);
+        return response()->json(['data' => SignIns::of(Acting::login($request), $request)]);
     }
 
     /**
@@ -76,23 +77,26 @@ class SecurityController extends Controller
      */
     public function destroyOthers(Request $request): JsonResponse
     {
-        $token = $request->user()->currentAccessToken();
-        $request->user()->signOutEverywhere($request->hasSession() ? $request->session()->getId() : null, $token instanceof PersonalAccessToken ? (int) $token->getKey() : null);
+        $token = Acting::login($request)->currentAccessToken();
+        Acting::login($request)->signOutEverywhere($request->hasSession() ? $request->session()->getId() : null, $token instanceof PersonalAccessToken ? (int) $token->getKey() : null);
 
-        return response()->json(['data' => SignIns::of($request->user(), $request)]);
+        return response()->json(['data' => SignIns::of(Acting::login($request), $request)]);
     }
 
     /**
      * Download my data
      *
      * Everything we keep about the signed-in member as one ZIP: a page to
-     * read, the same as data, and the files they sent.
+     * read, the same as data, and the files they sent. Whoever opened a brand
+     * gets the brand's data too; others in its team only what is about them.
      */
     public function export(Request $request, DataExport $export): BinaryFileResponse
     {
-        $name = Str::slug(config('app.name').' '.$request->user()->displayName().' '.now()->toDateString()).'.zip';
+        $acting = Acting::for($request->user());
+        $account = $acting->isMain() ? $acting->account : $acting->login;
+        $name = Str::slug(config('app.name').' '.$account->displayName().' '.now()->toDateString()).'.zip';
 
-        return response()->download($export->make($request->user()), $name, ['Content-Type' => 'application/zip', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
+        return response()->download($export->make($acting->login, $account), $name, ['Content-Type' => 'application/zip', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
     }
 
     /** Whoever holds the phone need not be the member: the password, or a code sent to their email. */

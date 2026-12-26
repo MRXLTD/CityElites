@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Membership\Leaving;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\SpaController;
 use App\Support\AppVersion;
@@ -21,11 +22,14 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureNotSuspended
 {
     /** What a suspended member's app can still ask. */
-    private const OPEN = ['api.v1.me', 'api.v1.support.suspended'];
+    private const OPEN = ['api.v1.me', 'api.v1.me.brand', 'api.v1.support.suspended'];
 
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        // On a brand's team: the brand they are working for, or they themselves.
+        $acting = ($signedIn = $request->user()) ? Acting::for($signedIn) : null;
+        $login = $acting?->login;
+        $user = $login?->isSuspended() ? $login : $acting?->account;
 
         if (! $user?->isSuspended()) {
             // A paused member who signs in again is back (pausing signed them out
@@ -38,7 +42,7 @@ class EnsureNotSuspended
         }
 
         // An iPhone build without the page that says so: logged out, and refused at the next login.
-        if ($user->currentAccessToken() instanceof PersonalAccessToken && ! AppVersion::atLeast($request, AppVersion::SAYS_SUSPENDED)) {
+        if ($login->currentAccessToken() instanceof PersonalAccessToken && ! AppVersion::atLeast($request, AppVersion::SAYS_SUSPENDED)) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BlockController;
+use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CardController;
 use App\Http\Controllers\Api\V1\CollaborationController;
 use App\Http\Controllers\Api\V1\ContactController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\SupportController;
+use App\Http\Controllers\Api\V1\TeamInviteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,6 +51,8 @@ Route::post('contact', [ContactController::class, 'store'])->middleware('throttl
 Route::post('join/brand', [JoinController::class, 'brand'])->middleware('throttle:join')->name('api.v1.join.brand');
 Route::post('join/brand/verify', [JoinController::class, 'brandVerify'])->middleware('throttle:20,1')->name('api.v1.join.brand.verify');
 Route::get('join/invitation/{token}', [JoinController::class, 'invitation'])->middleware('throttle:30,1')->name('api.v1.join.invitation');
+Route::get('team/invitation/{token}', [TeamInviteController::class, 'show'])->middleware('throttle:30,1')->name('api.v1.team.invitation');
+Route::post('team/accept', [TeamInviteController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.team.accept');
 Route::post('join/accept', [JoinController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.join.accept');
 // From an email's foot, without logging in; and what broke in a browser or on an iPhone.
 Route::post('emails/off', EmailsOffController::class)->middleware('throttle:30,1')->name('api.v1.emails.off');
@@ -63,9 +67,12 @@ Route::post('auth/reset-password/code', [AuthController::class, 'resetCode'])->m
 Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware('throttle:10,1')->name('api.v1.auth.reset');
 
 // Open to an account that still waits for approval.
-Route::middleware(['auth:sanctum', 'active'])->group(function () {
+Route::middleware(['auth:sanctum', 'acting', 'active'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('me', MeController::class)->name('api.v1.me');
+    Route::post('me/brand', [BrandController::class, 'choose'])->name('api.v1.me.brand');
+    Route::post('me/brands', [BrandController::class, 'store'])->middleware('throttle:10,60')->name('api.v1.me.brands.store');
+    Route::post('me/leave-team', [BrandController::class, 'leave'])->name('api.v1.me.leave-team');
     Route::post('me/welcomed', [PreferencesController::class, 'welcomed'])->name('api.v1.me.welcomed');
     Route::post('support/suspended', [SupportController::class, 'suspended'])->middleware('throttle:10,60')->name('api.v1.support.suspended');
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
@@ -77,7 +84,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('account/pause', [AccountController::class, 'pause'])->middleware('throttle:5,1')->name('api.v1.account.pause');
 });
 
-Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
+Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(function () {
     Route::post('me/setup', SetupController::class)->name('api.v1.me.setup');
     Route::get('me/card', CardController::class)->name('api.v1.me.card');
     Route::post('support', [SupportController::class, 'legacy'])->middleware('throttle:10,60')->name('api.v1.support.legacy');
@@ -151,6 +158,12 @@ Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
         Route::get('locations/search', [House\LocationController::class, 'search'])->middleware('throttle:geocode')->name('api.v1.house.locations.search');
         Route::post('locations', [House\LocationController::class, 'store'])->name('api.v1.house.locations.store');
         Route::delete('locations/{location}', [House\LocationController::class, 'destroy'])->name('api.v1.house.locations.destroy');
+        Route::get('team', [House\TeamController::class, 'index'])->name('api.v1.house.team.index');
+        Route::post('team/invites', [House\TeamController::class, 'invite'])->middleware('throttle:30,60')->name('api.v1.house.team.invite');
+        Route::post('team/invites/{invite}/resend', [House\TeamController::class, 'resend'])->middleware('throttle:30,60')->name('api.v1.house.team.resend');
+        Route::delete('team/invites/{invite}', [House\TeamController::class, 'withdraw'])->name('api.v1.house.team.withdraw');
+        Route::patch('team/{seat}', [House\TeamController::class, 'update'])->name('api.v1.house.team.update');
+        Route::delete('team/{seat}', [House\TeamController::class, 'destroy'])->name('api.v1.house.team.destroy');
         Route::get('scan/{member}', [House\ScanController::class, 'card'])->name('api.v1.house.scan.card');
         Route::post('scan', House\ScanController::class)->name('api.v1.house.scan');
 

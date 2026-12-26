@@ -24,7 +24,7 @@
                 <div class="card-header">
                     <h3 class="card-title">
                         Account
-                        <span class="badge bg-{{ match($editedUser->account_type) { 'admin' => 'purple', 'brand' => 'blue', default => 'teal' } }}-lt ms-2">
+                        <span class="badge bg-{{ match($editedUser->account_type) { 'admin' => 'purple', 'brand' => 'blue', 'team' => 'azure', default => 'teal' } }}-lt ms-2">
                             {{ $editedUser->typeLabel() }}
                         </span>
                         @if ($editedUser->isSuspended())
@@ -50,21 +50,28 @@
                                     <input type="text" name="name" class="form-control" value="{{ old('name', $editedUser->name) }}" required>
                                 </div>
                             @endunless
-                            <div class="{{ $editedUser->account_type === 'brand' ? 'col-md-12' : 'col-md-6' }} mb-3">
-                                <label class="form-label">Username</label>
-                                <input type="text" name="username" class="form-control" value="{{ old('username', $editedUser->username) }}" required>
+                            @unless ($editedUser->account_type === 'team')
+                                <div class="{{ $editedUser->account_type === 'brand' ? 'col-md-12' : 'col-md-6' }} mb-3">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" name="username" class="form-control" value="{{ old('username', $editedUser->username) }}" required>
+                                </div>
+                            @endunless
+                        </div>
+
+                        @if ($editedUser->account_type === 'brand' && blank($editedUser->email))
+                            @php $opener = $team->firstWhere('main', true)?->user; @endphp
+                            <p class="mb-3">No login of its own: @if ($opener)<a href="{{ route('admin.users.edit', $opener) }}">{{ $opener->name }}</a> ({{ $opener->email }}) opened it beside another brand.@else nobody works for it. @endif</p>
+                        @else
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="email" class="form-control" value="{{ old('email', $editedUser->email) }}" required>
                             </div>
-                        </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control" value="{{ old('email', $editedUser->email) }}" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">New Password</label>
-                            <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" placeholder="Leave blank to keep the current password">
-                        </div>
+                            <div class="mb-3">
+                                <label class="form-label">New Password</label>
+                                <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" placeholder="Leave blank to keep the current password">
+                            </div>
+                        @endif
 
                         @if ($editedUser->account_type === 'brand')
                             <hr>
@@ -173,6 +180,60 @@
                                 </div>
                             </div>
                         </form>
+                    </div>
+                </div>
+            @endif
+
+            @if ($editedUser->brandProfile)
+                <div class="card mb-4">
+                    <div class="card-header"><h3 class="card-title">Team ({{ $team->count() }})</h3></div>
+                    <div class="table-responsive">
+                        <table class="table card-table table-vcenter">
+                            <tbody>
+                                @foreach ($team as $seat)
+                                    <tr>
+                                        <td>
+                                            @if ($seat->user->is($editedUser)){{ $seat->user->name }}@else<a href="{{ route('admin.users.edit', $seat->user) }}">{{ $seat->user->name }}</a>@endif
+                                            @if ($seat->main)<span class="badge bg-blue-lt ms-1">Opened the brand</span>@endif
+                                            @if ($seat->user->isSuspended() && ! $seat->user->is($editedUser))<span class="badge bg-red-lt ms-1">Suspended</span>@endif
+                                            <div class="text-secondary small">{{ $seat->user->email }}</div>
+                                        </td>
+                                        <td class="text-secondary">{{ $seat->all_locations ? 'All locations' : $seat->locations->map(fn ($l) => $l->label())->implode(' · ') }}</td>
+                                        <td class="w-1">
+                                            @unless ($seat->main)
+                                                <form method="POST" action="{{ route('admin.users.team.destroy', [$editedUser, $seat]) }}" onsubmit="return confirm(@js('Take '.$seat->user->name.' out of the team? They are signed out at once.'));">
+                                                    @csrf @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                                </form>
+                                            @endunless
+                                        </td>
+                                    </tr>
+                                @endforeach
+                                @foreach ($teamInvites as $invite)
+                                    <tr>
+                                        <td>{{ $invite->email }}<div class="text-secondary small">Invited {{ $invite->sent_at->diffForHumans() }}{{ $invite->expires_at->isPast() ? ', the link has expired' : '' }}</div></td>
+                                        <td class="text-secondary">Not joined yet</td>
+                                        <td class="w-1">
+                                            <form method="POST" action="{{ route('admin.users.team-invites.destroy', [$editedUser, $invite]) }}">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
+            @if ($worksFor->isNotEmpty())
+                <div class="card mb-4">
+                    <div class="card-header"><h3 class="card-title">{{ $editedUser->brandProfile ? 'Also works for' : 'Works for' }}</h3></div>
+                    <div class="list-group list-group-flush">
+                        @foreach ($worksFor as $seat)
+                            <a class="list-group-item list-group-item-action" href="{{ route('admin.users.edit', $seat->brand->user) }}">{{ $seat->brand->business_name }}@if ($seat->main) <span class="badge bg-blue-lt ms-1">Opened the brand</span>@endif</a>
+                        @endforeach
                     </div>
                 </div>
             @endif
@@ -331,7 +392,7 @@
                         <dl class="row mb-3">
                             <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
                             <dt class="col-6">Terms accepted</dt><dd class="col-6">@if ($editedUser->terms_accepted_at)@include('admin.partials.when', ['at' => $editedUser->terms_accepted_at, 'day' => true])@else Not yet @endif</dd>
-                            <dt class="col-6">Seen by guests</dt><dd class="col-6">{{ $editedUser->guests_see_profile ? 'Yes' : 'No' }}</dd>
+                            @unless ($editedUser->account_type === 'team')<dt class="col-6">Seen by guests</dt><dd class="col-6">{{ $editedUser->guests_see_profile ? 'Yes' : 'No' }}</dd>@endunless
                             @if ($editedUser->account_type === 'influencer')
                                 <dt class="col-6">Card number</dt><dd class="col-6">{{ trim(chunk_split($editedUser->cardNumber(), 4, ' ')) }}</dd>
                             @endif
@@ -348,7 +409,7 @@
                             @if ($standing)
                                 <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated{{ $standing['partners'] ? ' with '.$standing['partners'].' '.($editedUser->account_type === 'brand' ? 'creators' : 'brands') : '' }}, {{ $standing['completed'] }} completed)</span></dd>
                             @endif
-                            <dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>
+                            @unless ($editedUser->account_type === 'team')<dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>@endunless
                             @if ($editedUser->account_type === 'brand')<dt class="col-6">Invitations</dt><dd class="col-6"><a href="{{ route('admin.invitations.index', ['q' => $editedUser->code]) }}">See all</a></dd>@endif
                             @if ($editedUser->account_type === 'influencer')<dt class="col-6">Audience</dt><dd class="col-6">{{ number_format((int) $editedUser->influencerProfile?->audience()) }}</dd>@endif
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
@@ -548,7 +609,7 @@
                                 <button type="submit" class="btn btn-outline-warning w-100">
                                     <i class="ti ti-lock me-1"></i> Suspend Account
                                 </button>
-                                <div class="form-hint mt-2">@if ($editedUser->account_type === 'admin') Signs them out at once.@else Takes effect at once: their profile and invitations are hidden, and all they see is that they are suspended, with Get support and Log out.@endif</div>
+                                <div class="form-hint mt-2">@if ($editedUser->account_type === 'admin') Signs them out at once.@else Takes effect at once: {{ $editedUser->account_type === 'team' ? '' : 'their profile and invitations are hidden, and ' }}all they see is that they are suspended, with Get support and Log out.@if ($editedUser->account_type === 'team') The brand itself goes on.@endif @endif</div>
                             @endif
                         </form>
 

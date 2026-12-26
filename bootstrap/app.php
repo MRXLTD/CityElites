@@ -55,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'legacy.ui' => \App\Http\Middleware\EnsureLegacyUi::class,
             'approved' => \App\Http\Middleware\EnsureApprovedMember::class,
             'active' => \App\Http\Middleware\EnsureNotSuspended::class,
+            'acting' => \App\Http\Middleware\ActForBrand::class,
         ]);
 
         // Runs on every request, not just /admin routes — it's the
@@ -82,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Domain\Messaging\MessagingException::class,
             \App\Domain\Membership\MembershipException::class,
             \App\Domain\SupportDesk\SupportDeskException::class,
+            \App\Domain\Team\TeamException::class,
         ]);
 
         // Rule violations from the Collaboration domain become stable, translatable API errors.
@@ -107,6 +109,14 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) []]], $e->status);
+        });
+
+        $exceptions->render(function (\App\Domain\Team\TeamException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) $e->context]], $e->status);
         });
 
         // What is missing in the API, or not for this member, says so in words,

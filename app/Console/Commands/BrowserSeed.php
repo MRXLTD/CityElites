@@ -4,6 +4,9 @@ namespace App\Console\Commands;
 
 use App\Domain\Membership\Setup;
 use App\Domain\Site\SiteTexts;
+use App\Domain\Team\Team;
+use App\Domain\Team\TeamInvite;
+use App\Domain\Team\TeamMember;
 use App\Models\Application;
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
@@ -32,6 +35,7 @@ use Illuminate\Support\Str;
  *   admin@sandbox.test        admin
  *   new@sandbox.test          a creator who has not set up their account yet
  *   newbrand@sandbox.test     a brand that has not
+ *   team@sandbox.test         Ines Duarte: in Harbour Kitchen's team (Cascais), and opened "Rooftop 22"
  *
  * v2 bookings: Mia confirmed for Sunday Brunch today (pass + check-in),
  * Leo's request for the tasting menu, and Leo's delivered "Wine pairing
@@ -79,7 +83,8 @@ class BrowserSeed extends Command
             'approved_at' => now(),
         ]);
         $harbour = BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Rua do Porto 12, Lisbon', 'latitude' => 38.7071, 'longitude' => -9.1355]);
-        BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Avenida da Praia 3, Cascais', 'latitude' => 38.6979, 'longitude' => -9.4215]);
+        $beach = BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Avenida da Praia 3, Cascais', 'latitude' => 38.6979, 'longitude' => -9.4215]);
+        $this->team($brand, $beach);
 
         $this->newcomers($niches->take(2));
         $mia = $this->influencer('mia-travels', 'influencer@sandbox.test', 'Mia Fernandes', 'Mia Travels',
@@ -266,6 +271,24 @@ class BrowserSeed extends Command
         ])->save();
 
         return $user;
+    }
+
+    /** Somebody who works for the brand at one of its places and has a brand of her own; and an invitation nobody has answered yet. */
+    private function team(BrandProfile $brand, BrandLocation $place): void
+    {
+        $team = app(Team::class);
+        $ines = $this->user('team', 'none', 'team@sandbox.test', 'Ines Duarte');
+        $ines->forceFill(['username' => null])->save();
+        $team->assign(TeamMember::query()->create(['brand_profile_id' => $brand->id, 'user_id' => $ines->id, 'added_by' => $brand->user_id]), [$place->id]);
+
+        $rooftop = $team->open($ines, 'Rooftop 22');
+        $rooftop->forceFill(['contact_phone' => '+351910000022', 'profile_completed_at' => now(), 'approved_at' => now()])->save();
+        $rooftop->user->forceFill(['setup_done' => Setup::BRAND, 'setup_completed_at' => now(), 'terms_version' => SiteTexts::version('terms'), 'terms_accepted_at' => now()])->save();
+        BrandLocation::forceCreate(['brand_profile_id' => $rooftop->id, 'formatted_address' => 'Rua Garrett 22, Lisbon', 'latitude' => 38.7107, 'longitude' => -9.1416]);
+        // She begins with the brand she works for, not with her own.
+        $ines->forceFill(['current_brand_id' => $brand->id])->save();
+
+        TeamInvite::query()->create(['brand_profile_id' => $brand->id, 'email' => 'joao@sandbox.test', 'all_locations' => true, 'token_hash' => hash('sha256', 'sandbox-invite'), 'invited_by' => $brand->user_id, 'sent_at' => now()->subDay(), 'expires_at' => now()->addDays(13)]);
     }
 
     /** Two who log in for the first time: the app asks them to set up their account first. */
