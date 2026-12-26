@@ -95,7 +95,7 @@
             </table>
         </div>
         <div class="card-footer d-flex align-items-center gap-3">
-            <button type="submit" class="btn btn-primary">Save plans</button>
+            <button type="submit" class="btn btn-primary flex-shrink-0">Save plans</button>
             <span class="text-secondary small">A plan only stops something new. What a brand has stays: its bookings, live invitations, locations and people.</span>
         </div>
     </form>

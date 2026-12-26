@@ -28,6 +28,10 @@ trait PaysWithStripe
         $this->envFile = storage_path('framework/testing/plans-'.getmypid().'.env');
         File::ensureDirectoryExists(dirname($this->envFile));
         File::put($this->envFile, "APP_KEY=base64:abc\nDB_DATABASE=influencer_testing\n");
+        $this->beforeApplicationDestroyed(function () {
+            File::delete($this->envFile);
+            File::deleteDirectory($this->envFile.'-backups');
+        });
         $this->app->instance(EnvFileService::class, new EnvFileService($this->envFile, $this->envFile.'-backups'));
         app(StripeSetup::class)->connect('sk_test_abc');
     }

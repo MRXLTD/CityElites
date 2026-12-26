@@ -96,6 +96,16 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByRole('button', { name: 'Save plans' }).click();
     await admin.getByText('Plans saved.').waitFor();
 
+    step('the admin gives a brand a free month');
+    await go(admin, '/admin/users?q=Harbour');
+    await admin.locator('tr', { hasText: 'Harbour Kitchen' }).locator('a[href$="/edit"]').first().click();
+    await admin.getByLabel('Free months').scrollIntoViewIfNeeded();
+    await settled(admin);
+    await shot(admin, 'plans-12-admin-brand', { full: true });
+    await admin.getByLabel('Note for the team').fill('For the photos');
+    await admin.getByRole('button', { name: 'Give' }).click();
+    await admin.getByText('For the photos').waitFor();
+
     step('its link says who invites');
     await go(guest, link.replace(/^[^/]+/, ''));
     await guest.getByText('Harbour Kitchen invites you').waitFor();
