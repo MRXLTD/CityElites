@@ -99,7 +99,7 @@ struct HomeScreen: View {
                 EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", { open(nil) }))
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 236)
+            TilePlaceholder()
         }
     }
 
@@ -195,8 +195,9 @@ struct HomeScreen: View {
             async let upcoming = BookingsAPI.list("upcoming", session: session)
             async let past = BookingsAPI.total("past", session: session)
             async let open = InvitationsAPI.list(eligibleOnly: true, query: "", session: session)
-            counts = try await numbers
+            // The large tile first.
             next = try await upcoming.first
+            counts = try await numbers
             completed = try await past
             if let found = try? await open { invitations = found }
         } catch {

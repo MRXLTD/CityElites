@@ -23,6 +23,8 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
     const el = cover.current;
     if (!el) return;
     let frame = 0;
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const own = bar?.content;
     const follow = () => {
       frame = 0;
       // It sinks into the page's colour, half of the way over the first half of the photo, and
@@ -30,6 +32,12 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
       // face stays a face for a while (user decisions 2026-12-26).
       const moved = Math.max(0, window.scrollY / Math.max(1, el.offsetHeight));
       el.style.setProperty('--ch-cover-dim', Math.min(1, moved < 0.5 ? moved * 0.9 : 0.45 + (moved - 0.5) * 1.4).toFixed(3));
+      // The top of the photo fades into black in every theme, and so does the bar over it, until
+      // the name goes under it (user decision 2026-12-26).
+      const night = el.offsetHeight ? Math.max(0, 1 - moved * 2) : 0;
+      document.documentElement.style.setProperty('--ch-cover-night', night.toFixed(3));
+      // The browser's own bar, above the photo.
+      if (bar && own) bar.content = night > 0.5 ? 'black' : own;
       el.style.setProperty('--ch-cover-blur', (Math.min(1, moved) ** 1.5).toFixed(3));
     };
     const onScroll = () => { frame ||= requestAnimationFrame(follow); };
@@ -38,6 +46,8 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
     window.addEventListener('resize', onScroll);
     return () => {
       cancelAnimationFrame(frame);
+      document.documentElement.style.removeProperty('--ch-cover-night');
+      if (bar && own) bar.content = own;
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
@@ -45,6 +55,7 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
 
   return (
     <div aria-hidden="true" className="pointer-events-none sticky top-0 h-0 md:hidden">
+      <div className="ch-cover-night bar-bleed absolute inset-x-0 top-0" />
       <div ref={cover} className="ch-cover bar-bleed absolute inset-x-0 top-0 overflow-hidden">
         {/* A blur lets the edges go: the same photo, already blurred, lies under them. */}
         {['ch-cover-under', 'ch-cover-photo'].map((layer) => (

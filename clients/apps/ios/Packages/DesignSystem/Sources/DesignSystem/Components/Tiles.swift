@@ -51,6 +51,22 @@ public struct AccentFolds: View {
     }
 }
 
+/// The large tile's place while the page loads. It stands still: Apple's test tool
+/// waits for anything that moves for ever.
+public struct TilePlaceholder: View {
+    @Environment(\.theme) private var theme
+
+    public init() {}
+
+    public var body: some View {
+        theme.surfaceRaised
+            .modifier(TileFrame(height: .tall))
+            .modifier(TileEdge())
+            .accessibilityElement()
+            .accessibilityLabel("Loading")
+    }
+}
+
 /// A photo with what it is about on it. `hero`: the large one that comes first,
 /// with room for a button below its words when `hasButton`.
 public struct PhotoTile: View {
@@ -87,7 +103,8 @@ public struct PhotoTile: View {
     @ViewBuilder
     private var photo: some View {
         if let image {
-            RemotePhoto(url: image)
+            // Grey until it is there, as the tile itself while the page loads.
+            theme.surfaceRaised.overlay { RemotePhoto(url: image, placeholder: false) }
         } else if let person {
             theme.surfaceRaised.overlay {
                 Text(initials(person)).displayFont(56).foregroundStyle(theme.fgSubtle).padding(.bottom, 40).accessibilityHidden(true)

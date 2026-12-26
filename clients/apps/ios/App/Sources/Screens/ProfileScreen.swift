@@ -186,6 +186,8 @@ struct ProfileScreen: View {
     @State private var scroll = CoverScroll()
     @State private var width: CGFloat = 393
     @State private var slides = Slides()
+    /// The clock and the buttons stand on the photo's black top.
+    @State private var isNight = false
     @State private var tab: Tab = LaunchOptions.showsAbout ? .about : .work
     /// The collaborators after the first page.
     @State private var others: [Profile.Person] = []
@@ -210,7 +212,8 @@ struct ProfileScreen: View {
                 ProgressView().padding(.top, 60)
             }
         }
-        .topGlass()
+        .topGlass(night: { hasNight ? scroll.night(width) : 0 })
+        .toolbarColorScheme(hasNight && isNight ? .dark : nil, for: .navigationBar)
         .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width, height: $0.safeAreaInsets.top) } action: { size in
             width = size.width
             scroll.rest = size.height
@@ -218,7 +221,7 @@ struct ProfileScreen: View {
         .background {
             ZStack(alignment: .top) {
                 theme.bg
-                if let photos = profile?.gallery, !photos.isEmpty { ProfileCover(photos: photos, slides: slides, width: width, scroll: scroll) }
+                if let photos = profile?.gallery, !photos.isEmpty { ProfileCover(photos: photos, slides: slides, width: width, scroll: scroll, isNight: $isNight) }
             }
             .ignoresSafeArea()
         }
@@ -228,17 +231,17 @@ struct ProfileScreen: View {
                 // Nobody else sees a brand's page before it is approved.
                 if session.me?.brandWaiting != true { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: AppRoute.account) { Text("Edit") }
+                    NavigationLink(value: AppRoute.account) { Text("Edit") }.tint(barTheme.accent)
                 }
             }
         }
         // Invite, the heart, Share, then the three dots (user decision 2026-12-26).
         .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username), blocked: { dismiss() }) {
             if profile?.canInvite == true, session.me?.isBrand == true {
-                ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
+                ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true }.tint(barTheme.accent) }
             }
             if let profile, let saved = profile.saved {
-                ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved, brand: profile.isBrand) }
+                ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved, brand: profile.isBrand).environment(\.theme, barTheme) }
             }
             if let profile, !profile.isMe { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
         }
@@ -258,6 +261,10 @@ struct ProfileScreen: View {
         .task(id: slidesOn) { await slide() }
     }
 
+    /// In a light theme the photo's top is black all the same (user decision 2026-12-26).
+    private var hasNight: Bool { !theme.isDark && profile?.gallery.isEmpty == false }
+    private var barTheme: Theme { hasNight && isNight ? theme.dark : theme }
+
     /// Whether the photos move on by themselves.
     private var slidesOn: Bool { (profile?.gallery.count ?? 0) > 1 && !slides.isStopped && !reducesMotion }
 
@@ -276,6 +283,7 @@ struct ProfileScreen: View {
         ShareLink(item: AppConfig.profileLink(profile.username), subject: Text(profile.name)) {
             Image(systemName: "square.and.arrow.up")
         }
+        .tint(barTheme.accent)
         .accessibilityLabel("Share profile")
     }
 

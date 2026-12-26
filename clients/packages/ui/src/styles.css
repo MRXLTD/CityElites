@@ -71,7 +71,7 @@
    sheets: each begins higher up and blurs what the ones below it leave. The box
    around them must have no opacity, mask or filter of its own, or the sheets
    see that box and not the page: `--ch-fade-shown` fades each sheet instead. */
-.ch-header-glass { position: absolute; inset: 0 0 -0.75rem; z-index: -1; pointer-events: none; }
+.ch-header-glass { --ch-glass-tint: var(--ch-color-surface-bar); position: absolute; inset: 0 0 -0.75rem; z-index: -1; pointer-events: none; }
 .ch-header-glass[data-shown='false'] { --ch-fade-shown: 0; }
 .ch-header-glass > i {
   /* Two names, for the same reason as in `glass`. */
@@ -84,7 +84,7 @@
 .ch-header-glass[data-shown] > i { transition: opacity var(--ch-motion-base) var(--ch-motion-ease); }
 .ch-header-glass > :nth-child(1) {
   --ch-fade-blur: calc(var(--ch-blur-sm) / 12); --ch-fade-from: 0%; --ch-fade-to: 10%;
-  background-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--ch-color-surface-bar) 40%, transparent) 16%, color-mix(in srgb, var(--ch-color-surface-bar) 85%, transparent) 34%, var(--ch-color-surface-bar) 55%);
+  background-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--ch-glass-tint) 40%, transparent) 16%, color-mix(in srgb, var(--ch-glass-tint) 85%, transparent) 34%, var(--ch-glass-tint) 55%);
 }
 .ch-header-glass > :nth-child(2) { --ch-fade-blur: calc(var(--ch-blur-sm) / 6); --ch-fade-from: 8%; --ch-fade-to: 22%; }
 .ch-header-glass > :nth-child(3) { --ch-fade-blur: calc(var(--ch-blur-sm) / 3); --ch-fade-from: 18%; --ch-fade-to: 40%; }
@@ -356,6 +356,9 @@
    theme: words on it read on any photo. */
 .ch-cover { --ch-cover-top: 0.6; height: calc(min(100cqw, 34rem) + env(safe-area-inset-top)); mask-image: linear-gradient(to bottom, rgb(0 0 0 / var(--ch-cover-top)), black 20%, black 44%, rgb(0 0 0 / 0.45) 63%, rgb(0 0 0 / 0.14) 80%, transparent); }
 .ch-cover img { object-position: 50% 20%; }
+/* Its top fades into black in every theme, and the bar over it is black as long as that is there. */
+.ch-cover-night { height: calc(min(100cqw, 34rem) + env(safe-area-inset-top)); background-image: linear-gradient(to bottom, black, black 20%, transparent 44%); opacity: var(--ch-cover-night, 0); }
+@media (width < 48rem) { .ch-header-glass { --ch-glass-tint: color-mix(in srgb, black calc(var(--ch-cover-night, 0) * 100%), var(--ch-color-surface-bar)); } }
 /* Several photos lie side by side and follow the finger on the strip in front of them (0 = the first). */
 .ch-cover-track { display: flex; height: 100%; transform: translateX(calc(var(--ch-cover-at, 0) * -100%)); }
 /* How far the page has moved over it, 0 to 1 each (ProfileCover). */

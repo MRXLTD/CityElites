@@ -26,7 +26,7 @@ struct DeskScreen: View {
                     if let desk {
                         content(desk)
                     } else if failure == nil {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
+                        TilePlaceholder()
                     }
                 }
                 .padding(.horizontal, 20)
