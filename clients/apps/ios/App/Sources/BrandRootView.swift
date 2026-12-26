@@ -30,38 +30,23 @@ struct BrandRootView: View {
 
     var body: some View {
         TabView(selection: selection) {
-            DeskScreen(open: { list in
+            page(.desk, DeskScreen(open: { list in
                 scope = list
                 selection.wrappedValue = .requests
-            })
-            .id(generation[.desk, default: 0])
-            .environment(\.tabStart, start(of: .desk))
-            .frostedTabBar()
+            }))
             .tabItem { Label("Desk", systemImage: "house") }
             .tag(HouseTab.desk)
-            InvitationsScreen()
-                .id(generation[.invitations, default: 0])
-                .environment(\.tabStart, start(of: .invitations))
-                .frostedTabBar()
+            page(.invitations, InvitationsScreen())
                 .tabItem { Label("Invitations", systemImage: "envelope.open") }
                 .tag(HouseTab.invitations)
-            BookingsScreen(showsCard: .constant(false), scope: $scope, forBrand: true)
-                .id(generation[.requests, default: 0])
-                .environment(\.tabStart, start(of: .requests))
-                .frostedTabBar()
+            page(.requests, BookingsScreen(showsCard: .constant(false), scope: $scope, forBrand: true))
                 .tabItem { Label("Requests", systemImage: "calendar") }
                 .tag(HouseTab.requests)
-            InboxScreen(showsCard: .constant(false), badge: badge)
-                .id(generation[.inbox, default: 0])
-                .environment(\.tabStart, start(of: .inbox))
-                .frostedTabBar()
+            page(.inbox, InboxScreen(showsCard: .constant(false), badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
                 .badge(badge.total)
                 .tag(HouseTab.inbox)
-            MeScreen(showsCard: .constant(false), elsewhere: badge.elsewhere)
-                .id(generation[.me, default: 0])
-                .environment(\.tabStart, start(of: .me))
-                .frostedTabBar()
+            page(.me, MeScreen(showsCard: .constant(false), elsewhere: badge.elsewhere))
                 .tabItem { Label("Me", systemImage: "person") }
                 // Something new in another of their brands.
                 .badge(badge.elsewhere)
@@ -69,6 +54,16 @@ struct BrandRootView: View {
         }
         .task { await badge.watch(session) }
         .takesPush(badge, open: open)
+    }
+
+    /// One tab, boxed: five whole screens as one type overflowed a phone's stack (0.14.0).
+    private func page(_ tab: HouseTab, _ screen: some View) -> AnyView {
+        screen
+            .boxed()
+            .id(generation[tab, default: 0])
+            .environment(\.tabStart, start(of: tab))
+            .frostedTabBar()
+            .boxed()
     }
 
     private func start(of tab: HouseTab) -> TabStart {

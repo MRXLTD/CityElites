@@ -11,6 +11,10 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.15.1
+
+- Fixed: the iPhone app closed right after opening (0.14.0).
+
 ## 0.15.0
 
 - Team: a brand invites the people it works with by email. Each has a login of their own and the same access; their locations decide which visits they hear about. Conversations and bookings say who of the team wrote, confirmed or checked in.

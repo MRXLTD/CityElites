@@ -35,37 +35,22 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: selection) {
-            HomeScreen(showsCard: $showsCard, open: { scope in
+            page(.home, HomeScreen(showsCard: $showsCard, open: { scope in
                 if let scope { bookingsScope = scope; selection.wrappedValue = .bookings } else { selection.wrappedValue = .discover }
-            })
-                .id(generation[.home, default: 0])
-                .environment(\.tabStart, start(of: .home))
-                .frostedTabBar()
+            }))
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            DiscoverScreen(showsCard: $showsCard)
-                .id(generation[.discover, default: 0])
-                .environment(\.tabStart, start(of: .discover))
-                .frostedTabBar()
+            page(.discover, DiscoverScreen(showsCard: $showsCard))
                 .tabItem { Label("Discover", systemImage: "safari") }
                 .tag(AppTab.discover)
-            BookingsScreen(showsCard: $showsCard, scope: $bookingsScope, browse: { selection.wrappedValue = .discover })
-                .id(generation[.bookings, default: 0])
-                .environment(\.tabStart, start(of: .bookings))
-                .frostedTabBar()
+            page(.bookings, BookingsScreen(showsCard: $showsCard, scope: $bookingsScope, browse: { selection.wrappedValue = .discover }))
                 .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(AppTab.bookings)
-            InboxScreen(showsCard: $showsCard, badge: badge)
-                .id(generation[.inbox, default: 0])
-                .environment(\.tabStart, start(of: .inbox))
-                .frostedTabBar()
+            page(.inbox, InboxScreen(showsCard: $showsCard, badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
                 .badge(badge.total)
                 .tag(AppTab.inbox)
-            MeScreen(showsCard: $showsCard)
-                .id(generation[.me, default: 0])
-                .environment(\.tabStart, start(of: .me))
-                .frostedTabBar()
+            page(.me, MeScreen(showsCard: $showsCard))
                 .tabItem { Label("Me", systemImage: "person") }
                 .tag(AppTab.me)
         }
@@ -75,6 +60,16 @@ struct RootView: View {
         .task { await badge.watch(session) }
         .takesPush(badge, open: open)
         .task { await LaunchOptions.scrollPage() }
+    }
+
+    /// One tab, boxed: five whole screens as one type overflowed a phone's stack (0.14.0).
+    private func page(_ tab: AppTab, _ screen: some View) -> AnyView {
+        screen
+            .boxed()
+            .id(generation[tab, default: 0])
+            .environment(\.tabStart, start(of: tab))
+            .frostedTabBar()
+            .boxed()
     }
 
     private func start(of tab: AppTab) -> TabStart {
