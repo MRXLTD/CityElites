@@ -227,6 +227,10 @@
                 </div>
             @endif
 
+            @if ($editedUser->brandProfile)
+                @include('admin.users.plan', ['brand' => $editedUser->brandProfile])
+            @endif
+
             @if ($worksFor->isNotEmpty())
                 <div class="card mb-4">
                     <div class="card-header"><h3 class="card-title">{{ $editedUser->brandProfile ? 'Also works for' : 'Works for' }}</h3></div>

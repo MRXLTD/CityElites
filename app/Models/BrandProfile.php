@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Billing\Plans;
 use App\Models\Concerns\HasReplyTimeStat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,7 @@ class BrandProfile extends Model
             'status_override_at' => 'datetime',
             'approved_at' => 'datetime',
             'declined_at' => 'datetime',
+            'referral_rewarded_at' => 'datetime',
         ];
     }
 
@@ -47,6 +49,18 @@ class BrandProfile extends Model
                 \App\Domain\Team\TeamMember::query()->firstOrCreate(['brand_profile_id' => $brand->id, 'user_id' => $brand->user_id], ['main' => true]);
             }
         });
+        // Its free months begin the day it is let in, whoever let it in and where.
+        static::saved(function (self $brand): void {
+            if ($brand->approved_at !== null && ($brand->wasRecentlyCreated || $brand->wasChanged('approved_at'))) {
+                Plans::welcomeBrand($brand);
+            }
+        });
+    }
+
+    /** The brand whose link they joined with. */
+    public function referredBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by_id');
     }
 
     /** Our team has looked at this brand and let it in: it may publish and invite, and others see it (user decision 2026-12-25). */

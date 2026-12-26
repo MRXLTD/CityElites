@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plan;
+use App\Domain\Billing\PlanGrant;
+use App\Domain\Billing\Plans;
+use App\Domain\Billing\Stripe;
+use App\Domain\Billing\StripeException;
+use App\Domain\Billing\StripeSetup;
+use App\Domain\Billing\Subscription;
+use App\Http\Controllers\Controller;
+use App\Models\BrandProfile;
+use App\Support\Options;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+/** What brands pay for: names, prices, what each plan includes, free months, and the Stripe account behind it. */
+class PlanController extends Controller
+{
+    public function __construct(private readonly StripeSetup $setup) {}
+
+    public function index(Stripe $stripe): View
+    {
+        return view('admin.plans.index', [
+            'plans' => Plan::query()->inOrder()->get(),
+            'features' => Feature::cases(),
+            'on' => BrandProfile::query()->whereNotNull('approved_at')->get()->countBy(fn (BrandProfile $b) => Plans::of($b)->plan->id),
+            'income' => self::income(),
+            'oldPrices' => Subscription::query()->with('plan')->whereIn('status', ['active', 'trialing', 'past_due'])->get()->filter(fn (Subscription $s) => $s->plan && $s->price_cents !== $s->plan->price_cents)->countBy('plan_id'),
+            'rules' => [
+                'welcome' => ['months' => (int) Options::get('plans.welcome_months', Plans::WELCOME_MONTHS), 'plan' => Plans::welcome()['plan']->id ?? null],
+                'referral' => ['months' => (int) Options::get('plans.referral_months', Plans::REFERRAL_MONTHS), 'plan' => Plans::referral()['plan']->id ?? null],
+            ],
+            'connected' => $this->setup->isConnected() ? ['live' => $stripe->isLive(), 'at' => (string) Options::get('stripe.connected_at')] : null,
+        ]);
+    }
+
+    /** @return array{paying: int, later: int, failing: int, cents: int} */
+    public static function income(): array
+    {
+        $all = Subscription::query()->whereIn('status', ['active', 'trialing', 'past_due'])->get();
+
+        return [
+            'paying' => $all->where('status', 'active')->count(),
+            'later' => $all->where('status', 'trialing')->count(),
+            'failing' => $all->where('status', 'past_due')->count(),
+            'cents' => (int) $all->where('status', 'active')->sum('price_cents'),
+        ];
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'plans' => ['required', 'array'],
+            ...self::rules('plans.*.'),
+            'plans.*.features' => ['nullable', 'array'],
+            'plans.*.features.*.limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
+        ], attributes: ['plans.*.name' => 'name', 'plans.*.price' => 'price', 'plans.*.tagline' => 'line below the name', 'plans.*.features.*.limit' => 'limit']);
+
+        $plans = Plan::query()->whereKey(array_keys($data['plans']))->get();
+        DB::transaction(function () use ($plans, $data, $request) {
+            foreach ($plans as $plan) {
+                $row = $data['plans'][$plan->id];
+                $plan->forceFill([
+                    'name' => $row['name'],
+                    'tagline' => $row['tagline'] ?? null,
+                    'offered' => $plan->isFree() || $request->boolean("plans.{$plan->id}.offered"),
+                    'price_cents' => $plan->isFree() ? 0 : (int) round(((float) ($row['price'] ?? $plan->price_cents / 100)) * 100),
+                    'features' => self::features($request, $plan->id) ?: null,
+                ])->save();
+            }
+        });
+
+        return $this->tellStripe($plans->all(), 'Plans saved. They apply to every brand from now on.');
+    }
+
+    /** Another plan, with everything in it. */
+    public function store(Request $request): RedirectResponse
+    {
+        abort_if(Plan::query()->count() >= Plan::MAX, 422);
+        $data = $request->validate(['price' => ['required', 'decimal:0,2', 'min:1', 'max:10000']] + self::rules());
+        $base = Str::limit(Str::slug($data['name'], '_'), 26, '') ?: 'plan';
+        for ($slug = $base, $n = 2; Plan::query()->where('slug', $slug)->exists(); $n++) {
+            $slug = $base.'_'.$n;
+        }
+        $plan = Plan::query()->create(['slug' => $slug, 'name' => $data['name'], 'tagline' => $data['tagline'] ?? null, 'price_cents' => (int) round($data['price'] * 100), 'position' => (int) Plan::query()->max('position') + 1]);
+
+        return $this->tellStripe([$plan], $plan->name.' added. It includes everything until you change that.');
+    }
+
+    public function destroy(Plan $plan): RedirectResponse
+    {
+        if ($plan->isFree()) {
+            return back()->with('admin_error', 'Brands without a paid plan are on this one, so it stays.');
+        }
+        if (PlanGrant::query()->where('plan_id', $plan->id)->exists() || Subscription::query()->where('plan_id', $plan->id)->exists()) {
+            return back()->with('admin_error', "Brands have or had {$plan->name}. Untick “Brands can choose it” instead: nobody new gets it, and nobody loses it.");
+        }
+        $plan->delete();
+
+        return $this->tellStripe([], $plan->name.' removed.');
+    }
+
+    /** How many free months new brands get, and what bringing in a business is worth. */
+    public function options(Request $request): RedirectResponse
+    {
+        $plan = ['required', 'integer', 'exists:plans,id'];
+        $data = $request->validate([
+            'welcome_months' => ['required', 'integer', 'min:0', 'max:24'],
+            'welcome_plan' => $plan,
+            'referral_months' => ['required', 'integer', 'min:0', 'max:12'],
+            'referral_plan' => $plan,
+        ]);
+        foreach ($data as $key => $value) {
+            Options::set('plans.'.$key, (int) $value);
+        }
+
+        return back()->with('admin_success', 'Saved. It counts for brands we let in from now on; free months already given stay.');
+    }
+
+    /** With a new key, or everything at Stripe set up once more. */
+    public function connect(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['secret' => [$this->setup->isConnected() ? 'nullable' : 'required', 'string', 'max:255', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/']], ['secret.regex' => 'That is not a secret key. It starts with sk_test_ or sk_live_.', 'secret.required' => 'Paste the secret key of the Stripe account.']);
+        try {
+            $this->setup->connect($data['secret'] ?? null);
+        } catch (StripeException $e) {
+            return back()->with('admin_error', 'Stripe is not connected: '.$e->getMessage());
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return back()->with('admin_error', 'Stripe is not connected: '.$e->getMessage());
+        }
+
+        return back()->with('admin_success', 'Stripe is connected. Plans, prices and events are set up there, and brands can pay now.');
+    }
+
+    /** @param list<Plan> $plans */
+    private function tellStripe(array $plans, string $done): RedirectResponse
+    {
+        if ($this->setup->isConnected()) {
+            try {
+                foreach ($plans as $plan) {
+                    $this->setup->publish($plan);
+                }
+                $this->setup->pages();
+            } catch (StripeException $e) {
+                report($e);
+
+                return back()->with('admin_error', $done.' But Stripe doesn’t know yet, so nobody can choose a changed plan: '.$e->getMessage().' Try “Set up again” below.');
+            }
+        }
+
+        return back()->with('admin_success', $done);
+    }
+
+    /** @return array<string, list<string>> */
+    private static function rules(string $prefix = ''): array
+    {
+        return [
+            $prefix.'name' => ['required', 'string', 'max:40'],
+            $prefix.'tagline' => ['nullable', 'string', 'max:160'],
+            ...($prefix === '' ? [] : [$prefix.'price' => ['nullable', 'decimal:0,2', 'min:1', 'max:10000']]),
+        ];
+    }
+
+    /** Only what a plan leaves out or limits is kept. @return array<string, array{on: bool, limit: int|null}> */
+    private static function features(Request $request, int $id): array
+    {
+        $kept = [];
+        foreach (Feature::cases() as $f) {
+            $on = $request->boolean("plans.{$id}.features.{$f->value}.on");
+            $limit = $f->isCounted() && $request->filled("plans.{$id}.features.{$f->value}.limit") ? $request->integer("plans.{$id}.features.{$f->value}.limit") : null;
+            if (! $on || $limit !== null) {
+                $kept[$f->value] = ['on' => $on, 'limit' => $limit];
+            }
+        }
+
+        return $kept;
+    }
+}

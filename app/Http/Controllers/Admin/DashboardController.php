@@ -12,6 +12,7 @@ use App\Models\ContactMessage;
 use App\Models\InfluencerSocial;
 use App\Models\SocialLookup;
 use App\Models\User;
+use App\Support\AdminRoles;
 use Illuminate\View\View;
 
 /** /admin's landing page: what waits for an admin, then real platform-wide counts. */
@@ -53,6 +54,7 @@ class DashboardController extends Controller
                 'completed' => $n(Status::Completed),
                 'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NotDelivered, Status::NoShow),
             ],
+            'income' => AdminRoles::allows(auth()->user(), 'admin.plans.index') ? PlanController::income() : null,
             'crawler' => $this->crawler(),
             'backup' => $backup->latest(),
             'recentUsers' => User::with(['brandProfile', 'influencerProfile'])->latest()->limit(10)->get(),

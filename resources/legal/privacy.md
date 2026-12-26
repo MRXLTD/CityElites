@@ -1,4 +1,4 @@
-<!-- 2026-12-26 -->
+<!-- 2026-12-27 -->
 
 This page explains which personal data {app} uses, why, who sees it, and what you can do about it.
 
@@ -24,6 +24,8 @@ Our representative in the European Union will be named here before {app} opens t
 
 **Reports and blocks.** What you report, whom you block, and what we decided, to keep members safe.
 
+**Plans and invoices.** If a brand pays for a plan: which plan, what was paid and when, the invoices, and the kind and last four digits of the card. The card itself is typed in at Stripe, never here. If one brand brings in another, we keep a note of it, because both get something for it.
+
 **Technical data.** When and with which device you’re signed in, your internet address, the app’s version, and what went wrong if a page or the app fails. We use this to keep {app} secure and to repair it.
 
 **Notifications.** If you allow them, an address of your phone or browser to which we can send them. You can switch every kind of notification and email off in the settings.
@@ -32,7 +34,7 @@ Our representative in the European Union will be named here before {app} opens t
 
 ## 3. What allows us to do this
 
-- **Our agreement with you**: your account, profile, bookings, messages, ratings, support and the emails that belong to them.
+- **Our agreement with you**: your account, profile, bookings, messages, ratings, support, plans and the emails that belong to them.
 - **Our legitimate interest** in a trustworthy and secure club: looking at applications, counting followers, statuses, reports, protection against abuse, and finding faults. You can object to this at any time.
 - **Your consent**: notifications and your location. You can take it back in the settings of the app or your device.
 - **The law**, where it obliges us to keep or hand over something.
@@ -48,6 +50,7 @@ Whom you see and what you can ask for depends in part on figures: an invitation 
 
 Some companies work for us:
 
+- **Stripe**, which collects the payments for plans and writes the invoices. It gets the name and email address of the brand, and what you type in on its pages. For some of it, such as preventing fraud, Stripe is responsible itself: see stripe.com/privacy.
 - **IONOS**, in whose data centre in Germany our server stands. Our emails are sent from there too.
 - **Bright Data**, which reads the public pages of Instagram and X for us. It gets the name of the account, nothing else.
 - **LocationIQ**, which finds the addresses brands search for.
@@ -67,6 +70,7 @@ On our server in Germany. Because our company is in the United Kingdom, our team
 - **A paused membership** is cancelled after a year. We write to you a week before.
 - **Applications we decline**: two years, so that we can look at a new one fairly.
 - **Messages from the contact form**: two years. **Decided reports**: three years.
+- **Invoices**: six years after the end of the financial year they belong to, because tax law asks for it. When a brand has left, only Stripe keeps them for us.
 - **Error reports**: up to 90 days. **Backups**: 30 days, then they’re overwritten.
 
 ## 7. Your rights

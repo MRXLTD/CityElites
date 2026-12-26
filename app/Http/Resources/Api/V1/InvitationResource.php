@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\Reputation;
 use App\Models\Offer;
@@ -30,6 +31,7 @@ class InvitationResource extends JsonResource
         $inputs = $request->attributes->get('eligibility_inputs');
         $mine = $request->attributes->get('collaborations_by_offer', collect())->get($offer->id);
         $elig = $inputs ? $this->eligibility($campaign, $offer, $inputs, $offer->allow_ineligible_to_apply) : null;
+        $instant = Plans::hasInstantBook($brand);
 
         return [
             'id' => $offer->id,
@@ -77,7 +79,7 @@ class InvitationResource extends JsonResource
                 'capacity' => (int) $s->capacity,
                 'remaining' => (int) max(0, (int) $s->capacity - (int) ($s->held_count ?? 0)),
                 'party_size_max' => (int) $s->party_size_max,
-                'instant_book' => (bool) $s->instant_book,
+                'instant_book' => $s->instant_book && $instant,
             ])->values()->all(),
             'eligibility' => $elig === null ? null : [
                 'eligible' => (bool) $elig['eligible'],

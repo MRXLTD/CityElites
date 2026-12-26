@@ -75,6 +75,8 @@ class JoinController extends Controller
             /** The person registering. */
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
+            /** The code of the brand whose link they came with (`/join/brand?from=…`); an unknown one is ignored. */
+            'from' => ['nullable', 'string', 'max:12'],
         ]);
         $signup->start($data);
 

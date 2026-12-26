@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\House;
 
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\CollaborationException;
 use App\Http\Controllers\Controller;
 use App\Models\BrandLocation;
@@ -71,6 +73,7 @@ class LocationController extends Controller
         if ($brand->locations()->count() >= BrandProfile::MAX_LOCATIONS) {
             throw ValidationException::withMessages(['place_id' => 'You can add up to '.BrandProfile::MAX_LOCATIONS.' locations.']);
         }
+        Plans::require($brand, Feature::Locations);
         $r = Cache::get($this->key($brand, $placeId));
         if (! is_array($r)) {
             throw ValidationException::withMessages(['place_id' => 'Search for the address again, then pick it from the list.']);

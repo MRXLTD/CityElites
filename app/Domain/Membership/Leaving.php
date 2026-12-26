@@ -2,6 +2,8 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Billing\Billing;
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
@@ -52,6 +54,10 @@ class Leaving
     {
         if ($this->openBookings($user)->isNotEmpty()) {
             throw CollaborationException::openBookings();
+        }
+        // Nobody pays while they are away: the plan runs out, and they can keep it if they are back before.
+        if ($user->account_type === 'brand' && ($has = Plans::subscription($user->brandProfile))?->isRunning() && ! $has->isEnding()) {
+            app(Billing::class)->cancel($user->brandProfile);
         }
         foreach ($this->bookings($user)->whereIn('status', [Status::Requested->value, Status::Waitlisted->value])->get() as $c) {
             $c->receiverUserId() === $user->id ? $this->machine->decline($c, $user) : $this->machine->cancel($c, $user);

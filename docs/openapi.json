@@ -7759,6 +7759,14 @@
                                         "type": "string",
                                         "format": "email",
                                         "maxLength": 255
+                                    },
+                                    "from": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The code of the brand whose link they came with (`/join/brand?from=\u2026`); an unknown one is ignored.",
+                                        "maxLength": 12
                                     }
                                 },
                                 "required": [
@@ -8399,7 +8407,7 @@
         "/house/options": {
             "get": {
                 "operationId": "v1.house.options",
-                "description": "Niches, the brand's own locations and the limits the builder must obey.",
+                "description": "Niches, the brand's own locations and the limits the builder must obey.\n`plan` says before anything is filled in whether the brand's plan has room\nfor another live invitation (`full` is the reason when it hasn't), and\nwhether dates can have Instant Book.",
                 "summary": "Builder options",
                 "tags": [
                     "Lookup"
@@ -8487,13 +8495,36 @@
                                                 "description_max",
                                                 "max_niches"
                                             ]
+                                        },
+                                        "plan": {
+                                            "type": "object",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "full": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "instant_book": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "full",
+                                                "instant_book"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "niches",
                                         "platforms",
                                         "locations",
-                                        "limits"
+                                        "limits",
+                                        "plan"
                                     ]
                                 }
                             }
@@ -9584,6 +9615,1114 @@
                     }
                 },
                 "security": []
+            }
+        },
+        "/plans": {
+            "get": {
+                "operationId": "v1.plans",
+                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. Creators never pay. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get.",
+                "summary": "Plans for brands",
+                "tags": [
+                    "Plan"
+                ],
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 12
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "plans": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "slug": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "tagline": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "price_cents": {
+                                                        "type": "integer"
+                                                    },
+                                                    "features": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "key": {
+                                                                    "type": "string"
+                                                                },
+                                                                "text": {
+                                                                    "type": "string"
+                                                                },
+                                                                "included": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "key",
+                                                                "text",
+                                                                "included"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "slug",
+                                                    "name",
+                                                    "tagline",
+                                                    "price_cents",
+                                                    "features"
+                                                ]
+                                            }
+                                        },
+                                        "same": {
+                                            "type": "boolean"
+                                        },
+                                        "welcome": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "months": {
+                                                    "type": "integer"
+                                                },
+                                                "plan": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "months",
+                                                "plan"
+                                            ]
+                                        },
+                                        "referral": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "image_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "months": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "image_url",
+                                                "months"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "currency",
+                                        "plans",
+                                        "same",
+                                        "welcome",
+                                        "referral"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/house/plan": {
+            "get": {
+                "operationId": "v1.house.plan.show",
+                "description": "What the brand is on, why (`source`: free, welcome, referral, gift, paid\nor subscription) and until when; what it uses of it; its subscription;\nthe plans to choose from; its invoices; and its link for bringing in\nother businesses. `open` is false as long as nobody can pay yet.",
+                "summary": "Our plan",
+                "tags": [
+                    "Plan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "current": {
+                                            "type": "object",
+                                            "properties": {
+                                                "slug": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "source": {
+                                                    "type": "string"
+                                                },
+                                                "until": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "features": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "text": {
+                                                                "type": "string"
+                                                            },
+                                                            "included": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "text",
+                                                            "included"
+                                                        ]
+                                                    }
+                                                },
+                                                "usage": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "used": {
+                                                                "type": "integer"
+                                                            },
+                                                            "limit": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label",
+                                                            "used",
+                                                            "limit"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "slug",
+                                                "name",
+                                                "source",
+                                                "until",
+                                                "features",
+                                                "usage"
+                                            ]
+                                        },
+                                        "subscription": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "plan": {
+                                                    "type": "string"
+                                                },
+                                                "slug": {
+                                                    "type": "string"
+                                                },
+                                                "price_cents": {
+                                                    "type": "integer"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "renews_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ends_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "card": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "plan",
+                                                "slug",
+                                                "price_cents",
+                                                "status",
+                                                "renews_at",
+                                                "ends_at",
+                                                "card"
+                                            ]
+                                        },
+                                        "plans": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "slug": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "tagline": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "price_cents": {
+                                                        "type": "integer"
+                                                    },
+                                                    "features": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "key": {
+                                                                    "type": "string"
+                                                                },
+                                                                "text": {
+                                                                    "type": "string"
+                                                                },
+                                                                "included": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "key",
+                                                                "text",
+                                                                "included"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "buyable": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "first_charge_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "slug",
+                                                    "name",
+                                                    "tagline",
+                                                    "price_cents",
+                                                    "features",
+                                                    "buyable",
+                                                    "first_charge_at"
+                                                ]
+                                            }
+                                        },
+                                        "same": {
+                                            "type": "boolean"
+                                        },
+                                        "open": {
+                                            "type": "boolean"
+                                        },
+                                        "invoices": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "number": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "issued_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "total_cents": {
+                                                        "type": "integer"
+                                                    },
+                                                    "url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "number",
+                                                    "issued_at",
+                                                    "total_cents",
+                                                    "url"
+                                                ]
+                                            }
+                                        },
+                                        "referral": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "url": {
+                                                    "type": "string"
+                                                },
+                                                "months": {
+                                                    "type": "integer"
+                                                },
+                                                "brought": {
+                                                    "type": "integer"
+                                                },
+                                                "rewarded": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "url",
+                                                "months",
+                                                "brought",
+                                                "rewarded"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "current",
+                                        "subscription",
+                                        "plans",
+                                        "same",
+                                        "open",
+                                        "invoices",
+                                        "referral"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/plan/checkout": {
+            "post": {
+                "operationId": "v1.house.plan.checkout",
+                "description": "The address of the payment provider's page. Free time the brand has comes\nfirst: nothing is charged before it is over. The page sends them back to\n`/settings/plan?paid=\u2026`; send that along to `POST /house/plan/refresh`.",
+                "summary": "Pay for a plan",
+                "tags": [
+                    "Plan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "plan": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "plan"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "url"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/plan/refresh": {
+            "post": {
+                "operationId": "v1.house.plan.refresh",
+                "description": "Reads the subscription there again. `session` is what the address came\nback with after paying; leave it out after any other page there.",
+                "summary": "Back from the payment provider",
+                "tags": [
+                    "Plan"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "session": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^cs_[A-Za-z0-9_]+$",
+                                        "maxLength": 255
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "current": {
+                                            "type": "object",
+                                            "properties": {
+                                                "slug": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "source": {
+                                                    "type": "string"
+                                                },
+                                                "until": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "features": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "text": {
+                                                                "type": "string"
+                                                            },
+                                                            "included": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "text",
+                                                            "included"
+                                                        ]
+                                                    }
+                                                },
+                                                "usage": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "used": {
+                                                                "type": "integer"
+                                                            },
+                                                            "limit": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label",
+                                                            "used",
+                                                            "limit"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "slug",
+                                                "name",
+                                                "source",
+                                                "until",
+                                                "features",
+                                                "usage"
+                                            ]
+                                        },
+                                        "subscription": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "plan": {
+                                                    "type": "string"
+                                                },
+                                                "slug": {
+                                                    "type": "string"
+                                                },
+                                                "price_cents": {
+                                                    "type": "integer"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "renews_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ends_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "card": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "plan",
+                                                "slug",
+                                                "price_cents",
+                                                "status",
+                                                "renews_at",
+                                                "ends_at",
+                                                "card"
+                                            ]
+                                        },
+                                        "plans": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "slug": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "tagline": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "price_cents": {
+                                                        "type": "integer"
+                                                    },
+                                                    "features": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "key": {
+                                                                    "type": "string"
+                                                                },
+                                                                "text": {
+                                                                    "type": "string"
+                                                                },
+                                                                "included": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "key",
+                                                                "text",
+                                                                "included"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "buyable": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "first_charge_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "slug",
+                                                    "name",
+                                                    "tagline",
+                                                    "price_cents",
+                                                    "features",
+                                                    "buyable",
+                                                    "first_charge_at"
+                                                ]
+                                            }
+                                        },
+                                        "same": {
+                                            "type": "boolean"
+                                        },
+                                        "open": {
+                                            "type": "boolean"
+                                        },
+                                        "invoices": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "number": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "issued_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "total_cents": {
+                                                        "type": "integer"
+                                                    },
+                                                    "url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "number",
+                                                    "issued_at",
+                                                    "total_cents",
+                                                    "url"
+                                                ]
+                                            }
+                                        },
+                                        "referral": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "url": {
+                                                    "type": "string"
+                                                },
+                                                "months": {
+                                                    "type": "integer"
+                                                },
+                                                "brought": {
+                                                    "type": "integer"
+                                                },
+                                                "rewarded": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "url",
+                                                "months",
+                                                "brought",
+                                                "rewarded"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "current",
+                                        "subscription",
+                                        "plans",
+                                        "same",
+                                        "open",
+                                        "invoices",
+                                        "referral"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/plan/change": {
+            "post": {
+                "operationId": "v1.house.plan.change",
+                "description": "A dearer one answers with the address of the page that shows what the rest\nof the month costs and takes the payment. A cheaper one is agreed at once\nand starts when the paid month is over; `url` is null then.",
+                "summary": "Change to another plan",
+                "tags": [
+                    "Plan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "plan": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "plan"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "url"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/plan/cancel": {
+            "post": {
+                "operationId": "v1.house.plan.cancel",
+                "description": "The plan stays until the time that is paid (or free) is over.",
+                "summary": "End the subscription",
+                "tags": [
+                    "Plan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ends_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "ends_at"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/plan/resume": {
+            "post": {
+                "operationId": "v1.house.plan.resume",
+                "summary": "Keep the subscription after all",
+                "tags": [
+                    "Plan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "renews_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "renews_at"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/plan/details": {
+            "post": {
+                "operationId": "v1.house.plan.details",
+                "description": "The address of the payment provider's page for them; with `card` the one\nthat only asks for another card.",
+                "summary": "Card and billing details",
+                "tags": [
+                    "Plan"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "card": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "url"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/me/welcomed": {

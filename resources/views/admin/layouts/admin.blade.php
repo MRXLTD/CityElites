@@ -102,6 +102,7 @@
                                 ['admin.invitations.index', ['admin.invitations.*', 'admin.campaigns.offers.*'], 'sparkles', 'Invitations', 0],
                                 ['admin.campaigns.index', ['admin.campaigns.index', 'admin.campaigns.edit'], 'stack-2', 'Collections', 0],
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
+                                ['admin.plans.index', ['admin.plans.*'], 'credit-card', 'Plans', 0],
                                 ['admin.support.index', ['admin.support.*'], 'lifebuoy', 'Support', $awaitingSupport],
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
                                 ['admin.reports.index', ['admin.reports.*'], 'flag', 'Reports', \App\Domain\Trust\Reports::openCount()],

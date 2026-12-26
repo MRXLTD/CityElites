@@ -18,12 +18,14 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PageController;
+use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SetupController;
+use App\Http\Controllers\Api\V1\StripeWebhookController;
 use App\Http\Controllers\Api\V1\SupportController;
 use App\Http\Controllers\Api\V1\TeamInviteController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +47,9 @@ Route::get('profiles/{username}', [ProfileController::class, 'show'])->middlewar
 Route::get('join/options', [JoinController::class, 'options'])->name('api.v1.join.options');
 Route::post('join', [JoinController::class, 'store'])->middleware('throttle:join')->name('api.v1.join.store');
 Route::get('pages/{page}', PageController::class)->middleware('throttle:60,1')->name('api.v1.pages.show');
+Route::get('plans', PlanController::class)->middleware('throttle:60,1')->name('api.v1.plans');
+// Signed by Stripe; nobody else gets in.
+Route::post('stripe/webhook', StripeWebhookController::class)->name('api.v1.stripe.webhook');
 // Anybody may report a public profile.
 Route::post('reports', ReportController::class)->middleware('throttle:10,60')->name('api.v1.reports.store');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
@@ -164,6 +169,13 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::delete('team/invites/{invite}', [House\TeamController::class, 'withdraw'])->name('api.v1.house.team.withdraw');
         Route::patch('team/{seat}', [House\TeamController::class, 'update'])->name('api.v1.house.team.update');
         Route::delete('team/{seat}', [House\TeamController::class, 'destroy'])->name('api.v1.house.team.destroy');
+        Route::get('plan', [House\PlanController::class, 'show'])->name('api.v1.house.plan.show');
+        Route::post('plan/checkout', [House\PlanController::class, 'checkout'])->middleware('throttle:20,1')->name('api.v1.house.plan.checkout');
+        Route::post('plan/refresh', [House\PlanController::class, 'refresh'])->middleware('throttle:20,1')->name('api.v1.house.plan.refresh');
+        Route::post('plan/change', [House\PlanController::class, 'change'])->middleware('throttle:20,1')->name('api.v1.house.plan.change');
+        Route::post('plan/cancel', [House\PlanController::class, 'cancel'])->middleware('throttle:20,1')->name('api.v1.house.plan.cancel');
+        Route::post('plan/resume', [House\PlanController::class, 'resume'])->middleware('throttle:20,1')->name('api.v1.house.plan.resume');
+        Route::post('plan/details', [House\PlanController::class, 'details'])->middleware('throttle:20,1')->name('api.v1.house.plan.details');
         Route::get('scan/{member}', [House\ScanController::class, 'card'])->name('api.v1.house.scan.card');
         Route::post('scan', House\ScanController::class)->name('api.v1.house.scan');
 

@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn () => \App\Domain\Ops\ErrorLog::prune())->dailyAt('04:00')->name('errors:prune');
         // What the privacy policy promises to forget.
         $schedule->call(fn () => \App\Domain\Membership\Retention::sweep())->dailyAt('04:10')->name('privacy:forget');
+        // Free time that ends, and subscriptions read again in case an event got lost.
+        $schedule->command('plans:sweep')->dailyAt('09:30')->withoutOverlapping();
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
@@ -84,6 +86,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Domain\Membership\MembershipException::class,
             \App\Domain\SupportDesk\SupportDeskException::class,
             \App\Domain\Team\TeamException::class,
+            \App\Domain\Billing\PlanException::class,
         ]);
 
         // Rule violations from the Collaboration domain become stable, translatable API errors.
@@ -112,6 +115,14 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (\App\Domain\Team\TeamException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) $e->context]], $e->status);
+        });
+
+        $exceptions->render(function (\App\Domain\Billing\PlanException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }

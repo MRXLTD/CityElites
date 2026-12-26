@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\House;
 
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
@@ -76,6 +78,10 @@ class InvitationController extends Controller
     {
         $brand = $this->brand($request);
         Setup::require($request->user());
+        Plans::require($brand, Feature::LiveInvitations);
+        if (collect($request->validated('slots'))->contains(fn (array $s) => (bool) ($s['instant_book'] ?? false))) {
+            Plans::require($brand, Feature::InstantBook);
+        }
 
         $data = $request->validated() + ['collaboration_type' => 'review', 'min_followers' => (int) config('app.min_followers_threshold'), 'platforms' => array_keys(InfluencerSocial::PLATFORM_LABELS), 'niche_ids' => [], 'location_mode' => 'all'];
         $data['description'] = trim((string) ($data['description'] ?? ''));
@@ -158,6 +164,9 @@ class InvitationController extends Controller
         $this->owned($request, $offer);
         $data = $request->validated();
         $places = isset($data['location_mode']) ? $this->placesFor($offer, $data) : null;
+        if (($data['status'] ?? null) === 'active' && $offer->campaign->status !== 'active' && $offer->isBookable()) {
+            Plans::require($this->brand($request), Feature::LiveInvitations);
+        }
 
         DB::transaction(function () use ($data, $offer, $places) {
             if ($places !== null) {
@@ -337,6 +346,7 @@ class InvitationController extends Controller
     {
         $this->owned($request, $offer);
         Setup::require($request->user());
+        Plans::require($this->brand($request), Feature::Invites);
         $data = $request->validate([
             'username' => ['required', 'string', 'max:255'],
             'slot_id' => ['nullable', 'integer'],
@@ -360,6 +370,13 @@ class InvitationController extends Controller
     public function addSlot(SlotRequest $request, Offer $offer): JsonResponse
     {
         $this->owned($request, $offer);
+        // A new date brings an ended invitation back: one more that is live.
+        if (! $offer->isBookable() && $offer->campaign->status === 'active') {
+            Plans::require($this->brand($request), Feature::LiveInvitations);
+        }
+        if ($request->boolean('instant_book')) {
+            Plans::require($this->brand($request), Feature::InstantBook);
+        }
         $offer->bookingSlots()->create(OfferSlot::attributesFrom($request->validated()));
         $offer->syncWindowFromSlots();
 
@@ -380,6 +397,10 @@ class InvitationController extends Controller
         }
         if ((int) $data['capacity'] < $slot->heldCount()) {
             throw CollaborationException::slotInUse();
+        }
+
+        if (($data['instant_book'] ?? false) && ! $slot->instant_book) {
+            Plans::require($this->brand($request), Feature::InstantBook);
         }
 
         $added = (int) $data['capacity'] - (int) $slot->capacity;
@@ -419,7 +440,8 @@ class InvitationController extends Controller
     {
         $this->owned($request, $offer);
 
-        return ['data' => $suggested->for($offer)];
+        // A plan without them: no list, and nothing to refuse.
+        return ['data' => Plans::allows($this->brand($request), Feature::Suggestions) ? $suggested->for($offer) : []];
     }
 
     /** Remove a date that has no bookings */

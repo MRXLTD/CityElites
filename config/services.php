@@ -57,6 +57,17 @@ return [
         'bundle_id' => env('APNS_BUNDLE_ID'),
     ],
 
+    // What brands pay their plans with. Admin → Plans connects it and fills in the
+    // webhook's secret. Blank = plans are shown and nobody can pay yet.
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        // Stripe adds VAT by itself, once "Stripe Tax" is set up in the account.
+        'tax' => (bool) env('STRIPE_TAX', false),
+        // Sandbox only: an account that lives in the cache and pays at once (bin/browse).
+        'fake' => (bool) env('STRIPE_FAKE', false),
+    ],
+
     // Web push. Blank keys = push disabled (no prompt, nothing sent).
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),

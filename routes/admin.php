@@ -111,6 +111,16 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/brand-levels/new', [\App\Http\Controllers\Admin\BrandLevelController::class, 'store'])->name('brand-levels.store');
     Route::delete('/brand-levels/{brandLevel}', [\App\Http\Controllers\Admin\BrandLevelController::class, 'destroy'])->name('brand-levels.destroy');
 
+    Route::get('/plans', [\App\Http\Controllers\Admin\PlanController::class, 'index'])->name('plans.index');
+    Route::post('/plans', [\App\Http\Controllers\Admin\PlanController::class, 'update'])->name('plans.update');
+    Route::post('/plans/new', [\App\Http\Controllers\Admin\PlanController::class, 'store'])->name('plans.store');
+    Route::post('/plans/free-months', [\App\Http\Controllers\Admin\PlanController::class, 'options'])->name('plans.options');
+    Route::post('/plans/stripe', [\App\Http\Controllers\Admin\PlanController::class, 'connect'])->middleware('throttle:10,1')->name('plans.connect');
+    Route::delete('/plans/{plan}', [\App\Http\Controllers\Admin\PlanController::class, 'destroy'])->name('plans.destroy');
+    Route::post('/users/{user:code}/plan', [\App\Http\Controllers\Admin\BrandPlanController::class, 'give'])->name('users.plan.give');
+    Route::delete('/users/{user:code}/plan/{grant}', [\App\Http\Controllers\Admin\BrandPlanController::class, 'end'])->withoutScopedBindings()->name('users.plan.end');
+    Route::delete('/users/{user:code}/subscription', [\App\Http\Controllers\Admin\BrandPlanController::class, 'endSubscription'])->name('users.subscription.end');
+
     Route::get('/cancelled-cards', [\App\Http\Controllers\Admin\CancelledCardController::class, 'index'])->name('cancelled.index');
     Route::get('/support', [\App\Http\Controllers\Admin\SupportTicketController::class, 'index'])->name('support.index');
     Route::get('/support/{ticket:code}', [\App\Http\Controllers\Admin\SupportTicketController::class, 'show'])->name('support.show');
