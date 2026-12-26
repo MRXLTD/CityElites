@@ -1,7 +1,8 @@
 import { t } from '@collabhub/i18n';
 import { Banner, Card, Icon, ListRow, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
-import { errorMessage } from '../errors';
+import { errorMessage, isPlanLimit } from '../errors';
+import { Problem } from '../Problem';
 import { useAddLocation, useLocationSearch } from './queries';
 
 /** Search an address, tap a result to add it. Waits for typing to pause: the search is a metered API. */
@@ -20,6 +21,7 @@ export function LocationSearch({ quiet }: { /** No banner when added (the first 
   return (
     <div className="flex flex-col gap-3">
       <TextField label={t('locations.search')} icon="pin" type="search" autoComplete="off" hint={t('locations.searchHint')} value={query} onChange={(e) => setQuery(e.target.value)} />
+      {isPlanLimit(add.error) ? <Problem error={add.error} /> : null}
       {q.trim().length >= 3 ? (
         results.isFetching ? (
           <Skeleton className="h-24 rounded-lg" />
@@ -45,7 +47,8 @@ export function LocationSearch({ quiet }: { /** No banner when added (the first 
                             setQ('');
                             if (!quiet) toast.show(t('locations.added'));
                           },
-                          onError: (e) => toast.show(errorMessage(e), 'error'),
+                          // What the plan includes takes a moment to read, and leads somewhere: it stays below.
+                          onError: (e) => (isPlanLimit(e) ? undefined : toast.show(errorMessage(e), 'error')),
                         })
                 }
               />

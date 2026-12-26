@@ -3,7 +3,8 @@ import { Avatar, Banner, BarButton, Button, EmptyState, Icon, Marquee, PageHeade
 import { useEffect, useRef, useState } from 'react';
 import { useUploadPhoto } from '../account/queries';
 import { ApiFailure } from '../api';
-import { errorMessage } from '../errors';
+import { errorMessage, isPlanLimit } from '../errors';
+import { Problem } from '../Problem';
 import { isTop } from '../standing';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
@@ -285,7 +286,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
           onClick={() =>
             invite.mutate(
               { username, slot_id: slot ?? undefined, note: note || undefined, location_id: where ?? undefined },
-              { onSuccess: () => { onOpenChange(false); toast.show(t('profile.invited')); }, onError: (e) => toast.show(errorMessage(e), 'error') },
+              { onSuccess: () => { onOpenChange(false); toast.show(t('profile.invited')); }, onError: (e) => (isPlanLimit(e) ? undefined : toast.show(errorMessage(e), 'error')) },
             )
           }
         >
@@ -294,6 +295,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
       }
     >
       <div className="flex flex-col gap-5">
+        {isPlanLimit(invite.error) ? <Problem error={invite.error} /> : null}
         {list.isSuccess && items.length === 0 ? <Banner tone="accent">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
         <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
           <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>

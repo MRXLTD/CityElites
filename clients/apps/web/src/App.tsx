@@ -20,6 +20,7 @@ import {
   AboutScreen,
   ContactScreen,
   LegalScreen,
+  LinksProvider,
   type LegalPage,
   type SiteNav,
   ForgotPasswordScreen,
@@ -42,6 +43,7 @@ import {
   ProfileScreen,
   CollaborateStrip,
   SettingsScreen,
+  PlanScreen,
   PrivacyScreen,
   EmailsOffScreen,
   BrandSheet,
@@ -216,7 +218,9 @@ function JoinRoute() {
   // From a profile's "Collaborate" strip: members who log in, and brands who register,
   // come back to it; a creator's application does not (user decision 2026-12-19).
   const back = returnPath(location.search);
-  return <JoinScreen key={as} type={as} onSent={() => navigate('/join/received')} onRegistered={() => navigate(back ?? '/', { replace: true })} onLogin={() => navigate('/login', { state: back ? { from: back } : undefined })} />;
+  // The link of a brand that brings in another one.
+  const from = new URLSearchParams(location.search).get('from') ?? '';
+  return <JoinScreen key={as} type={as} from={/^B[A-Z]{4}$/i.test(from) ? from : undefined} onSent={() => navigate('/join/received')} onRegistered={() => navigate(back ?? '/', { replace: true })} onLogin={() => navigate('/login', { state: back ? { from: back } : undefined })} />;
 }
 
 /** A same-site path from ?return=, never another site. */
@@ -617,7 +621,7 @@ function MeRoute() {
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Your profile, Card settings (creators) or Manage team and Manage locations (brands), App settings, Privacy & security, support. */
+/** /settings: Your profile, Card settings (creators) or Manage team, Manage locations and Your plan (brands), App settings, Privacy & security, support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (
@@ -627,6 +631,7 @@ function SettingsListRoute() {
       onAccount={() => navigate('/me/account')}
       onTeam={() => navigate('/house/team')}
       onLocations={() => navigate('/house/locations')}
+      onPlan={() => navigate('/settings/plan')}
       onCardSettings={() => navigate('/me/card')}
       onPrivacy={() => navigate('/settings/privacy')}
       onSupport={() => navigate('/me/support')}
@@ -658,6 +663,15 @@ function LocationsRoute() {
   return <LocationsScreen onBack={useBack()('/settings')} />;
 }
 
+/** Settings → Your plan. The payment provider sends them back to `?paid=cs_…` or `?changed=1`. */
+function PlanRoute() {
+  const back = useBack();
+  const [params, setParams] = useSearchParams();
+  const paid = params.get('paid') ?? '';
+  const returned = useCallback(() => setParams({}, { replace: true }), [setParams]);
+  return <PlanScreen onBack={back('/settings')} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} />;
+}
+
 function PrivacyRoute() {
   const navigate = useNavigate();
   return <PrivacyScreen onBack={useBack()('/settings')} onPage={(page) => navigate(`/${page}`)} />;
@@ -679,7 +693,7 @@ function PassRoute() {
 export function App() {
   const navigate = useNavigate();
   return (
-    <>
+    <LinksProvider go={navigate}>
       <AppearanceFollowsAccount />
       <FollowsBrand />
       <Routes>
@@ -745,11 +759,12 @@ export function App() {
           <Route path="settings" element={<SettingsListRoute />} />
           <Route path="settings/app" element={<SettingsScreen onBack={() => navigate(-1)} />} />
           <Route path="settings/privacy" element={<PrivacyRoute />} />
+          <Route path="settings/plan" element={<Role brand={<PlanRoute />} creator={<Navigate to="/settings" replace />} />} />
           {/* Members live at the root: /marex. Static paths above always win. */}
           <Route path=":username" element={<ProfileRoute />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </>
+    </LinksProvider>
   );
 }

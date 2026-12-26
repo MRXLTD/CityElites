@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Icon, Pill, cx, useToast, type IconName } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { useMe } from '../session';
+import { SitePlans } from '../plans/SitePlans';
 import { OPENING_PHOTOS, PhotoHero, Reveal } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
@@ -37,6 +38,7 @@ function StoreButton({ icon, small, name, web, href, onClick }: { icon: IconName
  * /download: a low photo banner and, right under it, the three ways to use the
  * app. The stores' buttons are placeholders until the admin fills in the app's
  * page in each store: they say it is coming, and the web version is ready now.
+ * Below them what brands pay for (user decision 2026-12-25).
  */
 export function DownloadScreen(nav: SiteNav) {
   const me = useMe();
@@ -72,6 +74,8 @@ export function DownloadScreen(nav: SiteNav) {
           </ul>
         </Reveal>
       </section>
+
+      <SitePlans {...nav} />
     </SiteLayout>
   );
 }

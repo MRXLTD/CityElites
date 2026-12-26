@@ -4,6 +4,7 @@ import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { errorMessage } from '../errors';
+import { Problem } from '../Problem';
 import { audienceLine, collaborationsLine, figure, formatSlot, platformName, replyLine, welcomeLine } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { useDesk } from './queries';
@@ -36,7 +37,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
           <span className="mt-1 block text-xs text-fg-muted">{creatorLine(c)}</span>
         </span>
       </button>
-      {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
+      {failure ? <Problem error={failure} /> : null}
       <div className="flex gap-2 [&>button]:grow [&>button]:justify-center">
         {actions.includes('accept') ? (
           <Button size="sm" onClick={() => accept.mutate()} disabled={busy}>

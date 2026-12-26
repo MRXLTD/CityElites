@@ -1,8 +1,9 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, EmptyState, PageHeader, Pill, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { errorMessage } from '../errors';
+import { errorMessage, isPlanLimit } from '../errors';
 import { audienceLine, figure } from '../format';
+import { useGo } from '../links';
 import { StandingSeal, isTop } from '../standing';
 import { useClub, useHouseOptions, type ClubFilters } from './queries';
 
@@ -56,6 +57,7 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
  */
 export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const options = useHouseOptions();
+  const go = useGo();
   const [q, setQ] = useState('');
   const [city, setCity] = useState('');
   const [niche, setNiche] = useState<number | null>(null);
@@ -134,6 +136,15 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const nichePills = niches.length ? (
     <Pills<number> label={t('club.niche')} value={niche} onChange={setNiche} options={[{ value: null, label: t('club.allNiches') }, ...niches.map((n) => ({ value: n.id, label: n.name }))]} />
   ) : null;
+
+  if (isPlanLimit(club.error)) {
+    return (
+      <div className="mx-auto max-w-6xl pb-12">
+        <PageHeader eyebrow={t('club.eyebrow')} title={t('club.title')} />
+        <EmptyState icon="lock" title={t('plan.leftOut')} body={errorMessage(club.error)} action={<Button onClick={() => go('/settings/plan')}>{t('plan.see')}</Button>} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl pb-12">

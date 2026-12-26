@@ -3,7 +3,9 @@ import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from
 import { Banner, Button, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
+import { InstantBook } from './InstantBook';
 import { errorMessage } from '../errors';
+import { Problem, SeePlans } from '../Problem';
 import { useHouseInvitation, useHouseOptions, usePublish, type BuilderBody, type HouseInvitation } from './queries';
 import { NichePicker } from '../account/NichePicker';
 import { platformName, reuseLabel, slotFields } from '../format';
@@ -63,6 +65,8 @@ type Options = NonNullable<ReturnType<typeof useHouseOptions>['data']>;
 function Builder({ options: o, source, onBack, onPublished }: { options: Options; source?: HouseInvitation; onBack: () => void; onPublished: (code: string) => void }) {
   const publish = usePublish();
   const waiting = useMe().data?.brand_waiting ?? false;
+  // As many live invitations as the plan includes: said before anything is filled in.
+  const full = o.plan.full !== null;
   const [photos, setPhotos] = useState<GalleryItem[]>(source?.images ?? []);
   const [coverMissing, setCoverMissing] = useState(false);
   const [title, setTitle] = useState(source?.title ?? '');
@@ -119,10 +123,11 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
         className="flex flex-col gap-8 px-5 md:px-8"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!waiting) submit();
+          if (!waiting && !full) submit();
         }}
       >
         {waiting ? <Banner tone="accent">{t('setup.waitingPublish')}</Banner> : null}
+        {!waiting && full ? <Banner tone="accent">{o.plan.full}<SeePlans /></Banner> : null}
         <section id="builder-cover" className="flex flex-col gap-3">
           <h2 className="ch-caps text-xs text-fg-muted">{t('builder.photos')}</h2>
           <GalleryEditor
@@ -160,10 +165,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                 <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
               </div>
               <div className="flex items-center justify-between gap-3 text-sm font-display">
-                <span className="flex items-center gap-3">
-                  <Switch id={`instant-${i}`} checked={s.instant_book} onCheckedChange={(v) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, instant_book: v } : x)))} label={t('builder.instantBook')} />
-                  <label htmlFor={`instant-${i}`}>{t('builder.instantBook')}</label>
-                </span>
+                <InstantBook id={`instant-${i}`} checked={s.instant_book} onChange={(v) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, instant_book: v } : x)))} />
                 {slots.length > 1 ? (
                   <Button size="sm" variant="quiet" onClick={() => setSlots((l) => l.filter((_, j) => j !== i))}>
                     {t('builder.removeDate')}
@@ -237,8 +239,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
           ) : null}
         </section>
 
-        {publish.isError ? <Banner>{errorMessage(publish.error)}</Banner> : null}
-        <Button type="submit" size="lg" disabled={publish.isPending || waiting}>
+        {publish.isError ? <Problem error={publish.error} /> : null}
+        <Button type="submit" size="lg" disabled={publish.isPending || waiting || full}>
           {publish.isPending ? t('builder.publishing') : t('builder.publish')}
         </Button>
       </form>

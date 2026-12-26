@@ -3,6 +3,7 @@ import { Avatar, Banner, BarButton, Button, Card, Icon, ListRow, PageHeader, Pil
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
+import { Problem } from '../Problem';
 import { useMe } from '../session';
 import { useAssign, useInvite, useRemoveFromTeam, useResendInvite, useTeam, useWithdrawInvite, type TeamInvite, type TeamMember } from '../team/queries';
 import { PlacePicker, type Places } from './PlacePicker';
@@ -137,7 +138,7 @@ function InviteSheet({ open, places, onClose }: { open: boolean; places: Place[]
         <p className="text-fg-muted">{t('team.inviteBody')}</p>
         <TextField label={t('team.email')} icon="mail" type="email" autoComplete="off" required value={email} onChange={(e) => setEmail(e.target.value)} error={wrong} />
         <Where label={t('team.where')} hint={t('team.whereHint')} places={places} value={where} onChange={setWhere} />
-        {invite.error && !wrong ? <Banner>{errorMessage(invite.error)}</Banner> : null}
+        {invite.error && !wrong ? <Problem error={invite.error} /> : null}
         <Button type="submit" size="lg" disabled={!email.trim() || invite.isPending}>{t('team.send')}</Button>
       </form>
     </Sheet>
