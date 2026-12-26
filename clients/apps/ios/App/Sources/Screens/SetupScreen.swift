@@ -293,7 +293,7 @@ private struct NameStep: View {
                 FilledField("Known as") {
                     TextField("", text: $knownAs).textContentType(.nickname).submitLabel(.done)
                 }
-                Text("Optional. Shown instead of your name.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+                Text("Optional. Shown first, with your name below it on your profile.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
             CityPicker(cities: $cities, max: account.maxCities)
             NextStep(step: .name, last: last, ready: !called.isEmpty && !cities.isEmpty) {

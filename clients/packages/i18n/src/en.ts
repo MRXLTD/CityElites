@@ -1114,7 +1114,7 @@ export const en = {
     details: 'Details',
     name: 'Name',
     knownAs: 'Known as',
-    knownAsHint: 'Optional. Shown instead of your name.',
+    knownAsHint: 'Optional. Shown first, with your name below it on your profile.',
     businessName: 'Business name',
     contactName: 'Contact person',
     ownName: 'Your name',
@@ -1143,6 +1143,7 @@ export const en = {
     viewProfile: 'View my profile',
   },
   profile: {
+    realName: '({name})',
     changePhoto: 'Change your photo',
     viewPhoto: "{name}'s photo",
     collaborateMe: 'Collaborate with me',

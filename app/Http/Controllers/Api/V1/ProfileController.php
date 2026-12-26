@@ -55,6 +55,8 @@ class ProfileController extends Controller
                 'username' => (string) $user->username,
                 'code' => (string) $user->code,
                 'name' => (string) ($p->known_as ?: $user->name),
+                /** Their own name, for a creator known by another one (user decision 2026-12-26); null when it is the same. */
+                'real_name' => $this->realName($p->known_as, $user->name),
                 'image_url' => $p->profileImageUrl(),
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
@@ -102,6 +104,7 @@ class ProfileController extends Controller
             'username' => (string) $user->username,
             'code' => (string) $user->code,
             'name' => (string) $p->business_name,
+            'real_name' => null,
             'image_url' => $p->profileImageUrl(),
             'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
             /** What their open invitations are about. */
@@ -130,5 +133,13 @@ class ProfileController extends Controller
             'is_me' => $viewer?->id === $user->id,
             'can_invite' => false,
         ]);
+    }
+
+    private function realName(?string $knownAs, ?string $name): ?string
+    {
+        $knownAs = trim((string) $knownAs);
+        $name = trim((string) $name);
+
+        return $knownAs === '' || $name === '' || mb_strtolower($knownAs) === mb_strtolower($name) ? null : $name;
     }
 }

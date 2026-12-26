@@ -11,6 +11,10 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.17.0
+
+- Profiles: a creator with a Known as name has their own name below it, in brackets.
+
 ## 0.16.1
 
 - Trips are gone: from profiles, the Club, Discover, and the notices about new invitations.
