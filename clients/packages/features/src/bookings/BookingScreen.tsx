@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, Switch, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
+import { Problem } from '../Problem';
 import { audienceLine, eventLabel, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { RewardsList } from '../rewards';
@@ -102,7 +103,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         ) : null}
 
         {c.been_before && actions.includes('accept') ? <Banner tone="accent">{t('bookings.beenBefore', { name: other })}</Banner> : null}
-        {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
+        {failure ? <Problem error={failure} /> : null}
 
         {c.reschedule ? <RescheduleCard c={c} /> : null}
 

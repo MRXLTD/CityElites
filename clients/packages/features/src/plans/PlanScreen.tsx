@@ -1,0 +1,229 @@
+import { t } from '@collabhub/i18n';
+import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { errorMessage } from '../errors';
+import { formatDate, money } from '../format';
+import { useMe } from '../session';
+import { PlanPanel } from './PlanPanel';
+import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan } from './queries';
+
+/** Payments that didn't come: Stripe tries again, the card may need a look. */
+const owes = (d: HousePlan) => !!d.subscription && ['past_due', 'unpaid', 'paused'].includes(d.subscription.status);
+/** The plan without a price: where a brand is that pays for none. */
+const freeName = (d: HousePlan) => d.plans.find((p) => p.price_cents === 0)?.name ?? '';
+
+/** What the brand is on, in a sentence: until when, what comes then and what it costs. */
+function standsAt(d: HousePlan): string {
+  const { current: now, subscription: sub } = d;
+  const free = freeName(d);
+  const until = now.until ? formatDate(now.until) : '';
+  if (!sub) return now.until ? t('plan.free', { date: until, free }) : t('plan.nothing');
+  if (owes(d)) return t('plan.owed');
+  if (sub.ends_at) return t('plan.ending', { date: until || formatDate(sub.ends_at), free });
+  const price = money(sub.price_cents);
+  if (now.slug !== sub.slug && until) return t('plan.then', { date: until, next: sub.plan, price });
+  const date = sub.renews_at ? formatDate(sub.renews_at) : '';
+  return t(sub.status === 'trialing' ? 'plan.firstPayment' : 'plan.renews', { price, date });
+}
+
+/**
+ * Settings → Your plan (user decision 2026-12-25): what the brand is on, the
+ * plans, its invoices and its link for bringing in others. Money is only paid
+ * on the payment provider's pages; `paid` and `changed` say that they come back
+ * from one.
+ */
+export function PlanScreen({ onBack, paid, changed, onReturned }: { onBack: () => void; paid?: string; changed?: boolean; onReturned: () => void }) {
+  const me = useMe();
+  const plan = useHousePlan();
+  const refresh = useRefreshPlan();
+  const toast = useToast();
+  const back = useRef(false);
+
+  useEffect(() => {
+    if ((!paid && !changed) || back.current) return;
+    back.current = true;
+    refresh.mutate(paid, {
+      onSuccess: (d) => (paid ? toast.show(t('plan.now', { plan: d.subscription?.plan ?? d.current.name })) : undefined),
+      onError: (e) => toast.show(errorMessage(e), 'error'),
+      onSettled: onReturned,
+    });
+  }, [paid, changed, refresh, toast, onReturned]);
+
+  return (
+    <div className="mx-auto max-w-6xl pb-12">
+      <PageHeader eyebrow={me.data?.display_name} title={t('plan.title')} onBack={onBack} backLabel={t('nav.settings')} />
+      <div className="flex flex-col gap-8 px-5 md:px-8">
+        {plan.isPending || refresh.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
+        {plan.isError ? <Banner>{errorMessage(plan.error)}</Banner> : null}
+        {plan.data && !refresh.isPending ? <Ours d={plan.data} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function Ours({ d }: { d: HousePlan }) {
+  const checkout = useCheckout();
+  const billing = useBillingPage();
+  const keep = useKeepPlan();
+  const toast = useToast();
+  const [chosen, setChosen] = useState<OurPlan | null>(null);
+  const sub = d.subscription;
+  const ends = !!sub?.ends_at;
+  const go = { onSuccess: (url: string) => window.location.assign(url) };
+  const busy = checkout.isPending || billing.isPending || keep.isPending;
+  const error = checkout.error ?? billing.error ?? keep.error;
+  const stay = () => keep.mutate(undefined, { onSuccess: () => toast.show(t('plan.kept', { plan: sub?.plan ?? '' })) });
+
+  const foot = (p: OurPlan, onAccent: boolean): ReactNode => {
+    const quiet = onAccent ? ('quiet' as const) : ('secondary' as const);
+    const mine = sub ? p.slug === sub.slug : !d.current.until && p.slug === d.current.slug;
+    // Chosen already, but a better plan still runs: it takes over when that one is over.
+    if (mine && !ends) return <Mark>{sub && p.slug !== d.current.slug && d.current.until ? t('plan.yoursFrom', { date: formatDate(d.current.until) }) : t('plan.yours')}</Mark>;
+    if (p.price_cents === 0) {
+      if (sub && !ends) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
+      return d.current.until ? <Small onAccent={onAccent}>{t('plan.from', { date: formatDate(d.current.until) })}</Small> : null;
+    }
+    if (!p.buyable) return null;
+    if (mine) return <Button variant={quiet} className="w-full" disabled={busy} onClick={stay}>{t('plan.keep', { plan: p.name })}</Button>;
+    if (sub) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
+    return (
+      <div className="flex flex-col gap-3">
+        <Button variant={onAccent ? 'quiet' : 'primary'} className="w-full" disabled={busy} onClick={() => checkout.mutate(p.slug, go)}>{t('plan.choose', { plan: p.name })}</Button>
+        {p.first_charge_at ? <Small onAccent={onAccent}>{t('plan.nothingBefore', { date: formatDate(p.first_charge_at) })}</Small> : null}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <Card padding="lg" className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-display ch-head text-4xl">{d.current.name}</h2>
+          {owes(d) ? <Pill tone="negative">{t('plan.tagOwed')}</Pill> : ends ? <Pill>{t('plan.tagEnds')}</Pill> : !sub && d.current.until ? <Pill tone="accent">{t('plan.tagFree')}</Pill> : null}
+        </div>
+        {owes(d) ? <Banner>{standsAt(d)}</Banner> : <p className="max-w-2xl text-fg-muted">{standsAt(d)}</p>}
+        {d.current.usage.length > 0 ? (
+          <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {d.current.usage.map((u) => (
+              <div key={u.key} className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+                <dt className="text-fg-muted">{u.label}</dt>
+                <dd className="font-display tabular-nums">{t('plan.used', { used: u.used, limit: u.limit })}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {error ? <Banner>{errorMessage(error)}</Banner> : null}
+        {sub || d.invoices.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {owes(d) ? <Button disabled={busy} onClick={() => billing.mutate(true, go)}>{t('plan.card')}</Button> : ends ? <Button disabled={busy} onClick={stay}>{t('plan.keep', { plan: sub.plan })}</Button> : null}
+            <Button variant="secondary" disabled={busy} onClick={() => billing.mutate(false, go)}>{t('plan.billing')}</Button>
+            {sub?.card ? <span className="text-sm text-fg-muted">{t('plan.paysWith', { card: sub.card })}</span> : null}
+          </div>
+        ) : null}
+      </Card>
+
+      <section className="flex flex-col gap-3" aria-labelledby="plan-all">
+        <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
+        {d.open ? null : <p className="text-fg-muted">{t('plan.closed')}</p>}
+        <PlanPanel plans={d.plans} same={d.same} accent={d.current.slug} foot={(p, on) => foot(p as OurPlan, on)} />
+        <p className="text-sm text-fg-muted">{t('plans.vat')}</p>
+      </section>
+
+      {d.referral ? <Refer referral={d.referral} /> : null}
+
+      {d.invoices.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="plan-invoices">
+          <h2 id="plan-invoices" className="ch-caps text-xs text-fg-muted">{t('plan.invoices')}</h2>
+          <Card tone="list" padding="none">
+            {d.invoices.map((i) => (
+              <ListRow
+                key={i.number ?? i.issued_at}
+                title={i.number ?? formatDate(i.issued_at)}
+                subtitle={formatDate(i.issued_at)}
+                trailing={<span className="flex items-center gap-3 font-display tabular-nums">{money(i.total_cents)}{i.url ? <Icon name="arrowUpRight" size="sm" className="text-fg-muted" /> : null}</span>}
+                onClick={i.url ? () => window.open(i.url ?? '', '_blank', 'noopener') : undefined}
+              />
+            ))}
+          </Card>
+        </section>
+      ) : null}
+
+      <ChangeSheet key={chosen?.slug ?? ''} d={d} to={chosen} onClose={() => setChosen(null)} />
+    </>
+  );
+}
+
+const Mark = ({ children }: { children: ReactNode }) => (
+  <p className="ch-caps flex min-h-11 items-center gap-2 text-xs">
+    <Icon name="check" size="sm" />
+    {children}
+  </p>
+);
+const Small = ({ onAccent, children }: { onAccent: boolean; children: ReactNode }) => <p className={cx('text-sm', !onAccent && 'text-fg-muted')}>{children}</p>;
+
+/** Before a subscription changes: when the other plan starts and what happens until then. */
+function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | null; onClose: () => void }) {
+  const change = useChangePlan();
+  const end = useEndPlan();
+  const toast = useToast();
+  const sub = d.subscription;
+  if (!to || !sub) return null;
+  const leaves = to.price_cents === 0;
+  const until = sub.renews_at ? formatDate(sub.renews_at) : '';
+  const price = money(to.price_cents);
+  const waits = sub.status === 'trialing';
+  const dearer = to.price_cents > sub.price_cents;
+  const body = leaves
+    ? t('plan.endBody', { plan: sub.plan, date: until, free: to.name })
+    : waits
+      ? t('plan.changeFree', { plan: to.name, price, date: until })
+      : dearer
+        ? t('plan.changeUp')
+        : t('plan.changeLater', { now: sub.plan, date: until, plan: to.name, price });
+  const busy = change.isPending || end.isPending;
+  const error = change.error ?? end.error;
+  const go = () =>
+    leaves
+      ? end.mutate(undefined, { onSuccess: (r) => { toast.show(t('plan.ended', { date: r.ends_at ? formatDate(r.ends_at) : until })); onClose(); } })
+      : change.mutate(to.slug, {
+          onSuccess: (url) => {
+            if (url) return window.location.assign(url);
+            toast.show(t('plan.changed', { plan: to.name }));
+            onClose();
+          },
+        });
+  return (
+    <Sheet open onOpenChange={(on) => (on ? undefined : onClose())} title={leaves ? t('plan.endTitle') : t('plan.changeTitle', { plan: to.name })} closeLabel={t('common.close')}>
+      <div className="flex flex-col gap-5">
+        <p className="text-fg-muted">{body}</p>
+        {error ? <Banner>{errorMessage(error)}</Banner> : null}
+        <div className="flex flex-wrap gap-3 [&>button]:grow">
+          <Button disabled={busy} onClick={go}>{leaves ? t('plan.endDo') : dearer && !waits ? t('plan.continue') : t('plan.change', { plan: to.name })}</Button>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>{t('plan.keep', { plan: sub.plan })}</Button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Their link for another business: both get free time once that one has paid (user decision 2026-12-25). */
+function Refer({ referral: r }: { referral: NonNullable<HousePlan['referral']> }) {
+  const toast = useToast();
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const copy = () => void navigator.clipboard?.writeText(r.url).then(() => toast.show(t('plan.copied')), () => undefined);
+  const share = () => void navigator.share({ url: r.url }).catch(() => undefined);
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="plan-refer">
+      <h2 id="plan-refer" className="ch-caps text-xs text-fg-muted">{t('plan.refer')}</h2>
+      <Card padding="lg" className="flex flex-col gap-5">
+        <p className="max-w-2xl">{r.months === 1 ? t('plan.referBodyOne') : t('plan.referBody', { months: r.months })}</p>
+        <p className="break-all rounded-md bg-surface-raised px-4 py-3 font-display">{r.url.replace(/^https?:\/\//, '')}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={copy}><Icon name="copy" size="sm" />{t('plan.copy')}</Button>
+          {canShare ? <Button variant="secondary" onClick={share}>{t('plan.share')}</Button> : null}
+          {r.brought > 0 ? <span className="text-sm text-fg-muted">{r.brought === 1 ? t('plan.broughtOne') : t('plan.brought', { count: r.brought })}</span> : null}
+        </div>
+      </Card>
+    </section>
+  );
+}

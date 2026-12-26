@@ -8,7 +8,7 @@ import { BrandSheet } from '../team/BrandSheet';
 /**
  * Settings, laid out like iOS Settings: one list for creators and brands
  * (user decisions 2026-12-19, 2026-12-23 and 2026-12-25). Only what follows
- * Your profile differs: a creator's card, a brand's team and locations. Above
+ * Your profile differs: a creator's card, a brand's team, locations and plan. Above
  * it a brand sees which one it is, and changes to another of its brands. The
  * profile itself is Me.
  */
@@ -18,6 +18,7 @@ export function MeScreen({
   onAccount,
   onTeam,
   onLocations,
+  onPlan,
   onCardSettings,
   onPrivacy,
   onSupport,
@@ -28,6 +29,7 @@ export function MeScreen({
   onAccount: () => void;
   onTeam: () => void;
   onLocations: () => void;
+  onPlan: () => void;
   onCardSettings: () => void;
   onPrivacy: () => void;
   onSupport: () => void;
@@ -76,6 +78,7 @@ export function MeScreen({
           {row('user', t('me.accountRow'), onAccount)}
           {brand ? row('users', t('me.teamRow'), onTeam) : null}
           {brand ? row('pin', t('me.locationsRow'), onLocations) : null}
+          {brand ? row('gem', t('plan.title'), onPlan) : null}
           {me.data?.account_type === 'influencer' ? row('card', t('me.cardRow'), onCardSettings) : null}
           {row('gear', t('me.settings'), onSettings)}
           {row('shield', t('me.privacyRow'), onPrivacy)}

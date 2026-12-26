@@ -41,7 +41,8 @@ export function useSubmitJoin() {
 export function useRegisterBrand() {
   const api = useApi();
   return useMutation({
-    mutationFn: async (body: { business_name: string; name: string; email: string }) => unwrap(await api.POST('/join/brand', { body })),
+    /** `from`: the code in the link of the brand that brings them in. */
+    mutationFn: async (body: { business_name: string; name: string; email: string; from?: string }) => unwrap(await api.POST('/join/brand', { body })),
   });
 }
 

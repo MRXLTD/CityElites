@@ -1,10 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, CodeInput, Skeleton, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, CodeInput, Icon, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useRef, useState, type FormEvent } from 'react';
 import { HandleRow } from '../account/HandleRow';
 import { errorMessage, fieldError } from '../errors';
 import { PLATFORMS } from '../format';
+import { usePriceList } from '../plans/queries';
 import { LegalNote } from '../site/LegalNote';
 import { useConfirmBrand, useJoinOptions, useRegisterBrand, useSubmitJoin } from './queries';
 
@@ -18,14 +19,13 @@ type Social = { platform: string; username: string };
  * email with a code and set up their account at once; publishing and inviting
  * wait until our team has looked at them.
  */
-export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator' }: { onSent: () => void; onRegistered: () => void; onLogin: () => void; type?: 'creator' | 'brand' }) {
-
+export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator', from }: { onSent: () => void; onRegistered: () => void; onLogin: () => void; type?: 'creator' | 'brand'; /** Whose link they came with. */ from?: string }) {
   return (
     <AuthPage long={type === 'creator'}>
       <div className="flex flex-col gap-8">
         <AuthHeading title={type === 'brand' ? t('join.brandTitle') : t('join.title')}>{type === 'brand' ? t('join.brandSubtitle') : t('join.subtitle')}</AuthHeading>
 
-        {type === 'creator' ? <CreatorForm onSent={onSent} /> : <BrandForm onRegistered={onRegistered} />}
+        {type === 'creator' ? <CreatorForm onSent={onSent} /> : <BrandForm from={from} onRegistered={onRegistered} />}
 
         <p className="text-sm text-fg-muted">
           {t('join.haveAccount')}{' '}
@@ -118,7 +118,25 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
   );
 }
 
-function BrandForm({ onRegistered }: { onRegistered: () => void }) {
+/** Who brings them in, and what a new brand starts with; nothing at all when neither is anything. */
+function BrandStart({ from }: { from?: string }) {
+  const list = usePriceList(from);
+  const by = list.data?.referral;
+  const start = list.data?.welcome;
+  if (!by && !start) return null;
+  return (
+    <div className="flex items-center gap-4 rounded-lg bg-surface p-4 ring-1 ring-border">
+      {by ? <Avatar name={by.name} src={by.image_url ?? undefined} /> : <Icon name="gem" className="text-accent" />}
+      <div className="flex min-w-0 flex-col gap-1">
+        {by ? <p className="font-display">{t('join.invitedBy', { name: by.name })}</p> : null}
+        {start ? <p className="text-sm text-fg-muted">{start.months === 1 ? t('join.startOne', { plan: start.plan }) : t('join.start', { months: start.months, plan: start.plan })}</p> : null}
+        {by ? <p className="text-sm text-fg-muted">{by.months === 1 ? t('join.bothOne') : t('join.both', { months: by.months })}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function BrandForm({ from, onRegistered }: { from?: string; onRegistered: () => void }) {
   const register = useRegisterBrand();
   const confirm = useConfirmBrand();
   const [f, setF] = useState({ business_name: '', name: '', email: '' });
@@ -129,7 +147,7 @@ function BrandForm({ onRegistered }: { onRegistered: () => void }) {
 
   const send = (e?: FormEvent) => {
     e?.preventDefault();
-    register.mutate(f, { onSuccess: () => { setCode(''); setSent(true); } });
+    register.mutate(from ? { ...f, from } : f, { onSuccess: () => { setCode(''); setSent(true); } });
   };
 
   if (sent) {
@@ -163,6 +181,7 @@ function BrandForm({ onRegistered }: { onRegistered: () => void }) {
 
   return (
     <form onSubmit={send} className="flex flex-col gap-6">
+      <BrandStart from={from} />
       <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required autoComplete="organization" />
       <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />

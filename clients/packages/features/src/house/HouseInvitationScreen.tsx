@@ -8,7 +8,9 @@ import { audienceLine, countLine, formatSlot, reuseLabel, shortCount, slotFields
 import { StandingSeal, isTop } from '../standing';
 import { RewardsList, rewardsLine } from '../rewards';
 import { useMe } from '../session';
+import { Problem } from '../Problem';
 import { GalleryEditor } from './GalleryEditor';
+import { InstantBook } from './InstantBook';
 import { useAddSlot, useCloseSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages, useSuggestions, type HouseInvitation } from './queries';
 
 export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOpenProfile }: { code: string; onBack: () => void; onRequests: () => void; onRepeat: () => void; onOpenProfile: (username: string) => void }) {
@@ -69,7 +71,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
           <Switch id="live-switch" checked={live} onCheckedChange={(v) => status.mutate(v ? 'active' : 'inactive')} label={t('invitations.live')} />
           <label htmlFor="live-switch">{live ? t('invitations.live') : t('invitations.paused')}</label>
         </div>
-        {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
+        {failure ? <Problem error={failure} /> : null}
 
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg ch-head">{t('invitations.dates')}</h2>
@@ -109,9 +111,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
               <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
               <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
             </div>
-            <div className="flex items-center gap-3 text-sm font-display">
-              <Switch id="instant-new" checked={instant} onCheckedChange={setInstant} label={t('builder.instantBook')} />
-              <label htmlFor="instant-new">{t('builder.instantBook')}</label>
+            <div className="text-sm font-display">
+              <InstantBook id="instant-new" checked={instant} onChange={setInstant} />
             </div>
             <Button
               disabled={!when || add.isPending}

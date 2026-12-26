@@ -1,8 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Sheet, Switch, TextField, useToast } from '@collabhub/ui';
+import { Banner, Button, Sheet, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
-import { errorMessage } from '../errors';
+import { Problem } from '../Problem';
 import { slotFields, slotInputs } from '../format';
+import { InstantBook } from './InstantBook';
 import { useUpdateSlot, type HouseInvitation } from './queries';
 
 type Slot = HouseInvitation['slots'][number];
@@ -51,14 +52,13 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
       footer={<Button size="lg" className="w-full" disabled={!day || update.isPending} onClick={save}>{t('account.save')}</Button>}
     >
       <div className="flex flex-col gap-4">
-        {update.error ? <Banner>{errorMessage(update.error)}</Banner> : null}
+        {update.error ? <Problem error={update.error} /> : null}
         {taken ? <Banner tone="accent">{t('invitations.dateFixed')}</Banner> : null}
         <TextField label={t('builder.date')} icon="calendar" type="date" value={day} disabled={taken} onChange={(e) => setDay(e.target.value)} />
         <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} disabled={taken} onChange={(e) => setAt(e.target.value)} />
         <TextField label={t('builder.places')} icon="user" type="number" min={Math.max(1, slot?.held ?? 1)} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-        <div className="flex items-center gap-3 text-sm font-display">
-          <Switch id="instant-edit" checked={instant} onCheckedChange={setInstant} label={t('builder.instantBook')} />
-          <label htmlFor="instant-edit">{t('builder.instantBook')}</label>
+        <div className="text-sm font-display">
+          <InstantBook id="instant-edit" checked={instant} onChange={setInstant} />
         </div>
       </div>
     </Sheet>

@@ -27,6 +27,13 @@ export const slotInputs = (iso: string, anyTime?: boolean): { day: string; at: s
 /** A day; an any-time date is read in UTC so it never shifts. */
 export const formatDay = (iso: string, anyTime = false): string => (anyTime ? utcDate : date).format(new Date(iso));
 
+const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+/** "26 March 2027": for what counts for a while, such as a plan or an invoice. */
+export const formatDate = (iso: string): string => longDate.format(new Date(iso));
+
+/** "€69", "€74.50". */
+export const money = (cents: number): string => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+
 /** The day of the next date still ahead (invitations keep their past dates), or null when none is. */
 export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean }[], now = Date.now()): string | null => {
   const next = slots.filter((s) => new Date(s.starts_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];

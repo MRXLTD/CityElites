@@ -1,0 +1,66 @@
+import { t } from '@collabhub/i18n';
+import { Icon, cx } from '@collabhub/ui';
+import type { ReactNode } from 'react';
+import { money } from '../format';
+import type { Plan } from './queries';
+
+/** Next to each other from a desktop up; four and more in rows of two and three. */
+const COLUMNS: Record<number, string> = { 1: '', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4', 5: 'md:grid-cols-2 lg:grid-cols-3', 6: 'md:grid-cols-2 lg:grid-cols-3' };
+
+function Features({ of: features, wide }: { of: Plan['features']; wide?: boolean }) {
+  return (
+    <ul className={cx('grid gap-x-8 gap-y-3', wide && 'sm:grid-cols-2 lg:grid-cols-4')}>
+      {features.map((f) => (
+        <li key={f.key} className={cx('flex items-start gap-3 leading-snug', !f.included && 'opacity-60')}>
+          <Icon name={f.included ? 'check' : 'close'} size="sm" className="mt-0.5 shrink-0" label={f.included ? undefined : t('plans.without')} />
+          <span className={f.included ? undefined : 'line-through'}>{f.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The plans side by side, on the site and in a brand's settings: name, price,
+ * what it is for and what it includes. While every plan includes everything,
+ * that is said once, below them. One of them stands in the accent colour.
+ */
+export function PlanPanel({ plans, same, accent, tag, foot }: {
+  plans: readonly Plan[];
+  same: boolean;
+  /** The plan that stands out. */
+  accent?: string;
+  tag?: (plan: Plan) => ReactNode;
+  foot?: (plan: Plan, onAccent: boolean) => ReactNode;
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg bg-surface ring-1 ring-border">
+      <ul className={cx('grid divide-y divide-border lg:divide-x lg:divide-y-0', COLUMNS[plans.length])}>
+        {plans.map((p) => {
+          const on = p.slug === accent;
+          return (
+            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on && 'bg-action-gradient text-action-fg')}>
+              <div className="flex min-h-7 items-center justify-between gap-3">
+                <h3 className="font-display text-2xl">{p.name}</h3>
+                {tag?.(p)}
+              </div>
+              <p className="flex items-baseline gap-2">
+                <span className="font-display text-6xl leading-none tracking-tight tabular-nums">{money(p.price_cents)}</span>
+                <span className={on ? undefined : 'text-fg-muted'}>{t('plans.month')}</span>
+              </p>
+              {p.tagline ? <p className={cx('leading-relaxed', !on && 'text-fg-muted')}>{p.tagline}</p> : null}
+              {same ? null : <Features of={p.features} />}
+              {foot ? <div className="mt-auto pt-1">{foot(p, on)}</div> : null}
+            </li>
+          );
+        })}
+      </ul>
+      {same && plans[0] ? (
+        <div className="flex flex-col gap-5 border-t border-border p-6 md:p-8">
+          <h3 className="font-display text-xl">{t('plans.everything')}</h3>
+          <Features of={plans[0].features} wide />
+        </div>
+      ) : null}
+    </div>
+  );
+}
