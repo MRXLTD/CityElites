@@ -9,6 +9,10 @@ use App\Domain\Collaboration\Reputation;
 use App\Domain\Membership\Setup;
 use App\Domain\Social\AccountProof;
 use App\Domain\Social\FollowerSync;
+use App\Domain\Team\Team;
+use App\Domain\Team\TeamException;
+use App\Domain\Team\TeamInvite;
+use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
 use App\Http\Controllers\Api\V1\AccountController;
@@ -62,7 +66,7 @@ class UserController extends Controller
 
     public function index(Request $request): View
     {
-        $validTypes = ['all', 'brand', 'influencer', 'admin'];
+        $validTypes = ['all', 'brand', 'influencer', 'team', 'admin'];
         $type = $request->query('type', 'all');
         $type = in_array($type, $validTypes, true) ? $type : 'all';
 
@@ -71,7 +75,7 @@ class UserController extends Controller
         $state = array_key_exists($state, self::STATES) ? $state : 'all';
 
         $users = User::query()
-            ->with(['brandProfile', 'influencerProfile'])
+            ->with(['brandProfile', 'influencerProfile', 'seats.brand'])
             ->when($state !== 'all', fn ($query) => self::inState($query, $state))
             ->when($type !== 'all', fn ($query) => $query->where('account_type', $type))
             ->when($search !== '', function ($query) use ($search) {
@@ -83,6 +87,7 @@ class UserController extends Controller
                         ->orWhere('code', strtoupper(trim($like, '%')))
                         ->orWhere('card_number', preg_replace('/\s+/', '', trim($like, '%')))
                         ->orWhereHas('brandProfile', fn ($b) => $b->where('business_name', 'ilike', $like))
+                        ->orWhereHas('seats.brand', fn ($b) => $b->where('business_name', 'ilike', $like))
                         ->orWhereHas('influencerProfile', fn ($i) => $i->where('known_as', 'ilike', $like)
                             ->orWhereHas('socials', fn ($s) => $s->where('username', 'ilike', ltrim(trim($like, '%'), '@'))));
                 });
@@ -107,7 +112,7 @@ class UserController extends Controller
             'suspended' => $query->whereNotNull('suspended_at'),
             'unverified' => $query->where('account_type', '!=', 'admin')->where('account_status', 0),
             'unapproved' => $query->where('account_type', '!=', 'admin')->where('account_status', 1),
-            'incomplete' => $query->where('account_type', '!=', 'admin')->whereNull('setup_completed_at'),
+            'incomplete' => $query->whereIn('account_type', ['influencer', 'brand'])->whereNull('setup_completed_at'),
             default => null,
         };
     }
@@ -132,14 +137,40 @@ class UserController extends Controller
             'missing' => self::missingFromProfile($user),
             'reports' => Report::query()->where('reported_user_id', $user->id)->latest('id')->limit(10)->get(),
             'blocks' => Block::query()->where('user_id', $user->id)->with('blocked')->latest('id')->get(),
+            // A brand's people, or the brands a person works for.
+            'team' => $user->brandProfile ? Team::of($user->brandProfile) : collect(),
+            'teamInvites' => $user->brandProfile ? TeamInvite::query()->where('brand_profile_id', $user->brandProfile->id)->orderBy('id')->get() : collect(),
+            'worksFor' => $user->seats()->with('brand.user')->orderByDesc('main')->orderBy('id')->get()->reject(fn (TeamMember $s) => $s->brand->user_id === $user->id)->values(),
         ]);
+    }
+
+    /** Takes somebody out of a brand's team; whoever opened it stays. */
+    public function removeFromTeam(User $user, TeamMember $seat, Team $team): RedirectResponse
+    {
+        abort_unless($user->brandProfile && $seat->brand_profile_id === $user->brandProfile->id, 404);
+        $name = $seat->user->name;
+        try {
+            $team->remove($seat);
+        } catch (TeamException $e) {
+            return back()->with('admin_error', $e->getMessage());
+        }
+
+        return back()->with('admin_success', "{$name} is no longer in the team.");
+    }
+
+    public function withdrawInvite(User $user, TeamInvite $invite): RedirectResponse
+    {
+        abort_unless($user->brandProfile && $invite->brand_profile_id === $user->brandProfile->id, 404);
+        $invite->delete();
+
+        return back()->with('admin_success', "The invitation for {$invite->email} is withdrawn.");
     }
 
     /** What still keeps this member out of the Club or from publishing, in words. @return list<string> */
     private static function missingFromProfile(User $user): array
     {
         $missing = [];
-        if ($user->account_type === 'admin') {
+        if (in_array($user->account_type, ['admin', 'team'], true)) {
             return $missing;
         }
         if (! $user->isApproved()) {
@@ -272,10 +303,13 @@ class UserController extends Controller
             'phone' => $request->filled('phone') ? preg_replace('/\s+/', '', (string) $request->input('phone')) : null,
         ], fn ($v) => $v !== null));
 
+        // A brand somebody opened beside their first one has no login of its own; a team member has no page, so no username.
+        $noLogin = $user->account_type === 'brand' && blank($user->email);
+        $noPage = $user->account_type === 'team';
         $rules = [
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => [Rule::excludeIf($noLogin), 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'username' => [
-                'required', 'string', 'max:255',
+                Rule::excludeIf($noPage), 'required', 'string', 'max:255',
                 'regex:/^[a-z0-9-]+$/',
                 Rule::unique('users', 'username')->ignore($user->id),
                 Rule::notIn(User::reservedUsernames()),
@@ -283,7 +317,7 @@ class UserController extends Controller
             // Optional for every account type, not just admin rows — a
             // real, useful admin capability (e.g. a locked-out user), not
             // scoped down to just admin-managing-admin.
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => [Rule::excludeIf($noLogin), 'nullable', 'string', 'min:8'],
         ];
 
         // A brand account has no dedicated "Name" field at all (see
@@ -319,8 +353,12 @@ class UserController extends Controller
         $user->name = $user->account_type === 'brand'
             ? (($validated['contact_name'] ?? null) ?: $validated['business_name'])
             : $validated['name'];
-        $user->email = $validated['email'];
-        $user->username = strtolower($validated['username']);
+        if (! $noLogin) {
+            $user->email = $validated['email'];
+        }
+        if (! $noPage) {
+            $user->username = strtolower($validated['username']);
+        }
 
         if (! empty($validated['password'])) {
             // password casts as 'hashed' on User — plain assignment
@@ -396,7 +434,11 @@ class UserController extends Controller
         }
 
         // The holder is kept (Admin → Cancelled cards); the number is never reused.
-        $removal->user($user, 'The account was closed', 'admin');
+        try {
+            $removal->user($user, 'The account was closed', 'admin');
+        } catch (TeamException) {
+            return back()->with('admin_error', 'They opened '.$user->seats()->where('main', true)->with('brand')->get()->map(fn (TeamMember $s) => $s->brand->business_name)->implode(', ').'. Delete that brand first.');
+        }
 
         return redirect()->route('admin.users.index')->with('admin_success', 'Account deleted.');
     }

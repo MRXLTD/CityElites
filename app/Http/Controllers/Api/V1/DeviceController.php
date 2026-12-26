@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use Illuminate\Http\Request;
@@ -24,10 +25,10 @@ class DeviceController extends Controller
             'sandbox' => ['sometimes', 'boolean'],
             'app_version' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
-        $access = $request->user()->currentAccessToken();
+        $access = Acting::login($request)->currentAccessToken();
 
         Device::query()->updateOrCreate(['token' => strtolower($data['token'])], [
-            'user_id' => $request->user()->id,
+            'user_id' => Acting::login($request)->id,
             'personal_access_token_id' => $access instanceof PersonalAccessToken ? $access->id : null,
             'platform' => 'ios',
             'sandbox' => (bool) ($data['sandbox'] ?? false),
@@ -40,7 +41,7 @@ class DeviceController extends Controller
     /** Stop push on this iPhone */
     public function destroy(Request $request, string $token): Response
     {
-        Device::query()->where('user_id', $request->user()->id)->where('token', strtolower($token))->delete();
+        Device::query()->where('user_id', Acting::login($request)->id)->where('token', strtolower($token))->delete();
 
         return response()->noContent();
     }

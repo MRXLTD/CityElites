@@ -6,6 +6,10 @@ use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Membership\Setup;
 use App\Domain\Notices\NoticeKind;
+use App\Domain\Team\Acting;
+use App\Domain\Team\TeamMember;
+use App\Models\BrandProfile;
+use App\Models\InfluencerProfile;
 use App\Models\User;
 use App\Services\ApnsService;
 use Illuminate\Http\Request;
@@ -23,62 +27,77 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $brand = $this->account_type === 'brand' ? $this->brandProfile : null;
+        // Somebody who works for a brand gets the brand's account, with their own login beside it.
+        $acting = Acting::for($this->resource);
+        $me = $acting->account;
+        $login = $acting->login;
+        $brand = $me->account_type === 'brand' ? $me->brandProfile : null;
+        $creator = $me->account_type === 'influencer' ? $me->influencerProfile : null;
 
         return [
-            'id' => $this->id,
-            'code' => (string) $this->code,
-            'name' => $this->name,
+            'id' => (int) $me->id,
+            'code' => (string) $me->code,
+            'name' => (string) $login->name,
             /** How others see the account: a brand's business name, a creator's "known as" or name. */
-            'display_name' => (string) $this->resource->displayName(),
-            'username' => $this->username,
-            'email' => $this->email,
-            'account_type' => $this->account_type,
-            'email_verified' => (int) $this->account_status >= 1,
+            'display_name' => (string) $me->displayName(),
+            'username' => (string) $me->username,
+            /** Where the person signed in gets their emails and codes. */
+            'email' => (string) $login->email,
+            'account_type' => $me->isBrandSide() ? 'brand' : (string) $me->account_type,
+            'email_verified' => (int) $login->account_status >= 1,
             /** Reviewed by the team; until then the app only shows that the account is waiting. */
-            'approved' => $this->resource->isApproved(),
+            'approved' => $me->isApproved(),
             /** The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
-            'suspended' => $this->resource->isSuspended(),
+            'suspended' => $me->isSuspended() || $login->isSuspended(),
             /**
              * The steps of the first setup still to do, in order (POST /me/setup). The app shows nothing else until it is empty.
              *
              * @var list<string>
              */
-            'setup' => $this->resource->isApproved() ? Setup::open($this->resource) : [],
+            'setup' => $me->isApproved() ? Setup::open($me) : [],
             /** A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
             /** A brand we didn't take: the app shows only this reason, with Get support and Log out. */
             'declined' => $brand?->declined_at !== null ? (string) $brand->decline_reason : null,
             /** Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
-            'welcome_back' => $this->resource->isBackFromPause(),
+            'welcome_back' => $me->isBackFromPause(),
             // Creators finish their profile when approved; brands still add locations.
-            'profile_complete' => (bool) (match ($this->account_type) {
-                'influencer' => $this->influencerProfile?->profile_completed_at,
-                'brand' => $this->brandProfile?->profile_completed_at,
+            'profile_complete' => (bool) (match (true) {
+                $creator !== null => $creator->profile_completed_at,
+                $brand !== null => $brand->profile_completed_at,
                 default => true,
             }),
-            'theme_mode' => (string) ($this->theme_mode ?: 'dark'),
-            'accent_color' => (string) ($this->accent_color ?: 'lime'),
-            'notification_sound_enabled' => (bool) $this->notification_sound_enabled,
+            /** Whether they opened the brand: only they pause or end its membership. Always true for creators. */
+            'main' => $acting->isMain(),
+            /**
+             * Every brand this login works for, the one shown now marked (POST /me/brand changes it). Empty for creators.
+             *
+             * @var list<array{code: string, name: string, image_url: string|null, current: bool, waiting: bool, paused: bool}>
+             */
+            'brands' => Acting::seats($login)->map(fn (TeamMember $s) => [
+                'code' => (string) $s->brand->user->code,
+                'name' => (string) $s->brand->business_name,
+                'image_url' => $s->brand->profileImageUrl(),
+                'current' => $s->brand->user->is($me),
+                'waiting' => ! $s->brand->isApproved(),
+                'paused' => $s->brand->user->paused_at !== null,
+            ])->values()->all(),
+            'theme_mode' => (string) ($login->theme_mode ?: 'dark'),
+            'accent_color' => (string) ($login->accent_color ?: 'lime'),
+            'notification_sound_enabled' => (bool) $login->notification_sound_enabled,
             // The member's pick; the card shows it while their status allows (GET /me/card).
-            'card_finish' => (string) ($this->card_finish ?: CardStyle::DEFAULT_FINISH),
-            'card_shimmer' => (string) ($this->card_shimmer ?: CardStyle::DEFAULT_SHIMMER),
-            'image_url' => match ($this->account_type) {
-                'influencer' => $this->influencerProfile?->profileImageUrl(),
-                'brand' => $this->brandProfile?->profileImageUrl(),
-                default => null,
-            },
+            'card_finish' => (string) ($login->card_finish ?: CardStyle::DEFAULT_FINISH),
+            'card_shimmer' => (string) ($login->card_shimmer ?: CardStyle::DEFAULT_SHIMMER),
+            'image_url' => ($creator ?? $brand)?->profileImageUrl(),
             /** A City Elite creator: their photo wears the crown, for themselves too. */
-            'elite' => $this->account_type === 'influencer' && (Reputation::elite([$this->influencerProfile?->id])[$this->influencerProfile?->id] ?? false),
+            'elite' => $creator !== null && (Reputation::elite([$creator->id])[$creator->id] ?? false),
             // Where "near me" falls back to when the device denies its location.
-            'home' => $this->home(),
+            'home' => $this->home($creator, $brand),
             /** A creator's niches in their order (Discover's Eligible pills); empty for others. */
-            'niches' => $this->account_type === 'influencer'
-                ? array_values(array_filter(array_map(
-                    fn ($n) => (string) $n->contentNiche?->name,
-                    $this->influencerProfile?->niches()->with('contentNiche')->orderBy('id')->get()->all() ?? [],
-                )))
-                : [],
+            'niches' => array_values(array_filter(array_map(
+                fn ($n) => (string) $n->contentNiche?->name,
+                $creator?->niches()->with('contentNiche')->orderBy('id')->get()->all() ?? [],
+            ))),
             'push_key' => config('services.webpush.public_key') ? (string) config('services.webpush.public_key') : null,
             /** Apple's key is in place: the iPhone app can offer push. */
             'iphone_push' => (bool) app(ApnsService::class)->isConfigured(),
@@ -87,24 +106,20 @@ class UserResource extends JsonResource
              *
              * @var list<array{kind: string, label: string, hint: string, email: bool, push: bool}>
              */
-            'notifications' => NoticeKind::settings($this->resource),
+            'notifications' => NoticeKind::settings($login),
         ];
     }
 
     /** @return array{city: string, lat: float, lng: float}|null */
-    private function home(): ?array
+    private function home(?InfluencerProfile $creator, ?BrandProfile $brand): ?array
     {
-        if ($this->account_type === 'influencer') {
-            $loc = $this->influencerProfile?->locations()->with('location')->first()?->location;
+        if ($creator !== null) {
+            $loc = $creator->locations()->with('location')->first()?->location;
 
             return $loc && $loc->latitude !== null ? ['city' => (string) $loc->name, 'lat' => (float) $loc->latitude, 'lng' => (float) $loc->longitude] : null;
         }
-        if ($this->account_type === 'brand') {
-            $loc = $this->brandProfile?->locations()->first();
+        $loc = $brand?->locations()->first();
 
-            return $loc ? ['city' => (string) ($loc->city ?? $loc->formatted_address), 'lat' => (float) $loc->latitude, 'lng' => (float) $loc->longitude] : null;
-        }
-
-        return null;
+        return $loc ? ['city' => (string) ($loc->city ?? $loc->formatted_address), 'lat' => (float) $loc->latitude, 'lng' => (float) $loc->longitude] : null;
     }
 }

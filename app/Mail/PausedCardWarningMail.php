@@ -36,7 +36,7 @@ class PausedCardWarningMail extends Mailable
             ],
             'action' => ['label' => 'Reactivate my '.$this->what(), 'url' => url('/login')],
             'note' => 'If you do nothing, your account is closed for good.'.($this->what() === 'card' ? ' A new application would be reviewed at our discretion.' : ''),
-            'sent' => 'Sent to '.$this->user->email.', the address of your paused membership.',
+            'sent' => 'Sent to '.$this->user->mailbox()?->email.', the address of your paused membership.',
         ]);
     }
 }

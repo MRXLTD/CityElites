@@ -6,6 +6,8 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
+use App\Domain\Team\Acting;
+use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
@@ -77,16 +79,22 @@ class MessageController extends Controller
      * Unread count
      *
      * Cheap; the shell polls it for the Inbox badge: unread messages plus
-     * unread updates, and each on its own for the two tabs.
+     * unread updates, and each on its own for the two tabs. `elsewhere`: what
+     * waits in the other brands of the same login.
      *
-     * @return array{unread: int, messages: int, updates: int}
+     * @return array{unread: int, messages: int, updates: int, elsewhere: int}
      */
     public function summary(Request $request): JsonResponse
     {
         $messages = $this->threads->unreadTotal($request->user());
-        $updates = AppNotification::query()->where('user_id', $request->user()->id)->updates()->whereNull('read_at')->count();
+        $updates = AppNotification::query()->mine()->updates()->whereNull('read_at')->count();
 
-        return response()->json(['unread' => $messages + $updates, 'messages' => $messages, 'updates' => $updates]);
+        $login = Acting::login($request);
+        $others = Acting::seats($login)->reject(fn (TeamMember $s) => $s->brand->user->is($request->user()));
+        $elsewhere = $others->isEmpty() ? 0 : (int) $others->sum(fn (TeamMember $s) => $this->threads->unreadTotal($s->brand->user))
+            + AppNotification::query()->where('user_id', $login->id)->whereIn('brand_profile_id', $others->pluck('brand_profile_id'))->updates()->whereNull('read_at')->count();
+
+        return response()->json(['unread' => $messages + $updates, 'messages' => $messages, 'updates' => $updates, 'elsewhere' => $elsewhere]);
     }
 
     /**

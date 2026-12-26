@@ -74,7 +74,7 @@ class Report extends Model
 
     public function reporterEmail(): ?string
     {
-        return $this->reporter?->email ?? $this->reporter_email;
+        return $this->reporter?->mailbox()?->email ?? $this->reporter_email;
     }
 
     /** What it was about, in a sentence: "your invitation “Dinner for two”". */

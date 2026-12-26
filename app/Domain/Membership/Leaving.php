@@ -7,6 +7,7 @@ use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\Status;
+use App\Domain\Team\Team;
 use App\Mail\PausedCardWarningMail;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,6 +58,13 @@ class Leaving
         }
         $user->forceFill(['paused_at' => now(), 'pause_warned_at' => null])->saveQuietly();
         $user->signOutEverywhere();
+        // Everyone in a brand's team: the first who logs in to it again brings it back.
+        if ($user->account_type === 'brand' && $brand = $user->brandProfile) {
+            foreach (Team::of($brand) as $seat) {
+                $seat->user->signOutEverywhere();
+                $seat->user->forceFill(['current_brand_id' => null])->saveQuietly();
+            }
+        }
     }
 
     public function resume(User $user): void
@@ -80,7 +88,9 @@ class Leaving
 
         User::query()->whereNotNull('paused_at')->whereNull('pause_warned_at')->where('paused_at', '<=', $warnBefore)
             ->each(function (User $user) use (&$warned) {
-                Mail::to($user->email)->send(new PausedCardWarningMail($user, $user->paused_at->copy()->addDays(self::PAUSE_DAYS)));
+                if ($box = $user->mailbox()) {
+                    Mail::to($box->email)->send(new PausedCardWarningMail($user, $user->paused_at->copy()->addDays(self::PAUSE_DAYS)));
+                }
                 $user->forceFill(['pause_warned_at' => now()])->saveQuietly();
                 $warned++;
             });

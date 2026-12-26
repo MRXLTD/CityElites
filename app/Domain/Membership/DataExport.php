@@ -6,6 +6,9 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\SupportDesk\SupportMessage;
+use App\Domain\Team\Acting;
+use App\Domain\Team\Team;
+use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
 use App\Models\Offer;
@@ -25,10 +28,14 @@ final class DataExport
     /** @var array<string, string> name in the ZIP => absolute path */
     private array $files = [];
 
-    /** The ZIP's path; whoever asks for it deletes it. */
-    public function make(User $user): string
+    /**
+     * The ZIP's path; whoever asks for it deletes it. For a brand: the person's
+     * own data, and the brand's when they opened it.
+     */
+    public function make(User $login, ?User $account = null): string
     {
-        $sections = $this->sections($user);
+        $user = $account ?? $login;
+        $sections = $this->sections($login, $user);
         $path = tempnam(sys_get_temp_dir(), 'export');
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::OVERWRITE);
@@ -43,7 +50,7 @@ final class DataExport
     }
 
     /** @return array<string, array<string, mixed>|list<array<string, mixed>>> title => one record, or a list of them */
-    private function sections(User $user): array
+    private function sections(User $login, User $user): array
     {
         $creator = $user->influencerProfile;
         $brand = $user->brandProfile;
@@ -57,17 +64,18 @@ final class DataExport
 
         return array_filter([
             'Account' => [
-                'Name' => $user->name,
-                'Email' => $user->email,
+                'Name' => $login->name,
+                'Email' => $login->email,
                 'Username' => $user->username,
                 'Code' => $user->code,
                 'Kind' => $user->typeLabel(),
                 'Card number' => $creator ? $user->card_number : null,
                 'Joined' => $when($user->created_at),
+                'Works for' => Acting::seats($login)->map(fn (TeamMember $s) => $s->brand->business_name)->all() ?: null,
                 'Terms accepted' => $user->terms_accepted_at ? 'Version '.$user->terms_version.', '.$when($user->terms_accepted_at) : null,
                 'Seen by people who aren’t signed in' => $user->guests_see_profile ? 'Yes' : 'No',
-                'Appearance' => trim(($user->theme_mode ?: 'dark').', '.($user->accent_color ?: 'lime')),
-                'Notification settings' => $user->notification_settings,
+                'Appearance' => trim(($login->theme_mode ?: 'dark').', '.($login->accent_color ?: 'lime')),
+                'Notification settings' => $login->notification_settings,
             ],
             'Profile' => $creator ? [
                 'Known as' => $creator->known_as,
@@ -77,17 +85,18 @@ final class DataExport
                 'Photo' => $public($creator->profile_image),
                 'Cities' => $creator->locations()->with('location')->orderBy('sort_order')->get()->map(fn ($l) => $l->location?->name)->filter()->values()->all(),
                 'Niches' => $creator->niches()->with('contentNiche')->get()->map(fn ($n) => $n->contentNiche?->name)->filter()->values()->all(),
-            ] : [
+            ] : ($brand === null ? null : [
                 'Business' => $brand?->business_name,
                 'Contact person' => $brand?->contact_name,
                 'Phone' => $brand?->contact_phone,
                 'Photo' => $public($brand?->profile_image),
                 'Locations' => $brand?->locations()->orderBy('id')->pluck('formatted_address')->all() ?? [],
-            ],
+            ]),
+            'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,
             'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at), 'Shown to be yours' => $when($s->proven_at),
             ])->all(),
-            'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower($user->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
+            'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower((string) $login->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
                 'Sent' => $when($r->created_at), 'Name' => $r->name, 'Business' => $r->business_name, 'City' => $r->details['city'] ?? null, 'Answer' => $r->status, 'Reason' => $r->decision_reason, 'Sent from (IP address)' => $r->ip,
             ])->all(),
             'Invitations' => $brand ? Offer::query()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))->with('campaign')->orderBy('id')->get()->map(fn (Offer $o) => [
@@ -107,19 +116,20 @@ final class DataExport
                 'Attachment' => $this->file($m->attachment_path ? Storage::disk('local')->path($m->attachment_path) : null, 'messages'),
                 'Place' => $m->attachment_lat !== null ? $m->attachment_lat.', '.$m->attachment_lng : null,
             ])->all(),
-            'Support' => SupportMessage::query()->whereHas('ticket', fn ($q) => $q->where('user_id', $user->id))->with('ticket')->orderBy('id')->get()->map(fn (SupportMessage $m) => [
+            'Support' => SupportMessage::query()->whereHas('ticket', fn ($q) => $q->where('user_id', $login->id))->with('ticket')->orderBy('id')->get()->map(fn (SupportMessage $m) => [
                 'Request' => $m->ticket->code, 'From' => $m->staff ? 'Our team' : 'You', 'Sent' => $when($m->created_at), 'Message' => $m->body,
                 'Attachment' => $this->file($m->attachment_path ? Storage::disk('local')->path($m->attachment_path) : null, 'support'),
             ])->all(),
             'What you did with bookings' => CollaborationEvent::query()->where('actor_user_id', $user->id)->orderBy('id')->get()->map(fn (CollaborationEvent $e) => [
                 'Booking' => $titles[$e->collaboration_id] ?? null, 'What' => $e->type, 'When' => $when($e->created_at),
             ])->all(),
-            'Updates' => $user->appNotifications()->where('type', '!=', 'message')->orderBy('id')->get()->map(fn ($n) => ['Update' => $n->title, 'Text' => $n->body, 'Sent' => $when($n->created_at)])->all(),
+            'Messages you wrote for a brand' => $user->is($login) && $brand === null && $creator === null ? CollabMessage::query()->where('author_user_id', $login->id)->whereNull('deleted_at')->whereNull('removed_by_admin_at')->orderBy('id')->get()->map(fn (CollabMessage $m) => ['Sent' => $when($m->created_at), 'Message' => $m->body])->all() : null,
+            'Updates' => $login->appNotifications()->where('type', '!=', 'message')->orderBy('id')->get()->map(fn ($n) => ['Update' => $n->title, 'Text' => $n->body, 'Sent' => $when($n->created_at)])->all(),
             'Reports you sent' => Report::query()->where('reporter_user_id', $user->id)->orderBy('id')->get()->map(fn (Report $r) => [
                 'About' => $r->about, 'Reason' => Report::REASONS[$r->reason] ?? $r->reason, 'What you wrote' => $r->details, 'Sent' => $when($r->created_at), 'Answer' => Report::STATUSES[$r->status] ?? $r->status,
             ])->all(),
             'Blocked members' => Block::query()->where('user_id', $user->id)->with('blocked')->orderBy('id')->get()->map(fn (Block $b) => ['Member' => $b->blocked?->displayName(), 'Since' => $when($b->created_at)])->all(),
-            'Where you’re signed in' => array_map(fn (array $s) => ['Device' => $s['name'], 'Last used' => $s['last_active_at'], 'IP address' => $s['ip']], SignIns::of($user)),
+            'Where you’re signed in' => array_map(fn (array $s) => ['Device' => $s['name'], 'Last used' => $s['last_active_at'], 'IP address' => $s['ip']], SignIns::of($login)),
         ]);
     }
 

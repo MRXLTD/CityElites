@@ -74,7 +74,7 @@ final class NoticeKind
     {
         return match ($user->account_type) {
             'admin' => array_keys(self::ADMIN_LABELS),
-            'brand' => array_values(array_diff(array_keys(self::LABELS), ['invitations'])),
+            'brand', 'team' => array_values(array_diff(array_keys(self::LABELS), ['invitations'])),
             default => array_keys(self::LABELS),
         };
     }
@@ -88,7 +88,7 @@ final class NoticeKind
     /** What App settings says below a kind's name. */
     private static function hint(User $user, string $kind): string
     {
-        $brand = $user->account_type === 'brand';
+        $brand = $user->isBrandSide();
 
         return match ($kind) {
             'requests' => $brand ? 'A creator asks for a spot or answers your invitation.' : 'A brand answers your request or invites you.',

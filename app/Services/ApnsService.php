@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Domain\Messaging\ThreadService;
+use App\Domain\Team\Acting;
+use App\Domain\Team\TeamMember;
 use App\Models\AppNotification;
 use App\Models\Device;
 use App\Models\User;
@@ -96,7 +98,10 @@ class ApnsService
     /** The number on the app's icon: what the Inbox counts. */
     private function badge(User $user): int
     {
-        return app(ThreadService::class)->unreadTotal($user)
+        $threads = app(ThreadService::class);
+        $seats = Acting::seats($user);
+
+        return (int) ($seats->isEmpty() ? $threads->unreadTotal($user) : $seats->sum(fn (TeamMember $s) => $threads->unreadTotal($s->brand->user)))
             + AppNotification::query()->where('user_id', $user->id)->updates()->whereNull('read_at')->count();
     }
 

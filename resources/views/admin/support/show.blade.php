@@ -23,7 +23,7 @@
                         <div class="d-flex {{ $m->staff ? 'justify-content-end' : '' }}">
                             <div class="p-3 rounded {{ $m->staff ? 'bg-primary-lt' : 'bg-body-tertiary' }}" style="max-width: 80%;">
                                 <div class="small text-secondary mb-1">
-                                    {{ $m->staff ? ($m->author?->name ?? 'Support').' (Support)' : ($ticket->user?->displayName() ?? 'Member') }}
+                                    {{ $m->staff ? ($m->author?->name ?? 'Support').' (Support)' : ($ticket->user ? $ticket->from() : 'Member') }}
                                     · <time data-local datetime="{{ $m->created_at->toIso8601String() }}">{{ $m->created_at->format('M j, Y H:i') }}</time>
                                 </div>
                                 @if ($m->body)<div style="white-space: pre-line;">{{ $m->body }}</div>@endif
@@ -67,7 +67,7 @@
             <div class="card">
                 <div class="card-body">
                     <dl class="row mb-0">
-                        <dt class="col-4">Member</dt><dd class="col-8">@if ($ticket->user)<a href="{{ route('admin.users.edit', $ticket->user) }}">{{ $ticket->user->displayName() }}</a><div class="text-secondary small">{{ $ticket->user->email }}</div>@else Deleted @endif</dd>
+                        <dt class="col-4">Member</dt><dd class="col-8">@if ($ticket->user)<a href="{{ route('admin.users.edit', $ticket->user) }}">{{ $ticket->from() }}</a><div class="text-secondary small">{{ $ticket->user->email }}</div>@else Deleted @endif</dd>
                         <dt class="col-4">Opened</dt><dd class="col-8"><time data-local datetime="{{ $ticket->created_at->toIso8601String() }}">{{ $ticket->created_at->format('M j, Y H:i') }}</time></dd>
                         <dt class="col-4">Messages</dt><dd class="col-8">{{ $ticket->messages->count() }}</dd>
                     </dl>

@@ -16,7 +16,7 @@
                 </div>
 
                 <select name="type" class="form-select" style="max-width: 180px;" aria-label="Type" onchange="this.form.submit()">
-                    @foreach (['all' => 'All types', 'brand' => 'Brands', 'influencer' => 'Creators', 'admin' => 'Admins'] as $value => $label)
+                    @foreach (['all' => 'All types', 'brand' => 'Brands', 'influencer' => 'Creators', 'team' => 'Team members', 'admin' => 'Admins'] as $value => $label)
                         <option value="{{ $value }}" {{ $type === $value ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
@@ -61,11 +61,11 @@
                     @forelse ($users as $user)
                         <tr>
                             <td><code>{{ $user->code }}</code></td>
-                            <td>{{ $user->displayName() }}</td>
-                            <td class="text-secondary">{{ $user->email }}</td>
+                            <td>{{ $user->displayName() }}@if ($user->account_type === 'team')<div class="text-secondary small">{{ $user->seats->map(fn ($s) => $s->brand->business_name)->implode(', ') }}</div>@endif</td>
+                            <td class="text-secondary">{{ $user->email ?? 'With '.$user->mailbox()?->email }}</td>
                             <td class="text-secondary">{{ $user->username }}</td>
                             <td>
-                                <span class="badge bg-{{ match($user->account_type) { 'admin' => 'purple', 'brand' => 'blue', default => 'teal' } }}-lt">
+                                <span class="badge bg-{{ match($user->account_type) { 'admin' => 'purple', 'brand' => 'blue', 'team' => 'azure', default => 'teal' } }}-lt">
                                     {{ $user->typeLabel() }}
                                 </span>
                             </td>
@@ -76,7 +76,7 @@
                                     <span class="badge bg-green-lt">{{ \App\Support\AdminRoles::LABELS[$user->adminRole()] }}</span>
                                 @else
                                     <span class="badge bg-{{ match ((int) $user->account_status) { 2 => 'green', 1 => 'yellow', default => 'secondary' } }}-lt">{{ match ((int) $user->account_status) { 2 => 'Approved', 1 => 'Not approved', default => 'Email not verified' } }}</span>
-                                    @if ($user->setup_completed_at === null)<span class="badge bg-orange-lt">Still setting up</span>@elseif ($user->brandProfile && ! $user->brandProfile->isApproved())<span class="badge bg-orange-lt">{{ $user->brandProfile->declined_at ? 'Declined' : 'Waiting for approval' }}</span>@endif
+                                    @if ($user->account_type !== 'team' && $user->setup_completed_at === null)<span class="badge bg-orange-lt">Still setting up</span>@elseif ($user->brandProfile && ! $user->brandProfile->isApproved())<span class="badge bg-orange-lt">{{ $user->brandProfile->declined_at ? 'Declined' : 'Waiting for approval' }}</span>@endif
                                 @endif
                             </td>
                             <td class="text-secondary">@include('admin.partials.when', ['at' => $user->created_at, 'day' => true])</td>

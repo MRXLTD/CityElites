@@ -103,12 +103,13 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
     use \App\Models\Concerns\HasPublicCode;
 
-    /** B brand, A admin, M creator (member). */
+    /** B brand, A admin, M creator (member), P a person who only works for brands. */
     public function publicCodePrefix(): string
     {
         return match ($this->account_type) {
             'brand' => 'B',
             'admin' => 'A',
+            'team' => 'P',
             default => 'M',
         };
     }
@@ -184,10 +185,39 @@ class User extends Authenticatable
         };
     }
 
-    /** "Creator", "Brand" or "Admin". */
+    /** The brands this login works for (Domain\Team). */
+    public function seats(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Team\TeamMember::class);
+    }
+
+    /** A brand, or somebody who works for one (`team`: a login that isn't a brand itself, Domain\Team). */
+    public function isBrandSide(): bool
+    {
+        return in_array($this->account_type, ['brand', 'team'], true);
+    }
+
+    /**
+     * Who gets what we write to this account by email: itself, or for a brand
+     * without a login of its own the person who opened it.
+     */
+    public function mailbox(): ?self
+    {
+        return match (true) {
+            filled($this->email) => $this,
+            $this->brandProfile !== null => \App\Domain\Team\Team::main($this->brandProfile),
+            default => null,
+        };
+    }
+
+    /** "Creator", "Brand", "Team member" or "Admin". */
     public function typeLabel(): string
     {
-        return $this->account_type === 'influencer' ? 'Creator' : ucfirst((string) $this->account_type);
+        return match ($this->account_type) {
+            'influencer' => 'Creator',
+            'team' => 'Team member',
+            default => ucfirst((string) $this->account_type),
+        };
     }
 
     /** The member's current profile photo, if any. */
@@ -368,7 +398,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'download', 'about', 'about-us', 'contact', 'terms', 'privacy', 'emails',
+        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'download', 'about', 'about-us', 'contact', 'terms', 'privacy', 'emails', 'team', 'brands', 'plans', 'stripe',
     ];
 
     /**

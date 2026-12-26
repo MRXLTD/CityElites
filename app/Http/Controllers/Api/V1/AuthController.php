@@ -6,6 +6,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Identity\ResetCodes;
 use App\Domain\Membership\Leaving;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
@@ -179,11 +180,13 @@ class AuthController extends Controller
     {
         // Older iPhone builds have no page for it: they keep the refusal they know.
         $canSaySo = ! $request->filled('device_name') || AppVersion::atLeast($request, AppVersion::SAYS_SUSPENDED);
-        if ($user->isSuspended() && ! ($user->mayLogIn() && $canSaySo)) {
-            return response()->json(['error' => ['code' => 'account_suspended', 'message' => $user->suspendedMessage()]], 403);
+        $account = Acting::begin($user)->account;
+        $shut = $user->isSuspended() ? $user : $account;
+        if ($shut->isSuspended() && ! ($user->mayLogIn() && $canSaySo)) {
+            return response()->json(['error' => ['code' => 'account_suspended', 'message' => $shut->suspendedMessage()]], 403);
         }
-        if (! $user->isSuspended()) {
-            app(Leaving::class)->resume($user);
+        if (! $shut->isSuspended()) {
+            app(Leaving::class)->resume($account);
         }
 
         $token = null;
@@ -206,8 +209,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $token = $user?->currentAccessToken();
+        $token = Acting::login($request)?->currentAccessToken();
         if ($token && method_exists($token, 'delete') && ! ($token instanceof TransientToken)) {
             $token->delete();
         } else {

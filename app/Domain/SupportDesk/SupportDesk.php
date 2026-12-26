@@ -3,6 +3,7 @@
 namespace App\Domain\SupportDesk;
 
 use App\Domain\Notices\AdminAlerts;
+use App\Domain\Team\Acting;
 use App\Mail\SupportTicketReplyMail;
 use App\Models\AppNotification;
 use App\Models\User;
@@ -35,6 +36,7 @@ class SupportDesk
         [$ticket, $message] = DB::transaction(function () use ($member, $body, $photo, $file) {
             $ticket = SupportTicket::query()->create([
                 'user_id' => $member->id,
+                'brand_profile_id' => Acting::brand()?->id,
                 'subject' => self::subjectFrom($body),
                 'last_message_at' => now(),
             ]);
@@ -76,12 +78,13 @@ class SupportDesk
         $ticket->forceFill(['closed_at' => now(), 'closed_by' => $by->id, 'closed_by_staff' => $staff])->save();
 
         if ($staff && $ticket->user) {
-            AppNotification::send(
+            AppNotification::toPerson(
                 $ticket->user,
                 'support_closed',
                 config('app.name').' Support closed your request',
                 $ticket->subject,
                 '/me/support/'.$ticket->code,
+                $ticket->brand,
             );
         }
 
@@ -145,12 +148,13 @@ class SupportDesk
         if (! $member) {
             return;
         }
-        AppNotification::send(
+        AppNotification::toPerson(
             $member,
             'support_reply',
             config('app.name').' Support replied',
             Str::limit((string) ($message->body ?? 'Sent an attachment'), 140),
             '/me/support/'.$ticket->code,
+            $ticket->brand,
         );
         if (! $member->paused_at) {
             Mail::to((string) $member->email, (string) $member->displayName())->send(new SupportTicketReplyMail($ticket, $message));

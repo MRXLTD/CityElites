@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Team\Acting;
 use App\Models\Offer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class LinkRedirectController extends Controller
             $code = Offer::query()->whereKey($id)->value('code');
         } elseif ($user = $request->user()) {
             $c = Collaboration::query()->with('brand', 'influencer')->find($id);
-            if ($c && in_array($user->id, [$c->brandUserId(), $c->influencerUserId()], true)) {
+            if ($c && ($user->id === $c->influencerUserId() || Acting::seats($user)->contains('brand_profile_id', $c->brand_profile_id))) {
                 $code = $c->code;
             }
         }

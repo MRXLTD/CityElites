@@ -135,7 +135,7 @@ class BrandLevelsTest extends TestCase
         AppNotification::send($user, 'message', 'Mia wrote', 'Hello', '/inbox/CABCD');
         AppNotification::send($user, 'v2_reminder', 'Tomorrow: Brunch', null, '/requests/CABCD');
 
-        $this->actingAs($user)->getJson('/api/v1/inbox/summary')->assertExactJson(['unread' => 1, 'messages' => 0, 'updates' => 1]);
+        $this->actingAs($user)->getJson('/api/v1/inbox/summary')->assertExactJson(['unread' => 1, 'messages' => 0, 'updates' => 1, 'elsewhere' => 0]);
         $this->actingAs($user)->getJson('/api/v1/notifications')->assertJsonCount(1, 'data')->assertJsonPath('unread', 1)->assertJsonPath('data.0.type', 'v2_reminder');
         $this->actingAs($user)->postJson('/api/v1/notifications/read')->assertOk();
         $this->actingAs($user)->getJson('/api/v1/inbox/summary')->assertJsonPath('unread', 0);

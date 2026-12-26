@@ -108,6 +108,10 @@ class CollaborationResource extends JsonResource
             ] : null,
             'confirmed_at' => $c->confirmed_at?->toIso8601String(),
             'checked_in_at' => $c->checked_in_at?->toIso8601String(),
+            /** Brands, on the booking's own page: who of the team scanned the card (or said that they came). */
+            'checked_in_by' => $c->partyOf($user) === 'brand' && $c->relationLoaded('events')
+                ? $c->events->whereIn('type', ['checked_in'])->last()?->person_name
+                : null,
             'delivered_at' => $c->delivered_at?->toIso8601String(),
             'completed_at' => $c->completed_at?->toIso8601String(),
             'delivery' => $c->delivered_at ? [
@@ -145,6 +149,8 @@ class CollaborationResource extends JsonResource
                 'at' => $e->created_at->toIso8601String(),
                 'to_status' => $e->to_status,
                 'mine' => (int) $e->actor_user_id === (int) $user->id,
+                /** Brands: who of the team did it. */
+                'by' => $c->partyOf($user) === 'brand' && $e->person_name !== null ? (string) $e->person_name : null,
                 'starts_at' => is_array($e->payload) && isset($e->payload['starts_at']) ? (string) $e->payload['starts_at'] : null,
                 'any_time' => (bool) (is_array($e->payload) && ($e->payload['any_time'] ?? false)),
                 'note' => is_array($e->payload) && isset($e->payload['note']) ? (string) $e->payload['note'] : null,

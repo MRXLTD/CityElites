@@ -7,6 +7,7 @@ use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\User;
@@ -47,7 +48,7 @@ class ScanController extends Controller
         $digits = preg_replace('/\s+/', '', $member);
         if (ctype_digit($digits)) {
             if (! User::isCardNumber($digits)) {
-                RateLimiter::hit('collab-checkin:'.$request->user()->id, 60);
+                RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
                 throw CollaborationException::pass('invalid_number');
             }
             $user = User::query()->where('card_number', $digits)->where('account_type', 'influencer')->whereNull('suspended_at')->first();
@@ -55,7 +56,7 @@ class ScanController extends Controller
             $user = User::query()->where('code', strtoupper($member))->where('account_type', 'influencer')->whereNull('suspended_at')->first();
         }
         if (! $user?->influencerProfile) {
-            RateLimiter::hit('collab-checkin:'.$request->user()->id, 60);
+            RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
             throw CollaborationException::pass('unknown_card');
         }
 
@@ -100,7 +101,7 @@ class ScanController extends Controller
         $collaboration = Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Confirmed->value)->find($data['collaboration_id']);
         if (! $collaboration) {
             $this->throttle($request);
-            RateLimiter::hit('collab-checkin:'.$user->id, 60);
+            RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
             throw CollaborationException::pass('invalid');
         }
 
@@ -123,7 +124,7 @@ class ScanController extends Controller
 
     private function throttle(Request $request): void
     {
-        if (RateLimiter::tooManyAttempts('collab-checkin:'.$request->user()->id, (int) config('collaboration.checkin_attempts_per_minute'))) {
+        if (RateLimiter::tooManyAttempts('collab-checkin:'.Acting::login($request)->id, (int) config('collaboration.checkin_attempts_per_minute'))) {
             throw CollaborationException::tooManyAttempts();
         }
     }

@@ -49,6 +49,21 @@ class SupportTicket extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** "Mia Hart", or "Ana Reis (Harbour Kitchen)" for somebody in a brand's team. */
+    public function from(): string
+    {
+        $name = (string) $this->user?->displayName();
+        $brand = $this->user?->account_type === 'team' ? $this->brand?->business_name : null;
+
+        return $brand ? "{$name} ({$brand})" : $name;
+    }
+
+    /** The brand they were working for when they asked. */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\BrandProfile::class, 'brand_profile_id');
+    }
+
     public function closer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'closed_by');

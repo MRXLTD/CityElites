@@ -176,7 +176,7 @@
                                 <span class="text-secondary">{!! $stamp($e->created_at) !!}</span>
                             </div>
                             <div class="text-secondary small">
-                                {{ $actorName($e) }}
+                                {{ $actorName($e) }}{{ $e->person_name ? ' ('.$e->person_name.')' : '' }}
                                 @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $status($e->from_status) }} &rarr; @endif{{ $status($e->to_status) }}@endif
                                 @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'pin' => 'PIN', 'answer' => 'answering afterwards', default => 'admin' } }}@endif
                                 @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('M j, Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('M j, Y H:i') }} UTC</time>@endif @endif
@@ -194,7 +194,7 @@
                     @forelse ($messages as $m)
                         <div class="list-group-item d-flex justify-content-between gap-3">
                             <div>
-                                <strong>{{ $m->sender->displayName() }}</strong>
+                                <strong>{{ $m->sender->displayName() }}</strong>{{ $m->author && ! $m->author->is($m->sender) ? ' ('.$m->author->name.')' : '' }}
                                 <span class="text-secondary small">{!! $stamp($m->created_at) !!}@if ($m->edited_at) &middot; edited @endif</span>
                                 <div>
                                     @if ($m->isGone()) <em class="text-secondary">{{ $m->removed_by_admin_at ? 'Removed by admin' : 'Unsent' }}</em>@endif

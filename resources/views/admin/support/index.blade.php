@@ -39,7 +39,7 @@
                         @php $waiting = $t->closed_at === null && $t->unreadForStaff() > 0; @endphp
                         <tr class="{{ $waiting ? 'fw-bold' : '' }}">
                             <td><span class="text-secondary fw-normal">{{ $t->code }}</span> {{ \Illuminate\Support\Str::limit($t->subject, 70) }}</td>
-                            <td class="text-nowrap">{{ $t->user?->displayName() ?? 'Deleted' }}@if ($t->user?->isSuspended()) <span class="badge bg-red-lt ms-1">Suspended</span>@endif<div class="text-secondary small fw-normal">{{ $t->user?->email }}</div></td>
+                            <td class="text-nowrap">{{ $t->user ? $t->from() : 'Deleted' }}@if ($t->user?->isSuspended()) <span class="badge bg-red-lt ms-1">Suspended</span>@endif<div class="text-secondary small fw-normal">{{ $t->user?->email }}</div></td>
                             <td>
                                 @if ($t->closed_at)
                                     <span class="badge bg-secondary-lt">Closed by {{ $t->closed_by_staff ? 'us' : 'member' }}</span>
