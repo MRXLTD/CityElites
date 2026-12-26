@@ -65,7 +65,7 @@ enum TripsAPI {
     private struct Body: Encodable, Sendable { let cityId: Int; let startsOn: String; let endsOn: String }
 
     static func list(_ session: Session) async throws -> TripList {
-        guard let api = session.api, session.me != nil else { return Sample.trips }
+        guard let api = session.api, session.me != nil else { return TripList(data: Sample.trips, max: 10) }
         return try await api.get("trips")
     }
 
