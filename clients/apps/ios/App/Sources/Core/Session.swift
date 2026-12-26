@@ -19,7 +19,7 @@ final class Session {
     }
 
     private(set) var state: State
-    /// Counts the logins: each one gets fresh pages (SessionGate).
+    /// Counts the logins and the changes of brand: each one gets fresh pages (SessionGate).
     private(set) var logins = 0
     /// Whose pages are on the screen: still theirs while they fade out after Log out, when `me` is gone.
     private(set) var shown: Me?
@@ -227,22 +227,68 @@ final class Session {
         isWorking = true
         defer { isWorking = false }
         _ = try? await api.post("auth/logout", Empty(), as: Empty.self)
-        api.tokens.clear()
+        forget()
+    }
+
+    /// Any request answered 401 ends the session; one refused because they were
+    /// suspended meanwhile brings the page that says so. What belongs to another
+    /// of their brands changes over to it; out of a team, the next brand is shown.
+    func handle(_ error: Error) {
+        guard let error = error as? APIError else { return }
+        if error.isUnauthenticated {
+            forget()
+        } else if error.code == "account_suspended", me?.door != .suspended {
+            Task { await reloadMe() }
+        } else if error.code == "brand_gone" {
+            Task { await reloadMe() }
+        } else if error.code == "other_brand", let brand = error.context?.brand {
+            Task { if let me = try? await choose(brand) { update(me) } }
+        }
+    }
+
+    /// Nobody is signed in here any more.
+    private func forget() {
+        api?.tokens.clear()
+        ShownBrand.code = nil
         state = .signedOut
         Push.shared.signedOut()
     }
 
-    /// Any request answered 401 ends the session; one refused because they were
-    /// suspended meanwhile brings the page that says so.
-    func handle(_ error: Error) {
-        guard let error = error as? APIError else { return }
-        if error.isUnauthenticated {
-            api?.tokens.clear()
-            state = .signedOut
-            Push.shared.signedOut()
-        } else if error.code == "account_suspended", me?.door != .suspended {
-            Task { await reloadMe() }
+    // MARK: Several brands (user decision 2026-12-25)
+
+    /// Their account as somebody of that brand; `update` then shows it. A paused one comes back.
+    func choose(_ brand: String) async throws -> Me {
+        struct Body: Encodable, Sendable { let brand: String }
+        return try await server().post("me/brand", Body(brand: brand))
+    }
+
+    /// One more brand for this login; it sets itself up next.
+    func open(brand name: String) async throws -> Me {
+        struct Body: Encodable, Sendable { let businessName: String }
+        return try await server().post("me/brands", Body(businessName: name))
+    }
+
+    /// Leaves the team of the brand shown. Whoever worked for nobody else has no login any more.
+    func leaveTeam() async throws {
+        struct Left: Decodable, Sendable { let signedIn: Bool }
+        let left: Left = try await server().post("me/leave-team", Empty())
+        await wentAway(staysIn: left.signedIn)
+    }
+
+    /// A brand is gone from this login: on with the next one, or out.
+    func wentAway(staysIn: Bool) async {
+        if staysIn {
+            await reloadMe()
+        } else {
+            forget()
         }
+    }
+
+    private func server() throws -> APIClient {
+        guard let api, me != nil else {
+            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+        }
+        return api
     }
 
     /// Saves App Settings to the account, as the web does.
@@ -257,9 +303,15 @@ final class Session {
     }
 
     /// After an account change: the server's copy of the account, without
-    /// touching this device's appearance.
+    /// touching this device's appearance. Another brand has pages of its own.
     func update(_ me: Me) {
         guard self.me != nil else { return }
+        show(me, afresh: me.brands?.first(where: \.current)?.code != ShownBrand.code)
+    }
+
+    private func show(_ me: Me, afresh: Bool) {
+        if afresh { logins += 1 }
+        ShownBrand.code = me.brands?.first(where: \.current)?.code
         shown = me
         state = .signedIn(me)
     }
@@ -288,9 +340,7 @@ final class Session {
         if Tokens.accents.contains(where: { $0.name == me.accentColor }) {
             appearance.accentName = me.accentColor
         }
-        logins += 1
-        shown = me
-        state = .signedIn(me)
+        show(me, afresh: true)
     }
 
     /// Names the token in the account's device list, e.g. "iPhone · App 0.1.0".

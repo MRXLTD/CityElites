@@ -41,6 +41,21 @@ struct Me: Codable, Sendable, Equatable {
     var brandWaiting: Bool? = nil
     /// Why we did not take a brand; empty without a reason.
     var declined: String? = nil
+    /// The brands this login works for, the one shown marked (user decision 2026-12-25).
+    var brands: [Brand]? = nil
+    /// They opened the brand shown, so only they pause or end its membership.
+    var main: Bool? = nil
+
+    struct Brand: Codable, Sendable, Equatable, Identifiable {
+        let code: String
+        let name: String
+        let imageUrl: String?
+        let current: Bool
+        /// Being reviewed, as every new brand is.
+        let waiting: Bool
+        let paused: Bool
+        var id: String { code }
+    }
 
     struct Notice: Codable, Sendable, Equatable, Identifiable {
         let kind: String
@@ -60,6 +75,8 @@ struct Me: Codable, Sendable, Equatable {
     var isCreator: Bool { accountType == "influencer" }
     var isBrand: Bool { accountType == "brand" }
     var imageURL: URL? { imageUrl.url }
+    /// Works for a brand somebody else opened.
+    var isInTeam: Bool { main == false }
 
     /// What they see in place of the app.
     enum Door: Sendable { case suspended, pending, declined, setup, welcomeBack }
@@ -104,6 +121,17 @@ struct LoginCodeVerify: Encodable, Sendable {
 struct CardActivation: Encodable, Sendable {
     let cardNumber: String
     let deviceName: String
+}
+
+/// Which of their brands this phone shows. Its code goes along with every
+/// request, so that two phones of one login never mix their brands.
+enum ShownBrand {
+    private static let key = "brand.shown"
+
+    static var code: String? {
+        get { UserDefaults.standard.string(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
 }
 
 struct LoginLinkVerify: Encodable, Sendable {

@@ -43,6 +43,8 @@ struct ThreadMessage: Decodable, Sendable, Identifiable, Equatable {
 
     let id: Int
     let mine: Bool
+    /// Who of the brand's team wrote it; only the team sees that.
+    var author: String? = nil
     let body: String?
     let photoUrl: String?
     let file: File?
@@ -101,6 +103,8 @@ struct UnreadSummary: Decodable, Sendable {
     let unread: Int
     var messages: Int?
     var updates: Int?
+    /// The same for their other brands together.
+    var elsewhere: Int? = nil
 }
 
 /// The web's words for the inbox (en.ts `inbox.*`).
@@ -145,6 +149,8 @@ final class InboxBadge {
     private(set) var total = 0
     private(set) var messages = 0
     private(set) var updates = 0
+    /// Of their other brands: Me says so.
+    private(set) var elsewhere = 0
 
     func watch(_ session: Session) async {
         let login = session.logins
@@ -160,6 +166,7 @@ final class InboxBadge {
         if count > messages, session.me?.notificationSoundEnabled == true { Chime.play() }
         messages = count
         updates = now.updates ?? 0
+        elsewhere = now.elsewhere ?? 0
         total = now.unread
     }
 }

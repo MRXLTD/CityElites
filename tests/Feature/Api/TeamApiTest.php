@@ -360,6 +360,24 @@ class TeamApiTest extends TestCase
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('display_name', $own->business_name)->assertJsonCount(1, 'brands');
     }
 
+    public function test_somebody_with_several_brands_reads_which_one_an_email_is_about(): void
+    {
+        $own = $this->makeBrand();
+        $this->flushHeaders();
+        $this->postJson('/api/v1/team/accept', ['token' => $this->invited($own->user->email), 'device_name' => 'iPhone'])->assertOk();
+        $c = $this->booking();
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo($own->user->email) && $m->facts['Brand'] === 'Harbour Kitchen');
+        // With one brand there is nothing to tell apart.
+        Mail::assertSent(NoticeMail::class, fn ($m) => $m->hasTo($this->brand->user->email) && ! isset($m->facts['Brand']));
+
+        app(CollaborationMachine::class)->accept($c->fresh(), $this->brand->user);
+        $this->as($c->influencer->user)->postJson("/api/v1/collaborations/{$c->code}/messages", ['body' => 'Is there parking?'])->assertSuccessful();
+        $this->travel(2)->hours();
+        $this->artisan('messages:email-unread')->assertSuccessful();
+        Mail::assertSent(UnreadMessagesMail::class, fn ($m) => $m->hasTo($own->user->email) && str_ends_with($m->envelope()->subject, 'wrote to Harbour Kitchen'));
+        Mail::assertSent(UnreadMessagesMail::class, fn ($m) => $m->hasTo($this->brand->user->email) && str_ends_with($m->envelope()->subject, 'wrote to you'));
+    }
+
     public function test_a_login_opens_another_brand_which_sets_itself_up_and_waits_like_the_first(): void
     {
         $sofia = $this->brand->user;

@@ -58,11 +58,13 @@ struct BrandRootView: View {
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
                 .badge(badge.total)
                 .tag(HouseTab.inbox)
-            MeScreen(showsCard: .constant(false))
+            MeScreen(showsCard: .constant(false), elsewhere: badge.elsewhere)
                 .id(generation[.me, default: 0])
                 .environment(\.tabStart, start(of: .me))
                 .frostedTabBar()
                 .tabItem { Label("Me", systemImage: "person") }
+                // Something new in another of their brands.
+                .badge(badge.elsewhere)
                 .tag(HouseTab.me)
         }
         .task { await badge.watch(session) }

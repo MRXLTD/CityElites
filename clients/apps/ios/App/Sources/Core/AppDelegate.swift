@@ -27,8 +27,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     // `nonisolated`, and answered at once on the thread iOS calls on: the
     // `async` forms answer on another one, and the app crashes at a tap.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        let url = response.notification.request.content.userInfo["url"] as? String
-        Task { @MainActor in Push.shared.opening = url ?? "/inbox?tab=updates" }
+        let sent = response.notification.request.content.userInfo
+        let tapped = Push.Tapped(url: sent["url"] as? String ?? "/inbox?tab=updates", brand: sent["brand"] as? String)
+        Task { @MainActor in Push.shared.opening = tapped }
         completionHandler()
     }
 

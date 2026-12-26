@@ -15,8 +15,11 @@ class UnreadMessagesMail extends Mailable
 
     public string $kind = 'messages';
 
-    /** @param list<array{name: string, code: string, title: string, count: int, preview: string}> $conversations */
-    public function __construct(public User $user, public array $conversations) {}
+    /**
+     * @param  list<array{name: string, code: string, title: string, count: int, preview: string}>  $conversations
+     * @param  string|null  $brand  who got the messages, for somebody who works for several brands
+     */
+    public function __construct(public User $user, public array $conversations, public ?string $brand = null) {}
 
     public function envelope(): Envelope
     {
@@ -25,9 +28,11 @@ class UnreadMessagesMail extends Mailable
 
     private function heading(): string
     {
+        $to = $this->brand ?? 'you';
+
         return count($this->conversations) === 1
-            ? $this->conversations[0]['name'].($this->conversations[0]['count'] === 1 ? ' wrote to you' : ' sent you '.$this->conversations[0]['count'].' messages')
-            : 'You have messages in '.count($this->conversations).' conversations';
+            ? $this->conversations[0]['name'].($this->conversations[0]['count'] === 1 ? " wrote to {$to}" : " sent {$to} ".$this->conversations[0]['count'].' messages')
+            : ($this->brand === null ? 'You have' : "{$to} has").' messages in '.count($this->conversations).' conversations';
     }
 
     public function content(): Content

@@ -16,6 +16,8 @@ final class NoticeEmails
         if ($kind === null || ! NoticeKind::hasEmail((string) $notice->type) || ! NoticeKind::wants($to, $kind, 'email')) {
             return;
         }
-        Outbox::send($to, new NoticeMail($to, $notice, $kind, $booking ? BookingFacts::of($booking, $to->isBrandSide() ? 'brand' : 'influencer') : []));
+        $facts = $booking ? BookingFacts::of($booking, $to->isBrandSide() ? 'brand' : 'influencer') : [];
+        $brand = $notice->brandToName($to);
+        Outbox::send($to, new NoticeMail($to, $notice, $kind, $brand === null ? $facts : ['Brand' => $brand] + $facts));
     }
 }

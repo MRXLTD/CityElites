@@ -137,6 +137,7 @@ struct SetupScreen: View {
         HStack(spacing: 24) {
             Button("Log out") { Task { await session.logOut() } }.disabled(session.isWorking)
             Button("Get support") { help = .write }
+            ChangeBrand()
         }
         .font(.footnote)
         .foregroundStyle(theme.fgMuted)

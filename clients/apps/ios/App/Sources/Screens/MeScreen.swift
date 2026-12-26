@@ -1,12 +1,16 @@
 import DesignSystem
 import SwiftUI
 
-/// Me: the account, then Your profile, Card settings (creators) or Manage
-/// locations (brands), App settings, Privacy & security and Support, as the web's /settings.
+/// Me: the account (and the brands of one login), then Your profile, Card settings
+/// (creators) or Manage team and Manage locations (brands), App settings, Privacy &
+/// security and Support, as the web's /settings.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
+    /// New messages and updates of their other brands.
+    var elsewhere = 0
+    @State private var showsBrands = false
     @State private var path: [AppRoute] = LaunchOptions.slidesIn ? [] : MeScreen.startPath
 
     var body: some View {
@@ -31,12 +35,14 @@ struct MeScreen: View {
                         .padding(.vertical, 6)
                     }
                     .listRowBackground(theme.surface)
+                    if let brands = session.shown?.brands, !brands.isEmpty { brandsRow(brands.count) }
                 }
 
                 // Order and words (user decision 2026-12-25).
                 Section {
                     link("Your profile", "person.crop.circle", .account)
                     if session.shown?.isBrand == true {
+                        link("Manage team", "person.2", .team)
                         link("Manage locations", "mappin.and.ellipse", .locations)
                     } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
@@ -72,6 +78,7 @@ struct MeScreen: View {
             .background(theme.bg)
             .foregroundStyle(theme.fg)
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showsBrands) { BrandsSheet() }
             .appRoutes(showsCard: $showsCard, path: $path)
             .task {
                 guard LaunchOptions.slidesIn, path.isEmpty else { return }
@@ -83,6 +90,22 @@ struct MeScreen: View {
 
     private var name: String { session.shown?.displayName ?? Sample.member }
     private var username: String { session.shown?.username ?? Sample.handle }
+
+    /// Which brands this login works for (user decision 2026-12-25): change over, or add one.
+    private func brandsRow(_ count: Int) -> some View {
+        Button { showsBrands = true } label: {
+            HStack(spacing: 10) {
+                Label("Your brands", systemImage: "arrow.left.arrow.right")
+                Spacer(minLength: 8)
+                if elsewhere > 0 { Pill("\(elsewhere) new", tone: .accent) }
+                if count > 1 { Text("\(count)").foregroundStyle(theme.fgMuted) }
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(theme.surface)
+    }
 
     private func link(_ title: String, _ systemImage: String, _ route: AppRoute) -> some View {
         NavigationLink(value: route) {

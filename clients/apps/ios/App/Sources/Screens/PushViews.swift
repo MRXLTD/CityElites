@@ -22,12 +22,28 @@ private struct TakesPush: ViewModifier {
                 }
             }
             .onChange(of: push.arrivals) { Task { await badge.refresh(session) } }
-            .onChange(of: badge.total) { _, total in push.showBadge(total) }
-            .onChange(of: push.opening, initial: true) { _, url in
-                guard let url else { return }
-                push.opening = nil
-                open(url)
+            .onChange(of: badge.total + badge.elsewhere) { _, total in push.showBadge(total) }
+            .onChange(of: push.opening, initial: true) { _, tapped in
+                guard let tapped else { return }
+                if let brand = tapped.brand, session.me?.brands?.contains(where: { $0.code == brand && !$0.current }) == true {
+                    changeOver(to: brand)
+                } else {
+                    push.opening = nil
+                    open(tapped.url)
+                }
             }
+    }
+
+    /// About another of their brands: its own pages open the notice.
+    private func changeOver(to brand: String) {
+        Task {
+            do {
+                session.update(try await session.choose(brand))
+            } catch {
+                push.opening = nil
+                session.handle(error)
+            }
+        }
     }
 }
 

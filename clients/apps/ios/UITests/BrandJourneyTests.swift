@@ -3,7 +3,7 @@ import XCTest
 /// The whole brand side, tapped through like a brand would, against the test
 /// server CI starts on this Mac: Harbour Kitchen (brand@sandbox.test) with
 /// Leo's request waiting, Mia booked for today and Leo's content to approve.
-/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD). In five
+/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD). In six
 /// parts, run in this order.
 @MainActor
 final class BrandJourneyTests: JourneyTestCase {
@@ -350,6 +350,78 @@ final class BrandJourneyTests: JourneyTestCase {
             tap(button("New invitation"), until: text(containing: "As soon as your brand is approved"), "The builder should say why Publish is off")
             shot("39b-waiting-builder")
             button("Cancel").tap()
+            openTab("Me")
+            logOut()
+        }
+    }
+
+    /// One login for two brands, and the people of one (user decision 2026-12-25):
+    /// Ines works for Harbour Kitchen and opened Rooftop 22 herself.
+    func test6Team() throws {
+        startLoggedOut(text(containing: "Arriving today"))
+
+        try step("Change brand and back") {
+            try logIn(as: "team@sandbox.test", until: title("Harbour Kitchen"))
+            openTab("Me")
+            button(beginning: "Your brands").tap()
+            let other = button(beginning: "Rooftop 22")
+            XCTAssertTrue(other.waitForExistence(timeout: 10), "Both brands should be listed")
+            shot("40-brands")
+            button("Add another brand").tap()
+            XCTAssertTrue(app.textFields["Business name"].waitForExistence(timeout: 10))
+            sleep(1)
+            shot("40b-add-brand")
+            button("Back").tap()
+            other.tap()
+            XCTAssertTrue(title("Rooftop 22").waitForExistence(timeout: 30), "Its own Desk should open")
+            shot("41-other-desk")
+            openTab("Me")
+            button(beginning: "Your brands").tap()
+            button(beginning: "Harbour Kitchen").tap()
+            XCTAssertTrue(title("Harbour Kitchen").waitForExistence(timeout: 30), "And back again")
+        }
+
+        step("Manage the team") {
+            openTab("Me")
+            shot("42-me-team")
+            button(beginning: "Manage team").tap()
+            let waiting = text(containing: "joao@sandbox.test")
+            XCTAssertTrue(waiting.waitForExistence(timeout: 20), "Who was invited should be listed")
+            XCTAssertTrue(text(containing: "Main account").exists)
+            shot("43-team")
+            button("Invite").tap()
+            fill("Email", "rita@sandbox.test")
+            hideKeyboard()
+            button(beginning: "Avenida da Praia").tap()
+            shot("43b-team-invite")
+            let send = button("Send invitation")
+            scrollTo(send)
+            send.tap()
+            let invited = text(containing: "rita@sandbox.test")
+            XCTAssertTrue(send.waitForNonExistence(timeout: 20), "The invitation should be sent")
+            XCTAssertTrue(invited.waitForExistence(timeout: 10), "And be listed")
+            tap(waiting, until: button("Withdraw"), "An invitation can be taken back")
+            shot("43c-team-invited")
+            button("Withdraw").tap()
+            XCTAssertTrue(waiting.waitForNonExistence(timeout: 20), "It should be gone")
+            button(beginning: "Ines Duarte").tap()
+            XCTAssertTrue(button("Leave the team").waitForExistence(timeout: 10), "Your own place says how to leave")
+            shot("43d-team-member")
+            button("Close").tap()
+            back()
+        }
+
+        step("Leave the team") {
+            button(beginning: "Your profile").tap()
+            XCTAssertTrue(app.textFields["Your name"].waitForExistence(timeout: 20), "The person has a name of their own")
+            shot("44-account-team")
+            let leave = button("Leave the team")
+            scrollTo(leave)
+            leave.tap()
+            XCTAssertTrue(text(containing: "You no longer get into Harbour Kitchen").waitForExistence(timeout: 10))
+            shot("44b-leave-team")
+            button("Leave the team").tap()
+            XCTAssertTrue(title("Rooftop 22").waitForExistence(timeout: 30), "The login goes on with the other brand")
             openTab("Me")
             logOut()
         }

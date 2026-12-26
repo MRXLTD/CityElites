@@ -11,6 +11,7 @@ enum AppRoute: Hashable {
     // A brand's own pages.
     case houseInvitation(String)
     case locations
+    case team
     case club
     case scan
     case cardSettings
@@ -95,6 +96,7 @@ private struct AppRoutes: ViewModifier {
         case .account: AccountScreen()
         case .houseInvitation(let code): HouseInvitationScreen(code: code)
         case .locations: LocationsScreen()
+        case .team: TeamScreen()
         case .club: ClubScreen()
         case .scan: ScanScreen()
         case .cardSettings: CardSettingsScreen(showsCard: showsCard)

@@ -242,9 +242,13 @@ struct BookingScreen: View {
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
 
-    /// By when to answer or deliver, and what the brand may do with the content.
+    /// Who scanned the card, by when to answer or deliver, and what the brand may do with the content.
     @ViewBuilder
     private func contentFacts(_ c: Booking) -> some View {
+        if let by = c.checkedInBy {
+            Divider().overlay(theme.border)
+            fact("Scanned by", by)
+        }
         if !c.isAttendance {
             Divider().overlay(theme.border)
             fact("Use of the content", BookingText.reuse(c.offer.contentReuse, brand: c.isBrandSide))

@@ -12,6 +12,8 @@ struct APIError: Error, LocalizedError, Sendable, Equatable {
     struct Context: Decodable, Sendable, Equatable {
         let code: String?
         let why: String?
+        /// `other_brand`: whose this is, of the brands they work for.
+        var brand: String? = nil
     }
 
     var errorDescription: String? { message }
@@ -123,6 +125,9 @@ struct APIClient: Sendable {
         request.setValue(AppConfig.version, forHTTPHeaderField: "X-App-Version")
         if let token = tokens.read() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if let brand = ShownBrand.code {
+            request.setValue(brand, forHTTPHeaderField: "X-Brand")
         }
         return request
     }
