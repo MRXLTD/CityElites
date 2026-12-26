@@ -103,7 +103,8 @@ struct DeskScreen: View {
         Card {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(waiting(d.counts.requests)).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+                    // Quieter when there is nothing to do (user decision 2026-12-26).
+                    Text(waiting(d.counts.requests)).displayFont(d.counts.requests == 0 ? 16 : 20, relativeTo: d.counts.requests == 0 ? .body : .title3).foregroundStyle(theme.fg)
                     Spacer(minLength: 8)
                     Button("See all") { open(.requests) }.font(.subheadline).foregroundStyle(theme.accent)
                 }

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { ActionTile, Avatar, Banner, Card, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, Statement, Tiles, WideTile } from '@collabhub/ui';
+import { ActionTile, Avatar, Banner, Card, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, Statement, Tiles, WideTile, cx } from '@collabhub/ui';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { errorMessage } from '../errors';
@@ -68,7 +68,8 @@ export function DeskScreen({
           <NumberTile value={d.counts.upcoming} label={t('house.statUpcoming')} onClick={() => onSeeRequests('upcoming')} />
           <WideTile aria-labelledby="desk-requests">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="desk-requests" className="font-display text-xl">
+              {/* Quieter when there is nothing to do (user decision 2026-12-26). */}
+              <h2 id="desk-requests" className={cx('font-display', d.counts.requests ? 'text-xl' : 'text-base')}>
                 {d.counts.requests === 0 ? t('house.allClear') : d.counts.requests === 1 ? t('house.waitingOne') : t('house.waitingMany', { count: figure(d.counts.requests) })}
               </h2>
               <button type="button" onClick={() => onSeeRequests('requests')} className="ch-caps shrink-0 text-2xs text-accent outline-focus focus-visible:outline-2">

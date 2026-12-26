@@ -28,6 +28,7 @@ Better
 - Profile photos are rounded squares wherever they are chosen and framed, and at the top of a profile on tablets and desktops.
 - Discover is the middle tab for creators on phones: Home, Bookings, Discover, Inbox, Me.
 - Brands: the menu's Requests is now called Bookings, like the creators'.
+- The Desk's "Nothing is waiting for you" is smaller.
 - The big photo on a profile fades out completely as you scroll, instead of staying blurred behind the page.
 - Its top fades into black in light mode too, with a white clock over it.
 - iPhone: Home and the Desk show a grey tile while the first one loads, instead of an empty space.
