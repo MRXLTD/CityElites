@@ -14,6 +14,7 @@ between two builds: those lines stand first and move under the next build's numb
 ## 0.17.3
 
 - Profiles, on phones and in the iPhone app: the photo blurs later and more softly as the page moves over it.
+- Follower numbers typed before we counted them ourselves are gone, and an account name that cannot be real counts as 0.
 
 ## 0.17.2
 

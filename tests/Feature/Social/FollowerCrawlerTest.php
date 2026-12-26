@@ -174,6 +174,25 @@ class FollowerCrawlerTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_a_handle_that_cannot_be_real_keeps_no_old_number(): void
+    {
+        Http::fake();
+        $creator = $this->makeInfluencer();
+        $creator->socials()->delete();
+        // Facebook's names have five characters or more: this one is never looked up.
+        $account = $creator->socials()->create(['platform' => 'facebook', 'username' => 'EvA']);
+        $old = fn () => InfluencerSocial::whereKey($account->id)->update(['following_count' => 50000000, 'verified_at' => null]);
+
+        $old();
+        app(FollowerSync::class)->run();
+        $this->assertSame(0, $account->fresh()->following_count);
+
+        $old();
+        app(FollowerSync::class)->crawlCreator($creator->id);
+        $this->assertSame(0, $account->fresh()->following_count);
+        Http::assertNothingSent();
+    }
+
     public function test_a_block_stops_the_platform_and_changes_no_number(): void
     {
         $p = $this->makeInfluencer();

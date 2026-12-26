@@ -60,8 +60,13 @@ class FollowerSync
 
         foreach (InfluencerSocial::where('influencer_profile_id', $profileId)->get() as $account) {
             $platform = $account->platform;
-            $handle = $this->isCrawled($platform) ? Handle::normalize($platform, $account->username) : null;
+            if (! $this->isCrawled($platform)) {
+                continue;
+            }
+            $handle = Handle::normalize($platform, $account->username);
             if (! $handle) {
+                $this->clear($platform, $account->username);
+
                 continue;
             }
             $lookup = SocialLookup::where(['platform' => $platform, 'handle' => $handle])->first();
@@ -184,6 +189,8 @@ class FollowerSync
             }
             $handle = Handle::normalize($platform, $row->handle);
             if (! $handle) {
+                $this->clear($platform, $row->handle);
+
                 continue;
             }
             if (! $this->withinDailyLimit($platform)) {
@@ -260,6 +267,16 @@ class FollowerSync
             ->where('platform', $lookup->platform)
             ->whereRaw('lower(username) = ?', [$lookup->handle])
             ->update($values);
+    }
+
+    /** A handle that cannot be a real one is never looked up, so it has no followers either (an old number stayed for months). */
+    private function clear(string $platform, string $username): void
+    {
+        InfluencerSocial::query()
+            ->where('platform', $platform)
+            ->whereRaw('lower(username) = ?', [strtolower($username)])
+            ->where('following_count', '>', 0)
+            ->update(['following_count' => 0, 'verified_at' => null]);
     }
 
     private function withinDailyLimit(string $platform): bool
