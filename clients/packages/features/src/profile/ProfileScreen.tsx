@@ -1,12 +1,16 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, EmptyState, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useUploadPhoto } from '../account/queries';
+import { ApiFailure } from '../api';
 import { errorMessage } from '../errors';
 import { isTop } from '../standing';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
+import { useMe } from '../session';
+import { BlockSheet } from '../trust/BlockSheet';
+import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { Pages } from './Pages';
 import { useInvite, useProfile } from './queries';
 
@@ -17,6 +21,8 @@ export function ProfileScreen({
   onEdit,
   onSettings,
   onResolved,
+  onBlocked,
+  onOpenBooking,
   guest,
 }: {
   /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
@@ -26,6 +32,10 @@ export function ProfileScreen({
   onEdit?: () => void;
   /** Opened by a member code (a scanned card): called with the real username so the address can show it. */
   onResolved?: (username: string) => void;
+  /** They are gone from here: somewhere else to be. */
+  onBlocked?: () => void;
+  /** The booking that has to be cancelled before blocking. */
+  onOpenBooking?: (code: string) => void;
   /** A guest's view: no top bar, room for the Collaborate strip (`CollaborateStrip`, the shell's footer). */
   guest?: boolean;
 }) {
@@ -35,6 +45,8 @@ export function ProfileScreen({
   const [inviting, setInviting] = useState(false);
   // Tapping the photo (user decision 2026-12-19): your own picks a new one, anyone else's opens it large.
   const [enlarged, setEnlarged] = useState(false);
+  const me = useMe();
+  const [trust, setTrust] = useState<'more' | 'report' | 'block' | null>(null);
   const picker = useRef<PhotoPickerHandle>(null);
   const upload = useUploadPhoto();
   const toast = useToast();
@@ -43,7 +55,14 @@ export function ProfileScreen({
     if (resolved && resolved !== username && onResolved) onResolved(resolved);
   }, [resolved, username, onResolved]);
   if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
-  if (q.isError) return <div className="p-5"><Banner>{errorMessage(q.error)}</Banner></div>;
+  if (q.isError) {
+    const gone = q.error instanceof ApiFailure && q.error.status === 404;
+    return (
+      <div className="mx-auto max-w-6xl p-5 pt-safe md:px-8 md:pt-12">
+        {gone ? <EmptyState icon="user" title={t('profile.goneTitle')} body={t(guest ? 'profile.goneGuest' : 'profile.goneBody')} /> : <Banner>{errorMessage(q.error)}</Banner>}
+      </div>
+    );
+  }
   const p = q.data;
   const s = p.standing;
 
@@ -66,8 +85,11 @@ export function ProfileScreen({
               {onSettings ? <span className="md:hidden"><BarButton icon="gear" label={t('nav.settings')} onClick={onSettings} /></span> : null}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
             </>
-          ) : p.can_invite && !p.is_me ? (
-            <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button>
+          ) : !p.is_me ? (
+            <>
+              {p.can_invite ? <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
+              <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />
+            </>
           ) : undefined
         }
         hero={
@@ -166,16 +188,34 @@ export function ProfileScreen({
             />
           ) : null}
         </section>
+        {guest ? (
+          <button type="button" onClick={() => setTrust('report')} className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+            {t('report.profile', { name: p.name })}
+          </button>
+        ) : null}
       </div>
       <Sheet open={enlarged} onOpenChange={setEnlarged} title={p.name} closeLabel={t('common.close')}>
         {p.image_url ? <img src={p.image_url} alt={t('profile.viewPhoto', { name: p.name })} className="mx-auto aspect-square w-full max-w-md rounded-round object-cover" /> : null}
       </Sheet>
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
+      {!p.is_me ? (
+        <>
+          <MoreSheet
+            open={trust === 'more'}
+            onOpenChange={(on) => setTrust(on ? 'more' : null)}
+            name={p.name}
+            report={{ label: t('report.profile', { name: p.name }), onClick: () => setTrust('report') }}
+            block={me.data && me.data.account_type !== p.type ? () => setTrust('block') : undefined}
+          />
+          <ReportSheet open={trust === 'report'} onOpenChange={(on) => setTrust(on ? 'report' : null)} subject={{ kind: 'profile', username: p.username }} title={t('report.profile', { name: p.name })} name={p.name} />
+          <BlockSheet open={trust === 'block'} onOpenChange={(on) => setTrust(on ? 'block' : null)} username={p.username} name={p.name} onBlocked={() => onBlocked?.()} onOpenBooking={(code) => onOpenBooking?.(code)} />
+        </>
+      ) : null}
     </div>
   );
 }
 
-type Social = { platform: string; username: string; followers: number };
+type Social = { platform: string; username: string; followers: number; proven: boolean };
 
 /** A creator's audience: every platform side by side, its icon over the count (rounded, see shortCount). */
 function AudienceRow({ socials }: { socials: Social[] }) {
@@ -185,10 +225,18 @@ function AudienceRow({ socials }: { socials: Social[] }) {
       <ul className="flex">
         {socials.map((x) => {
           const url = platformUrl(x.platform, x.username);
-          const label = t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
+          const label = [t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) }), x.proven ? t('profile.proven') : ''].filter(Boolean).join('. ');
           const body = (
             <>
-              {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
+              <span className="relative flex">
+                {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
+                {/* They have shown that the account is theirs (user decision 2026-12-25). */}
+                {x.proven ? (
+                  <span title={t('profile.proven')} className="absolute -bottom-1 -right-2 flex size-3.5 items-center justify-center rounded-round bg-accent text-action-fg ring-2 ring-bg">
+                    <Icon name="check" size="xs" />
+                  </span>
+                ) : null}
+              </span>
               <span className="font-display text-xl leading-none tracking-tight text-fg">{shortCount(x.followers)}</span>
             </>
           );
@@ -211,6 +259,7 @@ function AudienceRow({ socials }: { socials: Social[] }) {
 
 /** The original "Offer" sheet: a brand picks one of its live invitations (and a date) for this creator. */
 function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; onOpenChange: (o: boolean) => void; username: string; name: string }) {
+  const me = useMe();
   const list = useHouseInvitations('live');
   const [offer, setOffer] = useState<number | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
@@ -245,7 +294,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
       }
     >
       <div className="flex flex-col gap-5">
-        {list.isSuccess && items.length === 0 ? <Banner tone="accent">{t('profile.noInvitations')}</Banner> : null}
+        {list.isSuccess && items.length === 0 ? <Banner tone="accent">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
         <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
           <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>
           {items.map((i) => (

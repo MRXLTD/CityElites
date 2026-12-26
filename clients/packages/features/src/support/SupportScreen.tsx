@@ -3,6 +3,7 @@ import { Avatar, Banner, BarButton, Card, EmptyState, ListRow, PageHeader, Pill,
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { useSupportTickets } from './queries';
+import { useSupportName } from './name';
 
 /**
  * Me → Member support (user decision 2026-12-18): the member's requests, each
@@ -10,12 +11,13 @@ import { useSupportTickets } from './queries';
  * bar (user decision 2026-12-24).
  */
 export function SupportScreen({ onBack, onNew, onOpen }: { onBack: () => void; onNew: () => void; onOpen: (code: string) => void }) {
+  const supportName = useSupportName();
   const query = useSupportTickets();
   const rows = query.data ?? [];
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col pb-10">
-      <PageHeader eyebrow={t('support.eyebrow')} title={t('support.title')} onBack={onBack} backLabel={t('nav.settings')} actions={<BarButton accent icon="plus" label={t('support.new')} onClick={onNew} />} />
+      <PageHeader eyebrow={t('support.eyebrow')} title={supportName} onBack={onBack} backLabel={t('nav.settings')} actions={<BarButton accent icon="plus" label={t('support.new')} onClick={onNew} />} />
       <div className="flex flex-1 flex-col gap-5 px-5 md:px-8">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
@@ -25,10 +27,10 @@ export function SupportScreen({ onBack, onNew, onOpen }: { onBack: () => void; o
                 // Laid out like an Inbox row, the app's icon as the team's photo (user decision 2026-12-19).
                 <ListRow
                   key={r.code}
-                  title={t('support.team')}
+                  title={supportName}
                   subtitle={r.subject}
                   detail={r.last_message ? `${r.last_from_support ? '' : `${t('support.you')}: `}${r.last_message}` : undefined}
-                  leading={<Avatar name={t('support.team')} src="/icon-192.png" />}
+                  leading={<Avatar name={supportName} src="/icon-192.png" />}
                   tag={<span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span>}
                   trailing={
                     <>

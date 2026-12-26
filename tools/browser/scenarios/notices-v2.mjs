@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 const offLink = (email, kind) =>
     execFileSync('/opt/plesk/php/8.5/bin/php', ['artisan', 'tinker', '--execute', `echo App\\Domain\\Notices\\EmailSwitch::url(App\\Models\\User::findByEmail('${email}'), '${kind}');`], {
         cwd: root,
-        env: { ...process.env, DB_DATABASE: 'influencer_browser', APP_URL: 'http://127.0.0.1:8765' },
+        env: { ...process.env, DB_DATABASE: process.env.SANDBOX_DB ?? 'influencer_browser', APP_URL: process.env.SANDBOX_URL ?? 'http://127.0.0.1:8765' },
         encoding: 'utf8',
     }).trim().replace(/^https?:\/\/[^/]+/, '');
 

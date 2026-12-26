@@ -1,15 +1,8 @@
 // Features restored from the original app, end to end in the v2 app:
-// account editing, public profiles + brand invite, reschedule, blind rating,
-// chat event cards + file attachment + message edit, brand invitation edit.
+// account editing, public profiles + brand invite, reschedule, chat event
+// cards + file attachment + message edit, brand invitation edit. (Ratings:
+// booking-rules-v2.)
 // Changes data: reseed after (bin/browse seed).
-const api = (page, method, path, body) =>
-    page.evaluate(async ({ method, path, body }) => {
-        await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
-        const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
-        const r = await fetch(`/api/v1${path}`, { method, credentials: 'include', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf }, body: body ? JSON.stringify(body) : undefined });
-        return { status: r.status, body: await r.json().catch(() => null) };
-    }, { method, path, body });
-
 export default async function ({ as, shot, step, expect }) {
     const mia = await as('influencer');
     const nav = (p, name) => p.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
@@ -72,8 +65,10 @@ export default async function ({ as, shot, step, expect }) {
     step('chat: booking event cards, a file, and an edited message');
     await mia.goto('/');
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
-    await nav(mia, 'Inbox').click();
-    await mia.getByText('Tasting menu for two').first().click();
+    // Messages lists only conversations somebody has written in: this one opens from its booking.
+    await nav(mia, 'Bookings').click();
+    await mia.getByRole('button', { name: /Tasting menu for two/ }).first().click();
+    await mia.getByRole('button', { name: 'Conversation' }).click();
     await mia.getByText('Date changed').first().waitFor();
     await mia.getByLabel('File', { exact: true }).setInputFiles({ name: 'media-kit.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%test\n') });
     await mia.waitForTimeout(300);
@@ -90,24 +85,6 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('button', { name: 'Save', exact: true }).click();
     await mia.getByText('See you on Tuesday').waitFor();
     await shot(mia, 'r-6-thread');
-
-    step('blind rating: check in today\'s brunch over the API, then both sides rate');
-    const list = await api(mia, 'GET', '/collaborations?scope=upcoming');
-    const brunch = list.body.data.find((c) => c.offer.title === 'Sunday Brunch Club');
-    const member = (await api(mia, 'GET', '/me')).body.code;
-    const checked = await api(brand, 'POST', '/house/scan', { collaboration_id: brunch.id, card: member });
-    expect(checked.status === 200, `checked in (${checked.status})`);
-    await mia.goto('/');
-    await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
-    await nav(mia, 'Bookings').click();
-    await mia.getByRole('radio', { name: 'Delivery' }).click();
-    await mia.getByText('Sunday Brunch Club').first().click();
-    await mia.getByText('How was it?').waitFor();
-    await mia.getByRole('button', { name: 'Yes', exact: true }).click();
-    await mia.getByText(/Ratings stay hidden/).first().waitFor();
-    await shot(mia, 'r-7-rated-blind');
-    const rated = await api(brand, 'POST', `/collaborations/${brunch.code}/rating`, { positive: true });
-    expect(rated.status === 200 && rated.body.rating.revealed === true, 'both rated: revealed');
 
     step('brand edits its invitation');
     await brand.goto('/');

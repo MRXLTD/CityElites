@@ -1,10 +1,11 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { errorMessage } from '../errors';
+import { errorMessage, fieldError } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
 import { PhoneField } from './PhoneField';
+import { ProofCard } from './ProofCard';
 import { SocialsSection } from './SocialsSection';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
@@ -40,6 +41,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
     setForm({
       name: a.user.name,
       known_as: a.known_as ?? '',
+      phone: a.phone ?? '',
       business_name: a.business_name ?? '',
       contact_name: a.contact_name ?? '',
       contact_phone: a.contact_phone ?? '',
@@ -58,7 +60,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
     update.mutate(
       brand
         ? { business_name: form.business_name ?? '', contact_name: form.contact_name || null, contact_phone: form.contact_phone || null }
-        : { name: form.name ?? '', known_as: form.known_as || null },
+        : { name: form.name ?? '', known_as: form.known_as || null, phone: form.phone || null },
       done,
     );
 
@@ -94,6 +96,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
             <>
               {field('name', t('account.name'), { icon: 'user', autoComplete: 'name' })}
               {field('known_as', t('account.knownAs'), { hint: t('account.knownAsHint') })}
+              <PhoneField label={t('account.phone')} value={form.phone ?? ''} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} error={fieldError(update.error, 'phone')} hint={t('account.phoneHint')} />
             </>
           )}
           <Button onClick={saveDetails} disabled={update.isPending}>{t('account.save')}</Button>
@@ -121,6 +124,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         {!brand ? (
           <Section title={t('account.socials')} hint={t('account.socialsHint')}>
             <SocialsSection platforms={a.platforms} saved={a.socials} />
+            {a.socials.some((s) => !s.proven) && a.proof_code ? <ProofCard more code={a.proof_code} socials={a.socials} /> : null}
           </Section>
         ) : null}
 
@@ -157,8 +161,3 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
   );
 }
 
-/** The first validation message for one field, if the API returned one. */
-function fieldError(error: unknown, key: string): string | undefined {
-  const ctx = (error as { error?: { context?: { errors?: Record<string, string[]> } } } | null)?.error?.context?.errors;
-  return ctx?.[key]?.[0];
-}

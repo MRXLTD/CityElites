@@ -7,6 +7,7 @@ import { errorMessage } from '../errors';
 import { useHouseInvitation, useHouseOptions, usePublish, type BuilderBody, type HouseInvitation } from './queries';
 import { NichePicker } from '../account/NichePicker';
 import { platformName, reuseLabel, slotFields } from '../format';
+import { useMe } from '../session';
 import { PlacePicker, type Places } from './PlacePicker';
 
 type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
@@ -61,6 +62,7 @@ type Options = NonNullable<ReturnType<typeof useHouseOptions>['data']>;
 /** Short at first: photos, a name, what the creator gets and gives, where and when. The rest waits under More options. */
 function Builder({ options: o, source, onBack, onPublished }: { options: Options; source?: HouseInvitation; onBack: () => void; onPublished: (code: string) => void }) {
   const publish = usePublish();
+  const waiting = useMe().data?.brand_waiting ?? false;
   const [photos, setPhotos] = useState<GalleryItem[]>(source?.images ?? []);
   const [coverMissing, setCoverMissing] = useState(false);
   const [title, setTitle] = useState(source?.title ?? '');
@@ -117,9 +119,10 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
         className="flex flex-col gap-8 px-5 md:px-8"
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          if (!waiting) submit();
         }}
       >
+        {waiting ? <Banner tone="accent">{t('setup.waitingPublish')}</Banner> : null}
         <section id="builder-cover" className="flex flex-col gap-3">
           <h2 className="ch-caps text-xs text-fg-muted">{t('builder.photos')}</h2>
           <GalleryEditor
@@ -235,7 +238,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
         </section>
 
         {publish.isError ? <Banner>{errorMessage(publish.error)}</Banner> : null}
-        <Button type="submit" size="lg" disabled={publish.isPending}>
+        <Button type="submit" size="lg" disabled={publish.isPending || waiting}>
           {publish.isPending ? t('builder.publishing') : t('builder.publish')}
         </Button>
       </form>

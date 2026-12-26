@@ -110,14 +110,15 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByText('Add a cover photo').waitFor();
     await shot(brand, 'round-9-builder');
 
-    step('brand: Scan stays in the menu on /scan and closes it');
+    step('brand: Scan is in the menu, on phones on the Desk; the menu\'s own closes it again');
     await brand.goto('/');
     await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     const scan = brand.getByRole('button', { name: 'Scan', exact: true }).filter({ visible: true }).first();
     await scan.click();
     await brand.getByRole('heading', { name: 'Scan a card' }).waitFor();
-    expect(await scan.isVisible(), 'Scan button still shown on /scan');
     await shot(brand, 'round-10-scan');
+    if (brand.viewportSize().width < 768) return;
+    expect(await scan.isVisible(), 'Scan button still shown on /scan');
     await scan.click();
     await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     expect(!brand.url().endsWith('/scan'), `scanner closed (${brand.url()})`);

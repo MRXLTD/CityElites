@@ -25,8 +25,6 @@ class ReportController extends Controller
      * looks at every report, and emails whoever sent it what it decided.
      * `reason`: fake, scam, abuse, explicit, false, illegal or other (then
      * `details` says what).
-     *
-     * @response 201 array{status: string, email: string}
      */
     public function __invoke(Request $request): JsonResponse
     {

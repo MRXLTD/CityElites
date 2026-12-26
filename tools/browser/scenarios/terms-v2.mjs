@@ -16,11 +16,12 @@ export default async function ({ as, go, shot, step, expect }) {
     await brand.getByRole('button', { name: 'Custom terms', exact: true }).click();
     await brand.getByText(/does not handle, hold or guarantee any payment\./).waitFor();
     await brand.getByLabel('Name', { exact: true }).fill('Rooftop launch night');
-    await brand.getByLabel('The experience').fill('Our new rooftop opens with a tasting of the summer cocktail list.');
     await brand.getByLabel('What you need from the creator').fill('One reel and three stories, tagged to the brand.');
     await brand.getByLabel('Experience', { exact: true }).fill('Dinner and drinks for two on the rooftop.');
     await brand.getByLabel('Gift card', { exact: true }).fill('A gift card for the bar to come back with a friend.');
     await brand.getByLabel('Custom terms', { exact: true }).fill('For a dedicated reel we propose a fee, to be agreed with you directly.');
+    await brand.getByRole('button', { name: 'More options' }).click();
+    await brand.getByLabel('The experience').fill('Our new rooftop opens with a tasting of the summer cocktail list.');
     await brand.getByLabel('Minimum followers').fill('5000');
     const niches = brand.locator('section').filter({ has: brand.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();

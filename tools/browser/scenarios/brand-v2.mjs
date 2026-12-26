@@ -30,9 +30,11 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('link', { name: 'Invitations' }).filter({ visible: true }).first().click();
     await page.getByRole('button', { name: 'New invitation' }).click();
     await page.getByLabel('Name', { exact: true }).fill('Winter tasting menu');
-    await page.getByLabel('The experience').fill('A seven course tasting menu with wine pairing in our dining room.');
     await page.getByLabel('What you need from the creator').fill('One reel and three stories, tagged to the restaurant.');
     await page.getByLabel('Experience', { exact: true }).fill('Dinner for two with the full wine pairing included.');
+    // The usual choices are filled in; these three sit behind More options.
+    await page.getByRole('button', { name: 'More options' }).click();
+    await page.getByLabel('The experience').fill('A seven course tasting menu with wine pairing in our dining room.');
     await page.getByLabel('Minimum followers').fill('5000');
     const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();
@@ -101,17 +103,19 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByText('Mia Travels is checked in').waitFor();
     await shot(page, 'b-5-checked-in');
 
-    step('the creator delivers over the API; the brand approves in the app');
+    // A review needs no approval: it completes by itself (approving an advertisement: content-v2).
+    step('the creator delivers over the API; the brand sees it');
     await creator.evaluate(async ({ id }) => {
         const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
-        await fetch(`/api/v1/collaborations/${id}/delivery`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf }, body: JSON.stringify({ url: 'https://instagram.com/reel/xyz' }) });
+        await fetch(`/api/v1/collaborations/${id}/delivery`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf }, body: JSON.stringify({ url: 'https://instagram.com/reel/xyz', ad_labelled: true }) });
     }, { id: pass.id });
     await page.getByRole('button', { name: 'Scan another' }).click();
     await page.getByRole('button', { name: 'Back' }).click().catch(() => {});
     await page.getByRole('link', { name: 'Requests' }).filter({ visible: true }).first().click();
     await page.getByRole('radio', { name: /^Past/ }).click();
     await page.getByText('Mia Travels').first().click();
-    await page.getByRole('button', { name: 'Approve delivery' }).click();
-    await page.getByText('Completed', { exact: true }).first().waitFor();
-    await shot(page, 'b-6-approved');
+    await page.getByRole('link', { name: /instagram\.com\/reel\/xyz/ }).waitFor();
+    await page.getByText('Marked as an ad, says Mia Travels.').waitFor();
+    await page.getByText('A review is the creator’s own opinion.').waitFor();
+    await shot(page, 'b-6-delivered', { full: true });
 }

@@ -19,6 +19,8 @@ import {
   DownloadScreen,
   AboutScreen,
   ContactScreen,
+  LegalScreen,
+  type LegalPage,
   type SiteNav,
   ForgotPasswordScreen,
   ResetPasswordScreen,
@@ -26,6 +28,8 @@ import {
   ReceivedScreen,
   PendingScreen,
   SuspendedScreen,
+  DeclinedScreen,
+  SetupScreen,
   WelcomeBackScreen,
   WelcomeScreen,
   useMe,
@@ -38,10 +42,11 @@ import {
   ProfileScreen,
   CollaborateStrip,
   SettingsScreen,
+  PrivacyScreen,
   EmailsOffScreen,
 } from '@collabhub/features';
 import { AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
 
 // The brand screens are a separate chunk: creators never download them.
@@ -163,6 +168,11 @@ function SitePage({ page }: { page: 'how' | 'download' | 'about' | 'contact' }) 
   return <Screen {...nav} />;
 }
 
+/** The terms and the privacy policy: public, and a member's too. */
+function Legal({ page }: { page: LegalPage }) {
+  return <LegalScreen page={page} {...useSiteNav()} />;
+}
+
 function JoinRoute() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -192,8 +202,11 @@ function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
-  if (me.data.suspended) return <Suspended />;
+  // The way in, one door after the other (the iPhone's `Me.door`).
+  if (me.data.suspended) return <Shut page={SuspendedScreen} />;
   if (!me.data.approved) return <Pending />;
+  if (me.data.declined !== null) return <Shut page={DeclinedScreen} />;
+  if (me.data.setup.length > 0) return <Shut page={SetupScreen} />;
   if (me.data.welcome_back) return <WelcomeBackScreen />;
   return children;
 }
@@ -250,10 +263,10 @@ function Pending() {
   return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} onContact={() => navigate('/contact')} />;
 }
 
-/** Suspended: the only screen there is, at every address of the app. */
-function Suspended() {
+/** Suspended, not taken or not set up yet: the only screen there is, at every address of the app. */
+function Shut({ page: Page }: { page: ComponentType<{ onLoggedOut: () => void }> }) {
   const navigate = useNavigate();
-  return <SuspendedScreen onLoggedOut={() => navigate('/login', { replace: true })} />;
+  return <Page onLoggedOut={() => navigate('/login', { replace: true })} />;
 }
 
 /** The menu item a page belongs to, in the sidebar and rail and in the phone tab bar (no Settings there: it lives in Me). */
@@ -439,9 +452,19 @@ function ThreadRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
   const me = useMe();
-  const booking = me.data?.account_type === 'brand' ? `/requests/${code}` : `/bookings/${code}`;
+  const brand = me.data?.account_type === 'brand';
+  const booking = brand ? `/requests/${code}` : `/bookings/${code}`;
   const back = useBack();
-  return <ThreadScreen code={code} onBack={back('/inbox')} onOpenBooking={() => navigate(booking)} onOpenProfile={(u) => navigate(`/${u}`)} />;
+  return (
+    <ThreadScreen
+      code={code}
+      onBack={back('/inbox')}
+      onOpenBooking={() => navigate(booking)}
+      onOpenProfile={(u) => navigate(`/${u}`)}
+      onBlocked={() => navigate('/inbox', { replace: true })}
+      onOpenOther={(c) => navigate(brand ? `/requests/${c}` : `/bookings/${c}`)}
+    />
+  );
 }
 
 function ResetRoute() {
@@ -494,7 +517,6 @@ function DeskRoute() {
       onOpenRequest={(code) => navigate(`/requests/${code}`)}
       onSeeRequests={(scope) => navigate(`/requests?scope=${scope}`)}
       onScan={() => navigate('/scan')}
-      onSetup={() => navigate('/house/locations')}
       onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
     />
   );
@@ -537,6 +559,8 @@ function ProfileRoute() {
       onEdit={() => navigate('/me/account')}
       onSettings={() => navigate('/settings')}
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
+      onBlocked={() => navigate(brand ? '/club' : '/discover', { replace: true })}
+      onOpenBooking={(code) => navigate(brand ? `/requests/${code}` : `/bookings/${code}`)}
     />
   );
 }
@@ -547,7 +571,7 @@ function MeRoute() {
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Your profile, Card settings (creators) or Locations (brands), App settings, Member support. */
+/** /settings: Your profile, Card settings (creators) or Manage locations (brands), App settings, Privacy & security, support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (
@@ -557,15 +581,19 @@ function SettingsListRoute() {
       onAccount={() => navigate('/me/account')}
       onLocations={() => navigate('/house/locations')}
       onCardSettings={() => navigate('/me/card')}
+      onPrivacy={() => navigate('/settings/privacy')}
       onSupport={() => navigate('/me/support')}
     />
   );
 }
 
 function LocationsRoute() {
+  return <LocationsScreen onBack={useBack()('/settings')} />;
+}
+
+function PrivacyRoute() {
   const navigate = useNavigate();
-  const back = useBack();
-  return <LocationsScreen onBack={back('/settings')} onAccount={() => navigate('/me/account')} />;
+  return <PrivacyScreen onBack={useBack()('/settings')} onPage={(page) => navigate(`/${page}`)} />;
 }
 
 function BookingRoute() {
@@ -596,6 +624,8 @@ export function App() {
         <Route path="/download" element={<SitePage page="download" />} />
         <Route path="/about" element={<SitePage page="about" />} />
         <Route path="/contact" element={<SitePage page="contact" />} />
+        <Route path="/terms" element={<Legal page="terms" />} />
+        <Route path="/privacy" element={<Legal page="privacy" />} />
         <Route path="/join" element={<JoinRoute />} />
         <Route path="/join/brand" element={<JoinRoute />} />
         <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
@@ -644,6 +674,7 @@ export function App() {
           <Route path="activity" element={<Navigate to="/inbox?tab=updates" replace />} />
           <Route path="settings" element={<SettingsListRoute />} />
           <Route path="settings/app" element={<SettingsScreen onBack={() => navigate(-1)} />} />
+          <Route path="settings/privacy" element={<PrivacyRoute />} />
           {/* Members live at the root: /marex. Static paths above always win. */}
           <Route path=":username" element={<ProfileRoute />} />
         </Route>

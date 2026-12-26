@@ -53,7 +53,7 @@ class BrowserSeed extends Command
     {
         $database = config('database.connections.'.config('database.default').'.database');
 
-        if ($database !== 'influencer_browser') {
+        if (preg_match('/^influencer_browser(_\d)?$/', $database) !== 1) {
             $this->error("Refusing to seed [{$database}] — run with DB_DATABASE=influencer_browser (bin/browse does this).");
 
             return self::FAILURE;

@@ -5,6 +5,7 @@ import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { Bubble } from '../inbox/ThreadScreen';
 import { useCloseTicket, useSupportReply, useSupportThread } from './queries';
+import { useSupportName } from './name';
 
 /**
  * One Support request as a conversation with the team (the booking chat's
@@ -12,6 +13,7 @@ import { useCloseTicket, useSupportReply, useSupportThread } from './queries';
  * no more messages and cannot be reopened (user decision 2026-12-18).
  */
 export function SupportThreadScreen({ code, onBack }: { code: string; onBack: () => void }) {
+  const supportName = useSupportName();
   const query = useSupportThread(code);
   const reply = useSupportReply(code);
   const close = useCloseTicket(code);
@@ -54,7 +56,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
               <Icon name="back" size="lg" />
             </button>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-display text-lg leading-tight">{t('support.team')}</span>
+              <span className="block truncate font-display text-lg leading-tight">{supportName}</span>
               <span className="block truncate text-sm text-fg-muted">{thread?.subject ?? ''}</span>
             </span>
             {thread?.open ? (
@@ -74,7 +76,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
                 key={m.id}
                 m={m}
                 seen={(thread?.staff_read_up_to ?? 0) >= m.id && m === all.findLast((x) => x.mine)}
-                label={m.staff && (i === 0 || !all[i - 1]?.staff) ? t('support.team') : undefined}
+                label={m.staff && (i === 0 || !all[i - 1]?.staff) ? supportName : undefined}
                 onUnsend={() => undefined}
                 onEdit={() => undefined}
               />

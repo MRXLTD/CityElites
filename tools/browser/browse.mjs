@@ -35,16 +35,16 @@ const PASSWORD = 'password'; // sandbox-only fixture value (app/Console/Commands
 
 // The pages members and admins use (the retired Blade screens are not swept).
 const PAGES = {
-    guest: ['/', '/how-it-works', '/download', '/about', '/contact', '/login', '/join', '/join/brand', '/activate', '/password/forgot', '/harbour-kitchen', '/mia-travels'],
+    guest: ['/', '/how-it-works', '/download', '/about', '/contact', '/terms', '/privacy', '/login', '/join', '/join/brand', '/activate', '/password/forgot', '/harbour-kitchen', '/mia-travels'],
     brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/inbox?tab=updates', '/scan', '/me', '/me/account', '/house/locations',
-        '/settings', '/settings/app', '/me/support', '/me/leave', '/leo-eats'],
-    influencer: ['/', '/discover', '/bookings', '/inbox', '/inbox?tab=updates', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/me/support', '/me/leave', '/harbour-kitchen'],
-    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/campaigns', '/admin/collaborations', '/admin/support', '/admin/messages', '/admin/cancelled-cards', '/admin/settings', '/admin/security', '/admin/log'],
+        '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/leo-eats'],
+    influencer: ['/', '/discover', '/bookings', '/inbox', '/inbox?tab=updates', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/harbour-kitchen'],
+    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/campaigns', '/admin/collaborations', '/admin/reports', '/admin/support', '/admin/messages', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
 };
 
 // ---------------------------------------------------------------- args
 function parseArgs(argv) {
-    const args = { _: [], as: null, width: 'mobile', full: false, video: false, dark: false, base: 'http://127.0.0.1:8765', name: null };
+    const args = { _: [], as: null, width: 'mobile', full: false, video: false, dark: false, base: process.env.SANDBOX_URL ?? 'http://127.0.0.1:8765', name: null };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--full') args.full = true;
@@ -108,12 +108,12 @@ class Session {
     async login(ctx, page, role) {
         const email = ACCOUNTS[role];
         if (!email) throw new Error(`Unknown role "${role}" — one of ${Object.keys(ACCOUNTS).join(', ')}, guest`);
-        const authFile = join(OUT, '.auth', `${role}.json`);
+        const authFile = join(OUT, `.auth${process.env.SANDBOX ?? 0}`, `${role}.json`);
         // Signed in = the app's session endpoint knows this account (the legacy
         // /dashboard turns away approved members, so it can't be the check).
         const landed = async () => {
             if (role === 'admin') return (await page.request.get('/admin', { maxRedirects: 0 })).status() === 200;
-            const res = await page.request.get('/api/v1/session', { headers: { Accept: 'application/json', Referer: page.url() || 'http://127.0.0.1:8765/' } });
+            const res = await page.request.get('/api/v1/session', { headers: { Accept: 'application/json', Referer: page.url() || `${this.args.base}/` } });
             return res.ok() && (await res.json()).user?.email === email;
         };
 
@@ -253,6 +253,8 @@ try {
 } catch (e) {
     failed = true;
     console.error(`error: ${e.message}`);
+    // What was on every page when it went wrong.
+    for (const page of session.contexts.flatMap((c) => c.pages())) await shot(page, 'failed').catch(() => {});
 } finally {
     await session.close();
     await browser.close();

@@ -6997,12 +6997,16 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        /** @constant */
+                        status: "received";
+                        email: string;
+                    };
                 };
             };
             /** @description An error */
@@ -7194,16 +7198,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: ({
-                            /** @description Never the session's own id: that is the key to it. */
+                        data: {
                             id: string;
-                            /** @constant */
-                            kind: "web";
-                            name: string | ("Edge" | "Opera" | "Samsung Internet" | "Firefox" | "Chrome" | "Safari" | "A browser");
+                            kind: string;
+                            name: string;
                             ip: string | null;
-                            last_active_at: string;
+                            last_active_at: string | null;
                             current: boolean;
-                        } | string)[];
+                        }[];
                     };
                 };
             };
@@ -7225,16 +7227,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: ({
-                            /** @description Never the session's own id: that is the key to it. */
+                        data: {
                             id: string;
-                            /** @constant */
-                            kind: "web";
-                            name: string | ("Edge" | "Opera" | "Samsung Internet" | "Firefox" | "Chrome" | "Safari" | "A browser");
+                            kind: string;
+                            name: string;
                             ip: string | null;
-                            last_active_at: string;
+                            last_active_at: string | null;
                             current: boolean;
-                        } | string)[];
+                        }[];
                     };
                 };
             };
@@ -7258,16 +7258,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: ({
-                            /** @description Never the session's own id: that is the key to it. */
+                        data: {
                             id: string;
-                            /** @constant */
-                            kind: "web";
-                            name: string | ("Edge" | "Opera" | "Samsung Internet" | "Firefox" | "Chrome" | "Safari" | "A browser");
+                            kind: string;
+                            name: string;
                             ip: string | null;
-                            last_active_at: string;
+                            last_active_at: string | null;
                             current: boolean;
-                        } | string)[];
+                        }[];
                     };
                 };
             };

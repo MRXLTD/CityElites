@@ -86,6 +86,12 @@ class EmailDesignTest extends TestCase
             $this->assertStringContainsString('mark-email.png', $html, "$name uses emails/layout");
             $this->assertStringNotContainsString('&amp;amp;', $html, "$name escapes once");
             $this->assertStringNotContainsString('&amp;#', $html, "$name escapes once");
+            // Reading an email tells nobody but us about it: pictures and the typeface come from here.
+            preg_match_all('~(?:src="|url\(\'|<link[^>]*href=")(https?://[^"\']+)~', $html, $loaded);
+            $this->assertNotEmpty($loaded[1]);
+            foreach ($loaded[1] as $address) {
+                $this->assertStringStartsWith(url('/'), $address, "$name loads nothing from elsewhere");
+            }
             $text = view($content->text, $mail->buildViewData() + $content->with)->render();
             $this->assertStringNotContainsString('&#039;', $text, "$name text is plain");
             if ($dir = env('EMAIL_PREVIEW_DIR')) {
@@ -93,6 +99,14 @@ class EmailDesignTest extends TestCase
                 File::put("$dir/$name.txt", $text);
             }
         }
+    }
+
+    public function test_mail_apps_may_load_the_typeface(): void
+    {
+        $this->get('/mail-font.woff2')->assertOk()
+            ->assertHeader('Content-Type', 'font/woff2')
+            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertCookieMissing(config('session.cookie'));
     }
 
     public function test_no_email_is_sent_outside_a_mailable(): void

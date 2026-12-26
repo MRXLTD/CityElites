@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 const settle = (username) =>
     execFileSync('/opt/plesk/php/8.5/bin/php', ['artisan', 'tinker', '--execute', `App\\Domain\\Collaboration\\Collaboration::query()->whereRelation('influencer.user', 'username', '${username}')->update(['status' => 'cancelled']);`], {
         cwd: root,
-        env: { ...process.env, DB_DATABASE: 'influencer_browser' },
+        env: { ...process.env, DB_DATABASE: process.env.SANDBOX_DB ?? 'influencer_browser' },
         encoding: 'utf8',
     });
 
@@ -48,7 +48,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('a guest no longer finds the paused profile');
     await go(guest, '/mia-travels');
     await shot(guest, 'l-paused-profile');
-    await guest.getByText(/no longer available/i).first().waitFor();
+    await guest.getByText('Nobody here').waitFor();
 
     step('logging in again brings the member back');
     const back = await as('guest');

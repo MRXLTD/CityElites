@@ -12,6 +12,7 @@
 #
 # Sandbox = this same codebase served by `php -S` on 127.0.0.1:8765 with:
 #   DB_DATABASE=influencer_browser  (own Postgres DB, seeded by browser:seed)
+#   SANDBOX=1 to 3 in front: another one beside it (own port and database)
 #   MAIL_MAILER=log                 (no real emails)
 #   LOCATIONIQ_KEY= LOCATIONIQ_FAKE=true  (canned addresses, no metered geocoding)
 #   APP_ENV=local APP_DEBUG=true    (error pages show the exception)
@@ -31,15 +32,22 @@ ROOT="$PWD"
 
 PHP="${PHP_BIN:-/opt/plesk/php/8.5/bin/php}"
 NODE=/opt/plesk/node/24/bin/node
-PORT=8765
+# SANDBOX=1, 2 or 3: another sandbox beside the first, with its own port and
+# database (influencer_browser_1 …), so scenarios can run side by side. Those
+# that read a code from the mail log belong in one of them, one after the other.
+SANDBOX="${SANDBOX:-0}"
+PORT=$((8765 + SANDBOX))
+SANDBOX_DB=influencer_browser
+[ "$SANDBOX" = 0 ] || SANDBOX_DB="influencer_browser_$SANDBOX"
+export SANDBOX SANDBOX_DB SANDBOX_URL="http://127.0.0.1:$PORT"
 # Bracketed so `pkill -f`/`pgrep -f` never match their own command line.
-SERVER_PATTERN="php -S 127.0.0.1:876[5]"
+SERVER_PATTERN="php -S 127.0.0.1:876[$((5 + SANDBOX))]"
 SITE_USER="$(stat -c '%U' artisan)"
 LOG="$ROOT/storage/logs/browser-server.log"
 
 SANDBOX_ENV=(
-    DB_DATABASE=influencer_browser
-    APP_URL="http://127.0.0.1:$PORT"
+    DB_DATABASE="$SANDBOX_DB"
+    APP_URL="$SANDBOX_URL"
     APP_ENV=local
     APP_DEBUG=true
     MAIL_MAILER=log
@@ -101,7 +109,7 @@ case "${1:-}" in
         echo "sandbox app built: storage/browser-app (restart with: bin/browse server stop)"
         ;;
     seed)
-        rm -rf "$ROOT/tools/browser/out/.auth"
+        rm -rf "$ROOT/tools/browser/out/.auth$SANDBOX"
         "${AS_SITE_USER[@]}" env "${SANDBOX_ENV[@]}" "$PHP" artisan browser:seed
         ;;
     shot|sweep|run)

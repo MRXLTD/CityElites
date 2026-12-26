@@ -15,6 +15,14 @@ export const SITE_PAGES = [
 
 export type SitePage = (typeof SITE_PAGES)[number]['key'];
 
+/** Linked from the footer, the sign-up forms and Privacy & security; not in the menu. */
+export const LEGAL_PAGES = [
+  { key: 'terms', path: '/terms' },
+  { key: 'privacy', path: '/privacy' },
+] as const;
+
+export type LegalPage = (typeof LEGAL_PAGES)[number]['key'];
+
 export interface SiteNav {
   /** Moves inside the app (links stay real links for new tabs and crawlers). */
   onNavigate: (path: string) => void;
@@ -62,7 +70,7 @@ function SiteLink({ path, onNavigate, className, current, children }: { path: st
  * page fades out behind it), the page, the closing call to join and the
  * footer. Below desktop the menu folds into a full-screen index of the pages.
  */
-export function SiteLayout({ current, nav, children, cta = true }: { current: SitePage; nav: SiteNav; children: ReactNode; cta?: boolean }) {
+export function SiteLayout({ current, nav, children, cta = true }: { current: SitePage | LegalPage; nav: SiteNav; children: ReactNode; cta?: boolean }) {
   const me = useMe();
   const member = !!me.data;
   const [scrolled, setScrolled] = useState(false);
@@ -237,7 +245,6 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
               <Wordmark {...wordmarkParts()} />
             </SiteLink>
             <p className="max-w-sm text-xs text-fg-muted">{t('landing.footer')}</p>
-            <p className="text-xs text-fg-subtle">{t('site.copyright')}</p>
           </div>
           <nav aria-label={t('site.footerExplore')} className="flex flex-col gap-3">
             <span className="ch-caps text-2xs text-fg-subtle">{t('site.footerExplore')}</span>
@@ -255,6 +262,20 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
               <button type="button" onClick={nav.onLogin} className="w-fit text-left text-sm text-fg-muted outline-focus hover:text-fg focus-visible:outline-2">{t('site.login')}</button>
             </div>
           )}
+        </div>
+        {/* Who runs the site has to be on it (UK company law). */}
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-border px-5 py-6 text-xs text-fg-muted md:flex-row md:items-start md:justify-between md:gap-10 md:px-8">
+          <p className="max-w-2xl">
+            <span className="block">{t('site.copyright')}</span>
+            <span className="mt-1 block">{t('site.company')}</span>
+          </p>
+          <nav aria-label={t('site.footerLegal')} className="flex shrink-0 gap-6">
+            {LEGAL_PAGES.map((p) => (
+              <SiteLink key={p.key} path={p.path} onNavigate={nav.onNavigate} current={p.key === current} className={cx('outline-focus hover:text-fg focus-visible:outline-2', p.key === current && 'text-fg')}>
+                {t(`legal.${p.key}`)}
+              </SiteLink>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>
