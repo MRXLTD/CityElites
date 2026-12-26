@@ -14,6 +14,7 @@ between two builds: those lines stand first and move under the next build's numb
 ## 0.17.2
 
 - Profiles have a Share button: before Edit on your own, before the three dots on anybody else's.
+- The symbols of Block, Unsend and Remove this photo are red, like their words.
 - Every profile is public: the switch "Show my profile to everyone" is gone.
 
 ## 0.17.1
