@@ -310,6 +310,12 @@ enum BookingText {
         return date.formatted(Date.FormatStyle().locale(locale).weekday(.abbreviated).day().month(.abbreviated))
     }
 
+    /// "26 February 2027"
+    static func date(_ iso: String) -> String {
+        guard let date = parse(iso) else { return iso }
+        return date.formatted(Date.FormatStyle().locale(locale).day().month(.wide).year())
+    }
+
     /// What the brand may do with the content, as each side reads it (en.ts `reuse.*`).
     static func reuse(_ reuse: String?, brand: Bool) -> String {
         switch reuse {

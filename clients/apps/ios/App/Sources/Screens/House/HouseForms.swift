@@ -357,6 +357,8 @@ struct SlotFields: View {
     /// Someone is booked or waiting: the day and time stay.
     var dateFixed = false
     var minPlaces = 1
+    /// The brand's plan may leave it out; a date that has it can still lose it.
+    var hasInstantBook = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -373,8 +375,10 @@ struct SlotFields: View {
                 line
             }
             Stepper("Places: \(draft.capacity)", value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
-            line
-            Toggle("Instant Book", isOn: $draft.instantBook).padding(.vertical, 10)
+            if hasInstantBook || draft.instantBook {
+                line
+                Toggle("Instant Book", isOn: $draft.instantBook).padding(.vertical, 10)
+            }
         }
         .font(.subheadline)
         .foregroundStyle(theme.fg)

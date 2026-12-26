@@ -411,6 +411,20 @@ final class BrandJourneyTests: JourneyTestCase {
             back()
         }
 
+        step("The brand's plan") {
+            button(beginning: "Your plan").tap()
+            XCTAssertTrue(text(containing: "Free until").waitForExistence(timeout: 20), "It says until when it is free")
+            XCTAssertTrue(text(containing: "What it includes").exists)
+            shot("45-plan")
+            let link = text(containing: "join/brand?from=B")
+            scrollTo(link)
+            XCTAssertTrue(link.exists, "The link that brings in a business")
+            button("Copy").tap()
+            XCTAssertTrue(button("Copied").waitForExistence(timeout: 5))
+            shot("45b-plan-link")
+            back()
+        }
+
         step("Leave the team") {
             button(beginning: "Your profile").tap()
             XCTAssertTrue(app.textFields["Your name"].waitForExistence(timeout: 20), "The person has a name of their own")

@@ -56,10 +56,20 @@ struct HouseOptions: Decodable, Sendable {
         let maxNiches: Int
     }
 
+    /// What the brand's plan leaves room for (nil: a server before 0.15.0).
+    struct Room: Decodable, Sendable {
+        /// Why no more invitations can go live, in the server's words.
+        let full: String?
+        let instantBook: Bool
+    }
+
     let niches: [Niche]
     let platforms: [String]
     let locations: [Location]
     let limits: Limits
+    let plan: Room?
+
+    var hasInstantBook: Bool { plan?.instantBook ?? true }
 }
 
 /// `BrandInvitationResource`: a brand's own invitation.
