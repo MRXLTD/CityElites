@@ -47,6 +47,8 @@ struct AccountData: Decodable, Sendable {
     let pendingEmail: String?
     /// Cancel my card asks for the password when there is one, else an emailed code.
     var hasPassword: Bool? = nil
+    /// They choose their username once, in the first setup (user decision 2026-12-26).
+    var usernameOpen: Bool? = nil
     /// A creator's number and birthday ("1996-04-12"): only our team sees them.
     var phone: String? = nil
     var bornOn: String? = nil
@@ -71,7 +73,11 @@ struct AccountPatch: Encodable, Sendable {
     var phone: String?
     var bornOn: String?
     var ownName: String?
+    var username: String?
 }
+
+/// `GET /account/username`: how it would be written, and why they cannot have it.
+struct UsernameAnswer: Decodable, Sendable { let username: String; let problem: String? }
 
 /// `GET /account/open-bookings`: to finish or cancel before pausing.
 struct OpenBooking: Decodable, Sendable, Identifiable {
@@ -176,6 +182,15 @@ enum AccountAPI {
         let query = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
         let result: CityResults = try await api.get("account/cities/search?q=\(query)")
         return result.data
+    }
+
+    /// Nil when they can have it, else why not.
+    static func usernameProblem(_ username: String, _ session: Session) async throws -> String? {
+        // A preview has no server to ask.
+        guard let api = session.api else { return nil }
+        let query = username.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? username
+        let answer: UsernameAnswer = try await api.get("account/username?q=\(query)")
+        return answer.problem
     }
 
     static func requestEmail(_ email: String, _ session: Session) async throws -> String {

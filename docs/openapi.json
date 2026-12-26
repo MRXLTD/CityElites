@@ -629,6 +629,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -928,6 +932,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -957,7 +962,7 @@
             },
             "patch": {
                 "operationId": "v1.account.update",
-                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). The username cannot be changed by members (user\ndecision 2026-12-18; an admin can); a `username` sent is ignored.",
+                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). Both choose their `username` in the first setup; once\nthat is done it stays (only an admin changes it), and one sent is ignored.",
                 "summary": "Update account details",
                 "tags": [
                     "Account"
@@ -1013,6 +1018,10 @@
                                     "own_name": {
                                         "type": "string",
                                         "maxLength": 120
+                                    },
+                                    "username": {
+                                        "type": "string",
+                                        "description": "Theirs to choose until the first setup is done."
                                     }
                                 }
                             }
@@ -1033,6 +1042,10 @@
                                         "has_password": {
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
                                         },
                                         "photos": {
                                             "type": "array",
@@ -1333,6 +1346,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -1573,6 +1587,86 @@
                 }
             }
         },
+        "/account/username": {
+            "get": {
+                "operationId": "v1.account.username",
+                "description": "While they choose one in the first setup (`username_open` in GET /account):\nhow it would be written, and what is wrong with it, or null when it is free.",
+                "summary": "Check a username",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "username": {
+                                            "type": "string"
+                                        },
+                                        "problem": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "Use at least 3 characters.",
+                                                "Use at most 30 characters.",
+                                                "Use letters, numbers and single hyphens.",
+                                                "This username is taken.",
+                                                null
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "username",
+                                        "problem"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/account/photo": {
             "post": {
                 "operationId": "v1.account.photo",
@@ -1605,6 +1699,10 @@
                                         "has_password": {
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
                                         },
                                         "photos": {
                                             "type": "array",
@@ -1905,6 +2003,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -1988,6 +2087,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -2287,6 +2390,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -2380,6 +2484,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -2679,6 +2787,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -2760,6 +2869,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -3059,6 +3172,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -3120,6 +3234,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -3419,6 +3537,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -3572,6 +3691,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -3871,6 +3994,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -3971,6 +4095,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -4270,6 +4398,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -4481,6 +4610,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -4780,6 +4913,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -4948,6 +5082,10 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -5247,6 +5385,7 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "username_open",
                                         "photos",
                                         "max_photos",
                                         "phone",

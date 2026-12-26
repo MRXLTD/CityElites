@@ -14,6 +14,7 @@ import { useLocations } from '../house/queries';
 import { useLogout, useMe } from '../session';
 import { LegalNote } from '../site/LegalNote';
 import { OtherBrands } from '../team/BrandSheet';
+import { UsernameField, useUsername } from './UsernameField';
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
 
@@ -52,7 +53,7 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
 
   if (writing) return <AuthPage logo={false}><WriteToUs onClose={() => setWriting(false)} /></AuthPage>;
 
-  const [title, body] = brand && step === 'photo' ? (['setup.logo', 'setup.logoBody'] as const) : (WORDS[step ?? 'photo'] ?? WORDS.photo!);
+  const [title, body] = brand && step === 'photo' ? (account.data?.username_open ? (['setup.brand', 'setup.brandBody'] as const) : (['setup.logo', 'setup.logoBody'] as const)) : (WORDS[step ?? 'photo'] ?? WORDS.photo!);
   const quiet = 'text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2';
 
   return (
@@ -142,12 +143,18 @@ function PasswordStep({ last }: { last: boolean }) {
   );
 }
 
-/** At least one photo, up to five (user decision 2026-12-26): the card of Your profile. */
+/** At least one photo, up to five (user decision 2026-12-26): the card of Your profile. A brand chooses its username here too. */
 function PhotoStep({ account, last }: { account: Account; last: boolean }) {
-  const next = useNext('photo');
+  const username = useUsername(account);
+  const update = useUpdateAccount();
+  const brand = account.user.account_type === 'brand';
+  const next = useNext('photo', async () => {
+    if (brand && 'username' in username.changes) await update.mutateAsync(username.changes);
+  });
   return (
-    <Next next={next} ready={account.photos.length > 0} last={last}>
+    <Next next={next} ready={account.photos.length > 0 && (!brand || username.ready)} last={last} field="username">
       <PhotosSection first account={account} />
+      {brand ? <UsernameField choice={username} error={fieldError(next.error, 'username')} /> : null}
     </Next>
   );
 }
@@ -158,14 +165,16 @@ function NameStep({ account, last }: { account: Account; last: boolean }) {
   const [cities, setCities] = useState<City[]>(account.cities);
   const update = useUpdateAccount();
   const saveCities = useUpdateCities();
+  const username = useUsername(account);
   const next = useNext('name', async () => {
-    await update.mutateAsync({ name: name.trim(), known_as: known.trim() || null });
+    await update.mutateAsync({ name: name.trim(), known_as: known.trim() || null, ...username.changes });
     await saveCities.mutateAsync(cities.map((c) => c.id));
   });
   return (
-    <Next next={next} ready={name.trim() !== '' && cities.length > 0} last={last} field="name known_as">
+    <Next next={next} ready={name.trim() !== '' && cities.length > 0 && username.ready} last={last} field="name known_as username">
       <TextField label={t('account.name')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'name')} />
       <TextField label={t('account.knownAs')} hint={t('account.knownAsHint')} value={known} onChange={(e) => setKnown(e.target.value)} error={fieldError(next.error, 'known_as')} />
+      <UsernameField choice={username} error={fieldError(next.error, 'username')} />
       <div className="flex flex-col gap-2">
         <span className="ch-caps px-1 text-2xs text-fg-muted">{t('account.cities')}</span>
         <CityPicker cities={cities} onChange={setCities} max={account.max_cities} />

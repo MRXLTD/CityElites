@@ -75,6 +75,17 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await at(nora, 'Your name');
     expect((await nora.getByLabel('Name', { exact: true }).inputValue()) === 'Nora Lind', 'their name is there');
     await nora.getByText('Lisbon').first().waitFor();
+    // Chosen once: the one we made is there, a taken one is refused at once.
+    const username = nora.getByLabel('Username');
+    expect((await username.inputValue()) === 'noralind', 'the username we made is there');
+    await nora.getByText(/\/noralind\. You can’t change it later/).waitFor();
+    await username.fill('Mia Travels');
+    await nora.getByText('This username is taken.').waitFor();
+    expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'a taken one goes no further');
+    await shot(nora, 'setup-3-name-taken');
+    await username.fill('Nora.Lind');
+    expect((await username.inputValue()) === 'nora-lind', 'written as it will be');
+    await nora.getByText(/\/nora-lind is free/).waitFor();
     await settled(nora);
     await shot(nora, 'setup-3-name');
     await next(nora);
@@ -121,7 +132,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await go(nora, '/me/account');
     await phone(nora, 'Phone number').waitFor();
     await shot(nora, 'setup-10-account', { full: true });
-    await go(nora, '/noralind');
+    await go(nora, '/nora-lind');
     await nora.getByRole('list', { name: 'Accounts' }).getByRole('link', { name: /noralind/ }).waitFor();
     await shot(nora, 'setup-11-profile');
 
@@ -130,11 +141,15 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     rui.setDefaultTimeout(8_000);
     await logIn(rui, 'newbrand@sandbox.test');
     await choose(rui, 'setup-0-password-brand', 4);
-    await at(rui, 'Your pictures');
+    await at(rui, 'Your brand');
     await rui.getByText('Step 2 of 4').waitFor();
     await rui.locator('input[type=file]').setInputFiles(logo);
     await rui.getByRole('button', { name: 'Use this photo' }).click();
     await rui.getByRole('button', { name: 'Reframe' }).waitFor();
+    await rui.getByLabel('Username').fill('casa-verde-lisbon');
+    await rui.getByText(/\/casa-verde-lisbon is free/).waitFor();
+    await settled(rui);
+    await shot(rui, 'setup-12-brand');
     await next(rui);
     await at(rui, 'First location');
     await rui.getByRole('searchbox').fill('Rua');

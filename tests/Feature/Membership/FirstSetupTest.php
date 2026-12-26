@@ -43,6 +43,36 @@ class FirstSetupTest extends TestCase
         return $this->postJson('/api/v1/me/setup', ['step' => $step]);
     }
 
+    /** Chosen once, in the setup; after it only our team changes it (user decision 2026-12-26). */
+    public function test_both_choose_their_username_in_the_setup_and_keep_it(): void
+    {
+        $this->makeUser('influencer', ['username' => 'mia-travels']);
+        foreach (['influencer' => 'elena-in-riga', 'brand' => 'casa-verde-riga'] as $type => $wanted) {
+            $user = $this->newcomer($type);
+            $given = $user->username;
+            Sanctum::actingAs($user);
+            $this->getJson('/api/v1/account')->assertOk()->assertJsonPath('username_open', true);
+
+            $check = fn (string $q) => $this->getJson('/api/v1/account/username?q='.urlencode($q))->assertOk();
+            $check($given)->assertJsonPath('problem', null);
+            $check('@'.strtoupper(str_replace('-', '.', $wanted)))->assertExactJson(['username' => $wanted, 'problem' => null]);
+            foreach (['Mia Travels' => 'This username is taken.', 'admin' => 'This username is taken.', 'support' => 'This username is taken.', (string) config('app.name') => 'This username is taken.',
+                'ab' => 'Use at least 3 characters.', str_repeat('a', 31) => 'Use at most 30 characters.', 'élan' => 'Use letters, numbers and single hyphens.', 'a--b' => 'Use letters, numbers and single hyphens.', 'abc-' => 'Use letters, numbers and single hyphens.'] as $typed => $problem) {
+                $check((string) $typed)->assertJsonPath('problem', $problem);
+                $this->patchJson('/api/v1/account', ['username' => $typed])->assertStatus(422)->assertJsonPath('errors.username.0', $problem);
+            }
+            $this->patchJson('/api/v1/account', ['username' => ''])->assertStatus(422);
+            $this->assertSame($given, $user->fresh()->username);
+
+            $this->patchJson('/api/v1/account', ['username' => $wanted])->assertOk()->assertJsonPath('user.username', $wanted);
+            $this->patchJson('/api/v1/account', ['username' => $wanted])->assertOk();
+
+            $user->fresh()->forceFill(['setup_completed_at' => now()])->save();
+            Sanctum::actingAs($user->fresh());
+            $this->patchJson('/api/v1/account', ['username' => 'something-else'])->assertOk()->assertJsonPath('user.username', $wanted)->assertJsonPath('username_open', false);
+        }
+    }
+
     public function test_a_creator_fills_in_every_step_before_the_club_sees_them(): void
     {
         $user = $this->newcomer('influencer');

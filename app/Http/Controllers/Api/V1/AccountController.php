@@ -7,6 +7,7 @@ use App\Domain\Identity\ConfirmCodes;
 use App\Domain\Identity\ProfilePhotos;
 use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
+use App\Domain\Membership\Username;
 use App\Domain\Social\FollowerSync;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
@@ -72,8 +73,8 @@ class AccountController extends Controller
      * that only an admin corrects it). Brands: `business_name`, `contact_name`,
      * `contact_phone`, and `own_name`, how the team knows the person signed in
      * (whoever registered the brand is its contact person: theirs is
-     * `contact_name`). The username cannot be changed by members (user
-     * decision 2026-12-18; an admin can); a `username` sent is ignored.
+     * `contact_name`). Both choose their `username` in the first setup; once
+     * that is done it stays (only an admin changes it), and one sent is ignored.
      */
     public function update(Request $request): JsonResponse
     {
@@ -82,6 +83,7 @@ class AccountController extends Controller
         $request->merge(array_filter([
             'contact_phone' => $request->has('contact_phone') ? preg_replace('/\s+/', '', (string) $request->input('contact_phone')) : null,
             'phone' => $request->has('phone') ? preg_replace('/\s+/', '', (string) $request->input('phone')) : null,
+            'username' => $request->has('username') ? Username::clean((string) $request->input('username')) : null,
         ], fn ($v) => $v !== null));
         // What the setup asked for is changed later on, never taken away.
         $done = (array) $user?->setup_done;
@@ -95,7 +97,12 @@ class AccountController extends Controller
             'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:255'],
             'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
             'own_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:120'],
+            // Theirs to choose until the first setup is done.
+            'username' => [Rule::excludeIf(! Username::isOpen($user)), 'sometimes', 'required', 'string', Username::rule($user)],
         ], ['phone.regex' => 'Start with + and the country code.', 'contact_phone.regex' => 'Start with + and the country code.']);
+        if (isset($data['username'])) {
+            $user->username = $data['username'];
+        }
         $login = Acting::login($request);
         if (isset($data['own_name']) && ! $login->is($user)) {
             $login->forceFill(['name' => trim($data['own_name'])])->save();
@@ -118,6 +125,22 @@ class AccountController extends Controller
         FollowerSync::afterResponse($user->influencerProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Check a username
+     *
+     * While they choose one in the first setup (`username_open` in GET /account):
+     * how it would be written, and what is wrong with it, or null when it is free.
+     *
+     * @return array{username: string, problem: string|null}
+     */
+    public function username(Request $request): array
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'max:255']]);
+        $username = Username::clean($data['q']);
+
+        return ['username' => $username, 'problem' => Username::problem($request->user(), $username)];
     }
 
     /**
@@ -446,6 +469,8 @@ class AccountController extends Controller
             'user' => new UserResource($user),
             /** Cancel my card asks for the password when there is one, else an emailed code. */
             'has_password' => (bool) $login->hasPassword(),
+            /** They choose their username once, in the first setup. */
+            'username_open' => Username::isOpen($user),
             /** Up to `max_photos`, the main one first. */
             'photos' => self::photos($creator ?? $brand),
             'max_photos' => ProfilePhotos::MAX,

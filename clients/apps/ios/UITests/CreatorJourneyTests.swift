@@ -615,6 +615,12 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             setupStep("Your name", shot: "31c-setup-name") {
                 XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")
+                // Chosen once: a taken one is refused at once.
+                replace(field("Username"), with: "mia-travels")
+                XCTAssertTrue(text(containing: "This username is taken").waitForExistence(timeout: 20), "A taken username should be refused")
+                replace(field("Username"), with: "nora-lind")
+                XCTAssertTrue(text(containing: "nora-lind is free").waitForExistence(timeout: 20), "A free one should say so")
+                hideKeyboard()
             }
             setupStep("Your accounts", shot: "31d-setup-accounts") {
                 XCTAssertTrue(button("Remove Instagram").waitForExistence(timeout: 20), "The account they applied with is there")

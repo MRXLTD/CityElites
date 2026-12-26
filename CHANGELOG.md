@@ -21,6 +21,7 @@ New
 - Brands can add their social media accounts to their profile.
 - Creators can save brands: a heart on a brand's profile, and Saved in Discover with those brands and their open invitations. Nobody else sees the list.
 - Setting up a new account begins with creating a password, and creators and brands can add up to five photos there; one is needed.
+- Creators and brands choose their username while setting up their account: the one we made is filled in, and it says at once whether another is free. After that it stays, so shared links keep working.
 - Everything you write with us is in the Inbox, with Member Support as the other side. The support page is for new requests.
 
 Better

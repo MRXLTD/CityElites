@@ -105,6 +105,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::post('support/tickets/{ticket:code}/close', [SupportController::class, 'close'])->name('api.v1.support.close');
     Route::get('support/messages/{message}/attachment', [SupportController::class, 'attachment'])->name('api.v1.support.attachment');
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
+    Route::get('account/username', [AccountController::class, 'username'])->middleware('throttle:120,1')->name('api.v1.account.username');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::post('account/photos', [AccountController::class, 'addPhoto'])->middleware('throttle:20,1')->name('api.v1.account.photos.store');
     Route::post('account/photos/{photo}', [AccountController::class, 'changePhoto'])->whereNumber('photo')->middleware('throttle:20,1')->name('api.v1.account.photos.update');

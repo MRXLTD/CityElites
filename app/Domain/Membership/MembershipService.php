@@ -55,7 +55,7 @@ class MembershipService
             'type' => 'creator',
             'email' => $email,
             'name' => trim($data['name']),
-            // The username they will start with: their first handle (changeable in Account).
+            // The username they will start with: their first handle; they may choose another in the first setup.
             'handle' => self::usernameFrom($socials[0]['username'] ?? '', $data['name']),
             'business_name' => null,
             'details' => $details,

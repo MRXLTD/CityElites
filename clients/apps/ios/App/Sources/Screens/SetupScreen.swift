@@ -106,7 +106,11 @@ struct SetupScreen: View {
                 Text(open.count == 1 ? "Last step" : "Step \(number) of \(all.count)")
                     .controlLabel(size: 11)
                     .foregroundStyle(theme.accent)
-                LoginHeading(title: step.title(brand: me.isBrand), lead: step.lead(brand: me.isBrand))
+                if step == .photo, me.isBrand, account?.usernameOpen == true {
+                    LoginHeading(title: "Your brand", lead: "Add at least 1 picture, up to 5: your logo or photos of your place. Creators see the main one on every invitation. Then choose your username.")
+                } else {
+                    LoginHeading(title: step.title(brand: me.isBrand), lead: step.lead(brand: me.isBrand))
+                }
             }
         } else {
             // A step this version doesn't know yet.
@@ -239,6 +243,97 @@ private struct PasswordStep: View {
     }
 }
 
+// MARK: - The username
+
+/// Chosen once, in the first setup (user decision 2026-12-26); the one we made
+/// for them is there already.
+@MainActor @Observable
+private final class UsernameChoice {
+    let isOpen: Bool
+    private let own: String
+    private(set) var text: String
+    /// The last one the server was asked about, and what it said (nothing without internet).
+    private var asked: String?
+    private var problem: String?
+    private var answered = false
+
+    init(_ account: AccountData) {
+        isOpen = account.usernameOpen == true
+        own = account.user.username
+        text = account.user.username
+    }
+
+    private var isOwn: Bool { text == own }
+    var isFree: Bool { !isOwn && asked == text && answered && problem == nil }
+    var message: String? { !isOwn && asked == text ? problem : nil }
+    /// Without an answer, saving says what is wrong.
+    var isReady: Bool { !isOpen || isOwn || (!text.isEmpty && asked == text && problem == nil) }
+    /// What to save; nil when nothing changes.
+    var change: String? { isOpen && !isOwn ? text : nil }
+
+    /// As the server writes it: "@Mia.Travels" is mia-travels.
+    func type(_ typed: String) {
+        var written: String = typed.lowercased()
+        if written.hasPrefix("@") { written.removeFirst() }
+        written = written.replacingOccurrences(of: "[\\s._]+", with: "-", options: .regularExpression)
+        text = written
+    }
+
+    func look(_ session: Session) async {
+        let wanted: String = text
+        guard isOpen, !isOwn, !wanted.isEmpty else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        do {
+            let said: String? = try await AccountAPI.usernameProblem(wanted, session)
+            guard !Task.isCancelled else { return }
+            problem = said
+            answered = true
+        } catch {
+            guard !Task.isCancelled else { return }
+            problem = nil
+            answered = false
+        }
+        asked = wanted
+    }
+}
+
+private struct UsernameField: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    let choice: UsernameChoice
+
+    /// "cityelites.com/mia-travels"
+    private var link: String {
+        let host: String = AppConfig.apiBaseURL?.host() ?? "example.com"
+        return (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) + "/" + choice.text
+    }
+
+    private var hint: String {
+        choice.isFree ? "\(link) is free. You can’t change it later." : "Your link: \(link). You can’t change it later."
+    }
+
+    var body: some View {
+        if choice.isOpen {
+            VStack(alignment: .leading, spacing: 8) {
+                FilledField("Username") {
+                    TextField("", text: Binding(get: { choice.text }, set: { choice.type($0) }))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.asciiCapable)
+                        .submitLabel(.done)
+                }
+                if let message = choice.message {
+                    FormMessage(message)
+                } else {
+                    Text(hint).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+                }
+            }
+            .task(id: choice.text) { await choice.look(session) }
+        }
+    }
+}
+
 // MARK: - A creator's steps
 
 /// At least one photo, up to five (user decision 2026-12-26): an empty place
@@ -253,8 +348,18 @@ private struct PhotoStep: View {
     @State private var picked: PickedPhoto?
     @State private var uploading = false
     @State private var failure: String?
+    /// A brand chooses its username here, a creator next to their name.
+    @State private var username: UsernameChoice
+
+    init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
+        self.account = account
+        self.last = last
+        self.changed = changed
+        _username = State(initialValue: UsernameChoice(account))
+    }
 
     private var isEmpty: Bool { (account.photos ?? []).isEmpty }
+    private var isReady: Bool { !isEmpty && !uploading && (!account.user.isBrand || username.isReady) }
 
     var body: some View {
         VStack(spacing: 28) {
@@ -264,7 +369,11 @@ private struct PhotoStep: View {
                 PhotosCard(account: account, changed: changed)
             }
             if let failure { FormMessage(failure) }
-            NextStep(step: .photo, last: last, ready: !isEmpty && !uploading)
+            if account.user.isBrand { UsernameField(choice: username) }
+            NextStep(step: .photo, last: last, ready: isReady) {
+                guard account.user.isBrand, let new = username.change else { return }
+                changed(try await AccountAPI.update(AccountPatch(username: new), session))
+            }
         }
     }
 
@@ -320,6 +429,7 @@ private struct NameStep: View {
     @State private var name: String
     @State private var knownAs: String
     @State private var cities: [AccountData.City]
+    @State private var username: UsernameChoice
 
     init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
         self.account = account
@@ -328,6 +438,7 @@ private struct NameStep: View {
         _name = State(initialValue: account.user.name)
         _knownAs = State(initialValue: account.knownAs ?? "")
         _cities = State(initialValue: account.cities)
+        _username = State(initialValue: UsernameChoice(account))
     }
 
     private var called: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -343,10 +454,11 @@ private struct NameStep: View {
                 }
                 Text("Optional. Shown first, with your name below it on your profile.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
+            UsernameField(choice: username)
             CityPicker(cities: $cities, max: account.maxCities)
-            NextStep(step: .name, last: last, ready: !called.isEmpty && !cities.isEmpty) {
+            NextStep(step: .name, last: last, ready: !called.isEmpty && !cities.isEmpty && username.isReady) {
                 let nick = knownAs.trimmingCharacters(in: .whitespacesAndNewlines)
-                _ = try await AccountAPI.update(AccountPatch(name: called, knownAs: nick), session)
+                _ = try await AccountAPI.update(AccountPatch(name: called, knownAs: nick, username: username.change), session)
                 changed(try await AccountAPI.cities(cities.map(\.id), session))
             }
         }

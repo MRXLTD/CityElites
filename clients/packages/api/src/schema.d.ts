@@ -56,8 +56,8 @@ export interface paths {
          *     that only an admin corrects it). Brands: `business_name`, `contact_name`,
          *     `contact_phone`, and `own_name`, how the team knows the person signed in
          *     (whoever registered the brand is its contact person: theirs is
-         *     `contact_name`). The username cannot be changed by members (user
-         *     decision 2026-12-18; an admin can); a `username` sent is ignored.
+         *     `contact_name`). Both choose their `username` in the first setup; once
+         *     that is done it stays (only an admin changes it), and one sent is ignored.
          */
         patch: operations["v1.account.update"];
         trace?: never;
@@ -124,6 +124,27 @@ export interface paths {
          *     can do this (`only_main`).
          */
         post: operations["v1.account.pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/username": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a username
+         * @description While they choose one in the first setup (`username_open` in GET /account):
+         *     how it would be written, and what is wrong with it, or null when it is free.
+         */
+        get: operations["v1.account.username"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3837,6 +3858,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -3932,6 +3955,8 @@ export interface operations {
                     contact_name?: string | null;
                     contact_phone?: string | null;
                     own_name?: string;
+                    /** @description Theirs to choose until the first setup is done. */
+                    username?: string;
                 };
             };
         };
@@ -3945,6 +3970,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4129,6 +4156,45 @@ export interface operations {
             };
         };
     };
+    "v1.account.username": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        username: string;
+                        /** @enum {string|null} */
+                        problem: "Use at least 3 characters." | "Use at most 30 characters." | "Use letters, numbers and single hyphens." | "This username is taken." | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.account.photo": {
         parameters: {
             query?: never;
@@ -4151,6 +4217,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4262,6 +4330,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4375,6 +4445,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4484,6 +4556,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4580,6 +4654,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4720,6 +4796,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4836,6 +4914,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5008,6 +5088,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5166,6 +5248,8 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;

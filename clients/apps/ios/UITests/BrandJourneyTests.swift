@@ -358,7 +358,10 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
             setupStep("Create a password", shot: "38a-setup-password") { newPassword() }
             dismissSavePassword()
-            setupStep("Your pictures", shot: "38-setup-picture") { chooseFirstPhoto() }
+            setupStep("Your brand", shot: "38-setup-picture") {
+                chooseFirstPhoto()
+                XCTAssertTrue(text(containing: "You can’t change it later").exists, "The username is chosen here")
+            }
             setupStep("First location", shot: "38b-setup-location") {
                 fill("Search an address", "Rua Augusta")
                 let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta'")).firstMatch

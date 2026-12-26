@@ -449,7 +449,8 @@ spec is not in the repo: ask the user.
   name and cities, accounts, birthday, phone; brands pictures, first location, contact.
   `POST /me/setup` confirms a step, the last one accepts the terms (their version is
   kept). `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
-  go through `Setup::require()`. An 18th birthday is needed, and birthdays and
+  go through `Setup::require()`. **The username is chosen there, once (U 2026-12-26)**: creators on the name's step,
+  brands with their pictures (`Membership\Username`, `username_open`); later only an admin changes it. An 18th birthday is needed, and birthdays and
   creators' phone numbers are for admins only.
 - **No proof that an account is theirs (U 2026-12-26, "until I think of something new")**: handles
   are typed, the audience is crawled; the setup needs one account. The code in the bio of 0.15

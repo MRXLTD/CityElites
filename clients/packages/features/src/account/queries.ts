@@ -43,6 +43,18 @@ export function useUpdateSocials() {
   );
 }
 
+/** Whether they can have a username (first setup only): `problem` says why not, or is null. */
+export function useUsernameCheck(q: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['username', q],
+    queryFn: async () => unwrap(await api.GET('/account/username', { params: { query: { q } } })),
+    enabled,
+    retry: false,
+    staleTime: 10_000,
+  });
+}
+
 /** One step of the first setup is right. The last one opens the app (`me.setup` is empty then). */
 export function useConfirmStep() {
   const api = useApi();
