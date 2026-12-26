@@ -17,6 +17,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Bookings, requests and invitations: how they stand is shown on the same glass label as "On request" in Discover.
 - Profiles, on phones and in the iPhone app: the photo fills the top of the page, with the name, the accounts and the numbers on it. On tablets and desktop everything about a member stands in one compact row.
 - A new profile photo is kept larger, up to 1200 pixels, so it stays sharp there.
+- Saving a creator is a heart instead of a bookmark. On a creator's profile the buttons stand in the order Invite, save, more.
 
 ## 0.16.1
 

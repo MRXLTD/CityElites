@@ -229,7 +229,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
         ) : null}
         {club.isSuccess && members.length === 0 ? (
           show === 'saved' && !narrowed ? (
-            <EmptyState icon="bookmark" title={t('club.savedNoneTitle')} body={t('club.savedNoneBody')} />
+            <EmptyState icon="heart" title={t('club.savedNoneTitle')} body={t('club.savedNoneBody')} />
           ) : (
             <EmptyState icon="users" title={t('club.emptyTitle')} body={t('club.emptyBody')} />
           )
@@ -252,7 +252,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
               >
                 <span className="flex items-center gap-3 max-md:w-full max-md:flex-col md:gap-4">
                   <Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.standing.badge)} className="max-md:size-20" />
-                  {/* From tablets on the bookmark stands beside the name. */}
+                  {/* From tablets on the heart stands beside the name. */}
                   <span className="min-w-0 max-md:w-full md:flex-1 md:pr-8">
                     <span className="block truncate font-display text-lg leading-tight">{m.name}</span>
                     <span className="block truncate text-sm text-fg-muted">

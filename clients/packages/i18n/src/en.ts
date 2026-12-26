@@ -605,7 +605,7 @@ export const en = {
     saved: 'Saved',
     unsaved: 'No longer saved',
     savedNoneTitle: 'Nobody saved yet',
-    savedNoneBody: 'Tap the bookmark on a creator to keep them here. Only your team sees this list.',
+    savedNoneBody: 'Tap the heart on a creator to keep them here. Only your team sees this list.',
     order: 'Order',
     orderStatus: 'Status',
     orderAudience: 'Audience',

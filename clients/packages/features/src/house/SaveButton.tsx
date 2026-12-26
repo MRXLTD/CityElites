@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
 import { useSaveCreator } from './queries';
 
-/** The bookmark on a creator: the brand's own list, seen by its team alone (user decision 2026-12-25). */
+/** The heart on a creator (never a bookmark, user decision 2026-12-26): the brand's own list, seen by its team alone. */
 export function SaveButton({ username, name, saved, size = 'md' }: { username: string; name: string; saved: boolean; size?: 'md' | 'lg' }) {
   const save = useSaveCreator();
   const toast = useToast();
@@ -35,7 +35,7 @@ export function SaveButton({ username, name, saved, size = 'md' }: { username: s
         on ? 'text-accent' : size === 'lg' ? 'text-fg' : 'text-fg-muted',
       )}
     >
-      <Icon name={on ? 'bookmarkFull' : 'bookmark'} size={size === 'lg' ? 'lg' : 'md'} />
+      <Icon name={on ? 'heartFull' : 'heart'} size={size === 'lg' ? 'lg' : 'md'} />
     </button>
   );
 }
