@@ -62,7 +62,7 @@ class BookingRulesTest extends TestCase
         $c = $this->booked([], $creator);
         $c->forceFill(['status' => Status::CheckedIn, 'checked_in_at' => now(), 'deliver_by' => now()->addDays(14)])->save();
 
-        return $this->machine->deliver($c, ($creator ?? $this->creator)->user, 'https://instagram.com/p/one');
+        return $this->machine->deliver($c, ($creator ?? $this->creator)->user, ['https://instagram.com/p/one']);
     }
 
     private function reason(callable $do): ?string
@@ -205,7 +205,7 @@ class BookingRulesTest extends TestCase
         $this->assertNotContains('rate', $c->availableActionsFor($this->brand->user));
         $this->assertSame('invalid_transition', $this->reason(fn () => $this->machine->rate($c, $this->brand->user, 5)));
 
-        $c = $this->machine->deliver($c, $this->creator->user, 'https://instagram.com/p/one');
+        $c = $this->machine->deliver($c, $this->creator->user, ['https://instagram.com/p/one']);
         $url = "/api/v1/collaborations/{$c->code}/rating";
         Sanctum::actingAs($this->brand->user);
         $this->postJson($url, ['stars' => 6])->assertStatus(422);
@@ -304,7 +304,7 @@ class BookingRulesTest extends TestCase
         $this->assertSame(0, $this->machine->sweep(now()->addDays(2))['auto_released']);
         Sanctum::actingAs($this->brand->user);
         $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => 'The link to the second post is missing.'])->assertOk()->assertJsonPath('status', 'checked_in');
-        $this->machine->deliver($c->refresh(), $this->creator->user, 'https://instagram.com/p/two');
+        $this->machine->deliver($c->refresh(), $this->creator->user, ['https://instagram.com/p/two']);
         $this->assertSame(1, $this->machine->sweep(now()->addDays(3)->addHour())['auto_released']);
         $this->assertSame(Status::Completed, $c->refresh()->status);
     }

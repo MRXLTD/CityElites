@@ -106,15 +106,21 @@ class CollaborationMachine
             throw CollaborationException::notBookable('slot_unavailable');
         }
 
-        $maxParty = $slot ? $slot->party_size_max : ((int) $offer->guests_allowed + 1);
+        // Worked out afresh: it decides who may ask, how many they may bring and whether they are booked at once.
+        $standing = $this->tiers->tierFor($creator);
+        $maxParty = (int) $slot->party_size_max + $offer->guestsFor($standing) - (int) $offer->guests_allowed;
         if ($partySize < 1 || $partySize > max(1, $maxParty)) {
             throw CollaborationException::notBookable('party_size');
         }
 
         $inputs = $this->eligibility->inputsFor($creator);
         $eligible = $this->eligibility->isEligible($campaign, $offer, $inputs);
-        if ($initiatedBy === 'influencer' && ! $eligible && ! $offer->allow_ineligible_to_apply) {
+        if ($initiatedBy === 'influencer' && ! $this->eligibility->mayRequest($campaign, $offer, $inputs)) {
             throw CollaborationException::notEligible($this->eligibility->explain($campaign, $offer, $inputs));
+        }
+        // Higher statuses first; a brand may invite whom it likes at any time.
+        if ($initiatedBy === 'influencer' && ! $slot->tonight && ($opens = EarlyAccess::opensAt($offer, $standing)) !== null) {
+            throw CollaborationException::notOpenYet($opens);
         }
 
         // Someone who has been there asks again only if the brand allows it, and for another date (user decision 2026-12-25).
@@ -129,10 +135,11 @@ class CollaborationMachine
             }
         }
 
-        $location = $this->resolveLocation($offer, $locationId);
+        // A place for tonight is at one location, whatever was chosen.
+        $location = $this->resolveLocation($offer, $slot->brand_location_id ?? $locationId);
 
         try {
-            $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $campaign) {
+            $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $campaign, $standing) {
                 $lockedSlot = $slot ? OfferSlot::query()->whereKey($slot->id)->lockForUpdate()->first() : null;
                 $full = $lockedSlot?->isFull() ?? false;
                 // A waitlist place is something a creator asks for; a creator cannot accept one, so a brand cannot invite into a full date.
@@ -144,10 +151,10 @@ class CollaborationMachine
                 $instant = $initiatedBy === 'influencer'
                     && $eligible
                     && $lockedSlot?->instant_book
-                    && Plans::hasInstantBook($campaign->brandProfile)
+                    && ($lockedSlot->tonight || Plans::hasInstantBook($campaign->brandProfile))
                     && Plans::allows($campaign->brandProfile, Feature::Bookings)
                     && ! $full
-                    && $this->tierAllows($lockedSlot->instant_min_tier, $creator);
+                    && ($lockedSlot->instant_min_tier === null || Reputation::atLeast($standing, $lockedSlot->instant_min_tier));
 
                 $status = $instant ? Status::Confirmed : ($full ? Status::Waitlisted : Status::Requested);
 
@@ -162,7 +169,7 @@ class CollaborationMachine
                     'party_size' => $partySize,
                     'intro_note' => $note,
                     'confirmed_at' => $instant ? now() : null,
-                    'terms' => Terms::of($offer),
+                    'terms' => Terms::of($offer, $standing),
                     'answer_by' => $status === Status::Requested && $initiatedBy === 'influencer' ? $this->answerBy($lockedSlot) : null,
                 ]);
 
@@ -453,7 +460,7 @@ class CollaborationMachine
         }
     }
 
-    /** The oldest waitlisted request becomes a normal request and the brand is told. */
+    /** The highest status on the waitlist, and among them who has waited longest, becomes a normal request (user decision 2026-12-25). */
     public function promoteWaitlist(int $slotId): ?Collaboration
     {
         return DB::transaction(function () use ($slotId) {
@@ -465,6 +472,7 @@ class CollaborationMachine
             $next = Collaboration::query()
                 ->where('offer_slot_id', $slotId)
                 ->where('status', Status::Waitlisted->value)
+                ->highestStatusFirst()
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->first();
@@ -654,15 +662,17 @@ class CollaborationMachine
     public function termsChanged(Offer $offer, User $actor): void
     {
         $offer->load('campaign');
-        $new = Terms::of($offer);
         $open = Collaboration::query()->where('offer_id', $offer->id)
             ->whereIn('status', [Status::Requested->value, Status::Waitlisted->value, Status::Confirmed->value, Status::CheckedIn->value])->pluck('id');
         foreach ($open as $id) {
-            DB::transaction(function () use ($id, $new, $actor) {
-                $c = Collaboration::query()->whereKey($id)->lockForUpdate()->first();
+            DB::transaction(function () use ($id, $offer, $actor) {
+                $c = Collaboration::query()->whereKey($id)->with('influencer')->lockForUpdate()->first();
                 if (! $c || ! in_array($c->status, [Status::Requested, Status::Waitlisted, Status::Confirmed, Status::CheckedIn], true)) {
                     return;
                 }
+                // What their status gave them when they asked stays theirs.
+                $standing = Reputation::STATUSES[max((int) $c->influencer->status_rank, Reputation::rank((string) ($c->agreed()['extra']['status'] ?? 'member')))];
+                $new = Terms::of($offer, $standing);
                 $changed = Terms::changed($c->agreed(), $new);
                 if (! $changed) {
                     // Changed back to what was agreed: nothing left to ask.
@@ -874,18 +884,29 @@ class CollaborationMachine
 
     // ------------------------------------------------------------------
 
-    /** `$labelled`: the creator says the content is marked as an ad (older apps don't ask: null). */
-    public function deliver(Collaboration $collaboration, User $actor, ?string $url = null, ?string $note = null, bool $labelled = false): Collaboration
+    /**
+     * The creator hands in up to ten links, the pictures they uploaded before
+     * (`addPicture`) and a note. Handing in again replaces the links; pictures
+     * stay until the creator takes them out.
+     *
+     * @param  list<string>  $links
+     * @param  bool  $labelled  the creator says the content is marked as an ad (older apps don't ask)
+     */
+    public function deliver(Collaboration $collaboration, User $actor, array $links = [], ?string $note = null, bool $labelled = false): Collaboration
     {
-        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $url, $note, $labelled) {
-            if ($actor->id !== $c->influencerUserId()) {
-                throw CollaborationException::forbidden('creator_only');
-            }
-            $this->requireState($c, [Status::CheckedIn], 'deliver');
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $links, $note, $labelled) {
+            $this->requireDelivering($c, $actor);
+            $links = array_values(array_unique(array_filter(array_map('trim', $links))));
+            $url = $links[0] ?? null;
 
-            if (blank($url) && blank($note)) {
+            if ($links === [] && blank($note) && ! $c->deliveryItems()->where('kind', 'picture')->exists()) {
                 throw CollaborationException::missing('proof');
             }
+            $c->deliveryItems()->where('kind', 'link')->delete();
+            foreach (array_slice($links, 0, DeliveryItem::MAX) as $link) {
+                $c->deliveryItems()->create(['kind' => 'link', 'url' => $link, 'sent_at' => now()]);
+            }
+            $c->deliveryItems()->where('kind', 'picture')->whereNull('sent_at')->update(['sent_at' => now()]);
 
             $resubmitted = $c->changes_requested_at !== null;
 
@@ -902,6 +923,38 @@ class CollaborationMachine
                 'rating_closes_at' => $c->rating_closes_at ?? now()->addDays((int) config('collaboration.rating_days')),
             ], $resubmitted ? ['resubmitted' => true] : []);
         });
+    }
+
+    /** A picture for the delivery, kept until it is handed in. `$path`: already on the private disk. */
+    public function addPicture(Collaboration $collaboration, User $actor, string $path): DeliveryItem
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $path) {
+            $this->requireDelivering($c, $actor);
+            if ($c->deliveryItems()->where('kind', 'picture')->count() >= DeliveryItem::MAX) {
+                throw CollaborationException::tooManyPictures();
+            }
+
+            return $c->deliveryItems()->create(['kind' => 'picture', 'path' => $path]);
+        });
+    }
+
+    /** ... and taken out again, also one the brand sent back. */
+    public function removePicture(Collaboration $collaboration, User $actor, int $itemId): void
+    {
+        $this->locked($collaboration, function (Collaboration $c) use ($actor, $itemId) {
+            $this->requireDelivering($c, $actor);
+            $c->deliveryItems()->where('kind', 'picture')->findOrFail($itemId)->delete();
+
+            return $c;
+        });
+    }
+
+    private function requireDelivering(Collaboration $c, User $actor): void
+    {
+        if ($actor->id !== $c->influencerUserId()) {
+            throw CollaborationException::forbidden('creator_only');
+        }
+        $this->requireState($c, [Status::CheckedIn], 'deliver');
     }
 
     public function approve(Collaboration $collaboration, User $actor): Collaboration
@@ -1161,15 +1214,5 @@ class CollaborationMachine
             1 => $options->first()->id,
             default => throw CollaborationException::missing('location'),
         };
-    }
-
-    private function tierAllows(?string $minTier, InfluencerProfile $creator): bool
-    {
-        if ($minTier === null) {
-            return true;
-        }
-        return in_array($minTier, Reputation::STATUSES, true)
-            ? Reputation::atLeast($this->tiers->tierFor($creator), $minTier)
-            : $minTier === 'member';
     }
 }

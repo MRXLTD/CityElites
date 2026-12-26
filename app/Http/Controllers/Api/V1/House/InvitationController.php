@@ -10,6 +10,7 @@ use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
 use App\Domain\Collaboration\SuggestedCreators;
 use App\Domain\Membership\Setup;
+use App\Domain\Notices\TonightAlert;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\House\ListInvitationsRequest;
 use App\Http\Requests\Api\V1\House\SlotRequest;
@@ -32,6 +33,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+
+use function Illuminate\Support\defer;
 
 class InvitationController extends Controller
 {
@@ -127,6 +130,8 @@ class InvitationController extends Controller
                 'deliver_days' => $data['deliver_days'] ?? 14,
                 'content_reuse' => $data['content_reuse'] ?? 'none',
                 'repeat_allowed' => $data['repeat_allowed'] ?? false,
+                'min_status' => $data['min_status'] ?? null,
+                ...Offer::extraFrom($data['extra'] ?? null),
                 'location_mode' => $data['location_mode'],
                 'slots' => $slots->sum('capacity'),
                 'visit_window_start' => $slots->min(fn ($s) => substr($s['starts_at'], 0, 10)),
@@ -183,10 +188,13 @@ class InvitationController extends Controller
                 $attrs['rewards'] = $rewards;
                 $attrs['payment_type'] = $rewards[0]['type'];
             }
-            foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed', 'deliver_days', 'content_reuse', 'repeat_allowed'] as $key) {
+            foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed', 'deliver_days', 'content_reuse', 'repeat_allowed', 'min_status'] as $key) {
                 if (array_key_exists($key, $data)) {
                     $attrs[$map[$key] ?? $key] = $data[$key];
                 }
+            }
+            if (array_key_exists('extra', $data)) {
+                $attrs += Offer::extraFrom($data['extra']);
             }
             if ($attrs) {
                 $offer->forceFill($attrs)->save();
@@ -383,6 +391,57 @@ class InvitationController extends Controller
         return $this->present($offer)->response()->setStatusCode(201);
     }
 
+    /**
+     * Offer a place for tonight
+     *
+     * On an invitation that is online: a time later today at one of its
+     * locations. Creators who fit it and are nearby hear about it at once, and
+     * whoever takes it is booked without an answer from you. `told` is how many
+     * hear about it.
+     *
+     * @response array{invitation: BrandInvitationResource, told: int}
+     */
+    public function tonight(Request $request, Offer $offer, TonightAlert $alert): JsonResponse
+    {
+        $this->owned($request, $offer);
+        $data = $request->validate([
+            /** An ISO 8601 moment with its offset. */
+            'starts_at' => ['required', 'date'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:20'],
+            /** Left out: the invitation's only location. */
+            'location_id' => ['nullable', 'integer'],
+        ]);
+        Setup::require($request->user());
+        Plans::require($this->brand($request), Feature::Tonight);
+        if ($offer->campaign->status !== 'active') {
+            throw CollaborationException::notBookable('campaign_inactive');
+        }
+        if (! $offer->isBookable()) {
+            Plans::require($this->brand($request), Feature::LiveInvitations);
+        }
+        $places = $offer->eligibleLocations();
+        $place = isset($data['location_id']) ? $places->firstWhere('id', (int) $data['location_id']) : ($places->count() === 1 ? $places->first() : null);
+        if ($place === null) {
+            throw isset($data['location_id']) ? CollaborationException::notBookable('location') : CollaborationException::missing('location');
+        }
+        $at = Carbon::parse($data['starts_at']);
+        $zone = $place->timezone ?: 'UTC';
+        if ($at->isPast() || ! $at->copy()->setTimezone($zone)->isSameDay(now($zone))) {
+            throw CollaborationException::notToday();
+        }
+
+        $slot = $offer->bookingSlots()->create([
+            'tonight' => true,
+            'brand_location_id' => $place->id,
+        ] + OfferSlot::attributesFrom(['starts_at' => $data['starts_at'], 'capacity' => $data['capacity'], 'party_size_max' => (int) $offer->guests_allowed + 1, 'instant_book' => true]));
+        $offer->syncWindowFromSlots();
+        $slot->load('location')->setRelation('offer', $offer);
+        $creators = $alert->audience($slot);
+        defer(fn () => $alert->send($slot, $creators));
+
+        return response()->json(['invitation' => $this->present($offer)->resolve(), 'told' => $creators->count()], 201);
+    }
+
     /** Change a date. Not possible once it has bookings, except for capacity above what is taken. */
     public function updateSlot(SlotRequest $request, OfferSlot $slot, CollaborationMachine $machine): BrandInvitationResource
     {
@@ -404,7 +463,15 @@ class InvitationController extends Controller
         }
 
         $added = (int) $data['capacity'] - (int) $slot->capacity;
-        $slot->forceFill(OfferSlot::attributesFrom($data))->save();
+        $changes = OfferSlot::attributesFrom($data);
+        if ($slot->tonight) {
+            // Still later today: a place for tonight, booked at once. Moved to another day it is a date like any other.
+            $zone = $slot->location?->timezone ?: 'UTC';
+            $changes = $changes['starts_at']->copy()->setTimezone($zone)->isSameDay(now($zone)) && ! $changes['any_time']
+                ? ['instant_book' => true, 'instant_min_tier' => null] + $changes
+                : ['tonight' => false] + $changes;
+        }
+        $slot->forceFill($changes)->save();
         $offer->syncWindowFromSlots();
         $machine->placesAdded($slot, $added);
 
@@ -431,10 +498,10 @@ class InvitationController extends Controller
      * Suggested creators
      *
      * Up to ten who fit this invitation: niche, platform and followers as it
-     * asks, near one of its locations first, higher statuses first. Not those
-     * already asked, booked or been.
+     * asks, near one of its locations first (at home, or on a trip on one of
+     * its dates), higher statuses first. Not those already asked, booked or been.
      *
-     * @return array{data: list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}>}
+     * @return array{data: list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, trip: array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}>}
      */
     public function suggestions(Request $request, Offer $offer, SuggestedCreators $suggested): array
     {

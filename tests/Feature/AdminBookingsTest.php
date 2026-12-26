@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Collaboration\Terms;
 use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
@@ -13,6 +14,8 @@ use App\Models\Offer;
 use App\Domain\Collaboration\Reputation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
@@ -230,7 +233,7 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_stars' => '5', 'creator_stars' => '', 'reason' => 'Too early'])->assertSessionHas('admin_error');
 
         $this->machine->adminCheckIn($c, $this->admin, 'Came');
-        $this->machine->deliver($c->refresh(), $this->creator->user, 'https://instagram.com/p/one');
+        $this->machine->deliver($c->refresh(), $this->creator->user, ['https://instagram.com/p/one']);
         $this->machine->rate($c->refresh(), $this->brand->user, 2, 'Came late');
         $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('Save ratings')->assertSee('Came late');
 
@@ -292,6 +295,42 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->patch($url, $this->form(['name' => 'Abc']))->assertSessionHasErrors('name');
         $this->actingAs($this->admin)->patch($url, $this->form(['guests_allowed' => 4]))->assertSessionHasNoErrors();
         $this->assertSame(5, (int) $slot->refresh()->party_size_max);
+    }
+
+    public function test_admin_sets_what_a_status_brings_and_whoever_is_booked_is_asked(): void
+    {
+        $booked = $this->confirmed($slot = $this->slot(['instant_book' => true]));
+        $url = route('admin.campaigns.offers.update', [$this->offer->campaign, $this->offer]);
+        $terms = ['brand_brief' => $this->offer->brand_brief ?? str_repeat('Brief text here. ', 4)];
+        $this->actingAs($this->admin)->patch($url, $this->form($terms + ['min_status' => 'insider', 'extra' => ['status' => 'club', 'guests' => 1, 'details' => 'A bottle of wine']]))->assertSessionHasNoErrors()->assertSessionHas('admin_success');
+        $offer = $this->offer->fresh();
+        $this->assertSame(['insider', ['status' => 'club', 'guests' => 1, 'details' => 'A bottle of wine']], [$offer->min_status, $offer->extra()]);
+        $this->assertContains('brief', Terms::changed($booked->fresh()->agreed(), $booked->fresh()->terms_proposed));
+        $this->patch($url, $this->form(['min_status' => 'member']))->assertSessionHasErrors('min_status');
+        $this->patch($url, $this->form(['min_status' => '', 'extra' => ['status' => '', 'guests' => 2, 'details' => 'Nothing']]))->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$this->offer->fresh()->min_status, $this->offer->fresh()->extra()]);
+
+        $this->patch(route('admin.offer-slots.update', $slot), ['capacity' => 2, 'instant_book' => 1, 'instant_status' => 'club'])->assertSessionHas('admin_success');
+        $this->assertSame('club', $slot->fresh()->instant_min_tier);
+        $this->patch(route('admin.offer-slots.update', $slot), ['capacity' => 2, 'instant_status' => 'club'])->assertSessionHas('admin_success');
+        $this->assertNull($slot->fresh()->instant_min_tier);
+        $this->get(route('admin.campaigns.offers.edit', [$this->offer->campaign, $this->offer]))->assertOk()->assertSee('City Elite only')->assertSee('Something on top for a status');
+    }
+
+    public function test_admin_sees_what_was_handed_in_and_a_members_trips(): void
+    {
+        Storage::fake('local');
+        $c = $this->confirmed();
+        Storage::disk('local')->put('deliveries/1/a.webp', 'picture');
+        $c->deliveryItems()->create(['kind' => 'link', 'url' => 'https://example.test/reel', 'sent_at' => now()]);
+        $picture = $c->deliveryItems()->create(['kind' => 'picture', 'path' => 'deliveries/1/a.webp']);
+        $city = DB::table('locations')->insertGetId(['name' => 'Porto', 'country' => 'Portugal', 'country_code' => 'PT']);
+        $this->creator->trips()->create(['location_id' => $city, 'starts_on' => now()->addDays(3), 'ends_on' => now()->addDays(5)]);
+        $url = route('admin.collaborations.picture', [$c, $picture->id]);
+        $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('https://example.test/reel')->assertSee($url);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Porto')->assertSee('Last opened');
+        $this->actingAs($this->brand->user)->get($url)->assertNotFound();
     }
 
     public function test_an_old_invitation_without_dates_comes_back_with_its_first_one(): void

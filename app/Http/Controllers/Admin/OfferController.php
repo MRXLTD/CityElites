@@ -169,6 +169,7 @@ class OfferController extends Controller
         $data = $request->validate([
             'capacity' => ['required', 'integer', 'min:1', 'max:200'],
             'instant_book' => ['nullable', 'boolean'],
+            'instant_status' => ['nullable', Rule::in(Offer::PERK_STATUSES)],
         ]);
         $held = $slot->heldCount();
         if ((int) $data['capacity'] < $held) {
@@ -176,7 +177,8 @@ class OfferController extends Controller
         }
 
         $added = (int) $data['capacity'] - (int) $slot->capacity;
-        $slot->forceFill(['capacity' => (int) $data['capacity'], 'instant_book' => (bool) ($data['instant_book'] ?? false)])->save();
+        $instant = (bool) ($data['instant_book'] ?? false);
+        $slot->forceFill(['capacity' => (int) $data['capacity'], 'instant_book' => $instant, 'instant_min_tier' => $instant ? ($data['instant_status'] ?? null) : null])->save();
         $slot->offer->syncWindowFromSlots();
         $promoted = $machine->placesAdded($slot, $added);
 
@@ -199,7 +201,7 @@ class OfferController extends Controller
         return back()->with('admin_success', 'Date removed.');
     }
 
-    public function update(Request $request, Campaign $campaign, Offer $offer): RedirectResponse
+    public function update(Request $request, Campaign $campaign, Offer $offer, CollaborationMachine $machine): RedirectResponse
     {
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
@@ -251,6 +253,8 @@ class OfferController extends Controller
                 'feature_image' => $featureImagePath,
                 'gallery' => $gallery ?: null,
                 'guests_allowed' => $validated['guests_allowed'] ?? 0,
+                'min_status' => $validated['min_status'] ?? null,
+                ...Offer::extraFrom(empty($validated['extra']['status']) ? null : $validated['extra']),
             ]);
             $offer->syncPartySize();
 
@@ -268,6 +272,9 @@ class OfferController extends Controller
                 }
             }
         });
+
+        // Whoever is booked agreed to something: they're asked, as when the brand changes it.
+        $machine->termsChanged($offer->refresh(), $request->user());
 
         return redirect()->route('admin.campaigns.offers.edit', [$campaign, $offer])->with('admin_success', 'Invitation updated.');
     }
@@ -316,6 +323,11 @@ class OfferController extends Controller
             'platforms' => ['required', 'array', 'min:1'],
             'platforms.*' => ['string', Rule::in(AccountController::PLATFORMS)],
             'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.Offer::GUESTS_MAX],
+            'min_status' => ['nullable', Rule::in(Offer::PERK_STATUSES)],
+            'extra' => ['nullable', 'array'],
+            'extra.status' => ['nullable', Rule::in(Offer::PERK_STATUSES)],
+            'extra.guests' => ['nullable', 'integer', 'min:0', 'max:'.Offer::GUESTS_MAX],
+            'extra.details' => ['nullable', 'string', 'max:'.Offer::EXTRA_DETAILS_MAX],
         ];
     }
 }

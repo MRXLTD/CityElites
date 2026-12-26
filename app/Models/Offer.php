@@ -52,6 +52,10 @@ class Offer extends Model
         'deliver_days',
         'content_reuse',
         'repeat_allowed',
+        'min_status',
+        'extra_status',
+        'extra_guests',
+        'extra_details',
         'visit_window_start',
         'visit_window_end',
     ];
@@ -67,7 +71,50 @@ class Offer extends Model
             'visit_window_end' => 'date',
             'gallery' => 'array',
             'rewards' => 'array',
+            'extra_guests' => 'integer',
         ];
+    }
+
+    /** The statuses a brand can keep something for: everybody is a Member. */
+    public const PERK_STATUSES = ['insider', 'club', 'city_elite'];
+
+    public const EXTRA_DETAILS_MAX = 300;
+
+    /**
+     * What a status and those above get on top: more guests, something in the
+     * brand's words, or both (user decision 2026-12-25).
+     *
+     * @return array{status: string, guests: int, details: string|null}|null
+     */
+    public function extra(): ?array
+    {
+        return $this->extra_status === null ? null : [
+            'status' => (string) $this->extra_status,
+            'guests' => (int) $this->extra_guests,
+            'details' => $this->extra_details === null ? null : (string) $this->extra_details,
+        ];
+    }
+
+    /** Columns for the extra from validated input (null: none). @param array<string, mixed>|null $extra @return array<string, mixed> */
+    public static function extraFrom(?array $extra): array
+    {
+        $details = trim((string) ($extra['details'] ?? ''));
+
+        return $extra === null || ($details === '' && (int) ($extra['guests'] ?? 0) === 0)
+            ? ['extra_status' => null, 'extra_guests' => 0, 'extra_details' => null]
+            : ['extra_status' => $extra['status'], 'extra_guests' => (int) ($extra['guests'] ?? 0), 'extra_details' => $details === '' ? null : $details];
+    }
+
+    /** Whether somebody of this status gets it. */
+    public function hasExtraFor(string $status): bool
+    {
+        return $this->extra_status !== null && \App\Domain\Collaboration\Reputation::atLeast($status, $this->extra_status);
+    }
+
+    /** The guests somebody of this status may bring. */
+    public function guestsFor(string $status): int
+    {
+        return (int) $this->guests_allowed + ($this->hasExtraFor($status) ? (int) $this->extra_guests : 0);
     }
 
     public function campaign(): BelongsTo

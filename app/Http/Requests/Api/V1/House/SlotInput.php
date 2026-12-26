@@ -23,6 +23,8 @@ final class SlotInput
             $prefix.'party_size_max' => ['nullable', 'integer', 'min:1', 'max:10'],
             /** Confirm eligible creators at once, without a decision from you. */
             $prefix.'instant_book' => ['nullable', 'boolean'],
+            /** With instant_book: only for this status and above (insider, club, city_elite); others ask. Left out: for everyone eligible. */
+            $prefix.'instant_status' => ['nullable', 'string', 'in:'.implode(',', \App\Models\Offer::PERK_STATUSES)],
         ];
     }
 }

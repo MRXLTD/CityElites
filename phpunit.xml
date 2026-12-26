@@ -39,6 +39,10 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="SOCIALS_ENABLED" value="false"/>
+        <!-- New invitations open to everybody at once; EarlyAccessTest sets the hours. -->
+        <env name="EARLY_ACCESS_INSIDER" value="0"/>
+        <env name="EARLY_ACCESS_CLUB" value="0"/>
+        <env name="EARLY_ACCESS_CITY_ELITE" value="0"/>
         <env name="SOCIALS_WEBSHARE_USERNAME" value=""/>
         <env name="SOCIALS_PROXY_URL" value=""/>
         <env name="SOCIALS_BRIGHTDATA_API_KEY" value="" force="true"/>

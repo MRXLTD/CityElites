@@ -8,14 +8,17 @@ use App\Domain\Billing\PlanGrant;
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
+use App\Domain\Collaboration\DeliveryItem;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamMember;
+use App\Domain\Travel\Trip;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
 use App\Models\BrandProfile;
+use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +67,7 @@ final class DataExport
 
         $bookings = Collaboration::query()
             ->where(fn ($q) => $creator ? $q->where('influencer_profile_id', $creator->id) : $q->where('brand_profile_id', $brand?->id ?? 0))
-            ->with('offer.campaign', 'brand', 'influencer.user', 'slot', 'location')->orderBy('id')->get();
+            ->with('offer.campaign', 'brand', 'influencer.user', 'slot', 'location', 'deliveryItems')->orderBy('id')->get();
         $titles = $bookings->mapWithKeys(fn (Collaboration $c) => [$c->id => $c->offer?->displayName()]);
 
         return array_filter([
@@ -103,6 +106,9 @@ final class DataExport
             'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at), 'Shown to be yours' => $when($s->proven_at),
             ])->all(),
+            'Trips' => $creator?->trips()->with('location')->get()->map(fn (Trip $t) => ['City' => $t->location?->name, 'From' => $t->starts_on->toDateString(), 'To' => $t->ends_on->toDateString()])->all(),
+            'Creators you saved' => $brand ? DB::table('saved_creators')->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn ($s) => ['Creator' => InfluencerProfile::query()->with('user')->find($s->influencer_profile_id)?->user?->displayName(), 'Since' => substr((string) $s->created_at, 0, 10)])->all() : null,
+            'Days you used it' => DB::table('member_days')->where('user_id', $login->id)->orderBy('day')->pluck('day')->map(fn ($d) => ['Day' => substr((string) $d, 0, 10)])->all(),
             'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower((string) $login->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
                 'Sent' => $when($r->created_at), 'Name' => $r->name, 'Business' => $r->business_name, 'City' => $r->details['city'] ?? null, 'Answer' => $r->status, 'Reason' => $r->decision_reason, 'Sent from (IP address)' => $r->ip,
             ])->all(),
@@ -114,7 +120,11 @@ final class DataExport
             'Bookings and requests' => $bookings->map(fn (Collaboration $c) => [
                 'Code' => $c->code, 'Invitation' => $titles[$c->id], 'With' => $creator ? $c->brand?->business_name : $c->influencer?->user?->displayName(), 'Status' => $c->status->value,
                 'Date' => $when($c->slot?->starts_at), 'Place' => $c->location?->formatted_address, 'Note' => $c->intro_note, 'Asked' => $when($c->created_at),
-                'Delivered' => trim($c->delivery_url.' '.$c->delivery_note) ?: null,
+                'Delivered' => array_values(array_filter([
+                    ...$c->deliveryItems->filter(fn (DeliveryItem $i) => $creator || $i->sent_at !== null)
+                        ->map(fn (DeliveryItem $i) => $i->kind === 'link' ? $i->url : $this->file(Storage::disk('local')->path((string) $i->path), 'content')),
+                    $c->delivery_note,
+                ])) ?: null,
                 'Rating you gave' => $this->rating($c, $creator ? 'creator' : 'brand'),
                 'Rating you got' => $c->ratingsShown() ? $this->rating($c, $creator ? 'brand' : 'creator') : null,
             ])->all(),

@@ -47,6 +47,7 @@ class NoticeMail extends Mailable
     {
         return match (true) {
             str_starts_with((string) $this->notice->url, '/inbox/') => 'Open the conversation',
+            $this->notice->type === 'tonight' => 'See the invitation',
             $this->notice->type === 'v2_requested' && $this->user->account_type === 'influencer' => 'Answer the invitation',
             $this->user->isBrandSide() && in_array($this->notice->type, ['v2_requested', 'v2_waitlisted', 'v2_promoted', 'v2_answer_reminder'], true) => 'Answer the request',
             in_array($this->notice->type, ['v2_terms_proposed', 'v2_reschedule_requested', 'v2_arrival_asked', 'v2_delivery_overdue'], true) => 'Answer now',

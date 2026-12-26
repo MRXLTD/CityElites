@@ -2,6 +2,7 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Models\BrandLocation;
 use App\Models\Offer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,7 +22,14 @@ class OfferSlot extends Model
             'any_time' => 'boolean',
             'instant_book' => 'boolean',
             'is_blackout' => 'boolean',
+            'tonight' => 'boolean',
         ];
+    }
+
+    /** A place for tonight is at one location; every other date is at whichever the invitation has. */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(BrandLocation::class, 'brand_location_id');
     }
 
     public function offer(): BelongsTo
@@ -80,6 +88,7 @@ class OfferSlot extends Model
             'capacity' => (int) $slot['capacity'],
             'party_size_max' => (int) ($slot['party_size_max'] ?? 1),
             'instant_book' => (bool) ($slot['instant_book'] ?? false),
+            'instant_min_tier' => ! empty($slot['instant_book']) ? ($slot['instant_status'] ?? null) : null,
         ];
     }
 }

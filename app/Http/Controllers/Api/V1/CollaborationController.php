@@ -5,19 +5,25 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\DeliveryItem;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Collaboration\VisitCalendar;
 use App\Domain\Membership\Setup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ListCollaborationsRequest;
 use App\Http\Requests\Api\V1\RequestCollaborationRequest;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\Offer;
+use App\Services\ImageCropService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CollaborationController extends Controller
 {
@@ -30,8 +36,8 @@ class CollaborationController extends Controller
      * `scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming
      * and today list the soonest visit first, the others the newest.
      *
-     * A brand's requests are the ones it received; those it sent to creators
-     * are `sent`. Its `past` begins with the visit: content waiting for its
+     * A brand's requests are the ones it received, those of creators with a
+     * higher status first; those it sent to creators are `sent`. Its `past` begins with the visit: content waiting for its
      * approval comes first, then content still to be delivered.
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
@@ -41,6 +47,9 @@ class CollaborationController extends Controller
         $this->scoped($query, $scope);
         if ($scope === 'past' && $this->forBrand($request)) {
             $query->orderByRaw('case status when ? then 0 when ? then 1 else 2 end', [Status::Delivered->value, Status::CheckedIn->value]);
+        }
+        if ($scope === 'requests' && $this->forBrand($request)) {
+            $query->highestStatusFirst();
         }
         // What is ahead reads by date, the soonest first; everything else newest first.
         if (in_array($scope, ['upcoming', 'today'], true)) {
@@ -216,21 +225,90 @@ class CollaborationController extends Controller
     }
 
     /**
-     * Submit proof of delivery
+     * Hand in the content
      *
+     * Up to ten `links`, the pictures uploaded before (see "Add a picture") and
+     * a note; at least one of them. Handing in again replaces the links.
      * `ad_labelled`: the creator ticked that the content says it is an
      * advertisement; the apps ask for it (user decision 2026-12-25).
      */
     public function deliver(Request $request, Collaboration $collaboration): CollaborationResource
     {
         $data = $request->validate([
+            'links' => ['nullable', 'array', 'max:'.DeliveryItem::MAX],
+            'links.*' => ['required', 'url:http,https', 'max:500', 'distinct'],
+            /** One link, from apps before 0.16.0. */
             'url' => ['nullable', 'url', 'max:500'],
             'note' => ['nullable', 'string', 'max:1000'],
             // Older iPhone builds don't send it.
             'ad_labelled' => ['sometimes', 'accepted'],
-        ], ['ad_labelled.accepted' => 'Mark your content as an ad first, then tick the box.']);
+        ], ['ad_labelled.accepted' => 'Mark your content as an ad first, then tick the box.', 'links.*.url' => 'That link isn’t complete. Copy it once more.', 'links.*.distinct' => 'The same link is there twice.', 'links.max' => 'You can hand in up to '.DeliveryItem::MAX.' links.']);
+        $links = array_values($data['links'] ?? array_filter([$data['url'] ?? null]));
 
-        return $this->present($request, $this->machine->deliver($this->owned($request, $collaboration), $request->user(), $data['url'] ?? null, $data['note'] ?? null, isset($data['ad_labelled'])));
+        return $this->present($request, $this->machine->deliver($this->owned($request, $collaboration), $request->user(), $links, $data['note'] ?? null, isset($data['ad_labelled'])));
+    }
+
+    /**
+     * Add a picture to the delivery
+     *
+     * Creators, before they hand in: a photo or a screenshot, up to ten, one
+     * request each. The brand sees them once they are handed in. Answers with
+     * the booking; its `delivery_draft` has the new picture.
+     */
+    public function addPicture(Request $request, Collaboration $collaboration, ImageCropService $images): JsonResponse
+    {
+        $request->validate(['picture' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360']]);
+        $c = $this->owned($request, $collaboration);
+        abort_unless(in_array('deliver', $c->availableActionsFor($request->user()), true), 409, 'Pictures go with your content, after the visit.');
+        $path = $images->saveWhole($request->file('picture'), DeliveryItem::folder((int) $c->id), 2000);
+        try {
+            $this->machine->addPicture($c, $request->user(), $path);
+        } catch (CollaborationException $e) {
+            Storage::disk('local')->delete($path);
+            throw $e;
+        }
+
+        return $this->present($request, $c->fresh())->response()->setStatusCode(201);
+    }
+
+    /** Take a picture out of the delivery */
+    public function removePicture(Request $request, Collaboration $collaboration, int $picture): CollaborationResource
+    {
+        $c = $this->owned($request, $collaboration);
+        $this->machine->removePicture($c, $request->user(), $picture);
+
+        return $this->present($request, $c->fresh());
+    }
+
+    /** Download a picture of the delivery (both parties; the brand once it is handed in) */
+    public function picture(Request $request, Collaboration $collaboration, int $picture): StreamedResponse
+    {
+        $c = $this->owned($request, $collaboration);
+        $item = $c->deliveryItems()->where('kind', 'picture')
+            ->when($c->partyOf($request->user()) === 'brand', fn ($q) => $q->whereNotNull('sent_at'))->findOrFail($picture);
+        abort_unless(Storage::disk('local')->exists((string) $item->path), 404);
+
+        return Storage::disk('local')->response((string) $item->path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /**
+     * The visit as a calendar file
+     *
+     * For Apple's, Outlook's and every other calendar, with the address and a
+     * reminder. Only while the booking is confirmed, and only through the
+     * signed link in the booking (`calendar.file`), which is good for a day.
+     */
+    public function calendar(Collaboration $collaboration, string $party): Response
+    {
+        $c = $collaboration;
+        abort_unless($c->status === Status::Confirmed && $c->slot !== null, 404);
+        $c->loadMissing('offer.campaign', 'slot', 'location', 'brand', 'influencer.user');
+
+        return response(VisitCalendar::file($c, $party), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$c->code.'.ics"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /** Approve delivery and complete the collaboration */
@@ -376,7 +454,7 @@ class CollaborationController extends Controller
     {
         $collaboration->load(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         if ($withEvents) {
-            $collaboration->load('events');
+            $collaboration->load('events', 'deliveryItems');
         }
 
         return new CollaborationResource($collaboration);

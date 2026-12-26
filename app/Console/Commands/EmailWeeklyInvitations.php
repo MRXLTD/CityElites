@@ -30,7 +30,7 @@ class EmailWeeklyInvitations extends Command
             InfluencerProfile::query()->whereNotNull('profile_completed_at')
                 ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at')
                     ->where(fn (Builder $w) => $w->whereNull('digest_sent_at')->orWhere('digest_sent_at', '<', now()->subDays(5))))
-                ->with('user', 'locations.location')->orderBy('id')
+                ->with('user', 'locations.location', 'trips.location')->orderBy('id')
                 ->each(function (InfluencerProfile $creator) use ($match, $offers, &$sent) {
                     $there = now(InvitationMatch::timezone($creator));
                     $due = $this->option('now') || ($there->dayOfWeekIso === (int) config('notices.weekly_day') && $there->hour === (int) config('notices.weekly_hour'));

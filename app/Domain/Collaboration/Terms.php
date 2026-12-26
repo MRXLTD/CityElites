@@ -9,7 +9,8 @@ use App\Models\Offer;
  * moment it is asked for; when the brand edits the invitation later, each booked
  * creator accepts the new terms or keeps these (user decision 2026-12-25).
  *
- * @phpstan-type Agreed array{title: string, description: string|null, brief: string|null, collaboration_type: string|null, rewards: list<array{type: string, details: string}>, guests_allowed: int, deliver_days: int, content_reuse: string}
+ * @phpstan-type Extra array{status: string, guests: int, details: string|null}
+ * @phpstan-type Agreed array{title: string, description: string|null, brief: string|null, collaboration_type: string|null, rewards: list<array{type: string, details: string}>, guests_allowed: int, deliver_days: int, content_reuse: string, extra: Extra|null}
  */
 final class Terms
 {
@@ -20,10 +21,15 @@ final class Terms
     public const REUSE = ['none', 'own', 'ads'];
 
     /** What a brand changes only with the consent of those already booked. */
-    public const NEED_CONSENT = ['brief', 'rewards', 'guests_allowed', 'content_reuse'];
+    public const NEED_CONSENT = ['brief', 'rewards', 'guests_allowed', 'content_reuse', 'extra'];
 
-    /** @return Agreed */
-    public static function of(Offer $offer): array
+    /**
+     * For somebody of this status: what the brand gives on top from a status
+     * up (`Offer::extra`) is part of it, its guests among the guests.
+     *
+     * @return Agreed
+     */
+    public static function of(Offer $offer, string $status = 'member'): array
     {
         return [
             'title' => (string) $offer->displayName(),
@@ -31,9 +37,10 @@ final class Terms
             'brief' => $offer->brand_brief,
             'collaboration_type' => $offer->collaboration_type,
             'rewards' => array_values($offer->rewardList()),
-            'guests_allowed' => (int) $offer->guests_allowed,
+            'guests_allowed' => $offer->guestsFor($status),
             'deliver_days' => (int) ($offer->deliver_days ?: 14),
             'content_reuse' => (string) ($offer->content_reuse ?: 'none'),
+            'extra' => $offer->hasExtraFor($status) ? $offer->extra() : null,
         ];
     }
 

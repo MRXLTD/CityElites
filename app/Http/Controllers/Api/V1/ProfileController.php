@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Domain\Team\Acting;
+use App\Domain\Travel\Trip;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
@@ -13,6 +15,7 @@ use App\Models\User;
 use App\Support\PublicCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
 {
@@ -67,6 +70,12 @@ class ProfileController extends Controller
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
+                /** Where they are going, or are now, the next one first (user decision 2026-12-25). */
+                'trips' => $p->trips()->with('location')->get()->map(fn (Trip $t) => $t->row())->values()->all(),
+                /** For a brand: this creator is on its list (null for everybody else). */
+                'saved' => $viewer?->account_type === 'brand' && $viewer->brandProfile
+                    ? DB::table('saved_creators')->where('brand_profile_id', $viewer->brandProfile->id)->where('influencer_profile_id', $p->id)->exists()
+                    : null,
                 'pages' => (int) $work->lastPage(),
                 'items' => $work->getCollection()->map(fn (Collaboration $c) => [
                     'id' => (int) $c->offer_id,
@@ -84,6 +93,10 @@ class ProfileController extends Controller
 
         $p = $user->brandProfile()->with('locations')->firstOrFail();
         $open = Offer::query()->openToCreators()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $p->id));
+        // What has yet to open to the viewer isn't there for them; the brand itself sees everything.
+        if ($viewer?->id !== $user->id) {
+            $open = EarlyAccess::scope($open, $viewer?->influencerProfile ? Reputation::forCreator($viewer->influencerProfile)['status'] : 'member');
+        }
         $offers = (clone $open)->with(['campaign.niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $page);
         $about = (clone $open)->with('campaign.niches.contentNiche')->latest('id')->limit(50)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
@@ -107,6 +120,8 @@ class ProfileController extends Controller
             'rating' => Reputation::brandRating($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
+            'trips' => null,
+            'saved' => null,
             'pages' => (int) $offers->lastPage(),
             'items' => $offers->getCollection()->map(fn (Offer $o) => [
                 'id' => (int) $o->id,

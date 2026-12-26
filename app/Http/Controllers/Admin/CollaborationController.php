@@ -64,7 +64,7 @@ class CollaborationController extends Controller
 
     public function show(Collaboration $collaboration): View
     {
-        $collaboration->load(['offer.campaign', 'brand.user', 'influencer.user', 'slot', 'proposedSlot', 'location', 'events.actor']);
+        $collaboration->load(['offer.campaign', 'brand.user', 'influencer.user', 'slot', 'proposedSlot', 'location', 'events.actor', 'deliveryItems']);
 
         $messages = CollabMessage::query()->where('collaboration_id', $collaboration->id)->with('sender', 'author')->orderBy('id')->get();
 
@@ -75,6 +75,15 @@ class CollaborationController extends Controller
             : collect();
 
         return view('admin.collaborations.show', ['c' => $collaboration, 'messages' => $messages, 'moveTo' => $moveTo]);
+    }
+
+    /** A picture of the delivery, also one that isn't handed in yet. */
+    public function picture(Collaboration $collaboration, int $picture): StreamedResponse
+    {
+        $item = $collaboration->deliveryItems()->where('kind', 'picture')->findOrFail($picture);
+        abort_unless(Storage::disk('local')->exists((string) $item->path), 404);
+
+        return Storage::disk('local')->response((string) $item->path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function cancel(Request $request, Collaboration $collaboration, CollaborationMachine $machine): RedirectResponse

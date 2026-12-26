@@ -24,6 +24,13 @@ class UpdateInvitationRequest extends FormRequest
             'content_reuse' => ['sometimes', 'in:'.implode(',', \App\Domain\Collaboration\Terms::REUSE)],
             /** Creators who have been there may ask again for another date. */
             'repeat_allowed' => ['sometimes', 'boolean'],
+            /** Only this status and above can ask (insider, club, city_elite); null or left out: everyone. */
+            'min_status' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', \App\Models\Offer::PERK_STATUSES)],
+            /** Something on top from a status up: more guests, your own words, or both. Null: nothing. */
+            'extra' => ['sometimes', 'nullable', 'array'],
+            'extra.status' => ['required_with:extra', 'string', 'in:'.implode(',', \App\Models\Offer::PERK_STATUSES)],
+            'extra.guests' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
+            'extra.details' => ['nullable', 'string', 'max:'.\App\Models\Offer::EXTRA_DETAILS_MAX],
             /** Every location of the brand, also later ones, or only the ones in `location_ids`. */
             'location_mode' => ['sometimes', 'in:all,specific'],
             'location_ids' => ['array', 'min:1', 'required_if:location_mode,specific'],

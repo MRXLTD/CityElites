@@ -116,6 +116,26 @@
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label" for="min_status">Open to</label>
+                            <select id="min_status" name="min_status" class="form-select">
+                                <option value="">Everyone who meets the rest</option>
+                                @foreach (\App\Models\Offer::PERK_STATUSES as $status)
+                                    <option value="{{ $status }}" @selected(old('min_status', $offer->min_status) === $status)>{{ \App\Domain\Collaboration\Reputation::andUp($status) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <fieldset class="mb-3">
+                            <legend class="form-label mb-1">Something on top for a status</legend>
+                            <div class="row g-2">
+                                <div class="col-sm-6"><select name="extra[status]" class="form-select" aria-label="From which status"><option value="">Nothing</option>@foreach (\App\Models\Offer::PERK_STATUSES as $status)<option value="{{ $status }}" @selected(old('extra.status', $offer->extra_status) === $status)>{{ \App\Domain\Collaboration\Reputation::andUp($status) }}</option>@endforeach</select></div>
+                                <div class="col-sm-6"><div class="input-group"><input type="number" name="extra[guests]" min="0" max="{{ \App\Models\Offer::GUESTS_MAX }}" value="{{ old('extra.guests', (int) $offer->extra_guests) }}" class="form-control" aria-label="More guests"><span class="input-group-text">more guests</span></div></div>
+                                <div class="col-12"><textarea name="extra[details]" rows="2" maxlength="{{ \App\Models\Offer::EXTRA_DETAILS_MAX }}" class="form-control" aria-label="What they get" placeholder="What they get, such as a bottle of wine">{{ old('extra.details', $offer->extra_details) }}</textarea></div>
+                            </div>
+                            <div class="form-hint">Whoever is booked with these terms keeps them until they accept the change.</div>
+                        </fieldset>
+
+                        <div class="mb-3">
                             <label class="form-label" for="location_mode">Where</label>
                             <select name="location_mode" id="location_mode" class="form-select">
                                 <option value="all" {{ old('location_mode', $offer->location_mode) === 'all' ? 'selected' : '' }}>All of the brand's locations</option>
@@ -195,13 +215,14 @@
                     <tbody>
                         @foreach ($slots as $slot)
                             <tr @class(['text-secondary' => $slot->starts_at->isPast()])>
-                                <td>@include('admin.partials.slot-time', ['slot' => $slot]) @if ($slot->starts_at->isPast())<span class="badge bg-secondary-lt">Past</span>@endif</td>
+                                <td>@include('admin.partials.slot-time', ['slot' => $slot]) @if ($slot->starts_at->isPast())<span class="badge bg-secondary-lt">Past</span>@endif @if ($slot->tonight)<span class="badge bg-purple-lt">Same day</span>@endif</td>
                                 <td class="text-nowrap">{{ $slot->held_count }} held @if ($slot->active_count > $slot->held_count)<span class="text-secondary">· {{ $slot->active_count - $slot->held_count }} waiting</span>@endif</td>
                                 <td>
                                     <form method="POST" action="{{ route('admin.offer-slots.update', $slot) }}" class="d-flex flex-wrap align-items-center gap-2">
                                         @csrf @method('PATCH')
                                         <input type="number" name="capacity" value="{{ $slot->capacity }}" min="{{ max(1, $slot->held_count) }}" max="200" class="form-control" style="width: 88px;" aria-label="Places" required>
                                         <label class="form-check mb-0"><input type="checkbox" name="instant_book" value="1" class="form-check-input" {{ $slot->instant_book ? 'checked' : '' }}> <span class="form-check-label">Instant Book</span></label>
+                                        <select name="instant_status" class="form-select form-select-sm w-auto" aria-label="Instant Book for"><option value="">for everyone</option>@foreach (\App\Models\Offer::PERK_STATUSES as $status)<option value="{{ $status }}" @selected($slot->instant_min_tier === $status)>{{ \App\Domain\Collaboration\Reputation::andUp($status) }}</option>@endforeach</select>
                                         <button class="btn btn-sm btn-outline-secondary" type="submit">Save</button>
                                     </form>
                                 </td>

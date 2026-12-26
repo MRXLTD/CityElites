@@ -68,6 +68,57 @@ class ImageCropService
         return $this->write($sourceImage, $publicSubdir, $width, $height, $cropX, $cropY, $cropWidth, $cropHeight);
     }
 
+    /** Pictures larger than this can't be opened in the memory a request has. */
+    private const MAX_PIXELS = 40_000_000;
+
+    /**
+     * Keeps the whole picture, at most `$longest` pixels on its longer side, as
+     * a WebP on the private disk: a delivery's screenshots and photos. Drawing
+     * it anew also leaves out what a camera writes into a file, such as where
+     * it was taken.
+     *
+     * @return string the path on the private disk
+     */
+    public function saveWhole(UploadedFile $file, string $folder, int $longest): string
+    {
+        $bytes = (string) file_get_contents($file->getRealPath());
+        $size = @getimagesizefromstring($bytes) ?: [0, 0];
+        abort_if($size[0] * $size[1] > self::MAX_PIXELS, 422, 'That picture is too large. Please choose a smaller one.');
+        $source = @imagecreatefromstring($bytes);
+        abort_unless((bool) $source, 422, 'That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.');
+
+        $source = $this->upright($source, $file);
+        $scale = min(1, $longest / max(imagesx($source), imagesy($source)));
+        $width = max(1, (int) round(imagesx($source) * $scale));
+        $height = max(1, (int) round(imagesy($source) * $scale));
+        $output = imagecreatetruecolor($width, $height);
+        // A see-through screenshot stands on white, as in every photo app.
+        imagefill($output, 0, 0, imagecolorallocate($output, 255, 255, 255));
+        imagecopyresampled($output, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+
+        $path = $folder.'/'.Str::uuid().'.webp';
+        Storage::disk('local')->makeDirectory($folder);
+        imagewebp($output, Storage::disk('local')->path($path), 85);
+
+        return $path;
+    }
+
+    /** Turns a photo the way the camera was held. */
+    private function upright(\GdImage $image, UploadedFile $file): \GdImage
+    {
+        if (! function_exists('exif_read_data') || $file->getMimeType() !== 'image/jpeg') {
+            return $image;
+        }
+        $turn = match ((int) (@exif_read_data($file->getRealPath())['Orientation'] ?? 1)) {
+            3 => 180,
+            6 => -90,
+            8 => 90,
+            default => 0,
+        };
+
+        return $turn === 0 ? $image : (imagerotate($image, $turn, 0) ?: $image);
+    }
+
     /**
      * @param  \GdImage  $sourceImage
      * @return array{path: string, url: string}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\OfferSlot;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -111,6 +112,8 @@ class BrandLocation extends Model
     {
         return $this->offerLocations()->exists()
             || $this->applications()->exists()
+            // A place offered here for tonight.
+            || OfferSlot::query()->where('brand_location_id', $this->id)->where('is_blackout', false)->where('starts_at', '>', now())->exists()
             // An open v2 booking at this address (finished ones keep history via nullOnDelete).
             || Collaboration::query()->where('brand_location_id', $this->id)
                 ->whereNotIn('status', ['completed', 'declined', 'expired', 'cancelled', 'no_show', 'not_delivered'])->exists();

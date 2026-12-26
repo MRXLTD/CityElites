@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminAction::class])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/statistics', [\App\Http\Controllers\Admin\StatisticsController::class, 'index'])->name('statistics.index');
 
     Route::get('/log', [LogController::class, 'index'])->name('log.index');
 
@@ -144,6 +145,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
 
     Route::get('/collaborations', [\App\Http\Controllers\Admin\CollaborationController::class, 'index'])->name('collaborations.index');
     Route::get('/collaborations/{collaboration:code}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::get('/collaborations/{collaboration:code}/pictures/{picture}', [\App\Http\Controllers\Admin\CollaborationController::class, 'picture'])->whereNumber('picture')->name('collaborations.picture');
     Route::delete('/collab-messages/{message}', [\App\Http\Controllers\Admin\CollaborationController::class, 'removeMessage'])->name('collab-messages.remove');
     Route::post('/collaborations/{collaboration:code}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
     Route::post('/collaborations/{collaboration:code}/move', [\App\Http\Controllers\Admin\CollaborationController::class, 'move'])->name('collaborations.move');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
+use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -22,8 +23,10 @@ class CardController extends Controller
      * the card already says the app's name). `finish`/`shimmer` are what the
      * card shows: the member's pick while their status allows it, else
      * Standard and Matte. `unlocked` lists what they can pick now.
+     * `early_access` is how many hours before everyone else each status sees a
+     * new invitation (empty: everybody at once).
      *
-     * @response array{code: string, number: string, name: string, handle: string, image_url: string|null, member_since: string, tier: string, tier_label: string, badge: array{tier: string, label: string}|null, completed: int, finish: string, shimmer: string, unlocked: array{finishes: list<string>, shimmers: list<string>}, url: string}
+     * @response array{code: string, number: string, name: string, handle: string, image_url: string|null, member_since: string, tier: string, tier_label: string, badge: array{tier: string, label: string}|null, completed: int, finish: string, shimmer: string, unlocked: array{finishes: list<string>, shimmers: list<string>}, early_access: list<array{status: string, label: string, hours: int}>, url: string}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -56,6 +59,7 @@ class CardController extends Controller
             'finish' => $shown['finish'],
             'shimmer' => $shown['shimmer'],
             'unlocked' => ['finishes' => CardStyle::finishesFor($status), 'shimmers' => CardStyle::shimmersFor($status)],
+            'early_access' => EarlyAccess::ladder(),
             'url' => url('/'.$user->code),
         ]);
     }

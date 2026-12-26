@@ -91,7 +91,7 @@ class NoticeEmailsTest extends TestCase
         $creator = $this->makeInfluencer()->user;
         Sanctum::actingAs($creator);
         $rows = $this->getJson('/api/v1/me')->assertOk()->json('notifications');
-        $this->assertSame(['requests', 'bookings', 'reminders', 'messages', 'invitations'], array_column($rows, 'kind'));
+        $this->assertSame(['requests', 'bookings', 'reminders', 'messages', 'invitations', 'tonight'], array_column($rows, 'kind'));
         $this->assertSame(['kind' => 'requests', 'label' => 'Requests and answers', 'hint' => 'A brand answers your request or invites you.', 'email' => true, 'push' => true], $rows[0]);
 
         // One switch at a time; the others stay as they are.

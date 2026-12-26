@@ -18,6 +18,7 @@ final class NoticeKind
         'reminders' => 'Reminders',
         'messages' => 'Messages',
         'invitations' => 'New invitations',
+        'tonight' => 'Tonight',
     ];
 
     /** Emails to each admin's own login address; everyone turns their own off (Admin → Your account). */
@@ -34,6 +35,7 @@ final class NoticeKind
     private const OF = [
         'message' => 'messages',
         'new_invitation' => 'invitations',
+        'tonight' => 'tonight',
         'v2_requested' => 'requests',
         'v2_waitlisted' => 'requests',
         'v2_promoted' => 'requests',
@@ -79,7 +81,7 @@ final class NoticeKind
     {
         return match ($user->account_type) {
             'admin' => array_keys(self::ADMIN_LABELS),
-            'brand', 'team' => array_values(array_diff(array_keys(self::LABELS), ['invitations'])),
+            'brand', 'team' => array_values(array_diff(array_keys(self::LABELS), ['invitations', 'tonight'])),
             default => array_keys(self::LABELS),
         };
     }
@@ -101,6 +103,7 @@ final class NoticeKind
             'reminders' => $brand ? 'The day before a visit, and what waits for your answer.' : 'The day before a visit, and before your content is due.',
             'messages' => 'The email comes once, when a message has waited for an hour.',
             'invitations' => 'Push at most twice a day, and one email a week.',
+            'tonight' => 'A free place near you on the same day, booked at once. At most twice a day.',
             default => '',
         };
     }

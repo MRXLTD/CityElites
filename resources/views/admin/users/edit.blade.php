@@ -416,6 +416,9 @@
                             @unless ($editedUser->account_type === 'team')<dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>@endunless
                             @if ($editedUser->account_type === 'brand')<dt class="col-6">Invitations</dt><dd class="col-6"><a href="{{ route('admin.invitations.index', ['q' => $editedUser->code]) }}">See all</a></dd>@endif
                             @if ($editedUser->account_type === 'influencer')<dt class="col-6">Audience</dt><dd class="col-6">{{ number_format((int) $editedUser->influencerProfile?->audience()) }}</dd>@endif
+                            @if ($trips->isNotEmpty())<dt class="col-6">Trips</dt><dd class="col-6">@foreach ($trips as $trip)<span class="d-block">{{ $trip->location?->name }} <span class="text-secondary small">{{ $trip->starts_on->format('j M') }} to {{ $trip->ends_on->format('j M') }}</span></span>@endforeach</dd>@endif
+                            @if ($savedCreators)<dt class="col-6">Saved creators</dt><dd class="col-6">{{ $savedCreators }}</dd>@endif
+                            <dt class="col-6">Last opened</dt><dd class="col-6">{{ $lastDay ? \Illuminate\Support\Carbon::parse($lastDay)->format('M j, Y') : 'Not since 0.16.0' }}</dd>
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
                             <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
                         </dl>

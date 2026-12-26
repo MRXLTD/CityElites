@@ -3,8 +3,10 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\DeliveryItem;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Terms;
+use App\Domain\Collaboration\VisitCalendar;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -55,6 +57,8 @@ class CollaborationResource extends JsonResource
                 'deliver_days' => (int) ($agreed['deliver_days'] ?? 14),
                 /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
                 'content_reuse' => (string) ($agreed['content_reuse'] ?? 'none'),
+                /** What the brand adds for the creator's status: "Club and up", guests (counted in the party already), words. */
+                'extra' => $this->extra($agreed['extra'] ?? null),
             ],
             /** The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
             'terms_change' => $asked ? [
@@ -63,6 +67,7 @@ class CollaborationResource extends JsonResource
                 'rewards' => collect($asked['rewards'] ?? [])->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->values()->all(),
                 'guests_allowed' => (int) ($asked['guests_allowed'] ?? 0),
                 'content_reuse' => (string) ($asked['content_reuse'] ?? 'none'),
+                'extra' => $this->extra($asked['extra'] ?? null),
             ] : null,
             /** Brands: a change this creator has not answered yet. */
             'terms_waiting' => $c->partyOf($user) === 'brand' && $c->terms_proposed !== null,
@@ -98,7 +103,10 @@ class CollaborationResource extends JsonResource
                 'id' => $c->slot->id,
                 'starts_at' => $c->slot->starts_at->toIso8601String(),
                 'any_time' => (bool) $c->slot->any_time,
+                'tonight' => (bool) $c->slot->tonight,
             ] : null,
+            /** On its own page, while it is confirmed: the visit for a calendar. `file` is a calendar file (Apple, Outlook and others), `google` and `outlook` open theirs in the browser. */
+            'calendar' => $c->status->value === 'confirmed' && $c->slot && $c->relationLoaded('events') && $c->partyOf($user) ? VisitCalendar::of($c, (string) $c->partyOf($user)) : null,
             'location' => $c->location ? [
                 'id' => $c->location->id,
                 'label' => $c->location->label(),
@@ -114,12 +122,20 @@ class CollaborationResource extends JsonResource
                 : null,
             'delivered_at' => $c->delivered_at?->toIso8601String(),
             'completed_at' => $c->completed_at?->toIso8601String(),
+            /** What the creator handed in; links and pictures on the booking's own page. */
             'delivery' => $c->delivered_at ? [
                 'url' => $c->delivery_url,
+                'links' => $this->links($c),
+                'pictures' => $this->pictures($c, true),
                 'note' => $c->delivery_note,
                 'rounds' => (int) $c->delivery_rounds,
                 /** The creator says it is marked as an advertisement. */
                 'ad_labelled' => $c->ad_labelled_at !== null,
+            ] : null,
+            /** Creators, while the content is to be handed in: the pictures they have uploaded for it, also those of the last time. */
+            'delivery_draft' => $c->status->value === 'checked_in' && $c->partyOf($user) === 'influencer' && $c->relationLoaded('deliveryItems') ? [
+                'pictures' => $this->pictures($c, false),
+                'max' => DeliveryItem::MAX,
             ] : null,
             /** Advertisement content is signed off by the brand, who may send it back. */
             'content_approval' => (bool) $c->requiresContentApproval(),
@@ -157,6 +173,37 @@ class CollaborationResource extends JsonResource
             ])->values()),
             'created_at' => $c->created_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * @param  array{status: string, guests: int, details: string|null}|null  $extra
+     * @return array{status: string, label: string, guests: int, details: string|null}|null
+     */
+    private function extra(?array $extra): ?array
+    {
+        return $extra === null ? null : [
+            'status' => (string) $extra['status'],
+            'label' => Reputation::andUp((string) $extra['status']),
+            'guests' => (int) $extra['guests'],
+            'details' => $extra['details'] === null ? null : (string) $extra['details'],
+        ];
+    }
+
+    /** @return list<string> */
+    private function links(Collaboration $c): array
+    {
+        $urls = $c->relationLoaded('deliveryItems') ? $c->deliveryItems->where('kind', 'link')->pluck('url')->all() : [$c->delivery_url];
+
+        return array_values(array_map('strval', array_filter($urls)));
+    }
+
+    /** @return list<array{id: int, url: string}> */
+    private function pictures(Collaboration $c, bool $handedIn): array
+    {
+        return $c->relationLoaded('deliveryItems')
+            ? $c->deliveryItems->where('kind', 'picture')->filter(fn (DeliveryItem $i) => ! $handedIn || $i->sent_at !== null)
+                ->map(fn (DeliveryItem $i) => ['id' => (int) $i->id, 'url' => "/api/v1/collaborations/{$c->code}/pictures/{$i->id}"])->values()->all()
+            : [];
     }
 
     /**

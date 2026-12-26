@@ -41,7 +41,7 @@ class ContentChangesApiTest extends TestCase
         $pass = $machine->issuePass($c, $this->creator->user);
         $machine->checkIn($c, $this->brand->user, $pass['pin']);
 
-        return $machine->deliver($c, $this->creator->user, 'https://instagram.com/p/first', 'Posted the reel');
+        return $machine->deliver($c, $this->creator->user, ['https://instagram.com/p/first'], 'Posted the reel');
     }
 
     public function test_the_brand_sends_an_advertisement_back_and_the_creator_resubmits(): void

@@ -32,7 +32,7 @@ class Collaboration extends Model
     protected static function booted(): void
     {
         static::creating(function (self $c) {
-            $c->terms ??= $c->offer ? Terms::of($c->offer) : null;
+            $c->terms ??= $c->offer ? Terms::of($c->offer, Reputation::STATUSES[(int) $c->influencer?->status_rank] ?? 'member') : null;
         });
     }
 
@@ -107,6 +107,12 @@ class Collaboration extends Model
         return $this->belongsTo(OfferSlot::class, 'proposed_slot_id');
     }
 
+    /** What the creator handed in, links and pictures, in their order. */
+    public function deliveryItems(): HasMany
+    {
+        return $this->hasMany(DeliveryItem::class)->orderBy('id');
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(CollaborationEvent::class)->orderBy('id');
@@ -140,6 +146,12 @@ class Collaboration extends Model
             $this->brandUserId() => 'brand',
             default => null,
         };
+    }
+
+    /** Creators with a higher status come first, in a brand's requests and on a waitlist (user decision 2026-12-25). @param Builder<Collaboration> $query */
+    public function scopeHighestStatusFirst(Builder $query): void
+    {
+        $query->orderByDesc(InfluencerProfile::query()->select('status_rank')->whereColumn('influencer_profiles.id', 'collaborations.influencer_profile_id'));
     }
 
     /** The time zone of the visit: its location's, else the brand's first location's. */

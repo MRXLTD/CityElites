@@ -4198,7 +4198,7 @@
         "/me/card": {
             "get": {
                 "operationId": "v1.me.card",
-                "description": "The creator's member card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.\n\n`tier` is the member's status (member, insider, club, city_elite) and\n`tier_label` what the card prints top right (City Elite prints \"Elite\",\nthe card already says the app's name). `finish`/`shimmer` are what the\ncard shows: the member's pick while their status allows it, else\nStandard and Matte. `unlocked` lists what they can pick now.",
+                "description": "The creator's member card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.\n\n`tier` is the member's status (member, insider, club, city_elite) and\n`tier_label` what the card prints top right (City Elite prints \"Elite\",\nthe card already says the app's name). `finish`/`shimmer` are what the\ncard shows: the member's pick while their status allows it, else\nStandard and Matte. `unlocked` lists what they can pick now.\n`early_access` is how many hours before everyone else each status sees a\nnew invitation (empty: everybody at once).",
                 "summary": "My member card",
                 "tags": [
                     "Card"
@@ -4286,6 +4286,28 @@
                                                 "shimmers"
                                             ]
                                         },
+                                        "early_access": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "hours": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "status",
+                                                    "label",
+                                                    "hours"
+                                                ]
+                                            }
+                                        },
                                         "url": {
                                             "type": "string"
                                         }
@@ -4304,6 +4326,7 @@
                                         "finish",
                                         "shimmer",
                                         "unlocked",
+                                        "early_access",
                                         "url"
                                     ]
                                 }
@@ -4341,7 +4364,7 @@
         "/house/club": {
             "get": {
                 "operationId": "v1.house.club",
-                "description": "The creators a brand can meet and invite: approved members with a\ncomplete profile, never suspended ones. Search by name or handle;\nfilter by niche, home city (name prefix), platform and audience size.\nEach member carries their standing, audience and city; their profile\n(`/{username}`) has the Invite button.",
+                "description": "The creators a brand can meet and invite: approved members with a\ncomplete profile, never suspended ones. Search by name or handle;\nfilter by niche, home city (name prefix), platform and audience size,\nby those the brand has saved, and by those whose trip brings them near one\nof its locations. Higher statuses come first. Each member carries their\nstanding, audience and city; their profile (`/{username}`) has the\nInvite button.",
                 "summary": "The Club",
                 "tags": [
                     "Club"
@@ -4409,14 +4432,38 @@
                         }
                     },
                     {
+                        "name": "saved",
+                        "in": "query",
+                        "description": "Only the creators this brand has saved.",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "coming",
+                        "in": "query",
+                        "description": "Only creators on a trip, now or later, near one of the brand's locations.",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "sort",
                         "in": "query",
+                        "description": "`status` (default): the higher statuses first, then the larger audience.",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "enum": [
+                                "status",
                                 "audience",
                                 "newest",
                                 null
@@ -4484,6 +4531,56 @@
                                                     "audience": {
                                                         "type": "integer"
                                                     },
+                                                    "saved": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "trip": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "city": {
+                                                                "type": "string"
+                                                            },
+                                                            "country": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lat": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lng": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "starts_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "ends_on": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "city",
+                                                            "country",
+                                                            "lat",
+                                                            "lng",
+                                                            "starts_on",
+                                                            "ends_on"
+                                                        ]
+                                                    },
                                                     "standing": {
                                                         "type": "object",
                                                         "properties": {
@@ -4532,6 +4629,8 @@
                                                     "niches",
                                                     "platforms",
                                                     "audience",
+                                                    "saved",
+                                                    "trip",
                                                     "standing"
                                                 ]
                                             }
@@ -4547,12 +4646,20 @@
                                                 },
                                                 "last_page": {
                                                     "type": "integer"
+                                                },
+                                                "saved": {
+                                                    "type": "integer"
+                                                },
+                                                "coming": {
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
                                                 "total",
                                                 "page",
-                                                "last_page"
+                                                "last_page",
+                                                "saved",
+                                                "coming"
                                             ]
                                         }
                                     },
@@ -4569,6 +4676,82 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/calendar/{party}": {
+            "get": {
+                "operationId": "v1.collaborations.calendar",
+                "description": "For Apple's, Outlook's and every other calendar, with the address and a\nreminder. Only while the booking is confirmed, and only through the\nsigned link in the booking (`calendar.file`), which is good for a day.",
+                "summary": "The visit as a calendar file",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "party",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/calendar; charset=utf-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             }
@@ -4659,7 +4842,7 @@
         "/collaborations": {
             "get": {
                 "operationId": "v1.collaborations.index",
-                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received; those it sent to creators\nare `sent`. Its `past` begins with the visit: content waiting for its\napproval comes first, then content still to be delivered.",
+                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received, those of creators with a\nhigher status first; those it sent to creators are `sent`. Its `past` begins with the visit: content waiting for its\napproval comes first, then content still to be delivered.",
                 "summary": "List my collaborations",
                 "tags": [
                     "Collaboration"
@@ -5271,8 +5454,8 @@
         "/collaborations/{collaboration}/delivery": {
             "post": {
                 "operationId": "v1.collaborations.deliver",
-                "description": "`ad_labelled`: the creator ticked that the content says it is an\nadvertisement; the apps ask for it (user decision 2026-12-25).",
-                "summary": "Submit proof of delivery",
+                "description": "Up to ten `links`, the pictures uploaded before (see \"Add a picture\") and\na note; at least one of them. Handing in again replaces the links.\n`ad_labelled`: the creator ticked that the content says it is an\nadvertisement; the apps ask for it (user decision 2026-12-25).",
+                "summary": "Hand in the content",
                 "tags": [
                     "Collaboration"
                 ],
@@ -5293,12 +5476,26 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "links": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uri",
+                                            "maxLength": 500
+                                        },
+                                        "maxItems": 10,
+                                        "uniqueItems": true
+                                    },
                                     "url": {
                                         "type": [
                                             "string",
                                             "null"
                                         ],
                                         "format": "uri",
+                                        "description": "One link, from apps before 0.16.0.",
                                         "maxLength": 500
                                     },
                                     "note": {
@@ -5347,6 +5544,232 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/pictures": {
+            "post": {
+                "operationId": "v1.collaborations.pictures.store",
+                "description": "Creators, before they hand in: a photo or a screenshot, up to ten, one\nrequest each. The brand sees them once they are handed in. Answers with\nthe booking; its `delivery_draft` has the new picture.",
+                "summary": "Add a picture to the delivery",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "picture": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 15360 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "picture"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Pictures go with your content, after the visit."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/pictures/{picture}": {
+            "get": {
+                "operationId": "v1.collaborations.pictures.show",
+                "summary": "Download a picture of the delivery (both parties; the brand once it is handed in)",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "picture",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "image/webp": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.collaborations.pictures.destroy",
+                "summary": "Take a picture out of the delivery",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "picture",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -6615,7 +7038,7 @@
         "/invitations": {
             "get": {
                 "operationId": "v1.invitations.index",
-                "description": "Open invitations a creator can browse, each with the creator's own\neligibility (with reasons) and any collaboration they already have.",
+                "description": "Open invitations a creator can browse, each with the creator's own\neligibility (with reasons) and any collaboration they already have.\nHigher statuses see new ones first; one that has yet to open to this\ncreator is left out. `trip` (one of their own): only what is open near\nits city on its days, with those dates.",
                 "summary": "List invitations",
                 "tags": [
                     "Invitation"
@@ -6657,6 +7080,17 @@
                                 "newest",
                                 "soonest",
                                 null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "trip",
+                        "in": "query",
+                        "description": "One of the creator's own trips (its id): what is open there on those days.",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
                             ]
                         }
                     },
@@ -6858,6 +7292,56 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/InvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/invitations/{offer}/similar": {
+            "get": {
+                "operationId": "v1.invitations.similar",
+                "description": "Up to three others with a free place that suit the creator, for when this\none is full or has come to nothing (declined, expired): near the same\nplaces and about the same things first, then the newest.",
+                "summary": "Similar invitations",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InvitationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
                                 }
                             }
                         }
@@ -7111,7 +7595,7 @@
         "/house/invitations/{offer}/suggestions": {
             "get": {
                 "operationId": "v1.house.invitations.suggestions",
-                "description": "Up to ten who fit this invitation: niche, platform and followers as it\nasks, near one of its locations first, higher statuses first. Not those\nalready asked, booked or been.",
+                "description": "Up to ten who fit this invitation: niche, platform and followers as it\nasks, near one of its locations first (at home, or on a trip on one of\nits dates), higher statuses first. Not those already asked, booked or been.",
                 "summary": "Suggested creators",
                 "tags": [
                     "Invitation"
@@ -7161,6 +7645,53 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "trip": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "city": {
+                                                                "type": "string"
+                                                            },
+                                                            "country": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lat": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lng": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "starts_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "ends_on": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "city",
+                                                            "country",
+                                                            "lat",
+                                                            "lng",
+                                                            "starts_on",
+                                                            "ends_on"
+                                                        ]
+                                                    },
                                                     "niches": {
                                                         "type": "array",
                                                         "items": {
@@ -7195,6 +7726,7 @@
                                                     "name",
                                                     "image_url",
                                                     "city",
+                                                    "trip",
                                                     "niches",
                                                     "audience",
                                                     "badge"
@@ -7463,6 +7995,112 @@
                                         "id",
                                         "code",
                                         "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/invitations/{offer}/tonight": {
+            "post": {
+                "operationId": "v1.house.invitations.tonight",
+                "description": "On an invitation that is online: a time later today at one of its\nlocations. Creators who fit it and are nearby hear about it at once, and\nwhoever takes it is booked without an answer from you. `told` is how many\nhear about it.",
+                "summary": "Offer a place for tonight",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "starts_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "An ISO 8601 moment with its offset."
+                                    },
+                                    "capacity": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20
+                                    },
+                                    "location_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Left out: the invitation's only location."
+                                    }
+                                },
+                                "required": [
+                                    "starts_at",
+                                    "capacity"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "invitation": {
+                                            "$ref": "#/components/schemas/BrandInvitationResource"
+                                        },
+                                        "told": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "invitation",
+                                        "told"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -8407,7 +9045,7 @@
         "/house/options": {
             "get": {
                 "operationId": "v1.house.options",
-                "description": "Niches, the brand's own locations and the limits the builder must obey.\n`plan` says before anything is filled in whether the brand's plan has room\nfor another live invitation (`full` is the reason when it hasn't), and\nwhether dates can have Instant Book.",
+                "description": "Niches, the brand's own locations and the limits the builder must obey.\n`plan` says before anything is filled in whether the brand's plan has room\nfor another live invitation (`full` is the reason when it hasn't), and\nwhether dates can have Instant Book and places can be offered for tonight.\n`statuses` are those a brand can keep something for.",
                 "summary": "Builder options",
                 "tags": [
                     "Lookup"
@@ -8496,6 +9134,24 @@
                                                 "max_niches"
                                             ]
                                         },
+                                        "statuses": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "status",
+                                                    "label"
+                                                ]
+                                            }
+                                        },
                                         "plan": {
                                             "type": "object",
                                             "properties": {
@@ -8510,12 +9166,16 @@
                                                 },
                                                 "instant_book": {
                                                     "type": "boolean"
+                                                },
+                                                "tonight": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "name",
                                                 "full",
-                                                "instant_book"
+                                                "instant_book",
+                                                "tonight"
                                             ]
                                         }
                                     },
@@ -8524,6 +9184,7 @@
                                         "platforms",
                                         "locations",
                                         "limits",
+                                        "statuses",
                                         "plan"
                                     ]
                                 }
@@ -10827,7 +11488,8 @@
                                                         "bookings",
                                                         "reminders",
                                                         "messages",
-                                                        "invitations"
+                                                        "invitations",
+                                                        "tonight"
                                                     ]
                                                 },
                                                 "email": {
@@ -11070,6 +11732,12 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "trips": {
+                                                    "type": "null"
+                                                },
+                                                "saved": {
+                                                    "type": "null"
+                                                },
                                                 "pages": {
                                                     "type": "integer"
                                                 },
@@ -11139,6 +11807,8 @@
                                                 "rating",
                                                 "reply_time",
                                                 "reply_minutes",
+                                                "trips",
+                                                "saved",
                                                 "pages",
                                                 "items",
                                                 "is_me",
@@ -11287,6 +11957,61 @@
                                                     ],
                                                     "description": "Average reply time in minutes (null: nothing to measure yet); the app words it."
                                                 },
+                                                "trips": {
+                                                    "type": "array",
+                                                    "description": "Where they are going, or are now, the next one first (user decision 2026-12-25).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "city": {
+                                                                "type": "string"
+                                                            },
+                                                            "country": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lat": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lng": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "starts_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "ends_on": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "city",
+                                                            "country",
+                                                            "lat",
+                                                            "lng",
+                                                            "starts_on",
+                                                            "ends_on"
+                                                        ]
+                                                    }
+                                                },
+                                                "saved": {
+                                                    "type": [
+                                                        "boolean",
+                                                        "null"
+                                                    ],
+                                                    "description": "For a brand: this creator is on its list (null for everybody else)."
+                                                },
                                                 "pages": {
                                                     "type": "integer"
                                                 },
@@ -11355,6 +12080,8 @@
                                                 "rating",
                                                 "reply_time",
                                                 "reply_minutes",
+                                                "trips",
+                                                "saved",
                                                 "pages",
                                                 "items",
                                                 "is_me",
@@ -11544,6 +12271,111 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/house/saved/{username}": {
+            "put": {
+                "operationId": "v1.house.saved.store",
+                "description": "They are in the Club under `saved`. The creator isn't told.",
+                "summary": "Save a creator",
+                "tags": [
+                    "Saved"
+                ],
+                "parameters": [
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "saved": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "saved"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.house.saved.destroy",
+                "summary": "Take a creator off the list",
+                "tags": [
+                    "Saved"
+                ],
+                "parameters": [
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "saved": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "saved"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -13947,6 +14779,448 @@
                 },
                 "security": []
             }
+        },
+        "/trips": {
+            "get": {
+                "operationId": "v1.trips.index",
+                "description": "Those ahead and the one they are on, the next first.",
+                "summary": "List my trips",
+                "tags": [
+                    "Trip"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "city": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lat": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lng": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "starts_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "ends_on": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "city",
+                                                    "country",
+                                                    "lat",
+                                                    "lng",
+                                                    "starts_on",
+                                                    "ends_on"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer",
+                                            "const": 10
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.trips.store",
+                "description": "`city_id` comes from the city search (`GET /account/cities/search`); days\nas YYYY-MM-DD.",
+                "summary": "Add a trip",
+                "tags": [
+                    "Trip"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "city_id": {
+                                        "type": "integer"
+                                    },
+                                    "starts_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "ends_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "required": [
+                                    "city_id",
+                                    "starts_on",
+                                    "ends_on"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "city": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lat": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lng": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "starts_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "ends_on": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "city",
+                                                    "country",
+                                                    "lat",
+                                                    "lng",
+                                                    "starts_on",
+                                                    "ends_on"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer",
+                                            "const": 10
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/trips/{trip}": {
+            "put": {
+                "operationId": "v1.trips.update",
+                "summary": "Change a trip",
+                "tags": [
+                    "Trip"
+                ],
+                "parameters": [
+                    {
+                        "name": "trip",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "city_id": {
+                                        "type": "integer"
+                                    },
+                                    "starts_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "ends_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "required": [
+                                    "city_id",
+                                    "starts_on",
+                                    "ends_on"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "city": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lat": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lng": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "starts_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "ends_on": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "city",
+                                                    "country",
+                                                    "lat",
+                                                    "lng",
+                                                    "starts_on",
+                                                    "ends_on"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer",
+                                            "const": 10
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.trips.destroy",
+                "summary": "Remove a trip",
+                "tags": [
+                    "Trip"
+                ],
+                "parameters": [
+                    {
+                        "name": "trip",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "city": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lat": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lng": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "starts_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "ends_on": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "city",
+                                                    "country",
+                                                    "lat",
+                                                    "lng",
+                                                    "starts_on",
+                                                    "ends_on"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer",
+                                            "const": 10
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "max"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -14084,6 +15358,49 @@
                     "repeat_allowed": {
                         "type": "boolean"
                     },
+                    "min_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Only this status and above can ask (null: everyone), and \"Club and up\" for it."
+                    },
+                    "min_status_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "extra": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Something on top from a status up.",
+                        "properties": {
+                            "status": {
+                                "type": "string"
+                            },
+                            "label": {
+                                "type": "string"
+                            },
+                            "guests": {
+                                "type": "integer"
+                            },
+                            "details": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "status",
+                            "label",
+                            "guests",
+                            "details"
+                        ]
+                    },
                     "location_mode": {
                         "type": "string"
                     },
@@ -14161,6 +15478,23 @@
                                 "instant_book": {
                                     "type": "boolean"
                                 },
+                                "instant_status": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "With instant_book: only for this status and above (null: everyone eligible)."
+                                },
+                                "tonight": {
+                                    "type": "boolean",
+                                    "description": "Offered for today, at this one location."
+                                },
+                                "location_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
                                 "closed": {
                                     "type": "boolean",
                                     "description": "Takes no new requests; its bookings stay."
@@ -14175,6 +15509,9 @@
                                 "pending",
                                 "party_size_max",
                                 "instant_book",
+                                "instant_status",
+                                "tonight",
+                                "location_id",
                                 "closed"
                             ]
                         }
@@ -14218,6 +15555,9 @@
                     "deliver_days",
                     "content_reuse",
                     "repeat_allowed",
+                    "min_status",
+                    "min_status_label",
+                    "extra",
                     "location_mode",
                     "locations",
                     "window_start",
@@ -14339,6 +15679,36 @@
                             "content_reuse": {
                                 "type": "string",
                                 "description": "What the brand may do with the content: none, own (its own channels) or ads (also paid ads)."
+                            },
+                            "extra": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "What the brand adds for the creator's status: \"Club and up\", guests (counted in the party already), words.",
+                                "properties": {
+                                    "status": {
+                                        "type": "string"
+                                    },
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "guests": {
+                                        "type": "integer"
+                                    },
+                                    "details": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "status",
+                                    "label",
+                                    "guests",
+                                    "details"
+                                ]
                             }
                         },
                         "required": [
@@ -14353,7 +15723,8 @@
                             "brief",
                             "rewards",
                             "deliver_days",
-                            "content_reuse"
+                            "content_reuse",
+                            "extra"
                         ]
                     },
                     "terms_change": {
@@ -14393,6 +15764,35 @@
                             },
                             "content_reuse": {
                                 "type": "string"
+                            },
+                            "extra": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "status": {
+                                        "type": "string"
+                                    },
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "guests": {
+                                        "type": "integer"
+                                    },
+                                    "details": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "status",
+                                    "label",
+                                    "guests",
+                                    "details"
+                                ]
                             }
                         },
                         "required": [
@@ -14400,7 +15800,8 @@
                             "brief",
                             "rewards",
                             "guests_allowed",
-                            "content_reuse"
+                            "content_reuse",
+                            "extra"
                         ]
                     },
                     "terms_waiting": {
@@ -14543,12 +15944,71 @@
                             },
                             "any_time": {
                                 "type": "boolean"
+                            },
+                            "tonight": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "id",
                             "starts_at",
-                            "any_time"
+                            "any_time",
+                            "tonight"
+                        ]
+                    },
+                    "calendar": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "On its own page, while it is confirmed: the visit for a calendar. `file` is a calendar file (Apple, Outlook and others), `google` and `outlook` open theirs in the browser.",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "starts_at": {
+                                "type": "string"
+                            },
+                            "ends_at": {
+                                "type": "string"
+                            },
+                            "all_day": {
+                                "type": "boolean"
+                            },
+                            "place": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "note": {
+                                "type": "string"
+                            },
+                            "url": {
+                                "type": "string"
+                            },
+                            "file": {
+                                "type": "string",
+                                "description": "The end of the day, so the link stays the same while somebody looks at the booking."
+                            },
+                            "google": {
+                                "type": "string"
+                            },
+                            "outlook": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "starts_at",
+                            "ends_at",
+                            "all_day",
+                            "place",
+                            "note",
+                            "url",
+                            "file",
+                            "google",
+                            "outlook"
                         ]
                     },
                     "location": {
@@ -14617,12 +16077,35 @@
                             "object",
                             "null"
                         ],
+                        "description": "What the creator handed in; links and pictures on the booking's own page.",
                         "properties": {
                             "url": {
                                 "type": [
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "links": {
+                                "type": "array",
+                                "items": {}
+                            },
+                            "pictures": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "url"
+                                    ]
+                                }
                             },
                             "note": {
                                 "type": [
@@ -14640,9 +16123,46 @@
                         },
                         "required": [
                             "url",
+                            "links",
+                            "pictures",
                             "note",
                             "rounds",
                             "ad_labelled"
+                        ]
+                    },
+                    "delivery_draft": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Creators, while the content is to be handed in: the pictures they have uploaded for it, also those of the last time.",
+                        "properties": {
+                            "pictures": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "url"
+                                    ]
+                                }
+                            },
+                            "max": {
+                                "type": "integer",
+                                "const": 10
+                            }
+                        },
+                        "required": [
+                            "pictures",
+                            "max"
                         ]
                     },
                     "content_approval": {
@@ -14865,6 +16385,7 @@
                     "brand",
                     "creator",
                     "slot",
+                    "calendar",
                     "location",
                     "confirmed_at",
                     "checked_in_at",
@@ -14872,6 +16393,7 @@
                     "delivered_at",
                     "completed_at",
                     "delivery",
+                    "delivery_draft",
                     "content_approval",
                     "changes",
                     "rating",
@@ -15070,7 +16592,72 @@
                         ]
                     },
                     "guests_allowed": {
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "With what the creator's status adds."
+                    },
+                    "min_status": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Kept for a status and above: its key and \"Club and up\" (null: for everyone).",
+                        "properties": {
+                            "status": {
+                                "type": "string"
+                            },
+                            "label": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "status",
+                            "label"
+                        ]
+                    },
+                    "extra": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Something on top from a status up: guests, words or both. `yours`: this creator gets it.",
+                        "properties": {
+                            "status": {
+                                "type": "string"
+                            },
+                            "label": {
+                                "type": "string"
+                            },
+                            "guests": {
+                                "type": "integer"
+                            },
+                            "details": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "yours": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "status",
+                            "label",
+                            "guests",
+                            "details",
+                            "yours"
+                        ]
+                    },
+                    "opens_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Higher statuses see new invitations first: when this one opens to them (null: it is open)."
+                    },
+                    "early": {
+                        "type": "boolean",
+                        "description": "Their status shows it to them before everyone else."
                     },
                     "deliver_days": {
                         "type": "integer",
@@ -15151,7 +16738,18 @@
                                     "type": "integer"
                                 },
                                 "instant_book": {
-                                    "type": "boolean"
+                                    "type": "boolean",
+                                    "description": "Booked at once, without waiting for an answer (for this creator: a brand may keep that for a status)."
+                                },
+                                "tonight": {
+                                    "type": "boolean",
+                                    "description": "Offered for today, at this one location."
+                                },
+                                "location_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
                                 }
                             },
                             "required": [
@@ -15161,7 +16759,9 @@
                                 "capacity",
                                 "remaining",
                                 "party_size_max",
-                                "instant_book"
+                                "instant_book",
+                                "tonight",
+                                "location_id"
                             ]
                         }
                     },
@@ -15228,12 +16828,24 @@
                                             "ok",
                                             "need"
                                         ]
+                                    },
+                                    "status": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ok": {
+                                                "type": "boolean"
+                                            }
+                                        },
+                                        "required": [
+                                            "ok"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "followers",
                                     "niche",
-                                    "platform"
+                                    "platform",
+                                    "status"
                                 ]
                             }
                         },
@@ -15286,6 +16898,10 @@
                     "window_start",
                     "window_end",
                     "guests_allowed",
+                    "min_status",
+                    "extra",
+                    "opens_at",
+                    "early",
                     "deliver_days",
                     "content_reuse",
                     "locations",
@@ -15476,6 +17092,19 @@
                             "null"
                         ],
                         "description": "Confirm eligible creators at once, without a decision from you."
+                    },
+                    "instant_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "With instant_book: only for this status and above (insider, club, city_elite); others ask. Left out: for everyone eligible.",
+                        "enum": [
+                            "insider",
+                            "club",
+                            "city_elite",
+                            null
+                        ]
                     }
                 },
                 "required": [
@@ -15602,6 +17231,51 @@
                         "type": "boolean",
                         "description": "Creators who have been there may ask again for another date."
                     },
+                    "min_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Only this status and above can ask (insider, club, city_elite); null or left out: everyone.",
+                        "enum": [
+                            "insider",
+                            "club",
+                            "city_elite",
+                            null
+                        ]
+                    },
+                    "extra": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Something on top from a status up: more guests, your own words, or both. Null: nothing.",
+                        "properties": {
+                            "status": {
+                                "type": "string",
+                                "enum": [
+                                    "insider",
+                                    "club",
+                                    "city_elite"
+                                ]
+                            },
+                            "guests": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 5
+                            },
+                            "details": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 300
+                            }
+                        }
+                    },
                     "location_mode": {
                         "type": "string",
                         "enum": [
@@ -15661,6 +17335,19 @@
                                         "null"
                                     ],
                                     "description": "Confirm eligible creators at once, without a decision from you."
+                                },
+                                "instant_status": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "With instant_book: only for this status and above (insider, club, city_elite); others ask. Left out: for everyone eligible.",
+                                    "enum": [
+                                        "insider",
+                                        "club",
+                                        "city_elite",
+                                        null
+                                    ]
                                 }
                             },
                             "required": [
@@ -16038,6 +17725,51 @@
                     "repeat_allowed": {
                         "type": "boolean",
                         "description": "Creators who have been there may ask again for another date."
+                    },
+                    "min_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Only this status and above can ask (insider, club, city_elite); null or left out: everyone.",
+                        "enum": [
+                            "insider",
+                            "club",
+                            "city_elite",
+                            null
+                        ]
+                    },
+                    "extra": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Something on top from a status up: more guests, your own words, or both. Null: nothing.",
+                        "properties": {
+                            "status": {
+                                "type": "string",
+                                "enum": [
+                                    "insider",
+                                    "club",
+                                    "city_elite"
+                                ]
+                            },
+                            "guests": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 5
+                            },
+                            "details": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 300
+                            }
+                        }
                     },
                     "location_mode": {
                         "type": "string",

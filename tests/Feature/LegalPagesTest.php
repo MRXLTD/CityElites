@@ -64,7 +64,7 @@ class LegalPagesTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('proofs/a.png', 'x');
         $policy = SiteTexts::original('privacy');
-        foreach (['After three years only the number remains' => Retention::CANCELLED_YEARS === 3, 'Applications we decline**: two years' => Retention::APPLICATION_YEARS === 2, 'Messages from the contact form**: two years' => Retention::CONTACT_YEARS === 2, 'Decided reports**: three years' => Retention::REPORT_YEARS === 3, 'up to 90 days' => config('notices.errors_kept_days') === 90] as $words => $kept) {
+        foreach (['After three years only the number remains' => Retention::CANCELLED_YEARS === 3, 'Applications we decline**: two years' => Retention::APPLICATION_YEARS === 2, 'Messages from the contact form**: two years' => Retention::CONTACT_YEARS === 2, 'Decided reports**: three years' => Retention::REPORT_YEARS === 3, 'up to 90 days' => config('notices.errors_kept_days') === 90, 'never handed in**: 60 days' => Retention::LEFT_PICTURES_DAYS === 60, 'opened {app}**: 13 months' => Retention::USAGE_MONTHS === 13] as $words => $kept) {
             $this->assertStringContainsString($words, $policy);
             $this->assertTrue($kept, $words);
         }

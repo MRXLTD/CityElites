@@ -15,6 +15,8 @@ class ListInvitationsRequest extends FormRequest
             'eligible' => ['nullable', 'boolean'],
             /** `newest` (default) or `soonest`. */
             'sort' => ['nullable', 'in:newest,soonest'],
+            /** One of the creator's own trips (its id): what is open there on those days. */
+            'trip' => ['nullable', 'integer'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];

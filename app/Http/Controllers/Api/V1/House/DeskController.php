@@ -35,7 +35,7 @@ class DeskController extends Controller
 
         // Only what the brand has to answer: not the invitations it sent itself (user decision 2026-12-25).
         $toAnswer = fn () => $mine()->where('status', Status::Requested->value)->where('initiated_by', 'influencer');
-        $requests = $toAnswer()->with($with)->latest('id')->limit(5)->get();
+        $requests = $toAnswer()->with($with)->highestStatusFirst()->latest('id')->limit(5)->get();
         $arrivals = $mine()->where('status', Status::Confirmed->value)
             ->visitOn()
             ->with($with)->get()->sortBy(fn ($c) => $c->slot->starts_at)->values();
