@@ -172,6 +172,8 @@ enum LaunchOptions {
             }
         }
     }
+    /// `-screenshot.photo file:///…`: the sample member's own photo.
+    static var profilePhoto: String? { UserDefaults.standard.string(forKey: "screenshot.photo") }
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }

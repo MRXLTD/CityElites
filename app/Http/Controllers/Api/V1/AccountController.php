@@ -35,7 +35,6 @@ class AccountController extends Controller
 {
     private const MAX_CITIES = 3;
 
-    public const PROFILE_IMAGE_SIZE = 500;
 
     public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'];
 
@@ -125,7 +124,8 @@ class AccountController extends Controller
     /**
      * Upload a profile photo
      *
-     * Any photo; it is centre-cropped to a 500×500 square.
+     * Any photo; it is centre-cropped to a square, kept at 500×500 and, for the
+     * top of the profile, at up to 1200×1200.
      */
     public function photo(Request $request, ImageCropService $images): JsonResponse
     {
@@ -134,7 +134,7 @@ class AccountController extends Controller
         $profile = $user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile;
         abort_unless($profile, 422, 'This account has no profile.');
 
-        $saved = $images->saveCentered($request->file('photo'), $user->account_type === 'brand' ? 'brands' : 'influencers', self::PROFILE_IMAGE_SIZE, self::PROFILE_IMAGE_SIZE);
+        $saved = $images->saveProfile($request->file('photo'), $user->account_type === 'brand' ? 'brands' : 'influencers');
         $profile->update(['profile_image' => $saved['path']]);
         if ($profile instanceof BrandProfile) {
             $profile->completeIfReady();

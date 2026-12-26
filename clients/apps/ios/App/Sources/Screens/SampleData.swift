@@ -224,8 +224,9 @@ enum Sample {
 
     static func profile(_ username: String) -> Profile? {
         if username == handle {
+            let photo = LaunchOptions.profilePhoto.map { "\"\($0)\"" } ?? "null"
             let json = """
-            {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "real_name": "Leonardo Marin", "image_url": null,
+            {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "real_name": "Leonardo Marin", "image_url": \(photo),
              "place": "Rīga",
              "niches": ["Food & Drink", "Travel"],
              "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200, "proven": true}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],

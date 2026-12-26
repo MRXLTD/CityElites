@@ -11,6 +11,7 @@ use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
 use App\Models\User;
+use App\Services\ImageCropService;
 use App\Support\PublicCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,8 @@ class ProfileController extends Controller
                 /** Their own name, for a creator known by another one (user decision 2026-12-26); null when it is the same. */
                 'real_name' => $this->realName($p->known_as, $user->name),
                 'image_url' => $p->profileImageUrl(),
+                /** The same picture as large as we have it, for the top of the profile. */
+                'photo_url' => ($large = ImageCropService::largest($p->profile_image)) ? asset($large) : null,
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
                 'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count, 'proven' => $s->proven_at !== null])->values()->all(),
@@ -106,6 +109,7 @@ class ProfileController extends Controller
             'name' => (string) $p->business_name,
             'real_name' => null,
             'image_url' => $p->profileImageUrl(),
+            'photo_url' => ($large = ImageCropService::largest($p->profile_image)) ? asset($large) : null,
             'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
             /** What their open invitations are about. */
             'niches' => $about->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),

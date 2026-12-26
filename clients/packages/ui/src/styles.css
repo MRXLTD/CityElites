@@ -315,6 +315,16 @@
 .ch-site-here { view-transition-name: site-here; }
 /* Browsers that cannot dissolve: the new page at least fades in. */
 @supports not (view-transition-name: none) { .ch-site-page { animation: ch-fade-in var(--ch-dissolve) var(--ch-motion-ease) backwards; } }
+/* Phones: a profile's photo fills the top of the page (user decision 2026-12-26).
+   It fades with a mask, so the page's own colour is under the name in every
+   theme: words on it read on any photo. */
+.ch-cover { --ch-cover-top: 0.6; height: calc(min(100cqw, 34rem) + env(safe-area-inset-top)); mask-image: linear-gradient(to bottom, rgb(0 0 0 / var(--ch-cover-top)), black 20%, black 44%, rgb(0 0 0 / 0.45) 63%, rgb(0 0 0 / 0.14) 80%, transparent); }
+.ch-cover > img { object-position: 50% 20%; }
+/* What the name leaves of it, below the bar; tapping it opens the photo. */
+@media (width < 48rem) { .ch-cover-room { height: calc(min(100cqw, 34rem) * 0.56 - var(--ch-cover-bar, 4rem)); } }
+.ch-cover-guest { --ch-cover-bar: 1.5rem; }
+/* Installed: it comes in softly below the clock. */
+@media (display-mode: standalone) { .ch-cover { --ch-cover-top: 0; } }
 /* A hero's photo fades out into the page itself, at its foot and, from tablets
    up, behind the words: a mask and not paint, or the page's glow would start
    with an edge under it. */
