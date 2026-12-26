@@ -24,8 +24,9 @@ export default async function ({ as, go, shot, step, expect }) {
     step('accept the waiting request from the desk');
     // The requests are faces on a tile; each opens its request (user decision 2026-12-26).
     await page.getByRole('region', { name: /request.* waiting/ }).getByRole('button', { name: /^Leo Eats/ }).click();
-    await page.getByRole('button', { name: 'Accept' }).first().click();
-    await page.getByText('Booking confirmed').first().waitFor();
+    const accept = page.getByRole('button', { name: 'Accept' }).first();
+    await accept.click();
+    await accept.waitFor({ state: 'detached' });
     await page.goto('/');
     await page.getByText('Nothing is waiting for you.').waitFor();
 

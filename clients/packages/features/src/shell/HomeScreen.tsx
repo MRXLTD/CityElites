@@ -96,10 +96,10 @@ export function HomeScreen({
           <NumberTile art={folds} value={invitations.data ? invitations.data.data.filter((i) => i.eligibility?.eligible).length : '–'} label={t('home.statEligible')} onClick={onBrowse} />
           <NumberTile value={count(requests)} label={t('home.statRequests')} onClick={() => onBookings('requests')} />
           {others.slice(0, 2).map((inv) => (
-            <PhotoTile key={inv.id} src={inv.cover_url} tag={isNew(inv) ? t('home.newTag') : t('home.forYou')} title={inv.title} detail={inv.brand.name} onClick={() => onOpenInvitation(inv.code)} />
+            <PhotoTile key={inv.id} wide={others.length === 1} src={inv.cover_url} tag={isNew(inv) ? t('home.newTag') : t('home.forYou')} title={inv.title} detail={inv.brand.name} onClick={() => onOpenInvitation(inv.code)} />
           ))}
-          <NumberTile value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
-          <NumberTile value={count(past)} label={t('home.statCompleted')} onClick={() => onBookings('past')} />
+          <NumberTile wide={!others.length} value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
+          <NumberTile wide={!others.length} value={count(past)} label={t('home.statCompleted')} onClick={() => onBookings('past')} />
         </Tiles>
 
         {others.length > 2 ? (

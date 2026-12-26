@@ -92,7 +92,8 @@ export default async function ({ as, shot, step, expect }) {
         const img = h1.parentElement.parentElement.querySelector('button').getBoundingClientRect();
         return h.left > img.right && h.top < img.bottom;
     });
-    expect(side, 'name sits to the right of the photo');
+    // On phones the photo fills the top, with the name on it (user decision 2026-12-26).
+    if (mia.viewportSize().width >= 768) expect(side, 'name sits to the right of the photo');
     await mia.waitForTimeout(400);
     await shot(mia, 'round-7-own-profile');
 
