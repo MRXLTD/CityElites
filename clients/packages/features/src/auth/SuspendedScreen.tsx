@@ -3,6 +3,7 @@ import { Button } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLogout, useMe } from '../session';
+import { OtherBrands } from '../team/BrandSheet';
 import { AuthHeading, AuthPage } from './AuthPage';
 import { WriteToUs } from './WriteToUs';
 
@@ -33,6 +34,7 @@ function ShutScreen({ title, children, onLoggedOut }: { title: string; children:
             <Button size="lg" disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</Button>
             <Button size="lg" variant="secondary" arrow={false} onClick={() => setWriting(true)}>{t('suspended.support')}</Button>
           </div>
+          <OtherBrands className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2" />
         </div>
       )}
     </AuthPage>

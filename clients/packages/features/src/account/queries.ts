@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
+import { forget, signedIn } from '../brand';
 
 export function useAccount() {
   const api = useApi();
@@ -12,6 +13,12 @@ export function useAccount() {
 }
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
+
+/** Signed out: nothing of the account stays in this window. */
+function leave(qc: QueryClient) {
+  qc.setQueryData(['me'], signedIn(qc, null));
+  forget(qc);
+}
 
 function useAccountWrite<V>(fn: (v: V) => Promise<Account>) {
   const qc = useQueryClient();
@@ -77,9 +84,10 @@ export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: { password?: string; code?: string; reason?: string }) => unwrap(await api.POST('/account/delete', { body: body as never })),
-    onSuccess: () => {
-      qc.setQueryData(['me'], null);
-      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+    onSuccess: async (r) => {
+      // Somebody who works for another brand too stays signed in, for that one.
+      if (r.signed_in) await qc.invalidateQueries({ queryKey: ['me'] });
+      else leave(qc);
     },
   });
 }
@@ -90,10 +98,7 @@ export function usePauseAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => unwrap(await api.POST('/account/pause', { body: {} as never })),
-    onSuccess: () => {
-      qc.setQueryData(['me'], null);
-      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
-    },
+    onSuccess: () => leave(qc),
   });
 }
 

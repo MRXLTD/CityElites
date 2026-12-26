@@ -3106,7 +3106,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3195,7 +3195,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3387,7 +3387,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3485,7 +3485,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3577,7 +3577,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3691,7 +3691,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3843,7 +3843,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
@@ -3981,7 +3981,7 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean | string;
+                        has_password: boolean;
                         /** @description Whether people who aren't signed in see the profile. */
                         guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */

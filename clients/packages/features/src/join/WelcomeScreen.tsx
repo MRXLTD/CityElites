@@ -1,23 +1,23 @@
 import { t } from '@collabhub/i18n';
 import { Banner, Button, EmptyState, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
+import { useSignedIn } from '../session';
 import { useAcceptInvitation, useInvitation } from './queries';
 
 /** Opened from the approval email: choose a password, and you are in. */
 export function WelcomeScreen({ token, onDone }: { token: string; onDone: () => void }) {
   const invite = useInvitation(token);
   const accept = useAcceptInvitation(token);
-  const qc = useQueryClient();
+  const enter = useSignedIn();
   const [password, setPassword] = useState('');
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     accept.mutate(password, {
       onSuccess: (data) => {
-        qc.setQueryData(['me'], data.user);
+        enter(data.user);
         onDone();
       },
     });

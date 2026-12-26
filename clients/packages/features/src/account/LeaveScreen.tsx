@@ -1,9 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, CodeInput, Icon, ListRow, PageHeader, TextArea, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, CodeInput, Icon, ListRow, PageHeader, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot } from '../format';
 import { useMe } from '../session';
+import { useLeaveTeam } from '../team/queries';
 import { useAccount, useDeleteAccount, useOpenBookings, usePauseAccount, useSendLeaveCode } from './queries';
 
 /**
@@ -12,7 +13,45 @@ import { useAccount, useDeleteAccount, useOpenBookings, usePauseAccount, useSend
  * with an email a week before) or, muted, Cancel my card (password or an
  * emailed code, optional reason). Both sign out.
  */
-export function LeaveScreen({ onBack, onLeft, onOpenBooking }: { onBack: () => void; onLeft: () => void; onOpenBooking: (code: string) => void }) {
+export function LeaveScreen(props: { onBack: () => void; /** Nobody is signed in any more, or somebody for another brand. */ onLeft: () => void; onOpenBooking: (code: string) => void }) {
+  const me = useMe();
+  return me.data?.main === false ? <LeaveTeam {...props} /> : <LeaveMembership {...props} />;
+}
+
+/** Everybody in a brand's team but whoever opened it (user decision 2026-12-25). */
+function LeaveTeam({ onBack, onLeft }: { onBack: () => void; onLeft: () => void }) {
+  const me = useMe();
+  const leave = useLeaveTeam();
+  const toast = useToast();
+  // The name stays on the page while the answer changes who is signed in.
+  const [brand] = useState(me.data?.display_name ?? '');
+  const last = (me.data?.brands.length ?? 0) < 2;
+  // Another brand may take this page away before a callback is called; a promise still answers.
+  const go = () =>
+    void leave.mutateAsync().then(
+      () => {
+        toast.show(t('team.left', { brand }));
+        onLeft();
+      },
+      () => undefined,
+    );
+  return (
+    <div className="mx-auto max-w-6xl pb-10">
+      <PageHeader eyebrow={t('team.eyebrow')} title={t('team.leaveTitle')} onBack={onBack} backLabel={t('common.back')} />
+      <div className="px-5 md:px-8">
+        <Card className="flex flex-col gap-4">
+          <p className="text-fg-muted">{t('team.leaveBody', { brand })}{last ? ` ${t('team.leaveLast')}` : ''}</p>
+          {leave.isError ? <Banner>{errorMessage(leave.error)}</Banner> : null}
+          <Button size="lg" disabled={leave.isPending} onClick={go}>
+            {t('team.leaveDo')}
+          </Button>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function LeaveMembership({ onBack, onLeft, onOpenBooking }: { onBack: () => void; onLeft: () => void; onOpenBooking: (code: string) => void }) {
   const me = useMe();
   const account = useAccount();
   const pause = usePauseAccount();
@@ -30,10 +69,7 @@ export function LeaveScreen({ onBack, onLeft, onOpenBooking }: { onBack: () => v
   const cancelLabel = t(brand ? 'leave.cancelBrand' : 'leave.cancelNow');
 
   const cancel = (c?: string) =>
-    remove.mutate(
-      { ...(hasPassword ? { password } : { code: c ?? code }), reason: reason.trim() || undefined },
-      { onSuccess: onLeft, onError: () => setCode('') },
-    );
+    void remove.mutateAsync({ ...(hasPassword ? { password } : { code: c ?? code }), reason: reason.trim() || undefined }).then(onLeft, () => setCode(''));
 
   return (
     <div className="mx-auto max-w-6xl pb-10">

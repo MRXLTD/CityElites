@@ -40,7 +40,7 @@ export interface AppShellProps {
   /** false: only in the rail and the sidebar; on phones the pages carry it themselves. */
   floating?: boolean;
   /** The signed-in account, shown at the foot of the desktop sidebar. */
-  account?: { name: string; detail?: string; avatar: ReactNode; href: string; logout?: { label: string; onClick: () => void; pending?: boolean } };
+  account?: { name: string; detail?: string; avatar: ReactNode; href: string; /** Another account of the same login; `badge` = something new there. */ change?: { label: string; onClick: () => void; badge?: boolean }; logout?: { label: string; onClick: () => void; pending?: boolean } };
   /** Changes on every route, so each page slides in like a native push. */
   routeKey?: string;
   /** A strip fixed flush to the bottom edge, full width (beside the rail or sidebar); the phone tab bar and action sit above it. */
@@ -151,17 +151,30 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
           {secondaryItems.map(side)}
         </nav>
         {account ? (
-          <a
-            href={account.href}
-            onClick={go(account.href)}
-            className="flex items-center gap-3 rounded-md p-2 outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
-          >
-            {account.avatar}
-            <span className="min-w-0">
-              <span className="block truncate font-display text-sm text-fg">{account.name}</span>
-              {account.detail ? <span className="block truncate text-xs text-fg-muted">{account.detail}</span> : null}
-            </span>
-          </a>
+          <div className="flex items-center gap-1">
+            <a
+              href={account.href}
+              onClick={go(account.href)}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
+            >
+              {account.avatar}
+              <span className="min-w-0">
+                <span className="block truncate font-display text-sm text-fg">{account.name}</span>
+                {account.detail ? <span className="block truncate text-xs text-fg-muted">{account.detail}</span> : null}
+              </span>
+            </a>
+            {account.change ? (
+              <button
+                type="button"
+                onClick={account.change.onClick}
+                aria-label={account.change.label}
+                className="relative flex size-9 shrink-0 items-center justify-center rounded-round text-fg-muted outline-focus transition-colors transition-base hover:bg-surface-raised hover:text-fg focus-visible:outline-2"
+              >
+                <Icon name="switch" size="sm" />
+                {account.change.badge ? dot : null}
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {/* Log out under the account: a plain link, never a pill (user decision 2026-12-23). */}
         {account?.logout ? (

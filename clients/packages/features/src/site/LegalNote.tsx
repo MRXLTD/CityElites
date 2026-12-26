@@ -3,7 +3,7 @@ import { t } from '@collabhub/i18n';
 const PAGES = { terms: ['/terms', 'setup.agreeTerms'], privacy: ['/privacy', 'setup.agreePrivacy'] } as const;
 
 /** A sentence whose {terms} and {privacy} are links; they open in a tab of their own, so nothing typed is lost. */
-export function LegalNote({ text }: { text: 'setup.agree' | 'join.privacy' }) {
+export function LegalNote({ text }: { text: 'setup.agree' | 'join.privacy' | 'team.joinAgree' }) {
   return (
     <p className="text-sm text-fg-muted">
       {t(text)

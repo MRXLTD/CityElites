@@ -30,11 +30,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -347,11 +344,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -839,11 +833,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1164,11 +1155,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1458,11 +1446,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -1811,11 +1796,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -2230,11 +2212,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",
@@ -2608,11 +2587,8 @@
                                             "$ref": "#/components/schemas/UserResource"
                                         },
                                         "has_password": {
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code.",
-                                            "type": [
-                                                "boolean",
-                                                "string"
-                                            ]
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "guests_see_profile": {
                                             "type": "boolean",

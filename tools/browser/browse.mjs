@@ -30,13 +30,14 @@ const ACCOUNTS = {
     influencer: 'influencer@sandbox.test',
     influencer2: 'influencer2@sandbox.test',
     admin: 'admin@sandbox.test',
+    team: 'team@sandbox.test',
 };
 const PASSWORD = 'password'; // sandbox-only fixture value (app/Console/Commands/BrowserSeed.php)
 
 // The pages members and admins use (the retired Blade screens are not swept).
 const PAGES = {
     guest: ['/', '/how-it-works', '/download', '/about', '/contact', '/terms', '/privacy', '/login', '/join', '/join/brand', '/activate', '/password/forgot', '/harbour-kitchen', '/mia-travels'],
-    brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/inbox?tab=updates', '/scan', '/me', '/me/account', '/house/locations',
+    brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/inbox?tab=updates', '/scan', '/me', '/me/account', '/house/team', '/house/locations',
         '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/leo-eats'],
     influencer: ['/', '/discover', '/bookings', '/inbox', '/inbox?tab=updates', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/harbour-kitchen'],
     admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/campaigns', '/admin/collaborations', '/admin/reports', '/admin/support', '/admin/messages', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],

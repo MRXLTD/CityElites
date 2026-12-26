@@ -60,6 +60,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           {c.offer.collaboration_type !== 'attendance' ? <Line label={t('bookings.reuse')} value={reuseLabel(c.offer.content_reuse, brandSide)} /> : null}
           {brandSide && c.answer_by ? <Line label={t('bookings.answerBy')} value={formatSlot(c.answer_by)} /> : null}
           {c.deliver_by ? <Line label={t('bookings.deliverBy')} value={formatDay(c.deliver_by)} /> : c.status === 'confirmed' && c.offer.collaboration_type !== 'attendance' ? <Line label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: c.offer.deliver_days })} /> : null}
+          {c.checked_in_by ? <Line label={t('bookings.scannedBy')} value={c.checked_in_by} /> : null}
         </Card>
 
         {(() => {
@@ -240,7 +241,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                   <span aria-hidden="true" className="absolute -left-6.5 top-1.5 size-2 rounded-round bg-accent" />
                   <p className="font-display">{eventLabel(e.type)}</p>
                   {e.note ? <p className="mt-0.5 whitespace-pre-line text-fg-muted">“{e.note}”</p> : null}
-                  <p className="text-xs text-fg-muted">{e.starts_at ? `${formatSlot(e.starts_at, e.any_time)} · ` : ''}{formatSlot(e.at)}</p>
+                  <p className="text-xs text-fg-muted">{[e.starts_at ? formatSlot(e.starts_at, e.any_time) : null, formatSlot(e.at), e.by].filter(Boolean).join(' · ')}</p>
                 </li>
               ))}
             </ol>
