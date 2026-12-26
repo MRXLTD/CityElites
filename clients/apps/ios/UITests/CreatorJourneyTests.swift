@@ -84,6 +84,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             let slot = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'left'")).firstMatch
             scrollTo(slot)
             slot.tap()
+            // Half behind the bar with the button, a tap lands on the bar.
+            if !slot.isSelected { app.swipeUp(velocity: .slow); sleep(1); slot.tap() }
             let location = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Rua do Porto' OR label ==[c] 'Lisbon'")).firstMatch
             if location.exists {
                 scrollTo(location)
