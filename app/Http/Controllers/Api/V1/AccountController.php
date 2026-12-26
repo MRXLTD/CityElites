@@ -393,7 +393,7 @@ class AccountController extends Controller
         return [
             'user' => new UserResource($user),
             /** Cancel my card asks for the password when there is one, else an emailed code. */
-            'has_password' => $login->hasPassword(),
+            'has_password' => (bool) $login->hasPassword(),
             /** Whether people who aren't signed in see the profile. */
             'guests_see_profile' => (bool) $user->guests_see_profile,
             /** Creators: only the member and our team see it. */

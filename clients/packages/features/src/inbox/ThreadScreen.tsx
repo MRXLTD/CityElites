@@ -261,12 +261,16 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
           </div>
         ) : null}
         <ul className="flex flex-col gap-3" aria-live="polite">
-          {items.map((it) =>
-            it.kind === 'message' ? (
+          {items.map((it, i) => {
+            // Who of the team it was, above the first of their messages in a row.
+            const before = items[i - 1];
+            const author = it.kind === 'message' && !(before?.kind === 'message' && before.m.author === it.m.author) ? it.m.author : null;
+            return it.kind === 'message' ? (
               <Bubble
                 key={`m${it.m.id}`}
                 m={it.m}
                 seen={(meta?.other_read_up_to ?? 0) >= it.m.id}
+                label={author ?? undefined}
                 onUnsend={() => unsend.mutate(it.m.id)}
                 onEdit={() => {
                   setEditing(it.m);
@@ -277,8 +281,8 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
               <InvitationNotice key={`e${it.e.type}${it.at}`} e={it.e} invitation={meta.invitation} onOpen={onOpenBooking} />
             ) : (
               <EventCard key={`e${it.e.type}${it.at}`} e={it.e} actions={meta?.available_actions ?? []} onOpen={onOpenBooking} />
-            ),
-          )}
+            );
+          })}
         </ul>
         <div ref={end} />
         </div>

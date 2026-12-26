@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiFailure, unwrap, useApi } from '../api';
+import { useSignedIn } from '../session';
 
 export function useJoinOptions() {
   const api = useApi();
@@ -47,10 +48,10 @@ export function useRegisterBrand() {
 /** The emailed code opens the brand account and signs in. */
 export function useConfirmBrand() {
   const api = useApi();
-  const qc = useQueryClient();
+  const enter = useSignedIn();
   return useMutation({
     mutationFn: async (body: { email: string; code: string }) => unwrap(await api.POST('/join/brand/verify', { body })),
-    onSuccess: (data) => qc.setQueryData(['me'], data.user),
+    onSuccess: (data) => enter(data.user),
   });
 }
 

@@ -14,6 +14,7 @@ import { useLocations } from '../house/queries';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useLogout, useMe } from '../session';
 import { LegalNote } from '../site/LegalNote';
+import { OtherBrands } from '../team/BrandSheet';
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
 
@@ -67,6 +68,7 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
         <div className="flex gap-6">
           <button type="button" className={quiet} disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</button>
           <button type="button" className={quiet} onClick={() => setWriting(true)}>{t('suspended.support')}</button>
+          <OtherBrands className={quiet} />
         </div>
       </div>
     </AuthPage>

@@ -10,6 +10,10 @@ export interface ApiOptions {
   getToken?: () => string | null | undefined;
   /** Where Sanctum issues its CSRF cookie (web only). */
   csrfUrl?: string;
+  /** The brand this window shows, for somebody who works for several (header `X-Brand`). */
+  getBrand?: () => string | null | undefined;
+  /** What was asked for belongs to another of their brands (`other_brand`), or they left the one shown (`brand_gone`). */
+  onOtherBrand?: (error: ApiError) => void;
 }
 
 /** The error body every rule violation uses, see `bootstrap/app.php`. */
@@ -25,11 +29,13 @@ const readCookie = (name: string): string | null => {
 };
 
 /** The one place that talks to the backend. Types come from the generated OpenAPI schema. */
-export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie' }: ApiOptions) {
+export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand }: ApiOptions) {
   const client = createClient<paths>({ baseUrl, credentials: 'include', headers: { Accept: 'application/json' } });
 
   const auth: Middleware = {
     async onRequest({ request }) {
+      const brand = getBrand?.();
+      if (brand) request.headers.set('X-Brand', brand);
       const token = getToken?.();
       if (token) {
         request.headers.set('Authorization', `Bearer ${token}`);
@@ -42,6 +48,11 @@ export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie' 
         if (xsrf) request.headers.set('X-XSRF-TOKEN', xsrf);
       }
       return request;
+    },
+    async onResponse({ response }) {
+      if (response.status !== 409 || !onOtherBrand) return;
+      const error = toApiError(await response.clone().json().catch(() => null), 409);
+      if (error.code === 'other_brand' || error.code === 'brand_gone') onOtherBrand(error);
     },
   };
   client.use(auth);

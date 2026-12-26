@@ -45,6 +45,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
       business_name: a.business_name ?? '',
       contact_name: a.contact_name ?? '',
       contact_phone: a.contact_phone ?? '',
+      own_name: a.own_name ?? '',
     });
   }, [a]);
 
@@ -102,11 +103,18 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
           <Button onClick={saveDetails} disabled={update.isPending}>{t('account.save')}</Button>
         </Section>
 
-        <Section title={t('account.email')}>
+        <Section title={t(a.own_name === null ? 'account.email' : 'account.you')}>
           <div className="flex items-center justify-between gap-4">
             <p className="min-w-0 truncate font-display">{a.user.email}</p>
             <Button variant="secondary" size="sm" onClick={() => setEmailOpen(true)}>{t('account.changeEmail')}</Button>
           </div>
+          {/* Somebody of the brand's team has a name of their own. */}
+          {a.own_name === null ? null : (
+            <>
+              {field('own_name', t('account.ownName'), { icon: 'user', autoComplete: 'name', hint: t('account.ownNameHint') })}
+              <Button onClick={() => update.mutate({ own_name: form.own_name ?? '' }, done)} disabled={update.isPending}>{t('account.save')}</Button>
+            </>
+          )}
         </Section>
 
         {!brand ? (
@@ -131,7 +139,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         {/* Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card. */}
         {onLeave ? (
           <button type="button" onClick={onLeave} className="tap self-center py-2 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-            {t('me.leaveRow')}
+            {t(a.user.main ? 'me.leaveRow' : 'team.leaveRow')}
           </button>
         ) : null}
       </div>

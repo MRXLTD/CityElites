@@ -44,9 +44,16 @@ import {
   SettingsScreen,
   PrivacyScreen,
   EmailsOffScreen,
+  BrandSheet,
+  TeamInviteScreen,
+  errorMessage,
+  shownBrand,
+  useChooseBrand,
+  useRefused,
 } from '@collabhub/features';
-import { AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
-import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
+import { AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
 
 // The brand screens are a separate chunk: creators never download them.
@@ -57,6 +64,7 @@ const BuilderScreen = lazy(() => import('@collabhub/features/house').then((m) =>
 const ScanScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ScanScreen })));
 const ClubScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ClubScreen })));
 const LocationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.LocationsScreen })));
+const TeamScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.TeamScreen })));
 const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery })));
 
 const nav: NavItem[] = [
@@ -112,6 +120,33 @@ function AppearanceFollowsAccount() {
     else if (mode && accent) setAppearance({ mode, accent });
   }, [signedOut, mode, accent, setAppearance]);
 
+  return null;
+}
+
+/**
+ * A link may lead to something of another brand of the same login (an email, a
+ * notification, a second window): the app changes over by itself and says so.
+ * Taken out of the team meanwhile: it asks again who is signed in, and shows
+ * the brand that is left.
+ */
+function FollowsBrand() {
+  const qc = useQueryClient();
+  const { mutateAsync: choose } = useChooseBrand();
+  const toast = useToast();
+  const busy = useRef(false);
+  useRefused(
+    useCallback(
+      (error) => {
+        // Every request of a page is refused at once: one answer is enough.
+        if (busy.current) return;
+        busy.current = true;
+        const { brand, name } = (error.context ?? {}) as { brand?: string; name?: string };
+        const change = error.code === 'other_brand' && brand ? choose(brand).then(() => toast.show(t('brands.now', { name: name ?? '' }))) : qc.invalidateQueries({ queryKey: ['me'] });
+        change.catch((e: unknown) => toast.show(errorMessage(e), 'error')).finally(() => (busy.current = false));
+      },
+      [qc, choose, toast],
+    ),
+  );
   return null;
 }
 
@@ -202,7 +237,14 @@ function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
-  // The way in, one door after the other (the iPhone's `Me.door`).
+  // Another brand of the same login begins with fresh pages: nothing of the last one stays.
+  return <Fragment key={shownBrand() ?? ''}><Door>{children}</Door></Fragment>;
+}
+
+/** The way in, one door after the other (the iPhone's `Me.door`). */
+function Door({ children }: { children: ReactNode }) {
+  const me = useMe();
+  if (!me.data) return <Splash />;
   if (me.data.suspended) return <Shut page={SuspendedScreen} />;
   if (!me.data.approved) return <Pending />;
   if (me.data.declined !== null) return <Shut page={DeclinedScreen} />;
@@ -289,9 +331,12 @@ function Shell() {
   const logout = useLogout();
   const isBrand = me.data?.account_type === 'brand';
   const unread = useUnread();
+  const [brands, setBrands] = useState(false);
+  // Something new in another of their brands: Me leads there on phones (Settings), the foot of the sidebar on desktops.
+  const elsewhere = (unread.data?.elsewhere ?? 0) > 0;
   // Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
-  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine } : n));
+  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n));
   // A brand's Scan is always in the rail and the sidebar; phones have it on the Desk, Invitations and Requests
   // (user decision 2026-12-25). A creator's My Card floats, except where it would cover the composer or itself.
   const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname));
@@ -318,7 +363,7 @@ function Shell() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, change: isBrand ? { label: t('brands.change'), badge: elsewhere, onClick: () => setBrands(true) } : undefined, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
       floating={!isBrand}
       action={
         hideAction || !me.data
@@ -341,6 +386,7 @@ function Shell() {
       }
     >
       <AccountEffects />
+      {isBrand ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={() => navigate('/', { replace: true })} /> : null}
       <Suspense fallback={<Splash />}>
         <Outlet />
       </Suspense>
@@ -571,7 +617,7 @@ function MeRoute() {
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Your profile, Card settings (creators) or Manage locations (brands), App settings, Privacy & security, support. */
+/** /settings: Your profile, Card settings (creators) or Manage team and Manage locations (brands), App settings, Privacy & security, support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (
@@ -579,12 +625,33 @@ function SettingsListRoute() {
       onLoggedOut={() => navigate('/login', { replace: true })}
       onSettings={() => navigate('/settings/app')}
       onAccount={() => navigate('/me/account')}
+      onTeam={() => navigate('/house/team')}
       onLocations={() => navigate('/house/locations')}
       onCardSettings={() => navigate('/me/card')}
       onPrivacy={() => navigate('/settings/privacy')}
       onSupport={() => navigate('/me/support')}
+      onBrand={() => navigate('/', { replace: true })}
     />
   );
+}
+
+function TeamRoute() {
+  const navigate = useNavigate();
+  return <TeamScreen onBack={useBack()('/settings')} onLeave={() => navigate('/me/leave')} />;
+}
+
+/** The link in the email that asks somebody into a brand's team. */
+function TeamInviteRoute() {
+  const token = useParams().token ?? '';
+  const navigate = useNavigate();
+  return <TeamInviteScreen token={token} onDone={() => navigate('/', { replace: true })} />;
+}
+
+function LeaveRoute() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  // Somebody who works for another brand too stays signed in.
+  return <LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate(qc.getQueryData(['me']) ? '/' : '/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />;
 }
 
 function LocationsRoute() {
@@ -614,6 +681,7 @@ export function App() {
   return (
     <>
       <AppearanceFollowsAccount />
+      <FollowsBrand />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/login/link/:token" element={<LoginLink />} />
@@ -630,6 +698,7 @@ export function App() {
         <Route path="/join/brand" element={<JoinRoute />} />
         <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
         <Route path="/welcome/:token" element={<WelcomeRoute />} />
+        <Route path="/team/:token" element={<TeamInviteRoute />} />
         <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} onDone={() => navigate('/', { replace: true })} />} />
         <Route path="/password/reset/:token" element={<ResetRoute />} />
         <Route
@@ -664,10 +733,11 @@ export function App() {
           <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
           <Route path="house" element={<MeRoute />} />
           <Route path="house/locations" element={<Role brand={<LocationsRoute />} creator={<Navigate to="/settings" replace />} />} />
+          <Route path="house/team" element={<Role brand={<TeamRoute />} creator={<Navigate to="/settings" replace />} />} />
           <Route path="me" element={<MeRoute />} />
           <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
           <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
-          <Route path="me/leave" element={<LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate('/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />} />
+          <Route path="me/leave" element={<LeaveRoute />} />
           <Route path="me/support" element={<SupportRoute />} />
           <Route path="me/support/new" element={<SupportNewScreen onBack={() => navigate(-1)} onOpened={(code) => navigate(`/me/support/${code}`, { replace: true })} />} />
           <Route path="me/support/:code" element={<SupportTicketRoute />} />

@@ -5,6 +5,8 @@ import { unwrap, useApi } from '../api';
 export interface ThreadMessage {
   id: number;
   mine: boolean;
+  /** Who of the brand's team wrote it, for the team itself; null for what you wrote. */
+  author: string | null;
   body: string | null;
   photo_url: string | null;
   file: { url: string; name: string; mime: string } | null;
