@@ -614,8 +614,8 @@ spec is not in the repo: ask the user.
   (a Known as has the own name below it in brackets, `real_name`), handle and place, niches
   as one caps line, the accounts always on one line, however many
   (`.ch-accounts`, iOS `ViewThatFits`), then the numbers in a row. **Tablets and
-  desktop: compact**: round photo, words, the numbers in a column on the right, the blurred
-  photo behind. Without a photo a phone shows the round one with initials. One `ProfileTop`
+  desktop: compact**: round photo, beside it the words, a line and the numbers in one row (U),
+  the blurred photo behind. Without a photo a phone shows the round one with initials. One `ProfileTop`
   on each side. `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.

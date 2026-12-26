@@ -48,6 +48,27 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('button', { name: 'Share profile' }).click();
     const link = await brand.evaluate(async () => window.given?.url ?? await navigator.clipboard.readText());
     expect(new URL(link).pathname === '/mia-travels', `the link (${link})`);
+    step('beside the menu a long name keeps clear of the buttons, and on a wide screen the numbers end at the photo\'s foot');
+    const was = brand.viewportSize();
+    for (const width of [768, 1024, 1280, 1440]) {
+      await brand.setViewportSize({ width, height: 800 });
+      await brand.waitForTimeout(300);
+      const at = await brand.evaluate(() => {
+        const h1 = document.querySelector('h1[data-page-title]');
+        const before = h1.textContent;
+        h1.textContent = 'Alexandra Wellington';
+        const range = document.createRange(); range.selectNodeContents(h1);
+        const name = range.getBoundingClientRect();
+        const bar = [...document.querySelectorAll('.ch-top-row button')].filter((b) => b.offsetWidth).map((b) => b.getBoundingClientRect());
+        h1.textContent = before;
+        const photo = h1.closest('.relative').querySelector('button').getBoundingClientRect();
+        const facts = h1.parentElement.querySelector(':scope > ul').getBoundingClientRect();
+        return { hit: bar.some((b) => b.left < name.right && b.right > name.left && b.bottom > name.top + 4), foot: Math.round(photo.bottom - facts.bottom), wide: document.documentElement.scrollWidth - innerWidth };
+      });
+      expect(!at.hit && (width < 1280 || Math.abs(at.foot) <= 2) && at.wide <= 0, `at ${width}: ${JSON.stringify(at)}`);
+    }
+    await brand.setViewportSize(was);
+    await brand.waitForTimeout(300);
     const small = brand.locator('.ch-top-row p');
     expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '0', 'no small title while the name is on screen');
     await brand.evaluate(() => { document.body.style.minHeight = '250vh'; scrollTo(0, 500); });
