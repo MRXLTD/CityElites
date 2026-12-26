@@ -263,18 +263,38 @@ function JoinRoute() {
   const location = useLocation();
   // Old links (/join?as=brand) still land on the brand page.
   const as = location.pathname === '/join/brand' || new URLSearchParams(location.search).get('as') === 'brand' ? 'brand' : 'creator';
-  // From a profile's "Collaborate" strip: members who log in, and brands who register,
-  // come back to it; a creator's application does not (user decision 2026-12-19).
+  // From a profile's "Collaborate" strip everybody comes back to it (user decision 2026-12-26):
+  // at once, or a creator once they activate their card.
   const back = returnPath(location.search);
   // The link of a brand that brings in another one.
   const from = new URLSearchParams(location.search).get('from') ?? '';
-  return <JoinScreen key={as} type={as} from={/^B[A-Z]{4}$/i.test(from) ? from : undefined} onSent={() => navigate('/join/received')} onRegistered={() => navigate(back ?? '/', { replace: true })} onLogin={() => navigate('/login', { state: back ? { from: back } : undefined })} />;
+  return <JoinScreen key={as} type={as} from={/^B[A-Z]{4}$/i.test(from) ? from : undefined} onSent={() => { if (back) keepReturn(back, 30); navigate('/join/received'); }} onRegistered={() => navigate(back ?? '/', { replace: true })} onLogin={() => navigate(back ? loginFrom(back) : '/login')} />;
 }
 
-/** A same-site path from ?return=, never another site. */
-function returnPath(search: string): string | null {
-  const r = new URLSearchParams(search).get('return');
-  return r && r.startsWith('/') && !r.startsWith('//') ? r : null;
+/** A path of this site, never another one's address. */
+const ownPath = (r: string | null): string | null => (r && /^\/(?![/\\])/.test(r) ? r : null);
+
+/** The path in ?return=. */
+const returnPath = (search: string): string | null => ownPath(new URLSearchParams(search).get('return'));
+
+const loginFrom = (path: string): string => `/login?return=${encodeURIComponent(path)}`;
+
+/**
+ * Where to go back to when the way in goes on in another tab or on another day, from an email:
+ * a sign-in link, a new password, the card of a creator who applied. For so many days.
+ */
+const RETURN = 'return-to';
+function keepReturn(path: string, days: number) {
+  try { localStorage.setItem(RETURN, JSON.stringify({ path, until: Date.now() + days * 86_400_000 })); } catch { /* Home, then. */ }
+}
+function takeReturn(): string {
+  try {
+    const kept = JSON.parse(localStorage.getItem(RETURN) ?? 'null') as { path: string; until: number } | null;
+    localStorage.removeItem(RETURN);
+    return (kept && kept.until > Date.now() ? ownPath(kept.path) : null) ?? '/';
+  } catch {
+    return '/';
+  }
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -325,8 +345,7 @@ const siteNav: NavItem[] = [
 /**
  * A public profile for guests (user decision 2026-12-18): the app's shell with
  * the site's menu, "Log in" where members have My Card, and a sticky bar on
- * the marquee video: a creator's leads brands to join, a brand's leads
- * creators to apply.
+ * the marquee video that asks whether to log in or to sign up.
  */
 function GuestProfile() {
   const navigate = useNavigate();
@@ -340,12 +359,12 @@ function GuestProfile() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('site.nav.label')}
       routeKey={username}
-      action={{ label: t('site.login'), icon: 'user', onClick: () => navigate('/login', { state: { from: `/${username}` } }) }}
-      footer={<CollaborateStrip username={username} onCollaborate={(type) => navigate(`${type === 'brand' ? '/join' : '/join/brand'}?return=${encodeURIComponent(`/${username}`)}`)} />}
+      action={{ label: t('site.login'), icon: 'user', onClick: () => navigate(loginFrom(`/${username}`)) }}
+      footer={<CollaborateStrip username={username} onLogin={() => navigate(loginFrom(`/${username}`))} onJoin={(as) => navigate(`${as === 'brand' ? '/join/brand' : '/join'}?return=${encodeURIComponent(`/${username}`)}`)} />}
     >
       <ProfileScreen
         username={username}
-        onOpenItem={() => navigate('/login', { state: { from: `/${username}` } })}
+        onOpenItem={() => navigate(loginFrom(`/${username}`))}
         onResolved={(u) => navigate(`/${u}`, { replace: true })}
         guest
       />
@@ -468,7 +487,7 @@ function Activate() {
   const navigate = useNavigate();
   const { number = '' } = useParams();
   const [params] = useSearchParams();
-  return <ActivateScreen initialNumber={number} app={params.get('app')} onDone={() => navigate('/', { replace: true })} onLogin={() => navigate('/login')} />;
+  return <ActivateScreen initialNumber={number} app={params.get('app')} onDone={() => navigate(takeReturn(), { replace: true })} onLogin={() => navigate('/login')} />;
 }
 
 /** The emailed one-time sign-in link. */
@@ -476,7 +495,7 @@ function LoginLink() {
   const navigate = useNavigate();
   const { token = '' } = useParams();
   const [params] = useSearchParams();
-  return <LoginLinkScreen token={token} app={params.get('app')} onDone={() => navigate('/', { replace: true })} onLogin={() => navigate('/login', { replace: true })} />;
+  return <LoginLinkScreen token={token} app={params.get('app')} onDone={() => navigate(takeReturn(), { replace: true })} onLogin={() => navigate('/login', { replace: true })} />;
 }
 
 /** "Turn these emails off" at the foot of an email. */
@@ -490,7 +509,9 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? returnPath(location.search) ?? '/';
-  return <LoginScreen onDone={() => navigate(from, { replace: true })} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
+  // Kept for a day, for whoever takes the email's link or sets a new password instead.
+  useEffect(() => { if (from !== '/') keepReturn(from, 1); }, [from]);
+  return <LoginScreen onDone={() => { takeReturn(); navigate(from, { replace: true }); }} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
 }
 
 /**
@@ -577,7 +598,7 @@ function ResetRoute() {
   const location = useLocation();
   const navigate = useNavigate();
   const email = new URLSearchParams(location.search).get('email') ?? '';
-  return <ResetPasswordScreen token={token} email={email} onDone={() => navigate('/', { replace: true })} onForgot={() => navigate('/password/forgot')} />;
+  return <ResetPasswordScreen token={token} email={email} onDone={() => navigate(takeReturn(), { replace: true })} onForgot={() => navigate('/password/forgot')} />;
 }
 
 /**
@@ -765,7 +786,7 @@ export function App() {
         <Route path="/join/brand" element={<JoinRoute />} />
         <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
         <Route path="/team/:token" element={<TeamInviteRoute />} />
-        <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} onDone={() => navigate('/', { replace: true })} />} />
+        <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} onDone={() => navigate(takeReturn(), { replace: true })} />} />
         <Route path="/password/reset/:token" element={<ResetRoute />} />
         <Route
           path="/gallery"

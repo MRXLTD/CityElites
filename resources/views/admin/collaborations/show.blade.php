@@ -7,7 +7,7 @@
     $label = fn (?string $v) => $v === null ? '' : ucfirst(str_replace('_', ' ', $v));
     $type = fn (?string $v) => \App\Models\Offer::COLLABORATION_TYPES[$v] ?? '—';
     $status = fn (?string $v) => \App\Domain\Collaboration\Status::tryFrom((string) $v)?->label() ?? $label($v);
-    $stamp = fn ($at) => $at ? '<time data-local datetime="'.$at->toIso8601String().'">'.e($at->format('M j, Y H:i')).' UTC</time>' : '&mdash;';
+    $stamp = fn ($at) => $at ? '<time data-local datetime="'.$at->toIso8601String().'">'.e($at->format('d/m/Y H:i')).' UTC</time>' : '&mdash;';
     $rate = fn ($stars, $comment) => $stars === null ? '<span class="text-secondary">Not yet</span>' : '<span class="'.($stars >= 4 ? 'text-green' : 'text-red').'">'.$stars.' of 5</span>'.($comment ? '<br><span class="text-secondary">&ldquo;'.e($comment).'&rdquo;</span>' : '');
     $revealed = $c->ratingsShown();
     $agreed = $c->agreed();
@@ -43,7 +43,7 @@
                             <dt class="col-5">Reschedule</dt><dd class="col-7">Proposed @include('admin.partials.slot-time', ['slot' => $c->proposedSlot]) <span class="text-secondary">by {{ (int) $c->reschedule_by_user_id === $c->brandUserId() ? 'the brand' : 'the creator' }}</span></dd>
                         @endif
                         <dt class="col-5">Location</dt><dd class="col-7">{{ $c->location?->formatted_address ?? '—' }}</dd>
-                        <dt class="col-5">Local day</dt><dd class="col-7">{{ $c->timezone() }} <span class="text-secondary">({{ now($c->timezone())->format('M j, H:i') }} there now)</span></dd>
+                        <dt class="col-5">Local day</dt><dd class="col-7">{{ $c->timezone() }} <span class="text-secondary">({{ now($c->timezone())->format('d/m/Y H:i') }} there now)</span></dd>
                         <dt class="col-5">Party</dt><dd class="col-7">{{ $c->party_size }}</dd>
                         <dt class="col-5">Started by</dt><dd class="col-7">{{ $c->initiated_by === 'brand' ? 'The brand (invited)' : 'The creator (requested)' }}</dd>
                         @if ($c->intro_note)<dt class="col-5">Note</dt><dd class="col-7">{{ $c->intro_note }}</dd>@endif
@@ -72,7 +72,7 @@
                             <dt class="col-5">Changes asked</dt><dd class="col-7">{{ $c->changes_note }} <span class="text-secondary">({!! $stamp($c->changes_requested_at) !!})</span></dd>
                         @endif
                         <dt class="col-5">Brand rated</dt><dd class="col-7">{!! $rate($c->brand_stars, $c->brand_comment) !!}</dd>
-                        <dt class="col-5">Creator rated</dt><dd class="col-7">{!! $rate($c->creator_stars, $c->creator_comment) !!} @if (! $revealed && ($c->brand_rated_at || $c->creator_rated_at))<span class="text-secondary small">(hidden until both rate @if ($c->rating_closes_at)or {{ $c->rating_closes_at->format('M j, Y') }}@endif)</span>@endif</dd>
+                        <dt class="col-5">Creator rated</dt><dd class="col-7">{!! $rate($c->creator_stars, $c->creator_comment) !!} @if (! $revealed && ($c->brand_rated_at || $c->creator_rated_at))<span class="text-secondary small">(hidden until both rate @if ($c->rating_closes_at)or {{ $c->rating_closes_at->format('d/m/Y') }}@endif)</span>@endif</dd>
                         @if ($c->reminder_sent_at || $c->day_of_notified_at)
                             <dt class="col-5">Reminders</dt><dd class="col-7">@if ($c->reminder_sent_at)Day before: {!! $stamp($c->reminder_sent_at) !!}@endif @if ($c->day_of_notified_at)<br>Day of: {!! $stamp($c->day_of_notified_at) !!}@endif</dd>
                         @endif
@@ -108,7 +108,7 @@
                                 <label class="form-label mb-0" for="move-slot">Move to another date</label>
                                 <select id="move-slot" name="slot_id" class="form-select" required>
                                     @foreach ($moveTo as $slot)
-                                        @if ($slot->any_time)<option value="{{ $slot->id }}">{{ $slot->starts_at->format('M j, Y') }} · Any time</option>@else<option value="{{ $slot->id }}" data-local datetime="{{ $slot->starts_at->toIso8601String() }}">{{ $slot->starts_at->format('M j, Y H:i') }} UTC</option>@endif
+                                        @if ($slot->any_time)<option value="{{ $slot->id }}">{{ $slot->starts_at->format('d/m/Y') }} · Any time</option>@else<option value="{{ $slot->id }}" data-local datetime="{{ $slot->starts_at->toIso8601String() }}">{{ $slot->starts_at->format('d/m/Y H:i') }} UTC</option>@endif
                                     @endforeach
                                 </select>
                                 <input name="reason" class="form-control" placeholder="Reason" required minlength="3" maxlength="255">
@@ -193,7 +193,7 @@
                                 {{ $actorName($e) }}{{ $e->person_name ? ' ('.$e->person_name.')' : '' }}
                                 @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $status($e->from_status) }} &rarr; @endif{{ $status($e->to_status) }}@endif
                                 @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'answer' => 'answering afterwards', default => 'admin' } }}@endif
-                                @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('M j, Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('M j, Y H:i') }} UTC</time>@endif @endif
+                                @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('d/m/Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('d/m/Y H:i') }} UTC</time>@endif @endif
                                 @if (! empty($e->payload['late'])) &middot; late @endif
                                 @if (! empty($e->payload['reason'])) &middot; {{ $e->payload['reason'] }} @endif
                                 @if (! empty($e->payload['note'])) &middot; {{ $e->payload['note'] }} @endif

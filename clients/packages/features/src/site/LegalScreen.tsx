@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
+import { formatDay } from '../format';
 import { SiteLayout, type LegalPage, type SiteNav } from './SiteLayout';
 
-const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** `**bold**` and `[words](address)`, the only marks these texts have. */
 function words(text: string): ReactNode[] {
@@ -28,7 +28,7 @@ export function LegalScreen({ page, ...nav }: SiteNav & { page: LegalPage }) {
   return (
     <SiteLayout current={page} nav={nav} cta={false}>
       <div className="mx-auto max-w-7xl px-5 pb-20 pt-10 md:px-8 lg:pt-16">
-        <p className="ch-caps text-2xs text-accent">{text.data ? t('legal.eyebrow', { date: longDate.format(new Date(text.data.version)) }) : ' '}</p>
+        <p className="ch-caps text-2xs text-accent">{text.data ? t('legal.eyebrow', { date: formatDay(text.data.version, true) }) : ' '}</p>
         <h1 className="mt-3 font-display ch-head text-5xl leading-none tracking-tight text-balance md:text-7xl">{t(`legal.${page}`)}</h1>
         {text.isError ? <Banner className="mt-10">{errorMessage(text.error)}</Banner> : null}
         {text.isPending ? <Skeleton className="mt-10 h-96 rounded-lg" /> : null}

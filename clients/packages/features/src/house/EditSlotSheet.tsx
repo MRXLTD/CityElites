@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Sheet, TextField, useToast } from '@collabhub/ui';
+import { Banner, Button, DateField, Sheet, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { Problem } from '../Problem';
 import { slotFields, slotInputs } from '../format';
@@ -57,7 +57,7 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
       <div className="flex flex-col gap-4">
         {update.error ? <Problem error={update.error} /> : null}
         {taken ? <Banner tone="accent">{t('invitations.dateFixed')}</Banner> : null}
-        <TextField label={t('builder.date')} icon="calendar" type="date" value={day} disabled={taken} onChange={(e) => setDay(e.target.value)} />
+        <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={day} disabled={taken} onChange={setDay} />
         <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} disabled={taken} onChange={(e) => setAt(e.target.value)} />
         <TextField label={t('builder.places')} icon="user" type="number" min={Math.max(1, slot?.held ?? 1)} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         {/* A place for tonight is always booked at once. */}

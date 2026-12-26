@@ -5,6 +5,6 @@ Hello {!! $m->name !!},
 {!! config('app.name') !!}
 
 ---
-You wrote on {!! $m->created_at->format('j M Y') !!}:
+You wrote on {!! $m->created_at->format('d/m/Y') !!}:
 
 {!! $m->message !!}

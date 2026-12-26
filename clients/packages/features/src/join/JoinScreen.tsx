@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, CodeInput, Icon, Skeleton, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, CodeInput, DateField, Icon, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useRef, useState, type FormEvent } from 'react';
 import { HandleRow } from '../account/HandleRow';
@@ -63,7 +63,7 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
       <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
       <CityField value={f.city} onChange={(city) => setF((x) => ({ ...x, city }))} />
-      <TextField label={t('join.birthday')} hint={t('join.birthdayHint')} icon="calendar" type="date" min="1900-01-02" value={f.born_on} onChange={set('born_on')} error={fieldError(submit.error, 'born_on')} required autoComplete="bday" />
+      <DateField label={t('join.birthday')} hint={t('join.birthdayHint')} wrong={t('common.dateWrong')} min="1900-01-02" value={f.born_on} onChange={(born_on) => setF((v) => ({ ...v, born_on }))} error={fieldError(submit.error, 'born_on')} required autoComplete="bday" />
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>

@@ -20,8 +20,27 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await go(guest, '/mia-travels');
     await guest.getByRole('button', { name: /Collaborate with me/ }).first().waitFor();
     await shot(guest, 'l-1-guest-profile');
-    await guest.getByRole('button', { name: /Collaborate with me/ }).first().click();
-    await guest.waitForURL((u) => u.pathname === '/join/brand');
+    const strip = guest.getByRole('button', { name: /Collaborate with me/ }).first();
+    await strip.click();
+    const ask = guest.getByRole('dialog', { name: 'Collaborate with Mia Travels' });
+    await ask.waitFor();
+    await guest.waitForTimeout(400);
+    await shot(guest, 'l-2-collaborate');
+    await ask.getByRole('button', { name: 'Sign up' }).click();
+    await guest.waitForURL((u) => u.pathname === '/join/brand' && u.searchParams.get('return') === '/mia-travels');
+
+    step('logging in from there leads back to the profile');
+    await go(guest, '/mia-travels');
+    await strip.click();
+    await ask.getByRole('button', { name: 'Log in' }).click();
+    await guest.waitForURL((u) => u.pathname === '/login' && u.searchParams.get('return') === '/mia-travels');
+    const member = await as('guest');
+    await go(member, '/login?return=%2Fmia-travels');
+    await member.getByLabel('Email').fill('brand@sandbox.test');
+    await member.getByRole('button', { name: 'Continue' }).click();
+    await member.getByRole('button', { name: 'Log in with password' }).click();
+    await member.getByLabel('Password').fill('password');
+    await member.waitForURL((u) => u.pathname === '/mia-travels');
 
     const mia = await as('influencer');
 

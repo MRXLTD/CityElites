@@ -65,14 +65,14 @@ class EmailDesignTest extends TestCase
             new SupportReplyMail($contact),
             new SupportTicketMail($ticket, $message, true),
             new SupportTicketReplyMail($ticket, $message),
-            new NoticeMail($user, $notice, 'requests', ['Invitation' => 'Lunch & wine', 'When' => 'Friday 25 December, 19:00', 'Where' => '1 Test Street, Riga']),
+            new NoticeMail($user, $notice, 'requests', ['Invitation' => 'Lunch & wine', 'When' => '25/12/2026, 19:00', 'Where' => '1 Test Street, Riga']),
             new TeamInviteMail((new TeamInvite)->forceFill(['email' => 'ana@example.test'])->setRelation('brand', $this->makeBrand()->forceFill(['business_name' => "Anna's Table"]))->setRelation('inviter', $user), 'abc'),
             new UnreadMessagesMail($user, [
                 ['name' => "Anna's Table", 'code' => 'CABCD', 'title' => 'Lunch & wine', 'count' => 2, 'preview' => "See you at 7? It's on us."],
                 ['name' => 'Harbour Kitchen', 'code' => 'CABCE', 'title' => 'Sunday brunch', 'count' => 1, 'preview' => 'Photo'],
             ]),
             new WeeklyInvitationsMail($user, [
-                ['title' => 'Lunch & wine', 'brand' => "Anna's Table", 'place' => 'Riga', 'dates' => '3 dates from Friday 25 December', 'image' => null, 'url' => url('/discover/EABCD')],
+                ['title' => 'Lunch & wine', 'brand' => "Anna's Table", 'place' => 'Riga', 'dates' => '3 dates from 25/12/2026', 'image' => null, 'url' => url('/discover/EABCD')],
             ], 4),
             ReportMail::reason((new Report)->forceFill(['subject' => 'invitation', 'about' => 'Lunch & wine', 'reason' => 'false', 'status' => 'removed', 'decision_note' => "The dinner it promises isn't on your menu."])->setRelation('reported', $user)),
             PlanMail::invoice($this->makeBrand()->forceFill(['business_name' => "Anna's Table"]), (new Invoice)->forceFill(['number' => 'CE-0001', 'total_cents' => 9900, 'issued_at' => now(), 'page_url' => 'https://invoice.stripe.test/i/1'])),

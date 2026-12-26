@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, ListRow, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, DateField, ListRow, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
@@ -117,7 +117,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
           </Card>
           <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
             <div className="grid gap-3 md:grid-cols-3">
-              <TextField label={t('builder.date')} icon="calendar" type="date" value={when} onChange={(e) => setWhen(e.target.value)} />
+              <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={when} onChange={setWhen} />
               <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
               <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
             </div>

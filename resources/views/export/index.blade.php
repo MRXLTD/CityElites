@@ -20,7 +20,7 @@
 <body>
 <main>
   <h1>Your data</h1>
-  <p>Everything {{ config('app.name') }} keeps about {{ $name }}, as of {{ $made->copy()->utc()->format('j F Y, H:i') }} UTC. The file data.json holds the same for a computer to read.</p>
+  <p>Everything {{ config('app.name') }} keeps about {{ $name }}, as of {{ $made->copy()->utc()->format('d/m/Y H:i') }} UTC. The file data.json holds the same for a computer to read.</p>
   @foreach ($sections as $title => $records)
     <h2>{{ $title }}</h2>
     @forelse (array_is_list($records) ? $records : [$records] as $record)

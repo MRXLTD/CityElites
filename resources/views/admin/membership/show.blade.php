@@ -22,7 +22,7 @@
                         <dt class="col-4">Email</dt><dd class="col-8">{{ $r->email }}
                             @php $held = \App\Models\CancelledCard::forEmail($r->email); @endphp
                             @if ($held)
-                                <div class="alert alert-warning mt-2 mb-0 py-2">Held a card before ({{ $held->card_number ? substr($held->card_number, 0, 4).' '.substr($held->card_number, 4) : $held->code }}), cancelled {{ $held->cancelled_at->format('M j, Y') }}: {{ strtolower(\App\Models\CancelledCard::HOW[$held->how] ?? $held->how) }}@if ($held->reason) ("{{ $held->reason }}")@endif. <a href="{{ route('admin.cancelled.index', ['q' => $r->email]) }}">See the record</a>.</div>
+                                <div class="alert alert-warning mt-2 mb-0 py-2">Held a card before ({{ $held->card_number ? substr($held->card_number, 0, 4).' '.substr($held->card_number, 4) : $held->code }}), cancelled {{ $held->cancelled_at->format('d/m/Y') }}: {{ strtolower(\App\Models\CancelledCard::HOW[$held->how] ?? $held->how) }}@if ($held->reason) ("{{ $held->reason }}")@endif. <a href="{{ route('admin.cancelled.index', ['q' => $r->email]) }}">See the record</a>.</div>
                             @endif
                         </dd>
                         @if ($r->isCreator())
@@ -38,7 +38,7 @@
                         <dt class="col-4">City</dt><dd class="col-8">{{ $r->details['city'] ?? '—' }}</dd>
                         @if (! empty($r->details['why']))<dt class="col-4">Why</dt><dd class="col-8">{{ $r->details['why'] }}</dd>@endif
                         <dt class="col-4">Sent</dt><dd class="col-8">@include('admin.partials.when', ['at' => $r->created_at])@if ($r->ip) from {{ $r->ip }}@endif</dd>
-                        @if (! empty($r->details['born_on']))<dt class="col-4">Date of birth</dt><dd class="col-8">{{ \Illuminate\Support\Carbon::parse($r->details['born_on'])->format('j F Y') }} ({{ \Illuminate\Support\Carbon::parse($r->details['born_on'])->age }})</dd>@endif
+                        @if (! empty($r->details['born_on']))<dt class="col-4">Date of birth</dt><dd class="col-8">{{ \Illuminate\Support\Carbon::parse($r->details['born_on'])->format('d/m/Y') }} ({{ \Illuminate\Support\Carbon::parse($r->details['born_on'])->age }})</dd>@endif
                     </dl>
                 </div>
             </div>

@@ -629,11 +629,16 @@ private struct BirthdayStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Date of birth").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                HStack {
+                    Text("Date of birth").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                    Spacer(minLength: 8)
+                    if let day { Text(BookingText.numbers(day)).font(.subheadline).monospacedDigit().foregroundStyle(theme.fg) }
+                }
                 Card(padding: 8) {
                     DatePicker("Date of birth", selection: Binding(get: { day ?? Self.start }, set: { day = $0 }), in: Self.first ... Date(), displayedComponents: .date)
                         .datePickerStyle(.wheel)
                         .labelsHidden()
+                        .environment(\.locale, Locale(identifier: "en_GB"))
                         .frame(maxWidth: .infinity)
                 }
             }

@@ -50,7 +50,7 @@ enum SupportText {
     static let name = "Member Support"
 
     static func closed(by: String?, at: String?) -> String {
-        let day = at.flatMap { BookingText.parse($0) }.map { $0.formatted(Date.FormatStyle().locale(Locale(identifier: "en_GB")).weekday(.abbreviated).day().month(.abbreviated)) } ?? ""
+        let day = at.map { BookingText.day($0) } ?? ""
         let who = by == "support" ? "Our team closed" : "You closed"
         return "\(who) this request on \(day). Start a new request for anything else."
     }

@@ -172,7 +172,8 @@ spec is not in the repo: ask the user.
   or "%" (except a brand's stars, U 2026-12-25): `features/src/format.ts` (iOS `StandingText`, `BookingText`,
   `HouseText`) words them: counts are digits, never spelled out (U 2026-12-25), "An audience of 129K"
   (`shortCount()`: one decimal, half up, "<1K"), replies in short bounds, dates
-  through `formatSlot()`. Nothing names the product or domain in code: `{app}`
+  through `formatSlot()`. **Every date is dd/mm/yyyy (U 2026-12-26)**, no weekday, no month's name (`formatDay`,
+  iOS `BookingText.numbers`, PHP `d/m/Y`, typed in `DateField`, never `type="date"`; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
   in i18n, `APP_NAME`, `APP_URL`, `config('app.support_email')`, iOS
   `AppConfig.displayName`.
 - **Photos never animate (U)**; carousels swipe, dots are buttons, no arrows;
@@ -651,7 +652,7 @@ spec is not in the repo: ask the user.
 - `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
-- Profiles are public at `/{username}` (guests get a Collaborate strip); hidden when
+- Profiles are public at `/{username}` (guests get a Collaborate strip that asks to log in or to sign up, with `?return=` back to it (U 2026-12-26; kept in `return-to` for the ways in that go on from an email)); hidden when
   suspended, paused, blocked, or a brand waiting for approval: then a 404, "Nobody here".
   **Nobody can make theirs private (U 2026-12-26).** Share (web `ShareProfile`: the phone's own
   sheet, on a desktop the link is copied; iOS `ShareLink`). 

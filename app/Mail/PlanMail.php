@@ -26,7 +26,7 @@ class PlanMail extends Mailable
             "Thank you. This is the invoice for the plan of {$brand->business_name}. It’s paid, so there’s nothing left to do.",
         ], [
             'Amount' => Plan::money($invoice->total_cents),
-            'Date' => $invoice->issued_at->format('j F Y'),
+            'Date' => $invoice->issued_at->format('d/m/Y'),
         ], ['label' => 'See the invoice', 'url' => (string) ($invoice->page_url ?: self::page())], "You get this because invoices of {$brand->business_name} go to this address. Change it under Your plan, Billing details.");
     }
 
@@ -41,7 +41,7 @@ class PlanMail extends Mailable
     /** Two weeks before free months are over. */
     public static function ending(BrandProfile $brand, Plan $plan, Carbon $until, Plan $then): self
     {
-        $day = $until->format('j F');
+        $day = $until->format('d/m/Y');
 
         return new self("Your free time on {$plan->name} ends on {$day}", [
             "{$brand->business_name} has {$plan->name} for free until {$day}. After that it’s on {$then->name}, unless you choose a plan.",

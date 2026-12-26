@@ -322,12 +322,12 @@ enum BookingText {
         }
     }
 
-    /// "Sat 19 Dec · 19:30", or "Sat 19 Dec · Any time". An any-time day is
+    /// "19/12/2026 · 19:30", or "19/12/2026 · Any time". An any-time day is
     /// read in UTC so it never shifts a day (as on the web).
     static func slot(_ iso: String, anyTime: Bool) -> String {
         guard let date = parse(iso) else { return iso }
         let zone = anyTime ? TimeZone(identifier: "UTC") ?? .current : .current
-        let day = date.formatted(Date.FormatStyle(timeZone: zone).locale(locale).weekday(.abbreviated).day().month(.abbreviated))
+        let day = numbers(date, zone)
         if anyTime { return "\(day) · Any time" }
         let time = date.formatted(Date.FormatStyle(timeZone: zone).locale(locale).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
         return "\(day) · \(time)"
@@ -335,16 +335,19 @@ enum BookingText {
 
     static func moment(_ iso: String) -> String { slot(iso, anyTime: false) }
 
-    /// "Sat 19 Dec"
+    /// "19/12/2026"
     static func day(_ iso: String) -> String {
         guard let date = parse(iso) else { return iso }
-        return date.formatted(Date.FormatStyle().locale(locale).weekday(.abbreviated).day().month(.abbreviated))
+        return numbers(date)
     }
 
-    /// "26 February 2027"
-    static func date(_ iso: String) -> String {
-        guard let date = parse(iso) else { return iso }
-        return date.formatted(Date.FormatStyle().locale(locale).day().month(.wide).year())
+    /// Every date is dd/mm/yyyy, everywhere (user decision 2026-12-26), whatever calendar
+    /// or language the phone has.
+    static func numbers(_ date: Date, _ zone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let parts = calendar.dateComponents([.day, .month, .year], from: date)
+        return String(format: "%02d/%02d/%04d", parts.day ?? 0, parts.month ?? 0, parts.year ?? 0)
     }
 
     /// What the brand may do with the content, as each side reads it (en.ts `reuse.*`).

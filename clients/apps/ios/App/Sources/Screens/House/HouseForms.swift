@@ -356,6 +356,53 @@ struct SlotDraft: Identifiable, Equatable {
     }
 }
 
+/// A day, always dd/mm/yyyy (user decision 2026-12-26): Apple's own small picker writes
+/// it with the month's name. A tap opens Apple's calendar below it.
+private struct DayRow: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    private let label: String
+    @Binding private var day: Date
+    private let from: Date
+    @State private var isOpen = false
+
+    init(_ label: String, day: Binding<Date>, from: Date) {
+        self.label = label
+        _day = day
+        self.from = from
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(label)
+                Spacer(minLength: 8)
+                Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
+                    Text(BookingText.numbers(day))
+                        .monospacedDigit()
+                        .foregroundStyle(isOpen ? theme.accent : theme.fg)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .background(theme.surfaceRaised, in: Capsule())
+                        .opacity(isEnabled ? 1 : 0.5)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
+                .accessibilityValue(BookingText.numbers(day))
+            }
+            if isOpen, isEnabled {
+                DatePicker(label, selection: $day, in: from..., displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+            }
+        }
+        // Chosen: the calendar has done its work.
+        .onChange(of: day) { old, new in
+            if !Calendar.current.isDate(old, inSameDayAs: new) { withAnimation(.snappy) { isOpen = false } }
+        }
+    }
+}
+
 /// Date, an optional time, places and Instant Book.
 struct SlotFields: View {
     @Environment(\.theme) private var theme
@@ -372,7 +419,7 @@ struct SlotFields: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            DatePicker("Date", selection: $draft.date, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+            DayRow("Date", day: $draft.date, from: Calendar.current.startOfDay(for: Date()))
                 .disabled(dateFixed)
                 .padding(.vertical, 8)
             line

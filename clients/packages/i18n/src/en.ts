@@ -5,7 +5,7 @@
 export const en = {
   app: { loading: 'Loading' },
   nav: { label: 'Main', settings: 'Settings', home: 'Home', discover: 'Discover', bookings: 'Bookings', inbox: 'Inbox', me: 'Me' },
-  common: { anyTime: 'Any time', close: 'Close', continue: 'Continue', back: 'Back', pagesOf: 'Pages: {list}', page: 'Page {n}', previousPage: 'Previous page', nextPage: 'Next page' },
+  common: { anyTime: 'Any time', dateWrong: 'Please enter a date as dd/mm/yyyy.', close: 'Close', continue: 'Continue', back: 'Back', pagesOf: 'Pages: {list}', page: 'Page {n}', previousPage: 'Previous page', nextPage: 'Next page' },
   /** Creators' statuses (Reputation::LABELS); the card prints City Elite as Elite (API tier_label). */
   tier: { member: 'Member', insider: 'Insider', club: 'Club', city_elite: 'City Elite' },
   auth: {
@@ -1187,6 +1187,11 @@ export const en = {
     viewPhoto: "{name}'s photo",
     collaborateMe: 'Collaborate with me',
     collaborateUs: 'Collaborate with us',
+    collaborateWith: 'Collaborate with {name}',
+    collaborateAsBrand: 'Log in to your brand’s account, or sign up your brand. We bring you back to this page.',
+    collaborateAsCreator: 'Log in as a creator, or sign up as one. We look at every request first and bring you back to this page once your card is active.',
+    collaborateLogin: 'Log in',
+    collaborateJoin: 'Sign up',
     locationsOne: '1 location',
     locationsMany: '{count} locations',
     openOne: '1 open invitation',

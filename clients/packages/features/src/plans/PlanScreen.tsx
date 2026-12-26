@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
-import { formatDate, money } from '../format';
+import { formatDay, money } from '../format';
 import { useMe } from '../session';
 import { PlanPanel } from './PlanPanel';
 import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan } from './queries';
@@ -16,13 +16,13 @@ const freeName = (d: HousePlan) => d.plans.find((p) => p.price_cents === 0)?.nam
 function standsAt(d: HousePlan): string {
   const { current: now, subscription: sub } = d;
   const free = freeName(d);
-  const until = now.until ? formatDate(now.until) : '';
+  const until = now.until ? formatDay(now.until) : '';
   if (!sub) return now.until ? t('plan.free', { date: until, free }) : t('plan.nothing');
   if (owes(d)) return t('plan.owed');
-  if (sub.ends_at) return t('plan.ending', { date: until || formatDate(sub.ends_at), free });
+  if (sub.ends_at) return t('plan.ending', { date: until || formatDay(sub.ends_at), free });
   const price = money(sub.price_cents);
   if (now.slug !== sub.slug && until) return t('plan.then', { date: until, next: sub.plan, price });
-  const date = sub.renews_at ? formatDate(sub.renews_at) : '';
+  const date = sub.renews_at ? formatDay(sub.renews_at) : '';
   return t(sub.status === 'trialing' ? 'plan.firstPayment' : 'plan.renews', { price, date });
 }
 
@@ -78,10 +78,10 @@ function Ours({ d }: { d: HousePlan }) {
     const quiet = onAccent ? ('quiet' as const) : ('secondary' as const);
     const mine = sub ? p.slug === sub.slug : !d.current.until && p.slug === d.current.slug;
     // Chosen already, but a better plan still runs: it takes over when that one is over.
-    if (mine && !ends) return <Mark>{sub && p.slug !== d.current.slug && d.current.until ? t('plan.yoursFrom', { date: formatDate(d.current.until) }) : t('plan.yours')}</Mark>;
+    if (mine && !ends) return <Mark>{sub && p.slug !== d.current.slug && d.current.until ? t('plan.yoursFrom', { date: formatDay(d.current.until) }) : t('plan.yours')}</Mark>;
     if (p.price_cents === 0) {
       if (sub && !ends) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
-      return d.current.until ? <Small onAccent={onAccent}>{t('plan.from', { date: formatDate(d.current.until) })}</Small> : null;
+      return d.current.until ? <Small onAccent={onAccent}>{t('plan.from', { date: formatDay(d.current.until) })}</Small> : null;
     }
     if (!p.buyable) return null;
     if (mine) return <Button variant={quiet} className="w-full" disabled={busy} onClick={stay}>{t('plan.keep', { plan: p.name })}</Button>;
@@ -89,7 +89,7 @@ function Ours({ d }: { d: HousePlan }) {
     return (
       <div className="flex flex-col gap-3">
         <Button variant={onAccent ? 'quiet' : 'primary'} className="w-full" disabled={busy} onClick={() => checkout.mutate(p.slug, go)}>{t('plan.choose', { plan: p.name })}</Button>
-        {p.first_charge_at ? <Small onAccent={onAccent}>{t('plan.nothingBefore', { date: formatDate(p.first_charge_at) })}</Small> : null}
+        {p.first_charge_at ? <Small onAccent={onAccent}>{t('plan.nothingBefore', { date: formatDay(p.first_charge_at) })}</Small> : null}
       </div>
     );
   };
@@ -138,8 +138,8 @@ function Ours({ d }: { d: HousePlan }) {
             {d.invoices.map((i) => (
               <ListRow
                 key={i.number ?? i.issued_at}
-                title={i.number ?? formatDate(i.issued_at)}
-                subtitle={formatDate(i.issued_at)}
+                title={i.number ?? formatDay(i.issued_at)}
+                subtitle={formatDay(i.issued_at)}
                 trailing={<span className="flex items-center gap-3 font-display tabular-nums">{money(i.total_cents)}{i.url ? <Icon name="arrowUpRight" size="sm" className="text-fg-muted" /> : null}</span>}
                 onClick={i.url ? () => window.open(i.url ?? '', '_blank', 'noopener') : undefined}
               />
@@ -169,7 +169,7 @@ function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | null; onC
   const sub = d.subscription;
   if (!to || !sub) return null;
   const leaves = to.price_cents === 0;
-  const until = sub.renews_at ? formatDate(sub.renews_at) : '';
+  const until = sub.renews_at ? formatDay(sub.renews_at) : '';
   const price = money(to.price_cents);
   const waits = sub.status === 'trialing';
   const dearer = to.price_cents > sub.price_cents;
@@ -184,7 +184,7 @@ function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | null; onC
   const error = change.error ?? end.error;
   const go = () =>
     leaves
-      ? end.mutate(undefined, { onSuccess: (r) => { toast.show(t('plan.ended', { date: r.ends_at ? formatDate(r.ends_at) : until })); onClose(); } })
+      ? end.mutate(undefined, { onSuccess: (r) => { toast.show(t('plan.ended', { date: r.ends_at ? formatDay(r.ends_at) : until })); onClose(); } })
       : change.mutate(to.slug, {
           onSuccess: (url) => {
             if (url) return window.location.assign(url);

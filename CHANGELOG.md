@@ -14,6 +14,9 @@ between two builds: those lines stand first and move under the next build's numb
 ## 0.18.1
 
 Better
+- Every date is written dd/mm/yyyy: on the website, in the app, in emails and in the admin, and where a date is typed.
+- "Collaborate with me" and "Collaborate with us" on a public profile ask whether to log in or to sign up. Both lead back to that profile: at once, or for a new creator once their card is active.
+- The Inbox shows the time for what came today and the date for everything older, on the website and in the app.
 - iPhone: the conversations and updates in the Inbox stand on a rounded surface, as on the website, no longer straight on the background.
 
 Fixed

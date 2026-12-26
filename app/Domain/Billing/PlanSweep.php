@@ -57,7 +57,7 @@ class PlanSweep
             if (! $now->isFreeTime() || $now->until?->ne($grant->ends_at) || Plans::subscription($grant->brand)?->counts() || $grant->starts_at->diffInDays($grant->ends_at) < 27) {
                 continue;
             }
-            $this->tell($grant->brand, 'plan_ending', "Your free time on {$grant->plan->name} ends on ".$grant->ends_at->format('j F'), 'After that you’re on '.Plans::free()->name.', unless you choose a plan.', PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
+            $this->tell($grant->brand, 'plan_ending', "Your free time on {$grant->plan->name} ends on ".$grant->ends_at->format('d/m/Y'), 'After that you’re on '.Plans::free()->name.', unless you choose a plan.', PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
             $n++;
         }
 

@@ -3,7 +3,7 @@
 // Dates ahead of today, so the scenario never ages out.
 const ahead = (n) => new Date(Date.now() + n * 86400000);
 const day = (n) => ahead(n).toISOString().slice(0, 10);
-const label = (n) => ahead(n).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const label = (n) => ahead(n).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 
 export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');

@@ -22,11 +22,11 @@ final class BookingFacts
         ], fn (string $value) => $value !== '');
     }
 
-    /** In the time of the place: "Friday 25 December, 19:00". */
+    /** In the time of the place: "25/12/2026, 19:00". */
     public static function when(OfferSlot $slot, string $timezone): string
     {
         return $slot->any_time
-            ? $slot->starts_at->format('l j F').', any time'
-            : $slot->starts_at->copy()->setTimezone($timezone)->format('l j F, H:i');
+            ? $slot->starts_at->format('d/m/Y').', any time'
+            : $slot->starts_at->copy()->setTimezone($timezone)->format('d/m/Y, H:i');
     }
 }

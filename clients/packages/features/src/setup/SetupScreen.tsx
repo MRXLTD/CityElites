@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, Skeleton, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, DateField, Icon, ListRow, Skeleton, TextField } from '@collabhub/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
@@ -198,7 +198,7 @@ function BirthdayStep({ account, last }: { account: Account; last: boolean }) {
   const next = useNext('birthday', () => update.mutateAsync({ born_on: day }));
   return (
     <Next next={next} ready={day !== ''} last={last} field="born_on">
-      <TextField label={t('setup.birthdayLabel')} icon="calendar" type="date" autoComplete="bday" required min="1900-01-02" max={new Date().toISOString().slice(0, 10)} value={day} onChange={(e) => setDay(e.target.value)} error={fieldError(next.error, 'born_on')} />
+      <DateField label={t('setup.birthdayLabel')} wrong={t('common.dateWrong')} autoComplete="bday" required min="1900-01-02" max={new Date().toISOString().slice(0, 10)} value={day} onChange={setDay} error={fieldError(next.error, 'born_on')} />
     </Next>
   );
 }

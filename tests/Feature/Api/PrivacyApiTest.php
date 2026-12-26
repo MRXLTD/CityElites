@@ -171,7 +171,7 @@ class PrivacyApiTest extends TestCase
         $data = $zip->getFromName('data.json');
         $zip->close();
 
-        foreach (['+37129001122', '1995-03-14', $creator->user->email, 'Looking forward to it', 'Hello there'] as $own) {
+        foreach (['+37129001122', '14/03/1995', $creator->user->email, 'Looking forward to it', 'Hello there'] as $own) {
             $this->assertStringContainsString($own, $data);
         }
         $this->assertStringNotContainsString($brand->user->email, $data);

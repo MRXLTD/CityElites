@@ -108,8 +108,13 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('birthday');
     await at(nora, 'Your birthday');
     const day = nora.getByLabel('Date of birth');
-    expect((await day.inputValue()) === '1996-04-12', 'the birthday they applied with');
-    await day.fill('2012-04-12');
+    expect((await day.inputValue()) === '12/04/1996', 'the birthday they applied with, as dd/mm/yyyy');
+    await day.fill('31/02/1996');
+    await day.blur();
+    await nora.getByText('Please enter a date as dd/mm/yyyy.').waitFor();
+    await day.fill('');
+    await day.pressSequentially('12042012');
+    expect((await day.inputValue()) === '12/04/2012', 'the slashes come by themselves');
     await next(nora);
     await nora.getByText(/You have to be 18 or older/).waitFor();
     await shot(nora, 'setup-7-birthday');

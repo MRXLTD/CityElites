@@ -1,9 +1,10 @@
-const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+// Every date is dd/mm/yyyy, everywhere (user decision 2026-12-26).
+const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 // An "any time" slot is a calendar day the server keeps at 23:59 UTC: read its day in UTC, never shifted into the viewer's zone.
-const utcDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const utcDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 
-/** "Sat, 5 Dec · 19:30", or "Sat, 5 Dec · Any time" when the date has no time of day. */
+/** "05/12/2026 · 19:30", or "05/12/2026 · Any time" when the date has no time of day. */
 export const formatSlot = (iso: string, anyTime?: boolean): string => {
   const d = new Date(iso);
   return anyTime ? `${utcDate.format(d)} · ${t('common.anyTime')}` : `${date.format(d)} · ${time.format(d)}`;
@@ -27,12 +28,11 @@ export const slotInputs = (iso: string, anyTime?: boolean): { day: string; at: s
   return { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, at: `${two(d.getHours())}:${two(d.getMinutes())}` };
 };
 
-/** A day; an any-time date is read in UTC so it never shifts. */
+/** "05/12/2026": a day; an any-time date is read in UTC so it never shifts. */
 export const formatDay = (iso: string, anyTime = false): string => (anyTime ? utcDate : date).format(new Date(iso));
 
-const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-/** "26 March 2027": for what counts for a while, such as a plan or an invoice. */
-export const formatDate = (iso: string): string => longDate.format(new Date(iso));
+/** When a message came: "19:30" today, else its day. */
+export const formatWhen = (iso: string): string => (formatDay(iso) === date.format(new Date()) ? formatTime(iso) : formatDay(iso));
 
 /** "€69", "€74.50". */
 export const money = (cents: number): string => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);

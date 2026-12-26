@@ -426,7 +426,7 @@
                             @if ($savedCreators)<dt class="col-6">Saved creators</dt><dd class="col-6">{{ $savedCreators }}</dd>@endif
                             @if ($savedBrands)<dt class="col-6">Saved brands</dt><dd class="col-6">{{ $savedBrands }}</dd>@endif
                             @if ($savedBy)<dt class="col-6">Saved by</dt><dd class="col-6">{{ $savedBy }} {{ \Illuminate\Support\Str::plural('creator', $savedBy) }}</dd>@endif
-                            <dt class="col-6">Last opened</dt><dd class="col-6">{{ $lastDay ? \Illuminate\Support\Carbon::parse($lastDay)->format('M j, Y') : 'Not since 0.16.0' }}</dd>
+                            <dt class="col-6">Last opened</dt><dd class="col-6">{{ $lastDay ? \Illuminate\Support\Carbon::parse($lastDay)->format('d/m/Y') : 'Not since 0.16.0' }}</dd>
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
                             <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
                         </dl>
@@ -493,7 +493,7 @@
                             <div class="list-group-item">
                                 <div class="d-flex justify-content-between gap-2">
                                     <span class="{{ $n->read_at ? 'text-secondary' : 'fw-bold' }}">{{ $n->title }}</span>
-                                    <span class="text-secondary small text-nowrap"><time data-local datetime="{{ $n->created_at->toIso8601String() }}">{{ $n->created_at->format('M j, H:i') }} UTC</time></span>
+                                    <span class="text-secondary small text-nowrap"><time data-local datetime="{{ $n->created_at->toIso8601String() }}">{{ $n->created_at->format('d/m/Y H:i') }} UTC</time></span>
                                 </div>
                                 @if ($n->body)<div class="text-secondary small">{{ \Illuminate\Support\Str::limit($n->body, 90) }}</div>@endif
                             </div>

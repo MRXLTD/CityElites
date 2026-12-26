@@ -1,7 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { errorMessage } from '../errors';
-import { formatDay } from '../format';
+import { formatWhen } from '../format';
 import { SupportAvatar } from '../support/SupportAvatar';
 import { useInbox, useUnread } from './queries';
 import { UpdatesTab } from './UpdatesTab';
@@ -54,7 +54,7 @@ function Conversations({ onOpen }: { onOpen: (code: string) => void }) {
                 subtitle={r.title}
                 detail={r.last_message ?? t('inbox.noMessages')}
                 leading={r.kind === 'support' ? <SupportAvatar /> : <Avatar name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />}
-                tag={r.kind === 'support' && r.status === 'closed' ? <Pill state="neutral">{t('support.closed')}</Pill> : r.last_at ? <span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span> : null}
+                tag={r.kind === 'support' && r.status === 'closed' ? <Pill state="neutral">{t('support.closed')}</Pill> : r.last_at ? <span className="text-xs text-fg-muted">{formatWhen(r.last_at)}</span> : null}
                 trailing={
                   r.unread > 0 ? (
                     // Phones show the number alone, so the name keeps its room.

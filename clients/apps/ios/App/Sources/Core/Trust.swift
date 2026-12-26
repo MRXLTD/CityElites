@@ -74,14 +74,8 @@ struct LegalText: Decodable, Sendable {
     let version: String
     let blocks: [Block]
 
-    /// "26 December 2026"
-    var day: String {
-        let parser = DateFormatter()
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.dateFormat = "yyyy-MM-dd"
-        guard let date = parser.date(from: version) else { return version }
-        return date.formatted(Date.FormatStyle(date: .long).locale(Locale(identifier: "en_GB")))
-    }
+    /// "26/12/2026"
+    var day: String { version.split(separator: "-").reversed().joined(separator: "/") }
 }
 
 /// Privacy & security, reports and blocks. A preview build shows samples.

@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from '../rewards';
-import { Banner, Button, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
+import { Banner, Button, DateField, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { InstantBook, InstantFor } from './InstantBook';
@@ -148,7 +148,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
           {slots.map((s, i) => (
             <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
               <div className="grid gap-3 md:grid-cols-3">
-                <TextField label={t('builder.date')} icon="calendar" type="date" value={s.day} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} />
+                <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={s.day} onChange={(day) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, day } : x)))} />
                 <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={s.at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
                 <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
               </div>

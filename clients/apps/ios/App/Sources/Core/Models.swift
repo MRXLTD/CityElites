@@ -212,10 +212,6 @@ struct MemberCardData: Decodable, Sendable, Equatable {
         return "\(number.prefix(4)) \(number.suffix(4))"
     }
 
-    /// "Dec 2026", in the phone's language.
-    var memberSinceLabel: String {
-        let parser = ISO8601DateFormatter()
-        guard let date = parser.date(from: memberSince) else { return "" }
-        return date.formatted(.dateTime.month(.abbreviated).year())
-    }
+    /// "26/12/2026"
+    var memberSinceLabel: String { BookingText.parse(memberSince) == nil ? "" : BookingText.day(memberSince) }
 }

@@ -162,7 +162,7 @@ final class Statistics
         if ($this->days > 180) {
             for ($m = $this->from->copy()->startOfMonth(); $m->lt($this->to); $m = $m->copy()->addMonth()) {
                 $first = $m->lt($this->from) ? $this->from : $m;
-                $out[] = ['from' => $first->toDateString(), 'to' => $m->copy()->endOfMonth()->toDateString(), 'label' => $m->format('M'), 'title' => $m->format('F Y')];
+                $out[] = ['from' => $first->toDateString(), 'to' => $m->copy()->endOfMonth()->toDateString(), 'label' => $m->format('m/Y'), 'title' => $m->format('m/Y')];
             }
 
             return $out;
@@ -171,7 +171,7 @@ final class Statistics
         for ($d = $this->from->copy(); $d->lt($this->to); $d = $d->copy()->addDays($step)) {
             $last = $d->copy()->addDays($step - 1);
             $last = $last->gte($this->to) ? $this->to->copy()->subDay() : $last;
-            $out[] = ['from' => $d->toDateString(), 'to' => $last->toDateString(), 'label' => $d->format('j M'), 'title' => $step === 1 ? $d->format('l j F') : $d->format('j M').' to '.$last->format('j M')];
+            $out[] = ['from' => $d->toDateString(), 'to' => $last->toDateString(), 'label' => $d->format('d/m/Y'), 'title' => $step === 1 ? $d->format('d/m/Y') : $d->format('d/m/Y').' to '.$last->format('d/m/Y')];
         }
 
         return $out;

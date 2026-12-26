@@ -8,6 +8,8 @@ export { Pill, type PillProps, type StatusTone } from './components/Pill';
 export { SegmentedControl, type SegmentedOption, type SegmentedControlProps } from './components/SegmentedControl';
 export { Switch, type SwitchProps } from './components/Switch';
 export { TextField, type TextFieldProps } from './components/TextField';
+export { DateField, type DateFieldProps } from './components/DateField';
+export { isoToTyped, typeDate, typedToIso } from './typedDate';
 export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { Card, type CardProps } from './components/Card';
 export { Avatar, ProfileSquare, type AvatarProps } from './components/Avatar';

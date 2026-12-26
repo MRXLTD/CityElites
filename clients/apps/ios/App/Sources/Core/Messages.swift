@@ -137,19 +137,10 @@ enum InboxText {
         }
     }
 
-    /// "18:42" today, "Yesterday", "Mon" this week, else "12 Dec".
+    /// "18:42" today, else "12/12/2026", as on the web.
     static func when(_ iso: String) -> String {
         guard let date = BookingText.parse(iso) else { return "" }
-        let calendar = Calendar.current
-        let gb = Locale(identifier: "en_GB")
-        if calendar.isDateInToday(date) {
-            return date.formatted(Date.FormatStyle().locale(gb).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        }
-        if calendar.isDateInYesterday(date) { return "Yesterday" }
-        if let days = calendar.dateComponents([.day], from: date, to: .now).day, days < 7 {
-            return date.formatted(Date.FormatStyle().locale(gb).weekday(.abbreviated))
-        }
-        return date.formatted(Date.FormatStyle().locale(gb).day().month(.abbreviated))
+        return Calendar.current.isDateInToday(date) ? time(iso) : BookingText.day(iso)
     }
 
     static func time(_ iso: String) -> String {

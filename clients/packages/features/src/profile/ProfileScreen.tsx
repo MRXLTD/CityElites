@@ -300,17 +300,35 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
 
 /**
  * Guests on a public profile (user decision 2026-12-18): "Collaborate with
- * me/us" on the marquee video, a full-width strip flush to the bottom edge. A
- * creator's leads brands to join, a brand's leads creators to apply.
+ * me/us" on the marquee video, a full-width strip flush to the bottom edge. It
+ * asks whether to log in or to sign up (user decision 2026-12-26): on a creator's
+ * page as a brand, on a brand's as a creator. Both lead back here.
  */
-export function CollaborateStrip({ username, onCollaborate }: { username: string; onCollaborate: (type: 'influencer' | 'brand') => void }) {
+export function CollaborateStrip({ username, onLogin, onJoin }: { username: string; onLogin: () => void; onJoin: (as: 'influencer' | 'brand') => void }) {
   const q = useProfile(username);
+  const [asking, setAsking] = useState(false);
   if (!q.data) return null;
   const label = q.data.type === 'brand' ? t('profile.collaborateUs') : t('profile.collaborateMe');
   return (
-    <button type="button" onClick={() => onCollaborate(q.data.type)} className="tap flex h-14 w-full items-center overflow-hidden outline-focus focus-visible:outline-2">
-      <span className="sr-only">{label}</span>
-      <Marquee className="w-full" items={[label]} videoSrc="/gfx/video/landing-strip.mp4" />
-    </button>
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => setAsking(true)} className="tap flex h-14 w-full items-center overflow-hidden outline-focus focus-visible:outline-2">
+        <span className="sr-only">{label}</span>
+        <Marquee className="w-full" items={[label]} videoSrc="/gfx/video/landing-strip.mp4" />
+      </button>
+      <Sheet
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('profile.collaborateWith', { name: q.data.name })}
+        closeLabel={t('common.close')}
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="quiet" size="lg" onClick={onLogin}>{t('profile.collaborateLogin')}</Button>
+            <Button size="lg" onClick={() => onJoin(q.data.type === 'brand' ? 'influencer' : 'brand')}>{t('profile.collaborateJoin')}</Button>
+          </div>
+        }
+      >
+        <p className="text-fg-muted">{t(q.data.type === 'brand' ? 'profile.collaborateAsCreator' : 'profile.collaborateAsBrand')}</p>
+      </Sheet>
+    </>
   );
 }
