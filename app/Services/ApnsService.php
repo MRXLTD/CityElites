@@ -30,7 +30,7 @@ class ApnsService
             && filled(config('services.apns.team_id')) && filled(config('services.apns.bundle_id'));
     }
 
-    /** @param array{title: string, body?: ?string, url?: ?string, tag?: ?string} $payload */
+    /** @param array{title: string, body?: ?string, url?: ?string, tag?: ?string, brand?: ?string} $payload */
     public function sendToUser(User $user, array $payload): void
     {
         if (! $this->isConfigured() || $user->isSuspended()) {
@@ -60,7 +60,7 @@ class ApnsService
                     'thread-id' => $payload['tag'] ?? null,
                 ], fn ($value) => $value !== null),
                 'url' => $payload['url'] ?? '/inbox?tab=updates',
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            ] + (isset($payload['brand']) ? ['brand' => $payload['brand']] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
             $headers = array_filter([
                 'authorization' => 'bearer '.$this->providerToken(),
                 'apns-topic' => (string) config('services.apns.bundle_id'),

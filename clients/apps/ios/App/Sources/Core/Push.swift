@@ -26,11 +26,17 @@ final class Push {
         case refused
     }
 
+    /// A tapped notice: its page, and which of their brands it is about.
+    struct Tapped: Equatable, Sendable {
+        let url: String
+        var brand: String? = nil
+    }
+
     static let shared = Push()
 
     private(set) var status = Status.checking
     /// The page a tapped notice is about, until the tabs have opened it.
-    var opening: String?
+    var opening: Tapped?
     /// Counts the notices that came while the app was open: the Inbox looks again at once.
     private(set) var arrivals = 0
 

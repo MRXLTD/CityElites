@@ -56,7 +56,7 @@ struct ThreadScreen: View {
                     }
                     ForEach(items) { item in
                         switch item.kind {
-                        case .message(let message): bubble(message)
+                        case .message(let message): bubble(message, by: item.author)
                         case .event(let event):
                             if item.id == "e0", let invitation = thread?.invitation {
                                 invitationCard(event, invitation)
@@ -138,6 +138,8 @@ struct ThreadScreen: View {
         let id: String
         let date: Date
         let kind: Kind
+        /// Who of the team wrote it, above the first of their messages in a row.
+        var author: String? = nil
     }
 
     /// Messages and booking milestones in time order.
@@ -146,7 +148,19 @@ struct ThreadScreen: View {
         // What happened before the oldest message shown comes with the messages around it.
         let from: Date = hasOlder ? (m.first?.date ?? .distantPast) : .distantPast
         let e = events.enumerated().map { Item(id: "e\($0.offset)", date: BookingText.parse($0.element.at) ?? .distantPast, kind: .event($0.element)) }
-        return (m + e.filter { $0.date >= from }).sorted { $0.date < $1.date }
+        return named((m + e.filter { $0.date >= from }).sorted { $0.date < $1.date })
+    }
+
+    private func named(_ items: [Item]) -> [Item] {
+        var items = items
+        var last: String?
+        for i in items.indices {
+            var author: String?
+            if case .message(let message) = items[i].kind { author = message.author }
+            if author != last { items[i].author = author }
+            last = author
+        }
+        return items
     }
 
     private var lastMineSeen: Int? {
@@ -155,8 +169,9 @@ struct ThreadScreen: View {
     }
 
     @ViewBuilder
-    private func bubble(_ m: ThreadMessage) -> some View {
+    private func bubble(_ m: ThreadMessage, by author: String?) -> some View {
         VStack(alignment: m.mine ? .trailing : .leading, spacing: 4) {
+            if let author { Text(author).controlLabel(size: 10).foregroundStyle(theme.fgMuted) }
             HStack {
                 if m.mine { Spacer(minLength: 48) }
                 VStack(alignment: .leading, spacing: 8) {

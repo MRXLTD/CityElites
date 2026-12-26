@@ -1,11 +1,66 @@
 import DesignSystem
 import SwiftUI
 
+/// Leaving: the team of a brand somebody else opened, or the membership itself.
+struct LeaveScreen: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if session.shown?.isInTeam == true { LeaveTeam() } else { LeaveMembership() }
+    }
+}
+
+/// Everybody in a brand's team but whoever opened it (user decision 2026-12-25).
+private struct LeaveTeam: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    @State private var busy = false
+    @State private var failure: String?
+
+    private var brand: String { session.shown?.displayName ?? "" }
+    private var isLast: Bool { (session.shown?.brands?.count ?? 0) < 2 }
+
+    var body: some View {
+        PageScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("You no longer get into \(brand). What you did stays in its bookings and conversations.")
+                if isLast { Text("It’s the only brand you work for, so your login is deleted too.") }
+                if let failure { FormMessage(failure) }
+                Button("Leave the team") { Task { await leave() } }
+                    .buttonStyle(.primary)
+                    .disabled(busy)
+                    .padding(.top, 6)
+            }
+            .foregroundStyle(theme.fgMuted)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+            .padding(20)
+        }
+        .topGlass()
+        .background(theme.bg)
+        .navigationTitle("Leave the team")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func leave() async {
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do {
+            try await session.leaveTeam()
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+}
+
 /// Leave (user decision 2026-12-18): Pause membership (the accent choice:
 /// logging in again reactivates; after a year paused the card is cancelled,
 /// with an email a week before) or, muted, Cancel my card (password or an
 /// emailed code, optional reason). Both sign out.
-struct LeaveScreen: View {
+private struct LeaveMembership: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @State private var hasPassword = true
@@ -189,8 +244,8 @@ struct LeaveScreen: View {
         busy = true
         defer { busy = false }
         do {
-            try await AccountAPI.cancelCard(password: hasPassword ? password : nil, code: hasPassword ? nil : typed, reason: reason, session)
-            await signedOut()
+            let staysIn = try await AccountAPI.cancelCard(password: hasPassword ? password : nil, code: hasPassword ? nil : typed, reason: reason, session)
+            await session.wentAway(staysIn: staysIn)
         } catch {
             password = ""
             code = ""

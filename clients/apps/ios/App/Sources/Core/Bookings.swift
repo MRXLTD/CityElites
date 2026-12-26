@@ -136,6 +136,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     let cancelsLate: Bool?
     /// Brands: this creator has been to them on this invitation before.
     let beenBefore: Bool?
+    /// Brands: who of the team scanned the card.
+    var checkedInBy: String? = nil
     /// What the creator wrote when objecting to a no-show.
     let objection: String?
 
@@ -217,6 +219,12 @@ struct RescheduleBody: Encodable, Sendable {
 
 /// The web's words for bookings (en.ts `bookings.*`), in one place.
 enum BookingText {
+    /// "yesterday", "2 hours ago".
+    static func ago(_ iso: String) -> String {
+        guard let date = parse(iso) else { return "" }
+        return date.formatted(Date.RelativeFormatStyle(presentation: .named, locale: Locale(identifier: "en_GB")))
+    }
+
     static func status(_ status: String) -> String {
         switch status {
         case "requested": return "Requested"

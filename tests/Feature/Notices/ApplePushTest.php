@@ -3,6 +3,7 @@
 namespace Tests\Feature\Notices;
 
 use App\Domain\Notices\NoticeKind;
+use App\Domain\Team\Team;
 use App\Models\AppNotification;
 use App\Models\Device;
 use App\Models\User;
@@ -65,6 +66,22 @@ class ApplePushTest extends TestCase
     private function phone(User $user, array $attributes = []): Device
     {
         return Device::query()->create($attributes + ['user_id' => $user->id, 'platform' => 'ios', 'token' => self::TOKEN]);
+    }
+
+    public function test_a_brands_notice_says_whose_it_is_to_somebody_with_several(): void
+    {
+        $this->apple([new Response(200), new Response(200)]);
+        $brand = $this->makeBrand();
+        $this->phone($brand->user);
+        $told = fn () => json_decode((string) end($this->sent)['request']->getBody(), true);
+
+        AppNotification::send($brand->user, 'v2_requested', 'Mia requested to join', 'Lunch', '/requests/CABCD');
+        $this->assertSame($brand->user->code, $told()['brand'], 'The app opens the page of that brand');
+        $this->assertSame('Request · Lunch', $told()['aps']['alert']['body']);
+
+        app(Team::class)->open($brand->user, 'Rooftop');
+        AppNotification::send($brand->user, 'v2_requested', 'Mia requested to join', 'Lunch', '/requests/CABCD');
+        $this->assertSame($brand->business_name.' · Request · Lunch', $told()['aps']['alert']['body']);
     }
 
     public function test_an_update_reaches_the_phone_signed_with_the_key(): void

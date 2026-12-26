@@ -77,6 +77,12 @@ final class Acting
             ->filter(fn (TeamMember $s) => $s->brand?->user !== null)->values();
     }
 
+    /** Whoever works for several brands has to hear which one something is about. */
+    public static function hasSeveral(User $login): bool
+    {
+        return self::seats($login)->count() > 1;
+    }
+
     public static function now(): ?self
     {
         $now = request()->attributes->get(self::class);

@@ -45,6 +45,10 @@ private struct ShutPage: View {
                     .disabled(session.isWorking)
                 Button("Get support") { step = .write }
                     .buttonStyle(.secondary)
+                ChangeBrand()
+                    .font(.footnote)
+                    .foregroundStyle(theme.fgMuted)
+                    .buttonStyle(.plain)
             }
         }
     }

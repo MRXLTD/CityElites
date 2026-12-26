@@ -114,9 +114,7 @@ struct PrivacyScreen: View {
 
     private func used(_ signIn: SignIn) -> String? {
         if signIn.current { return "This device" }
-        guard let last = signIn.lastActiveAt.flatMap(BookingText.parse) else { return nil }
-        let style = Date.RelativeFormatStyle(presentation: .named, locale: Locale(identifier: "en_GB"))
-        return "Last used \(last.formatted(style))"
+        return signIn.lastActiveAt.map { "Last used \(BookingText.ago($0))" }
     }
 
     private var visibilitySection: some View {

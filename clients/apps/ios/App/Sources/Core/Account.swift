@@ -49,6 +49,8 @@ struct AccountData: Decodable, Sendable {
     /// What goes into a bio to show that the account is theirs.
     var proofCode: String? = nil
     var guestsSeeProfile: Bool? = nil
+    /// The person's own name, for the team; none when the login is the brand's own account.
+    var ownName: String? = nil
 
     /// We are looking at one of the bios right now.
     var isChecking: Bool { socials.contains { $0.proof == "checking" } }
@@ -71,6 +73,7 @@ struct AccountPatch: Encodable, Sendable {
     var phone: String?
     var bornOn: String?
     var guestsSeeProfile: Bool?
+    var ownName: String?
 }
 
 /// `GET /account/open-bookings`: to finish or cancel before pausing.
@@ -161,11 +164,14 @@ enum AccountAPI {
         try await apply(session) { try await $0.post("account/email/verify", CodeBody(code: code)) }
     }
 
-    /// Cancel my card: the password, or a code from `auth/login-code`; an optional reason. The server removes the account.
-    static func cancelCard(password: String?, code: String?, reason: String, _ session: Session) async throws {
+    /// Cancel my card: the password, or a code from `auth/login-code`; an optional reason. The server removes the
+    /// account. True when the login lives on, for another brand of theirs.
+    static func cancelCard(password: String?, code: String?, reason: String, _ session: Session) async throws -> Bool {
+        struct Gone: Decodable, Sendable { let signedIn: Bool? }
         let api = try server(session)
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        _ = try await api.post("account/delete", CancelBody(password: password, code: code, reason: trimmed.isEmpty ? nil : trimmed), as: Empty.self)
+        let gone: Gone = try await api.post("account/delete", CancelBody(password: password, code: code, reason: trimmed.isEmpty ? nil : trimmed))
+        return gone.signedIn == true
     }
 
     static func openBookings(_ session: Session) async throws -> [OpenBooking] {

@@ -213,14 +213,23 @@ class AppNotification extends Model
         if ($recipient->paused_at !== null || ! NoticeKind::wants($recipient, NoticeKind::of((string) $this->type), 'push')) {
             return;
         }
+        $body = $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·');
         app(Push::class)->send($recipient, [
             'title' => $this->title,
-            'body' => $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·'),
+            'body' => implode(' · ', array_filter([$this->brandToName($recipient), $body])),
             'url' => $this->url ?: '/inbox?tab=updates',
             'icon' => $this->image_url,
             'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.$this->id,
             'type' => $this->type,
+            // The iPhone changes over to it before it opens the page.
+            'brand' => $this->brand?->user?->code,
         ]);
+    }
+
+    /** The brand this is about, for whoever works for several; null for everybody else. */
+    public function brandToName(User $recipient): ?string
+    {
+        return $this->brand !== null && Acting::hasSeveral($recipient) ? (string) $this->brand->business_name : null;
     }
 
     /**

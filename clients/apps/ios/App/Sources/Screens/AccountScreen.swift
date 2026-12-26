@@ -49,6 +49,7 @@ private struct AccountForm: View {
     @State private var businessName = ""
     @State private var contactName = ""
     @State private var contactPhone = ""
+    @State private var ownName = ""
     // Email
     @State private var newEmail = ""
     @State private var pendingEmail: String?
@@ -75,6 +76,7 @@ private struct AccountForm: View {
         List {
             photoSection
             detailsSection
+            if account.ownName != nil { youSection }
             emailSection
             if !isBrand {
                 socialsSection
@@ -135,6 +137,19 @@ private struct AccountForm: View {
             header("Details")
         } footer: {
             if !isBrand { Text("Known as is optional, and shown instead of your name. Your phone number is for urgent questions about a booking. Only our team sees it.") }
+        }
+    }
+
+    /// The person, beside the brand they work for (user decision 2026-12-25).
+    private var youSection: some View {
+        Section {
+            field("Your name", $ownName, content: .name)
+            saveButton("you", disabled: ownName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { await saveOwnName() }
+            message("you")
+        } header: {
+            header("You")
+        } footer: {
+            Text("Your team sees it, next to what you do.")
         }
     }
 
@@ -282,7 +297,7 @@ private struct AccountForm: View {
     private var leaveSection: some View {
         Section {
             NavigationLink(value: AppRoute.leave) {
-                Text("Leave \(AppConfig.displayName)")
+                Text(account.user.isInTeam ? "Leave the team" : "Leave \(AppConfig.displayName)")
                     .font(.footnote)
                     .foregroundStyle(theme.fgMuted)
             }
@@ -344,6 +359,7 @@ private struct AccountForm: View {
         businessName = a.businessName ?? ""
         contactName = a.contactName ?? ""
         contactPhone = a.contactPhone ?? ""
+        ownName = a.ownName ?? ""
         pendingEmail = a.pendingEmail
         handles = Dictionary(a.socials.map { ($0.platform, $0.username) }, uniquingKeysWith: { first, _ in first })
         cities = a.cities
@@ -373,6 +389,10 @@ private struct AccountForm: View {
                 : AccountPatch(name: trim(name), knownAs: trim(knownAs), phone: phone.isEmpty ? nil : phone)
             return try await AccountAPI.update(patch, session)
         }
+    }
+
+    private func saveOwnName() async {
+        await run("you") { try await AccountAPI.update(AccountPatch(ownName: ownName.trimmingCharacters(in: .whitespacesAndNewlines)), session) }
     }
 
     private func requestEmail() async {
