@@ -299,9 +299,9 @@ struct HouseInvitationScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(creator.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg).lineLimit(1)
                 if !creator.line.isEmpty { Text(creator.line).font(.footnote).foregroundStyle(theme.fgMuted).lineLimit(1) }
-                Text(creator.trip?.line ?? StandingText.audience(creator.audience))
+                Text(StandingText.audience(creator.audience))
                     .font(.footnote)
-                    .foregroundStyle(creator.trip == nil ? theme.fgMuted : theme.accent)
+                    .foregroundStyle(theme.fgMuted)
             }
             Spacer(minLength: 8)
             StatusTag(badge: creator.badge)

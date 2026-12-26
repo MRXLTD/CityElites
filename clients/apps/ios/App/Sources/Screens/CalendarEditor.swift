@@ -20,7 +20,7 @@ struct CalendarEditor: UIViewControllerRepresentable {
         event.url = visit.url.flatMap(URL.init(string:))
         event.isAllDay = visit.allDay
         if visit.allDay {
-            let day = TripText.day(visit.startsAt) ?? Date()
+            let day = Self.day(visit.startsAt) ?? Date()
             event.startDate = day
             event.endDate = day
         } else {
@@ -37,6 +37,13 @@ struct CalendarEditor: UIViewControllerRepresentable {
         form.event = event
         form.editViewDelegate = context.coordinator
         return form
+    }
+
+    /// "2027-02-12" as midday of that day on this phone.
+    private static func day(_ text: String) -> Date? {
+        let parts = text.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
     }
 
     func updateUIViewController(_ form: EKEventEditViewController, context: Context) {}

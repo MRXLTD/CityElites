@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Notices\InvitationMatch;
-use App\Domain\Travel\Near;
 use App\Models\AppNotification;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -47,7 +46,7 @@ class AnnounceInvitations extends Command
     /** @param Collection<int, int> $offerIds */
     private function tell(int $userId, Collection $offerIds): int
     {
-        $creator = InfluencerProfile::query()->where('user_id', $userId)->with('user', 'locations.location', 'trips.location')->first();
+        $creator = InfluencerProfile::query()->where('user_id', $userId)->with('user', 'locations.location')->first();
         if (! $creator?->user || $creator->user->isSuspended() || $creator->user->paused_at !== null) {
             return 0;
         }
@@ -72,14 +71,13 @@ class AnnounceInvitations extends Command
                 continue;
             }
             $brand = $offer->brandProfile;
-            $trip = Near::trip($creator, $offer);
-            $city = $trip?->location?->name ?? $offer->eligibleLocations()->pluck('city')->filter()->first();
+            $city = $offer->eligibleLocations()->pluck('city')->filter()->first();
             $first = EarlyAccess::hours($status) > 0 && EarlyAccess::opensAt($offer, 'member') !== null;
             AppNotification::send(
                 $creator->user,
                 'new_invitation',
                 $brand->user->displayName().' has a new invitation for you',
-                implode(' · ', array_filter([(string) $offer->displayName(), (string) $city, $trip ? 'On your trip' : null, $first ? 'Early access' : null])),
+                implode(' · ', array_filter([(string) $offer->displayName(), (string) $city, $first ? 'Early access' : null])),
                 '/discover/'.$offer->code,
                 $brand->profileImageUrl(),
                 $brand->user,

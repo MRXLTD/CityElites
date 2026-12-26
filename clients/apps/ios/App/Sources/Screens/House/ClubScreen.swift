@@ -77,8 +77,6 @@ struct ClubScreen: View {
         switch filters.show {
         case .saved where !narrowed:
             EmptyList(systemImage: "bookmark", title: "Nobody saved yet", message: "Tap the bookmark on a creator to keep them here. Only your team sees this list.")
-        case .coming where !narrowed:
-            EmptyList(systemImage: "airplane", title: "Nobody is on the way", message: "Creators whose trip leads to a city of yours appear here.")
         default:
             EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
         }
@@ -142,11 +140,7 @@ private struct ClubCard: View {
             }
             VStack(spacing: 3) {
                 Text(StandingText.audience(member.audience)).font(.footnote).foregroundStyle(theme.fg)
-                if let trip = member.trip {
-                    Text(trip.line).font(.footnote).foregroundStyle(theme.accent)
-                } else {
-                    Text(member.city ?? "@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
-                }
+                Text(member.city ?? "@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
                 if let niche = member.niches.first {
                     Text(member.niches.count > 1 ? "\(niche) · +\(member.niches.count - 1)" : niche)
                         .controlLabel(size: 9).foregroundStyle(theme.fgSubtle).padding(.top, 2)

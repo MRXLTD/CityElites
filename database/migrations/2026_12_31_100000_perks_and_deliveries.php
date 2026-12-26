@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Perks by status, places for tonight, trips, saved creators, deliveries of
+ * Perks by status, places for tonight, saved creators, deliveries of
  * several links and pictures, and our own statistics (user decisions 2026-12-25).
  */
 return new class extends Migration
@@ -42,15 +42,6 @@ return new class extends Migration
             $table->unique(['brand_profile_id', 'influencer_profile_id']);
         });
 
-        Schema::create('trips', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('influencer_profile_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('location_id')->constrained()->cascadeOnDelete();
-            $table->date('starts_on');
-            $table->date('ends_on')->index();
-            $table->timestamps();
-        });
-
         // What a creator hands in: links and pictures. A picture waits here (without sent_at) until they do.
         Schema::create('delivery_items', function (Blueprint $table) {
             $table->id();
@@ -80,7 +71,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['site_days', 'member_days', 'delivery_items', 'trips', 'saved_creators'] as $name) {
+        foreach (['site_days', 'member_days', 'delivery_items', 'saved_creators'] as $name) {
             Schema::dropIfExists($name);
         }
         Schema::table('offer_slots', function (Blueprint $table) {

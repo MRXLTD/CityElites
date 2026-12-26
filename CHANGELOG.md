@@ -13,7 +13,6 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## 0.16.0
 
-- Trips: a creator says when they are in another city. Brands there see it in the Club, Discover shows what is open on those days, and it is on their public profile.
 - Tonight: a brand offers places for the same day on an invitation. They are booked at once, and eligible creators nearby get an alert, at most two a day, with a switch of its own in App settings.
 - A status is worth more: new invitations open for City Elite first, then the Club, then Insider, then everybody (the hours are set in the admin). Who has a higher status is first on the waitlist, and shown first in the Club and among a brand's requests.
 - Brands choose who an invitation is for, from which status a request is confirmed at once, and an extra for higher statuses, such as a second guest.
@@ -24,7 +23,6 @@ between two builds: those lines stand first and move under the next build's numb
 - Add to calendar: a confirmed booking goes into Apple's, Google's or Outlook's calendar with the time, the address and a reminder.
 - After a decline, when a request has run out or an invitation is full: up to three others the creator is eligible for.
 - Take a photo in a conversation, on phones and on the iPhone.
-- Discover: one Filters button above the invitations. The order, For you or All, and the niches open from it.
 - Shared links show a picture and a text: a profile its photo, name and city; an invitation its cover, title and brand.
 - Without internet: what was loaded in the last two weeks can still be read, and My Card always opens, on the website and in the iPhone app.
 - Your profile saves by itself: each field with a short "Saved". Codes for a new email address have six digits.

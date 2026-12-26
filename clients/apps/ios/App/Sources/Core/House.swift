@@ -259,8 +259,6 @@ struct SuggestedCreator: Decodable, Sendable, Identifiable {
     let niches: [String]
     let audience: Int
     let badge: MemberCardData.Badge?
-    /// On their way to a city of this invitation.
-    var trip: TripNote? = nil
     var id: String { code }
     var line: String { [city, niches.first].compactMap { $0 }.joined(separator: " · ") }
 }
@@ -343,8 +341,6 @@ struct ClubPage: Decodable, Sendable {
         let audience: Int
         let standing: Standing
         var saved: Bool? = nil
-        /// On their way to a city of the brand's.
-        var trip: TripNote? = nil
         var id: String { code }
         var isElite: Bool { standing.badge?.isTop == true }
     }
@@ -362,8 +358,8 @@ struct ClubFilters: Equatable, Sendable {
     }
 
     enum Show: String, CaseIterable, Sendable {
-        case everyone, saved, coming
-        var label: String { self == .everyone ? "Everyone" : self == .saved ? "Saved" : "On their way" }
+        case everyone, saved
+        var label: String { self == .everyone ? "Everyone" : "Saved" }
     }
 
     var q = ""

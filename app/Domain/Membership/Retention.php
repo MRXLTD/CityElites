@@ -3,7 +3,6 @@
 namespace App\Domain\Membership;
 
 use App\Domain\Collaboration\DeliveryItem;
-use App\Domain\Travel\Trip;
 use App\Domain\Trust\Report;
 use App\Models\CancelledCard;
 use App\Models\ContactMessage;
@@ -52,8 +51,6 @@ final class Retention
         Report::query()->where('decided_at', '<', now()->subYears(self::REPORT_YEARS))->delete();
         DB::table('login_codes')->where('created_at', '<', now()->subDays(30))->delete();
         DB::table('member_days')->where('day', '<', now()->subMonths(self::USAGE_MONTHS)->toDateString())->delete();
-        // Over everywhere in the world.
-        Trip::query()->where('ends_on', '<', now()->subDays(2)->toDateString())->delete();
         // One by one: each takes its file along.
         DeliveryItem::query()->whereNull('sent_at')->where('created_at', '<', now()->subDays(self::LEFT_PICTURES_DAYS))->get()->each->delete();
     }

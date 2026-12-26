@@ -1,19 +1,16 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
-/** `trip`: one of the creator's own; only what is open near its city on its days. */
-export function useInvitations(params: { q?: string; eligible?: boolean; trip?: number }) {
+export function useInvitations(params: { q?: string; eligible?: boolean }) {
   const api = useApi();
   return useQuery({
     queryKey: ['invitations', params],
     queryFn: async () =>
       unwrap(
         await api.GET('/invitations', {
-          params: { query: { q: params.q || undefined, eligible: params.eligible || undefined, trip: params.trip, per_page: 50 } },
+          params: { query: { q: params.q || undefined, eligible: params.eligible || undefined, per_page: 50 } },
         }),
       ),
-    // The cards glide from one list to the other.
-    placeholderData: keepPreviousData,
   });
 }
 

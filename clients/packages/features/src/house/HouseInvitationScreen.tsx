@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
 import { errorMessage } from '../errors';
-import { audienceLine, countLine, formatDays, formatSlot, formatTime, reuseLabel, shortCount, slotFields } from '../format';
+import { audienceLine, countLine, formatSlot, formatTime, reuseLabel, shortCount, slotFields } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { ExtraCard, RewardsList, rewardsLine } from '../rewards';
 import { useMe } from '../session';
@@ -147,7 +147,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
             </div>
             <Card tone="list" padding="none">
               {suggested.data.map((m) => (
-                <ListRow key={m.code} title={m.name} subtitle={[m.city, m.niches[0]].filter(Boolean).join(' · ')} detail={m.trip ? t('trips.inCity', { city: m.trip.city, dates: formatDays(m.trip.starts_on, m.trip.ends_on) }) : audienceLine(m.audience)} leading={<Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.badge)} />} trailing={<StandingSeal badge={m.badge} />} onClick={() => onOpenProfile(m.username)} />
+                <ListRow key={m.code} title={m.name} subtitle={[m.city, m.niches[0]].filter(Boolean).join(' · ')} detail={audienceLine(m.audience)} leading={<Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.badge)} />} trailing={<StandingSeal badge={m.badge} />} onClick={() => onOpenProfile(m.username)} />
               ))}
             </Card>
           </section>

@@ -30,15 +30,6 @@ export const slotInputs = (iso: string, anyTime?: boolean): { day: string; at: s
 /** A day; an any-time date is read in UTC so it never shifts. */
 export const formatDay = (iso: string, anyTime = false): string => (anyTime ? utcDate : date).format(new Date(iso));
 
-const dayOnly = new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'UTC' });
-const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-/** Some days, of a trip: "12–15 May", "28 Dec – 2 Jan", "12 May". Days as YYYY-MM-DD, the same everywhere. */
-export const formatDays = (from: string, to: string): string => {
-  const [a, b] = [new Date(from), new Date(to)];
-  if (from === to) return dayMonth.format(a);
-  return from.slice(0, 7) === to.slice(0, 7) ? `${dayOnly.format(a)}–${dayMonth.format(b)}` : `${dayMonth.format(a)} – ${dayMonth.format(b)}`;
-};
-
 const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 /** "26 March 2027": for what counts for a while, such as a plan or an invoice. */
 export const formatDate = (iso: string): string => longDate.format(new Date(iso));

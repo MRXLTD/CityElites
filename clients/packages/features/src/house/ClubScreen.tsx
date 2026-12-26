@@ -2,14 +2,14 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, EmptyState, PageHeader, Pill, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage, isPlanLimit } from '../errors';
-import { audienceLine, figure, formatDays } from '../format';
+import { audienceLine, figure } from '../format';
 import { useGo } from '../links';
 import { StandingSeal, isTop } from '../standing';
 import { useClub, useHouseOptions, type ClubFilters } from './queries';
 import { SaveButton } from './SaveButton';
 
 type Audience = 'any' | '10000' | '50000' | '100000';
-type Show = 'everyone' | 'saved' | 'coming';
+type Show = 'everyone' | 'saved';
 type Sort = 'status' | 'audience' | 'newest';
 
 function useDebounced<T>(value: T, ms = 350) {
@@ -53,8 +53,7 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * The Club: the brand meets the members (creators) and opens a profile to
- * invite them. Everyone, those it has saved, or those whose trip leads to a
- * city of its own; search, niche, city, platform and audience; the higher
+ * invite them. Everyone, or those it has saved; search, niche, city, platform and audience; the higher
  * statuses first, or by audience or newest (user decisions 2026-12-25).
  * Phones show the people first: everything but the search sits behind the
  * Filters button, as in the iPhone app (2026-12-23). Figures are in words
@@ -82,7 +81,6 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
       platform: (platform ?? undefined) as ClubFilters['platform'],
       min_audience: audience === 'any' ? undefined : Number(audience),
       saved: show === 'saved' || undefined,
-      coming: show === 'coming' || undefined,
       sort,
     }),
     [dq, dcity, niche, platform, audience, sort, show],
@@ -116,7 +114,6 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
         options={[
           { value: 'everyone', label: t('club.showEveryone') },
           { value: 'saved', label: t('club.showSaved'), count: meta?.saved },
-          { value: 'coming', label: t('club.showComing'), count: meta?.coming },
         ]}
       />
     </Labelled>
@@ -233,8 +230,6 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
         {club.isSuccess && members.length === 0 ? (
           show === 'saved' && !narrowed ? (
             <EmptyState icon="bookmark" title={t('club.savedNoneTitle')} body={t('club.savedNoneBody')} />
-          ) : show === 'coming' && !narrowed ? (
-            <EmptyState icon="pin" title={t('club.comingNoneTitle')} body={t('club.comingNoneBody')} />
           ) : (
             <EmptyState icon="users" title={t('club.emptyTitle')} body={t('club.emptyBody')} />
           )
@@ -273,7 +268,6 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
                 </span>
                 <span className="flex flex-col gap-2 max-md:items-center">
                   <span className="font-display text-sm md:text-base">{audienceLine(m.audience)}</span>
-                  {m.trip ? <span className="text-sm text-accent">{t('trips.inCity', { city: m.trip.city, dates: formatDays(m.trip.starts_on, m.trip.ends_on) })}</span> : null}
                   <span className="flex flex-wrap items-center gap-2">
                     <StandingSeal badge={m.standing.badge} status={m.standing.status} />
                     {m.niches.slice(0, 2).map((n) => (

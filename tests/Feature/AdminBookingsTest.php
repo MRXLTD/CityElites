@@ -316,19 +316,17 @@ class AdminBookingsTest extends TestCase
         $this->get(route('admin.invitations.edit', $this->offer))->assertOk()->assertSee('City Elite only')->assertSee('Something on top for a status');
     }
 
-    public function test_admin_sees_what_was_handed_in_and_a_members_trips(): void
+    public function test_admin_sees_what_was_handed_in(): void
     {
         Storage::fake('local');
         $c = $this->confirmed();
         Storage::disk('local')->put('deliveries/1/a.webp', 'picture');
         $c->deliveryItems()->create(['kind' => 'link', 'url' => 'https://example.test/reel', 'sent_at' => now()]);
         $picture = $c->deliveryItems()->create(['kind' => 'picture', 'path' => 'deliveries/1/a.webp']);
-        $city = DB::table('locations')->insertGetId(['name' => 'Porto', 'country' => 'Portugal', 'country_code' => 'PT']);
-        $this->creator->trips()->create(['location_id' => $city, 'starts_on' => now()->addDays(3), 'ends_on' => now()->addDays(5)]);
         $url = route('admin.collaborations.picture', [$c, $picture->id]);
         $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('https://example.test/reel')->assertSee($url);
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
-        $this->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Porto')->assertSee('Last opened');
+        $this->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Last opened');
         $this->actingAs($this->brand->user)->get($url)->assertNotFound();
     }
 

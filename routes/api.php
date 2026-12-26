@@ -28,7 +28,6 @@ use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\StripeWebhookController;
 use App\Http\Controllers\Api\V1\SupportController;
 use App\Http\Controllers\Api\V1\TeamInviteController;
-use App\Http\Controllers\Api\V1\TripController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -114,10 +113,6 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::delete('account/sign-ins', [SecurityController::class, 'destroyOthers'])->name('api.v1.account.sign-ins.destroy-others');
     Route::delete('account/sign-ins/{id}', [SecurityController::class, 'destroy'])->name('api.v1.account.sign-ins.destroy');
     Route::get('account/export', [SecurityController::class, 'export'])->middleware('throttle:5,60')->name('api.v1.account.export');
-    Route::get('trips', [TripController::class, 'index'])->name('api.v1.trips.index');
-    Route::post('trips', [TripController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.trips.store');
-    Route::put('trips/{trip}', [TripController::class, 'update'])->whereNumber('trip')->middleware('throttle:30,1')->name('api.v1.trips.update');
-    Route::delete('trips/{trip}', [TripController::class, 'destroy'])->whereNumber('trip')->name('api.v1.trips.destroy');
     Route::get('blocks', [BlockController::class, 'index'])->name('api.v1.blocks.index');
     Route::post('blocks', [BlockController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.blocks.store');
     Route::delete('blocks/{username}', [BlockController::class, 'destroy'])->name('api.v1.blocks.destroy');

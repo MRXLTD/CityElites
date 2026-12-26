@@ -4,11 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\EarlyAccess;
+use App\Domain\Collaboration\Near;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
-use App\Domain\Travel\Near;
-use App\Domain\Travel\Trip;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ListInvitationsRequest;
@@ -16,7 +15,6 @@ use App\Http\Resources\Api\V1\InvitationResource;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Services\EligibilityService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -31,19 +29,15 @@ class InvitationController extends Controller
      * Open invitations a creator can browse, each with the creator's own
      * eligibility (with reasons) and any collaboration they already have.
      * Higher statuses see new ones first; one that has yet to open to this
-     * creator is left out. `trip` (one of their own): only what is open near
-     * its city on its days, with those dates.
+     * creator is left out.
      */
     public function index(ListInvitationsRequest $request): AnonymousResourceCollection
     {
         $creator = $this->creator($request);
         $this->prepare($request, $creator);
 
-        $trip = $request->filled('trip') ? $creator->trips()->with('location')->findOrFail($request->integer('trip')) : null;
-
         $query = EarlyAccess::scope(Offer::query()->openToCreators($request->user()->id), $this->status())
-            ->with($this->relations($trip))
-            ->when($trip, fn ($q) => $this->onTrip($q, $trip))
+            ->with($this->relations())
             ->when($request->string('q')->isNotEmpty(), function ($q) use ($request) {
                 $term = '%'.$request->string('q').'%';
                 $q->where(fn ($w) => $w
@@ -123,21 +117,10 @@ class InvitationController extends Controller
         return InvitationResource::collection($found);
     }
 
-    /** Near the city of a trip, with a date on its days. */
-    private function onTrip(Builder $query, Trip $trip): void
+    /** Dates that can still be asked for. */
+    private function openSlots(mixed $slots): mixed
     {
-        $near = fn ($q) => Near::where($q, 'brand_locations.latitude', 'brand_locations.longitude', [$trip->location], (int) config('notices.near_km'));
-        $query->where(fn (Builder $w) => $w
-            ->where(fn (Builder $all) => $all->where('offers.location_mode', 'all')->whereHas('brandProfile.locations', $near))
-            ->orWhere(fn (Builder $some) => $some->where('offers.location_mode', '!=', 'all')->whereHas('locations.brandLocation', $near)))
-            ->whereHas('bookingSlots', fn ($s) => $this->openSlots($s, $trip));
-    }
-
-    /** Dates that can still be asked for; for a trip only those on its days. */
-    private function openSlots(mixed $slots, ?Trip $trip = null): mixed
-    {
-        return $slots->where('is_blackout', false)->where('starts_at', '>', now())
-            ->when($trip, fn ($q) => $q->where('starts_at', '>=', $trip->starts_on->copy()->startOfDay())->where('starts_at', '<', $trip->ends_on->copy()->addDay()->startOfDay()));
+        return $slots->where('is_blackout', false)->where('starts_at', '>', now());
     }
 
     /** The creator's status, as it was just worked out. */
@@ -163,14 +146,14 @@ class InvitationController extends Controller
     }
 
     /** @return array<int|string, mixed> */
-    private function relations(?Trip $trip = null): array
+    private function relations(): array
     {
         return [
             'brandProfile.locations',
             'niches.contentNiche',
             'platforms',
             'locations.brandLocation',
-            'bookingSlots' => fn ($q) => $this->openSlots($q, $trip)
+            'bookingSlots' => fn ($q) => $this->openSlots($q)
                 ->withCount(['collaborations as held_count' => fn ($c) => $c->whereIn('status', Status::holdingValues())])
                 ->orderBy('starts_at'),
         ];

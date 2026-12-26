@@ -1,9 +1,8 @@
-// 0.16.0: what a status brings, trips, saved creators, places for tonight, a
+// 0.16.0: what a status brings, saved creators, places for tonight, a
 // delivery of links and pictures, the calendar. Reseed after.
 export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     const mia = await as('influencer');
-    const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
     const phone = mia.viewportSize().width < 768;
 
     step('Card settings say what a status brings');
@@ -12,40 +11,8 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByText('City Elite: new invitations 24 hours before everyone else').waitFor();
     await shot(mia, 'perks-1-card');
 
-    step('Mia adds a trip on their own profile, and changes it');
-    await mia.goto('/me');
-    await mia.getByRole('heading', { name: 'Trips' }).waitFor();
-    await mia.getByRole('button', { name: 'Add a trip' }).click();
-    const sheet = mia.getByRole('dialog');
-    await sheet.getByRole('searchbox', { name: 'Where to' }).fill('Casc');
-    await sheet.getByRole('button', { name: /Cascais/ }).first().click();
-    await sheet.getByLabel('First day').fill(day(3));
-    expect((await sheet.getByLabel('Last day').inputValue()) === day(3), 'the last day follows the first');
-    await sheet.getByLabel('Last day').fill(day(6));
-    await shot(mia, 'perks-2-trip');
-    await sheet.getByRole('button', { name: 'Save trip' }).click();
-    await mia.getByText('Trip saved').waitFor();
-    await mia.getByText('Cascais', { exact: true }).waitFor();
-    await mia.getByText('Cascais', { exact: true }).click();
-    await sheet.getByRole('heading', { name: 'Edit trip' }).waitFor();
-    await sheet.getByLabel('Last day').fill(day(7));
-    await sheet.getByRole('button', { name: 'Save trip' }).click();
-    await sheet.waitFor({ state: 'detached' });
-    await shot(mia, 'perks-3-trips');
-
-    step('Discover shows what is open there on those days');
+    step('The invitation shows the extra');
     await mia.goto('/discover');
-    await mia.getByRole('heading', { name: 'Discover' }).waitFor();
-    await mia.getByRole('button', { name: 'Filters' }).click();
-    await mia.waitForTimeout(500);
-    await shot(mia, 'perks-4-filters');
-    await sheet.getByRole('button', { name: /Cascais/ }).click();
-    await sheet.getByRole('button', { name: 'Done' }).click();
-    await mia.getByText(/^In Cascais, /).waitFor();
-    await mia.getByText('Tasting menu for two').first().waitFor();
-    await shot(mia, 'perks-5-trip-results');
-
-    step('The invitation shows the extra, and a brand sees who is on the way');
     await mia.getByText('Tasting menu for two').first().click();
     const extra = mia.getByText('On top for Club and up').first();
     await extra.scrollIntoViewIfNeeded();
@@ -54,11 +21,6 @@ export default async function ({ as, shot, step, expect }) {
     await brand.goto('/club');
     await brand.getByText('Mia Travels').first().waitFor();
     const wide = !(await brand.getByRole('button', { name: 'Filters' }).isVisible());
-    if (!wide) await brand.getByRole('button', { name: 'Filters' }).click();
-    await brand.getByRole('radio', { name: /On their way/ }).click();
-    if (!wide) await brand.getByRole('button', { name: 'Done' }).click();
-    await brand.getByText(/In Cascais/).first().waitFor();
-    await shot(brand, 'perks-7-coming');
 
     step('Saving a creator');
     await brand.getByRole('button', { name: 'Save Mia Travels' }).click();
@@ -87,6 +49,7 @@ export default async function ({ as, shot, step, expect }) {
     await shot(brand, 'perks-10-offered');
 
     step('Mia books it at once, and puts it into the calendar');
+    await mia.goto('/discover');
     await mia.goto('/discover');
     await mia.getByText('Tasting menu for two').first().click();
     await mia.getByRole('radio', { name: /Tonight/ }).or(mia.getByRole('button', { name: /Tonight/ })).first().click();
