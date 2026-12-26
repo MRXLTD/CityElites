@@ -29,7 +29,7 @@ If you join for a business, you confirm that you may act for it.
 
 ## 4. What it costs
 
-Creators never pay for {app}.
+Membership of {app} is free of charge for creators.
 
 Brands are on a plan, and one of the plans is free. What each one includes and costs is on our website and in your settings. Prices are for a month and without VAT, which is added where the law asks for it.
 
