@@ -262,7 +262,7 @@ class AdminMembersTest extends TestCase
     {
         $this->confirmed($this->slot());
         $this->makeOffer($this->brand);
-        foreach (['/admin', '/admin/users', '/admin/users?type=admin', '/admin/membership', '/admin/messages', '/admin/collaborations?when=today', '/admin/collaborations?status=open', '/admin/campaigns', "/admin/campaigns/{$this->offer->campaign_id}/edit",
+        foreach (['/admin', '/admin/users', '/admin/users?type=admin', '/admin/membership', '/admin/inbox', '/admin/inbox?from=website&filter=all', '/admin/announcements', '/admin/health', '/admin/texts', '/admin/collaborations?when=today', '/admin/collaborations?status=open', '/admin/campaigns', "/admin/campaigns/{$this->offer->campaign_id}/edit",
             '/admin/invitations', '/admin/invitations?state=live', '/admin/invitations?state=paused', '/admin/invitations?state=ended', '/admin/invitations?state=undated', '/admin/invitations?reward=experience&type=review&q=x',
             "/admin/users/{$this->admin->code}/edit", "/admin/users/{$this->brand->user->code}/edit", "/admin/users/{$this->creator->user->code}/edit"] as $path) {
             $this->actingAs($this->admin)->get($path)->assertOk();
