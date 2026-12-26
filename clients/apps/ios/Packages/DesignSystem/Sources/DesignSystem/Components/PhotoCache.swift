@@ -28,7 +28,7 @@ public final class PhotoCache {
         if let image = cached(url) { return image }
         if let task = running[url] { return await task.value }
         let task = Task<UIImage?, Never> {
-            guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+            guard let data = await Self.data(url) else { return nil }
             return await Task.detached(priority: .userInitiated) { UIImage(data: data)?.preparingForDisplay() }.value
         }
         running[url] = task
@@ -38,6 +38,12 @@ public final class PhotoCache {
             memory.setObject(image, forKey: url as NSURL, cost: Int(image.size.width * image.size.height * image.scale * image.scale * 4))
         }
         return image
+    }
+
+    /// Without internet the copy on this phone, however old.
+    private static func data(_ url: URL) async -> Data? {
+        if let (data, _) = try? await URLSession.shared.data(from: url) { return data }
+        return URLCache.shared.cachedResponse(for: URLRequest(url: url))?.data
     }
 
     /// Starts fetching photos that are not in memory yet.

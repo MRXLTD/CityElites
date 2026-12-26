@@ -17,7 +17,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('no internet, with the app open');
     await net.setOffline(true);
     await mia.getByRole('link', { name: 'Bookings' }).first().click();
-    await mia.getByText(/You’re offline\. You see/).waitFor({ timeout: 15_000 });
+    await mia.getByText('You’re offline', { exact: true }).waitFor({ timeout: 15_000 });
     expect(await mia.getByRole('heading', { name: /Upcoming/ }).count() > 0, 'the bookings are there');
     expect(await mia.getByText(/hasn’t been opened here/).count() === 0, 'a page that has its list is not missing');
     await shot(mia, 'offline-1-bookings');
@@ -39,7 +39,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('the internet is back: the page loads by itself');
     await net.setOffline(false);
     await mia.getByText(/hasn’t been opened here before/).waitFor({ state: 'detached', timeout: 20_000 });
-    await mia.getByText('You’re online again.').waitFor({ timeout: 5000 }).catch(() => undefined);
+    await mia.getByText('You’re back online').waitFor({ timeout: 5000 }).catch(() => undefined);
 
     step('after Log out nothing of theirs stays');
     await go(mia, '/settings');

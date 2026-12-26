@@ -336,8 +336,9 @@ final class CreatorJourneyTests: JourneyTestCase {
             // At its end, where the text stands: from there it can be deleted.
             knownAs.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
             knownAs.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Mia Tested")
-            app.buttons.matching(NSPredicate(format: "label == 'Save'")).firstMatch.tap()
-            XCTAssertTrue(text(containing: "Saved").waitForExistence(timeout: 20), "Details should save")
+            // Left with Done on the keyboard: it saves itself and says so.
+            knownAs.typeText("\n")
+            XCTAssertTrue(text(containing: "Saved").waitForExistence(timeout: 20), "A field should save when it is left")
             shot("19-account-saved")
             back()
 

@@ -1493,8 +1493,8 @@ export const en = {
   },
   /** A page that broke (BrokenPage). */
   offline: {
-    now: 'You’re offline. You see what was loaded last.',
-    back: 'You’re online again.',
+    now: 'You’re offline',
+    back: 'You’re back online',
     missing: 'You’re offline, and this page hasn’t been opened here before.',
   },
   away: {

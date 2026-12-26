@@ -24,6 +24,9 @@ struct APIError: Error, LocalizedError, Sendable, Equatable {
     /// No answer at all (offline, server down, timeout).
     var isOffline: Bool { status == 0 }
 
+    /// Neither the server nor what stands before it can say anything just now.
+    var isSilence: Bool { code == "offline" || [502, 503, 504].contains(status) }
+
     static func offline(_ message: String) -> APIError {
         APIError(status: 0, code: "offline", message: message)
     }
@@ -44,7 +47,28 @@ struct APIClient: Sendable {
     }
 
     func get<T: Decodable & Sendable>(_ path: String, as type: T.Type = T.self) async throws -> T {
-        try await send("GET", path, body: Optional<Empty>.none, as: type)
+        guard LastAnswers.keeps(path) else { return try await send("GET", path, body: Optional<Empty>.none, as: type) }
+        // With something to show meanwhile nobody waits half a minute for a bad connection.
+        let last = LastAnswers.read(path)
+        do {
+            let answer = try await perform(authorized(url(path), method: "GET", timeout: last == nil ? 30 : 10))
+            let value = try decode(answer, as: type, from: path)
+            LastAnswers.keep(answer.data, for: path)
+            return value
+        } catch let error as APIError where error.isSilence {
+            guard let last, let value = try? Self.decoder.decode(T.self, from: last) else { throw error }
+            return value
+        }
+    }
+
+    /// What this page showed last, at once: My Card doesn't wait for the server.
+    func last<T: Decodable & Sendable>(_ path: String, as type: T.Type = T.self) -> T? {
+        LastAnswers.read(path).flatMap { try? Self.decoder.decode(T.self, from: $0) }
+    }
+
+    /// Whether the server answers: `Connection` hears it either way.
+    func knock() async {
+        _ = try? await perform(authorized(url("health"), method: "GET", timeout: 10))
     }
 
     func post<T: Decodable & Sendable>(_ path: String, _ body: some Encodable & Sendable, as type: T.Type = T.self) async throws -> T {
@@ -148,9 +172,11 @@ struct APIClient: Sendable {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
+            Connection.silence()
             throw APIError.offline("The server could not be reached. Check your connection and try again.")
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if [502, 503, 504].contains(status) { Connection.silence() } else { Connection.answered() }
         guard (200..<300).contains(status) else {
             throw Self.error(status: status, data: data)
         }

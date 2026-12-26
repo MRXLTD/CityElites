@@ -81,6 +81,16 @@ struct OfflineScreen: View {
             Button("Log out") { Task { await session.logOut() } }
                 .buttonStyle(.secondary)
         }
+        // By itself too, less and less often (user decision 2026-12-25).
+        .task {
+            var pause = 3
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(pause))
+                guard !Task.isCancelled else { return }
+                await session.restore()
+                pause = min(60, pause * 2)
+            }
+        }
     }
 }
 

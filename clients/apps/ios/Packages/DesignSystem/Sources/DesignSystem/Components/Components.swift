@@ -222,11 +222,7 @@ public struct Avatar: View {
                 .font(.system(size: size * 0.36, weight: .medium))
                 .foregroundStyle(theme.fg)
             if let imageURL {
-                AsyncImage(url: imageURL) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    }
-                }
+                RemotePhoto(url: imageURL, placeholder: false)
             }
         }
         .frame(width: size, height: size)
@@ -406,11 +402,14 @@ public struct PhotoCarousel: View {
 public struct RemotePhoto: View {
     private let url: URL
     private let seed: Int
+    /// Without one whatever lies behind shows until the photo is there (a face's initials).
+    private let placeholder: Bool
     @State private var image: UIImage?
 
-    public init(url: URL, seed: Int = 0) {
+    public init(url: URL, seed: Int = 0, placeholder: Bool = true) {
         self.url = url
         self.seed = seed
+        self.placeholder = placeholder
     }
 
     public var body: some View {
@@ -419,7 +418,7 @@ public struct RemotePhoto: View {
             .overlay {
                 if let shown {
                     Image(uiImage: shown).resizable().scaledToFill().transition(.opacity)
-                } else {
+                } else if placeholder {
                     PhotoPlaceholder(seed: seed)
                 }
             }
@@ -427,9 +426,9 @@ public struct RemotePhoto: View {
             .clipped()
             .accessibilityHidden(true)
             .task(id: url) {
-                if PhotoCache.shared.cached(url) == nil {
-                    image = await PhotoCache.shared.load(url)
-                }
+                // Another photo in the same place: a new one of oneself.
+                image = PhotoCache.shared.cached(url)
+                if image == nil { image = await PhotoCache.shared.load(url) }
             }
     }
 }
