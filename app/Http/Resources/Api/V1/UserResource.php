@@ -58,7 +58,8 @@ class UserResource extends JsonResource
              *
              * @var list<string>
              */
-            'setup' => $me->isApproved() ? Setup::open($me) : [],
+            // A brand's staff can't do it (EnsureManager).
+            'setup' => $me->isApproved() && $acting->isManager() ? Setup::open($me) : [],
             /**
              * All of their steps, done or not.
              *
@@ -81,7 +82,9 @@ class UserResource extends JsonResource
                 $brand !== null => $brand->profile_completed_at,
                 default => true,
             }),
-            /** Whether they opened the brand: only they pause or end its membership. Always true for creators. */
+            /** What a person may do in a brand's team: `owner`, `manager` or `staff` (staff change no profile, team, locations or plan). Null for creators. */
+            'access' => $acting->seat?->access(),
+            /** Whether they own the brand: only they pause or end its membership, or hand it on. Always true for creators. */
             'main' => $acting->isMain(),
             /**
              * Every brand this login works for, the one shown now marked (POST /me/brand changes it). Empty for creators.

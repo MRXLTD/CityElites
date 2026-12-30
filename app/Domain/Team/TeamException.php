@@ -30,12 +30,17 @@ class TeamException extends RuntimeException
 
     public static function mainStays(): self
     {
-        return new self('main_stays', 'Whoever opened the brand stays in its team.');
+        return new self('main_stays', 'The owner of a brand stays in its team.');
     }
 
     public static function onlyMain(string $name): self
     {
-        return new self('only_main', "Only {$name} can do this: they opened the brand.", 403);
+        return new self('only_main', "Only {$name} can do this: they own the brand.", 403);
+    }
+
+    public static function managersOnly(): self
+    {
+        return new self('managers_only', 'Only a manager of your team can do this.', 403);
     }
 
     public static function tooManyBrands(int $max): self

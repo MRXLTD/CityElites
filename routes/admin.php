@@ -76,6 +76,8 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
 
     Route::post('/users/{user:code}/brand-locations', [UserController::class, 'storeBrandLocation'])->name('users.brand-locations.store');
     Route::delete('/users/{user:code}/brand-locations/{brandLocation}', [UserController::class, 'destroyBrandLocation'])->name('users.brand-locations.destroy');
+    Route::patch('/users/{user:code}/team/{seat}', [UserController::class, 'changeTeamRole'])->withoutScopedBindings()->name('users.team.role');
+    Route::post('/users/{user:code}/team/{seat}/owner', [UserController::class, 'handOverBrand'])->withoutScopedBindings()->name('users.team.owner');
     Route::delete('/users/{user:code}/team/{seat}', [UserController::class, 'removeFromTeam'])->withoutScopedBindings()->name('users.team.destroy');
     Route::delete('/users/{user:code}/team-invites/{invite}', [UserController::class, 'withdrawInvite'])->withoutScopedBindings()->name('users.team-invites.destroy');
 

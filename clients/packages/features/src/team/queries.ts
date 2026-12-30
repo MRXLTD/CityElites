@@ -38,6 +38,8 @@ export function useTeam() {
 
 export type Team = NonNullable<ReturnType<typeof useTeam>['data']>;
 export type TeamMember = Team['members'][number];
+/** What somebody may do; the owner is one of the managers and more. */
+export type Access = 'staff' | 'manager';
 export type TeamInvite = Team['invites'][number];
 
 /** Every change answers with the whole team. */
@@ -49,7 +51,7 @@ function useTeamWrite<V>(fn: (v: V) => Promise<Team>) {
 /** `places` null: every location. */
 export function useInvite() {
   const api = useApi();
-  return useTeamWrite(async ({ email, places }: { email: string; places: number[] | null }) => unwrap(await api.POST('/house/team/invites', { body: { email, location_ids: places } })));
+  return useTeamWrite(async ({ email, access, places }: { email: string; access: Access; places: number[] | null }) => unwrap(await api.POST('/house/team/invites', { body: { email, access, location_ids: places } })));
 }
 
 export function useResendInvite() {
@@ -64,7 +66,21 @@ export function useWithdrawInvite() {
 
 export function useAssign() {
   const api = useApi();
-  return useTeamWrite(async ({ seat, places }: { seat: number; places: number[] | null }) => unwrap(await api.PATCH('/house/team/{seat}', { params: { path: { seat } }, body: { location_ids: places } })));
+  return useTeamWrite(async ({ seat, access, places }: { seat: number; access?: Access; places: number[] | null }) => unwrap(await api.PATCH('/house/team/{seat}', { params: { path: { seat } }, body: { access, location_ids: places } })));
+}
+
+/** Hand the brand on, confirmed with the password or an emailed code (`handover`). */
+export function useHandOver() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ seat, ...body }: { seat: number; password?: string; code?: string }) => unwrap(await api.POST('/house/team/{seat}/owner', { params: { path: { seat } }, body })),
+    onSuccess: async (r) => {
+      if (r.signed_in) return qc.invalidateQueries();
+      qc.setQueryData(['me'], signedIn(qc, null));
+      forget(qc);
+    },
+  });
 }
 
 export function useRemoveFromTeam() {

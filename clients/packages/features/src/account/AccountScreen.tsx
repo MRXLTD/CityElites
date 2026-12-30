@@ -36,6 +36,8 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
   );
   if (q.isError || !a) return <div className="p-5"><Banner>{errorMessage(q.error)}</Banner></div>;
   const brand = a.user.account_type === 'brand';
+  // Of a brand's staff only what is about the person is theirs (user decision 2026-12-30).
+  const staff = a.user.access === 'staff';
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -45,6 +47,12 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
         onBack={onBack} backLabel={t('common.back')}
         actions={onViewProfile ? <Button size="bar" variant="secondary" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
       />
+      {staff ? (
+        <div className="flex max-w-2xl flex-col gap-4 px-5 md:px-8">
+          <Email account={a} />
+          <p className="text-sm text-fg-muted">{t('team.staffProfile', { brand: a.user.display_name })}</p>
+        </div>
+      ) : (
       <Columns className="px-5 md:px-8">
         <Column>
         <PhotosSection account={a} />
@@ -59,6 +67,7 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
         <Socials account={a} />
         </Column>
       </Columns>
+      )}
       <div className="mt-8 flex flex-col px-5 md:px-8">
         {/* Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card. */}
         {onLeave ? <QuietLink onClick={onLeave}>{t(a.user.main ? 'me.leaveRow' : 'team.leaveRow')}</QuietLink> : null}

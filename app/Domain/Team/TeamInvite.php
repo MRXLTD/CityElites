@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $brand_profile_id
  * @property string $email
+ * @property string $role `manager` or `staff`
  * @property bool $all_locations
  * @property ?list<int> $location_ids
  * @property Carbon $sent_at

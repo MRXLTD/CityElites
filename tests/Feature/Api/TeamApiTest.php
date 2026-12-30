@@ -281,11 +281,12 @@ class TeamApiTest extends TestCase
     public function test_only_whoever_opened_the_brand_pauses_or_ends_it_and_the_others_can_leave(): void
     {
         $ana = $this->member('Ana Reis');
-        $this->as($ana, $this->brand)->postJson('/api/v1/account/pause')->assertForbidden()->assertJsonPath('error.code', 'only_main')->assertJsonPath('error.message', 'Only Sofia Almeida can do this: they opened the brand.');
+        $this->as($ana, $this->brand)->postJson('/api/v1/account/pause')->assertForbidden()->assertJsonPath('error.code', 'only_main')->assertJsonPath('error.message', 'Only Sofia Almeida can do this: they own the brand.');
         $this->postJson('/api/v1/account/delete', ['password' => 'password'])->assertForbidden();
         $this->assertNotNull($this->brand->fresh());
 
         $seat = fn (User $u) => TeamMember::query()->where('user_id', $u->id)->value('id');
+        TeamMember::query()->whereKey($seat($ana))->update(['role' => 'manager']);
         // Nobody takes out whoever opened it, or themselves.
         $this->deleteJson('/api/v1/house/team/'.$seat($this->brand->user))->assertStatus(409)->assertJsonPath('error.code', 'main_stays');
         $this->deleteJson('/api/v1/house/team/'.$seat($ana))->assertNotFound();
@@ -301,6 +302,77 @@ class TeamApiTest extends TestCase
         $token = $rui->createToken('iPhone')->plainTextToken;
         $this->as($this->brand->user)->deleteJson('/api/v1/house/team/'.$seat($rui))->assertOk()->assertJsonCount(1, 'members');
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+    }
+
+    public function test_staff_do_the_daily_work_and_managers_the_rest(): void
+    {
+        $place = $this->place('Brivibas iela 1');
+        $ana = $this->member('Ana Reis');
+        $seat = TeamMember::query()->where('user_id', $ana->id)->sole();
+        $this->assertSame('staff', $seat->role);
+
+        $this->as($ana, $this->brand)->getJson('/api/v1/me')->assertOk()->assertJsonPath('access', 'staff')->assertJsonPath('main', false);
+        foreach (['/house/desk', '/house/options', '/house/locations', '/house/club', '/house/invitations', '/collaborations', '/inbox', '/account'] as $page) {
+            $this->getJson("/api/v1$page")->assertOk();
+        }
+        foreach ([['get', '/house/team'], ['post', '/house/team/invites'], ['patch', "/house/team/$seat->id"], ['get', '/house/plan'], ['post', '/house/plan/checkout'],
+            ['post', '/house/locations'], ['delete', "/house/locations/$place->id"], ['put', "/house/locations/$place->id/hours"], ['put', '/account/socials'], ['put', '/account/about'],
+            ['put', '/account/photos/order'], ['put', '/account/niches'], ['post', '/me/setup'], ['post', "/house/team/$seat->id/owner"]] as [$verb, $path]) {
+            $refused = $this->json($verb, "/api/v1$path");
+            $this->assertSame(403, $refused->status(), "$verb $path");
+            $this->assertContains($refused->json('error.code'), ['managers_only', 'only_main'], "$verb $path");
+        }
+        $this->patchJson('/api/v1/account', ['business_name' => 'Mine now', 'own_name' => 'Ana R.'])->assertOk();
+        $this->assertSame('Harbour Kitchen', $this->brand->fresh()->business_name);
+        $this->assertSame('Ana R.', $ana->fresh()->name);
+
+        // What is about the plan reaches the managers alone.
+        AppNotification::send($this->brand->user, 'plan_ending', 'Your free time ends soon');
+        $this->assertSame([$this->brand->user_id], AppNotification::query()->where('type', 'plan_ending')->pluck('user_id')->all());
+
+        $this->as($this->brand->user)->patchJson("/api/v1/house/team/$seat->id", ['access' => 'manager'])->assertOk()->assertJsonPath('members.1.access', 'manager')->assertJsonPath('members.0.access', 'owner');
+        $this->as($ana, $this->brand)->getJson('/api/v1/house/team')->assertOk();
+        // Nobody changes what they may do themselves, nor the owner.
+        $this->patchJson("/api/v1/house/team/$seat->id", ['access' => 'staff'])->assertNotFound();
+        $main = TeamMember::query()->where('main', true)->sole();
+        $this->patchJson("/api/v1/house/team/$main->id", ['access' => 'staff'])->assertStatus(409)->assertJsonPath('error.code', 'main_stays');
+        $this->postJson("/api/v1/house/team/$seat->id/owner", ['password' => 'x'])->assertForbidden()->assertJsonPath('error.code', 'only_main');
+    }
+
+    public function test_the_owner_hands_the_brand_on_and_goes_on_as_a_manager(): void
+    {
+        $sofia = $this->brand->user;
+        $sofia->forceFill(['password' => 'her own words', 'password_set_at' => now()])->save();
+        $email = $sofia->email;
+        $ana = $this->member('Ana Reis');
+        $booking = $this->booking();
+        $seat = TeamMember::query()->where('user_id', $ana->id)->sole();
+
+        $this->as($sofia)->postJson("/api/v1/house/team/$seat->id/owner", ['password' => 'wrong'])->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->postJson("/api/v1/house/team/$seat->id/owner", ['password' => 'her own words'])->assertOk()->assertExactJson(['handed_over' => true, 'signed_in' => false]);
+
+        $person = User::findByEmail($email);
+        $this->assertFalse($person->is($sofia), 'a login of her own');
+        $this->assertSame('team', $person->account_type);
+        $this->assertTrue(Hash::check('her own words', $person->password));
+        $this->assertNull($sofia->fresh()->email, 'the account is the brand alone');
+        $this->assertSame(0, $sofia->tokens()->count());
+
+        $this->as($person, $this->brand)->getJson('/api/v1/me')->assertOk()->assertJsonPath('access', 'manager')->assertJsonPath('display_name', 'Harbour Kitchen')->assertJsonPath('name', 'Sofia Almeida');
+        $this->getJson("/api/v1/collaborations/$booking->code")->assertOk();
+        $this->as($ana, $this->brand)->getJson('/api/v1/me')->assertJsonPath('access', 'owner')->assertJsonPath('main', true);
+        $this->assertSame($ana->id, Team::main($this->brand->fresh())->id);
+
+        // She can leave now, and is gone with her last brand; and the brand goes on.
+        $this->as($person, $this->brand)->postJson('/api/v1/me/leave-team')->assertOk()->assertJsonPath('signed_in', false);
+        $this->assertNull($person->fresh());
+        $this->assertNotNull($this->brand->fresh());
+
+        // Handed on again, from a login that was never the brand's account: that one stays signed in.
+        $leo = $this->member('Leo Berzins');
+        $ana->forceFill(['password' => 'hers', 'password_set_at' => now()])->save();
+        $this->as($ana, $this->brand)->postJson('/api/v1/house/team/'.TeamMember::query()->where('user_id', $leo->id)->value('id').'/owner', ['password' => 'hers'])->assertOk()->assertJsonPath('signed_in', true);
+        $this->as($ana, $this->brand)->getJson('/api/v1/me')->assertJsonPath('access', 'manager');
     }
 
     public function test_a_brand_cannot_touch_another_brands_team(): void

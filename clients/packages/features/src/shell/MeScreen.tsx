@@ -48,6 +48,7 @@ export function MeScreen({
   const elsewhere = (unread?.elsewhere ?? 0) > 0;
   const brand = me.data?.account_type === 'brand';
   const wide = useWide();
+  const manages = brand && me.data?.access !== 'staff';
   const several = brand && me.data?.several_brands === true;
   const row = (icon: IconName, title: string, onClick: () => void, count = 0) => (
     <ListRow
@@ -70,11 +71,11 @@ export function MeScreen({
 
   const rows = [
     row('user', t('me.accountRow'), onAccount),
-    brand && row('users', t('me.teamRow'), onTeam),
-    brand && row('pin', t('me.locationsRow'), onLocations),
+    manages && row('users', t('me.teamRow'), onTeam),
+    manages && row('pin', t('me.locationsRow'), onLocations),
     me.data?.account_type === 'influencer' && row('card', t('me.cardRow'), onCardSettings),
     row('gear', t('me.settings'), onSettings),
-    brand && row('card', t('plan.title'), onPlan),
+    manages && row('card', t('plan.title'), onPlan),
     row('shield', t('me.privacyRow'), onPrivacy),
     row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport, unread?.support),
   ].filter((r) => !!r);

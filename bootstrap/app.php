@@ -76,6 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'approved' => EnsureApprovedMember::class,
             'active' => EnsureNotSuspended::class,
             'acting' => ActForBrand::class,
+            'manager' => \App\Http\Middleware\EnsureManager::class,
         ]);
 
         // Runs on every request, not just /admin routes — it's the

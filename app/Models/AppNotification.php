@@ -122,7 +122,7 @@ class AppNotification extends Model
         $about ??= self::subjectFromImage($imageUrl);
         // A brand's update goes to everyone in its team whom the place concerns, each with a row and switches of their own.
         $brand = $recipient->account_type === 'brand' ? $recipient->brandProfile : null;
-        $people = $brand ? Team::audience($brand, $booking?->brand_location_id) : collect();
+        $people = $brand ? Team::audience($brand, $booking?->brand_location_id, NoticeKind::isForManagers($type)) : collect();
         $rows = ($people->isEmpty() ? collect([$recipient]) : $people)
             ->map(fn (User $person) => self::tell($person, $brand, $type, $title, $body, $url, $imageUrl, $about, $booking));
 

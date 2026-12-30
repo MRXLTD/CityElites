@@ -106,6 +106,10 @@ class AccountController extends Controller
             $user->username = $data['username'];
         }
         $login = Acting::login($request);
+        // Of a brand's staff only their own name is theirs to change.
+        if (! Acting::for($user)->isManager()) {
+            $data = array_intersect_key($data, ['own_name' => true]);
+        }
         if (isset($data['own_name']) && ! $login->is($user)) {
             $login->forceFill(['name' => trim($data['own_name'])])->save();
         }

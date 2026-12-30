@@ -138,7 +138,7 @@ export function usePauseAccount() {
 }
 
 /** An emailed code that confirms one thing: Cancel my card, or a new password. */
-export function useSendConfirmCode(what: 'leave' | 'password') {
+export function useSendConfirmCode(what: 'leave' | 'password' | 'handover') {
   const api = useApi();
   return useMutation({ mutationFn: async () => unwrap(await api.POST('/account/confirm-code', { body: { for: what } })) });
 }

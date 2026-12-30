@@ -46,7 +46,7 @@ class AdminTeamTest extends TestCase
         // A brand's name finds its people too.
         $this->get(route('admin.users.index', ['q' => 'harbour']))->assertSee('Ana Reis')->assertSee($this->brand->user->email);
         $this->get(route('admin.users.edit', $this->ana))->assertOk()->assertSee('Works for')->assertSee('Harbour Kitchen')->assertDontSee('Username</label>', false);
-        $this->get(route('admin.users.edit', $this->brand->user))->assertOk()->assertSee('Team (2)')->assertSee('Ana Reis')->assertSee('Opened the brand')->assertSee('All locations');
+        $this->get(route('admin.users.edit', $this->brand->user))->assertOk()->assertSee('Team (2)')->assertSee('Ana Reis')->assertSee('Owner')->assertSee('All locations');
 
         // Their name and email can be changed, without a username.
         $this->patch(route('admin.users.update', $this->ana), ['name' => 'Ana Maria Reis', 'email' => 'Ana.Reis@example.test'])->assertSessionHas('admin_success');
@@ -67,7 +67,7 @@ class AdminTeamTest extends TestCase
         $this->assertSame(0, TeamInvite::query()->count());
 
         $this->delete(route('admin.users.team.destroy', [$other->user, $seat]))->assertNotFound();
-        $this->delete(route('admin.users.team.destroy', [$this->brand->user, $main]))->assertSessionHas('admin_error', 'Whoever opened the brand stays in its team.');
+        $this->delete(route('admin.users.team.destroy', [$this->brand->user, $main]))->assertSessionHas('admin_error', 'The owner of a brand stays in its team.');
         $this->delete(route('admin.users.team.destroy', [$this->brand->user, $seat]))->assertSessionHas('admin_success', 'Ana Reis is no longer in the team.');
         $this->assertNull($this->ana->fresh());
     }

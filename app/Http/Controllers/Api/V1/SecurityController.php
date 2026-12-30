@@ -53,8 +53,8 @@ class SecurityController extends Controller
      * Email a code to confirm something
      *
      * For who has no password, or doesn't know it: a 6-digit code to their own
-     * address, valid 10 minutes. `for`: `leave` (Cancel my card) or `password`
-     * (a new one). The email says what it is for; the code does nothing else.
+     * address, valid 10 minutes. `for`: `leave` (Cancel my card), `password`
+     * (a new one) or `handover` (a brand's new owner). The email says what it is for; the code does nothing else.
      *
      * @response 202 array{status: string, resend_after: int}
      */

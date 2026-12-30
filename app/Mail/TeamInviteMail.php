@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamInvite;
+use App\Domain\Team\TeamMember;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -36,7 +37,9 @@ class TeamInviteMail extends Mailable
             'heading' => $this->heading(),
             'lines' => $this->token !== null ? [
                 ($by ? "{$by} wants you" : 'They want you')." on the team of {$brand} on {$app}, where they host creators.",
-                'You will see their invitations, requests and bookings, and can scan a creator’s card when they arrive.',
+                $this->invite->role === TeamMember::STAFF
+                    ? 'You look after their invitations, requests and bookings, write with creators, and scan their cards when they arrive.'
+                    : 'You manage the brand with them: its profile, team, locations and plan, and everything about its invitations and bookings.',
             ] : [
                 ($by ? "{$by} wants you" : 'They want you')." on the team of {$brand} on {$app}.",
                 'This address already has an account of its own, and one login is for one account. Ask them to invite another address of yours.',

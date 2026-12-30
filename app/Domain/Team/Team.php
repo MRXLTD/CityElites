@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The people who work for a brand (user decision 2026-12-25). They all have the
- * same access as whoever opened it (`main`), who alone can pause or end the
- * membership and can't be taken out. Their locations decide which visits they
+ * The people who work for a brand (user decisions 2026-12-25 and 30): its owner
+ * (`main`), who alone can pause or end the membership or hand the brand on and
+ * can't be taken out, managers, who do everything else, and staff, who don't
+ * change the profile, the team, the locations and the plan (EnsureManager). Their locations decide which visits they
  * hear about, not what they see. One login can work for several brands where
  * `membership.several_brands` is on.
  */
@@ -45,9 +46,9 @@ final class Team
      *
      * @return \Illuminate\Support\Collection<int, User>
      */
-    public static function audience(BrandProfile $brand, ?int $locationId = null): \Illuminate\Support\Collection
+    public static function audience(BrandProfile $brand, ?int $locationId = null, bool $managersOnly = false): \Illuminate\Support\Collection
     {
-        $team = self::of($brand);
+        $team = self::of($brand)->filter(fn (TeamMember $m) => ! $managersOnly || $m->isManager())->values();
         $covering = $team->filter(fn (TeamMember $m) => $m->covers($locationId));
 
         return ($covering->isEmpty() ? $team->take(1) : $covering)->map(fn (TeamMember $m) => $m->user)->values()->toBase();
@@ -60,7 +61,7 @@ final class Team
     }
 
     /** @param list<int>|null $locationIds null for every location */
-    public function invite(BrandProfile $brand, User $by, string $email, ?array $locationIds): TeamInvite
+    public function invite(BrandProfile $brand, User $by, string $email, ?array $locationIds, string $role = TeamMember::STAFF): TeamInvite
     {
         $email = Str::lower(trim($email));
         $known = User::findByEmail($email);
@@ -78,6 +79,7 @@ final class Team
 
         $token = Str::random(48);
         $invite = TeamInvite::query()->updateOrCreate(['brand_profile_id' => $brand->id, 'email' => $email], [
+            'role' => $role,
             'all_locations' => $locationIds === null,
             'location_ids' => $locationIds,
             'token_hash' => hash('sha256', $token),
@@ -93,7 +95,7 @@ final class Team
 
     public function resend(TeamInvite $invite, User $by): TeamInvite
     {
-        return $this->invite($invite->brand, $by, $invite->email, $invite->all_locations ? null : (array) $invite->location_ids);
+        return $this->invite($invite->brand, $by, $invite->email, $invite->all_locations ? null : (array) $invite->location_ids, $invite->role);
     }
 
     /** The invitation behind an emailed link, while it can be used. */
@@ -123,6 +125,7 @@ final class Team
             $user = User::findByEmail($invite->email) ?? $this->newLogin($invite->email, (string) $name);
 
             $seat = TeamMember::query()->firstOrCreate(['brand_profile_id' => $invite->brand_profile_id, 'user_id' => $user->id], [
+                'role' => $invite->role,
                 'all_locations' => $invite->all_locations,
                 'added_by' => $invite->invited_by,
             ]);
@@ -141,6 +144,62 @@ final class Team
         $seat->locations()->sync($own);
         $seat->forceFill(['all_locations' => $own === []])->save();
         $seat->unsetRelation('locations');
+    }
+
+    /** Manager or staff; whoever owns the brand stays both. */
+    public function setRole(TeamMember $seat, string $role): void
+    {
+        if ($seat->main) {
+            throw TeamException::mainStays();
+        }
+        $seat->update(['role' => $role]);
+    }
+
+    /**
+     * The brand gets another owner (user decision 2026-12-30), and whoever had it
+     * goes on as a manager. The brand's own account may be their login: then that
+     * person gets a login of their own, with everything that is theirs, and the
+     * account stays the brand's, without an address or a password. They log in again.
+     */
+    public function handOver(TeamMember $to): User
+    {
+        return DB::transaction(function () use ($to) {
+            $brand = BrandProfile::query()->whereKey($to->brand_profile_id)->lockForUpdate()->firstOrFail();
+            $from = TeamMember::query()->where(['brand_profile_id' => $brand->id, 'main' => true])->firstOrFail();
+            $person = $from->user;
+            if ($person->is($brand->user)) {
+                $person = $this->ownLogin($brand->user);
+                $from->user_id = $person->id;
+            }
+            $from->forceFill(['main' => false, 'role' => TeamMember::MANAGER])->save();
+            $to->forceFill(['main' => true, 'role' => TeamMember::MANAGER])->save();
+            $brand->update(['contact_name' => $to->user->name]);
+
+            return $person;
+        });
+    }
+
+    /** Takes the person out of a brand's account, into a login that is theirs alone. */
+    private function ownLogin(User $account): User
+    {
+        $theirs = ['name', 'email', 'email_verified_at', 'password', 'password_set_at', 'theme_mode', 'accent_color', 'notification_sound_enabled',
+            'notification_settings', 'terms_version', 'terms_accepted_at', 'current_brand_id'];
+        $values = array_intersect_key($account->getAttributes(), array_flip($theirs));
+        $account->signOutEverywhere();
+        $account->forceFill(['email' => null, 'password' => Str::random(48), 'password_set_at' => null, 'pending_email' => null])->save();
+
+        $person = new User;
+        // As they are stored: the password is hashed already.
+        $person->setRawAttributes($values + ['username' => null, 'account_type' => 'team', 'account_status' => 2]);
+        $person->save();
+        foreach (['app_notifications', 'devices', 'push_subscriptions', 'support_tickets', 'support_messages'] as $table) {
+            DB::table($table)->where('user_id', $account->id)->update(['user_id' => $person->id]);
+        }
+        DB::table('collab_messages')->where('author_user_id', $account->id)->update(['author_user_id' => $person->id]);
+        // Their other brands are theirs, not this account's.
+        DB::table('brand_team')->where('user_id', $account->id)->update(['user_id' => $person->id]);
+
+        return $person;
     }
 
     /** Takes somebody out, or they leave. A login that works for no other brand goes with it. */

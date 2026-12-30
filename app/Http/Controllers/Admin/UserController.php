@@ -164,6 +164,27 @@ class UserController extends Controller
         return back()->with('admin_success', "{$name} is no longer in the team.");
     }
 
+    public function changeTeamRole(Request $request, User $user, TeamMember $seat, Team $team): RedirectResponse
+    {
+        abort_unless($user->brandProfile && $seat->brand_profile_id === $user->brandProfile->id, 404);
+        $role = $request->validate(['role' => ['required', Rule::in(TeamMember::ROLES)]])['role'];
+        try {
+            $team->setRole($seat, $role);
+        } catch (TeamException $e) {
+            return back()->with('admin_error', $e->getMessage());
+        }
+
+        return back()->with('admin_success', "{$seat->user->name} is ".($role === TeamMember::MANAGER ? 'a manager' : 'staff').' now.');
+    }
+
+    public function handOverBrand(User $user, TeamMember $seat, Team $team): RedirectResponse
+    {
+        abort_unless($user->brandProfile && $seat->brand_profile_id === $user->brandProfile->id && ! $seat->main, 404);
+        $before = $team->handOver($seat);
+
+        return back()->with('admin_success', "{$seat->user->name} owns the brand now, and {$before->name} is a manager.");
+    }
+
     public function withdrawInvite(User $user, TeamInvite $invite): RedirectResponse
     {
         abort_unless($user->brandProfile && $invite->brand_profile_id === $user->brandProfile->id, 404);

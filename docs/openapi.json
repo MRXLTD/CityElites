@@ -19841,7 +19841,7 @@
         "/account/confirm-code": {
             "post": {
                 "operationId": "v1.account.confirm-code",
-                "description": "For who has no password, or doesn't know it: a 6-digit code to their own\naddress, valid 10 minutes. `for`: `leave` (Cancel my card) or `password`\n(a new one). The email says what it is for; the code does nothing else.",
+                "description": "For who has no password, or doesn't know it: a 6-digit code to their own\naddress, valid 10 minutes. `for`: `leave` (Cancel my card), `password`\n(a new one) or `handover` (a brand's new owner). The email says what it is for; the code does nothing else.",
                 "summary": "Email a code to confirm something",
                 "tags": [
                     "Security"
@@ -19857,7 +19857,8 @@
                                         "type": "string",
                                         "enum": [
                                             "leave",
-                                            "password"
+                                            "password",
+                                            "handover"
                                         ]
                                     }
                                 },
@@ -21093,6 +21094,14 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "owner",
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "main": {
                                                         "type": "boolean"
                                                     },
@@ -21125,6 +21134,7 @@
                                                     "id",
                                                     "name",
                                                     "email",
+                                                    "access",
                                                     "main",
                                                     "you",
                                                     "all_locations",
@@ -21145,6 +21155,13 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "all_locations": {
                                                         "type": "boolean"
                                                     },
@@ -21164,6 +21181,7 @@
                                                 "required": [
                                                     "id",
                                                     "email",
+                                                    "access",
                                                     "all_locations",
                                                     "places",
                                                     "sent_at",
@@ -21193,7 +21211,7 @@
         "/house/team/invites": {
             "post": {
                 "operationId": "v1.house.team.invite",
-                "description": "By `email`: they get a link that lets them join within 14 days, with the\nlogin they have or a new one. `location_ids` are where they work; leave\nthem out for every location. Inviting the same address again sends a new\nlink. The answer is the team, and never says whose address it is.",
+                "description": "By `email`: they get a link that lets them join within 14 days, with the\nlogin they have or a new one. `location_ids` are where they work; leave\nthem out for every location. `access`: `staff` (the usual) or `manager`. Inviting the same address again sends a new\nlink. The answer is the team, and never says whose address it is.",
                 "summary": "Invite somebody into the team",
                 "tags": [
                     "Team"
@@ -21209,6 +21227,13 @@
                                         "type": "string",
                                         "format": "email",
                                         "maxLength": 255
+                                    },
+                                    "access": {
+                                        "type": "string",
+                                        "enum": [
+                                            "staff",
+                                            "manager"
+                                        ]
                                     },
                                     "location_ids": {
                                         "type": [
@@ -21251,6 +21276,14 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "owner",
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "main": {
                                                         "type": "boolean"
                                                     },
@@ -21283,6 +21316,7 @@
                                                     "id",
                                                     "name",
                                                     "email",
+                                                    "access",
                                                     "main",
                                                     "you",
                                                     "all_locations",
@@ -21303,6 +21337,13 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "all_locations": {
                                                         "type": "boolean"
                                                     },
@@ -21322,6 +21363,7 @@
                                                 "required": [
                                                     "id",
                                                     "email",
+                                                    "access",
                                                     "all_locations",
                                                     "places",
                                                     "sent_at",
@@ -21410,6 +21452,14 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "owner",
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "main": {
                                                         "type": "boolean"
                                                     },
@@ -21442,6 +21492,7 @@
                                                     "id",
                                                     "name",
                                                     "email",
+                                                    "access",
                                                     "main",
                                                     "you",
                                                     "all_locations",
@@ -21462,6 +21513,13 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "all_locations": {
                                                         "type": "boolean"
                                                     },
@@ -21481,6 +21539,7 @@
                                                 "required": [
                                                     "id",
                                                     "email",
+                                                    "access",
                                                     "all_locations",
                                                     "places",
                                                     "sent_at",
@@ -21569,6 +21628,14 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "owner",
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "main": {
                                                         "type": "boolean"
                                                     },
@@ -21601,6 +21668,7 @@
                                                     "id",
                                                     "name",
                                                     "email",
+                                                    "access",
                                                     "main",
                                                     "you",
                                                     "all_locations",
@@ -21621,6 +21689,13 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "all_locations": {
                                                         "type": "boolean"
                                                     },
@@ -21640,6 +21715,7 @@
                                                 "required": [
                                                     "id",
                                                     "email",
+                                                    "access",
                                                     "all_locations",
                                                     "places",
                                                     "sent_at",
@@ -21672,8 +21748,8 @@
         "/house/team/{seat}": {
             "patch": {
                 "operationId": "v1.house.team.update",
-                "description": "`location_ids`: the places they hear about; null for every location.",
-                "summary": "Change where somebody works",
+                "description": "What is left out stays. `location_ids`: the places they hear about; null for\nevery location. `access`: `manager` or `staff`; not the owner's (`main_stays`)\nand not your own.",
+                "summary": "Change where somebody works, and what they may do",
                 "tags": [
                     "Team"
                 ],
@@ -21689,12 +21765,18 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "access": {
+                                        "type": "string",
+                                        "enum": [
+                                            "staff",
+                                            "manager"
+                                        ]
+                                    },
                                     "location_ids": {
                                         "type": [
                                             "array",
@@ -21706,10 +21788,7 @@
                                         "maxItems": 20,
                                         "uniqueItems": true
                                     }
-                                },
-                                "required": [
-                                    "location_ids"
-                                ]
+                                }
                             }
                         }
                     }
@@ -21735,6 +21814,14 @@
                                                     },
                                                     "email": {
                                                         "type": "string"
+                                                    },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "owner",
+                                                            "manager",
+                                                            "staff"
+                                                        ]
                                                     },
                                                     "main": {
                                                         "type": "boolean"
@@ -21768,6 +21855,7 @@
                                                     "id",
                                                     "name",
                                                     "email",
+                                                    "access",
                                                     "main",
                                                     "you",
                                                     "all_locations",
@@ -21788,6 +21876,13 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "all_locations": {
                                                         "type": "boolean"
                                                     },
@@ -21807,6 +21902,7 @@
                                                 "required": [
                                                     "id",
                                                     "email",
+                                                    "access",
                                                     "all_locations",
                                                     "places",
                                                     "sent_at",
@@ -21878,6 +21974,14 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "owner",
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "main": {
                                                         "type": "boolean"
                                                     },
@@ -21910,6 +22014,7 @@
                                                     "id",
                                                     "name",
                                                     "email",
+                                                    "access",
                                                     "main",
                                                     "you",
                                                     "all_locations",
@@ -21930,6 +22035,13 @@
                                                     "email": {
                                                         "type": "string"
                                                     },
+                                                    "access": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "manager",
+                                                            "staff"
+                                                        ]
+                                                    },
                                                     "all_locations": {
                                                         "type": "boolean"
                                                     },
@@ -21949,6 +22061,7 @@
                                                 "required": [
                                                     "id",
                                                     "email",
+                                                    "access",
                                                     "all_locations",
                                                     "places",
                                                     "sent_at",
@@ -21971,6 +22084,104 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/team/{seat}/owner": {
+            "post": {
+                "operationId": "v1.house.team.owner",
+                "description": "To somebody in the team, who becomes its owner; you go on as a manager. For\nthe owner alone (`only_main`), confirmed with the `password` or a `code` from\nPOST /account/confirm-code (`handover`). `signed_in` is false when you have to\nlog in again, with the same email address and password as before.",
+                "summary": "Hand the brand on",
+                "tags": [
+                    "Team"
+                ],
+                "parameters": [
+                    {
+                        "name": "seat",
+                        "in": "path",
+                        "required": true,
+                        "description": "The seat ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "minLength": 6,
+                                        "maxLength": 6
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "handed_over": {
+                                            "type": "boolean"
+                                        },
+                                        "signed_in": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "handed_over",
+                                        "signed_in"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -25585,9 +25796,16 @@
                         "type": "boolean",
                         "description": "Creators finish their profile when approved; brands still add locations."
                     },
+                    "access": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What a person may do in a brand's team: `owner`, `manager` or `staff` (staff change no profile, team, locations or plan). Null for creators."
+                    },
                     "main": {
                         "type": "boolean",
-                        "description": "Whether they opened the brand: only they pause or end its membership. Always true for creators."
+                        "description": "Whether they own the brand: only they pause or end its membership, or hand it on. Always true for creators."
                     },
                     "brands": {
                         "type": "array",
@@ -25754,6 +25972,7 @@
                     "welcome",
                     "welcome_back",
                     "profile_complete",
+                    "access",
                     "main",
                     "brands",
                     "several_brands",

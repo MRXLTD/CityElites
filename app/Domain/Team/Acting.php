@@ -126,10 +126,16 @@ final class Acting
         return self::now()?->seat?->brand;
     }
 
-    /** Whether they opened the brand (or are a creator): what only concerns the membership itself is theirs. */
+    /** Whether they own the brand (or are a creator): what only concerns the membership itself is theirs. */
     public function isMain(): bool
     {
         return $this->seat === null || $this->seat->main;
+    }
+
+    /** Whether the brand's profile, team, locations and plan are theirs to change; always true without a team. */
+    public function isManager(): bool
+    {
+        return $this->seat === null || $this->seat->isManager();
     }
 
     /** The name the team knows this person by; null for a creator or an admin. */

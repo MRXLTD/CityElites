@@ -2756,8 +2756,8 @@ export interface paths {
         /**
          * Email a code to confirm something
          * @description For who has no password, or doesn't know it: a 6-digit code to their own
-         *     address, valid 10 minutes. `for`: `leave` (Cancel my card) or `password`
-         *     (a new one). The email says what it is for; the code does nothing else.
+         *     address, valid 10 minutes. `for`: `leave` (Cancel my card), `password`
+         *     (a new one) or `handover` (a brand's new owner). The email says what it is for; the code does nothing else.
          */
         post: operations["v1.account.confirm-code"];
         delete?: never;
@@ -3071,7 +3071,7 @@ export interface paths {
          * Invite somebody into the team
          * @description By `email`: they get a link that lets them join within 14 days, with the
          *     login they have or a new one. `location_ids` are where they work; leave
-         *     them out for every location. Inviting the same address again sends a new
+         *     them out for every location. `access`: `staff` (the usual) or `manager`. Inviting the same address again sends a new
          *     link. The answer is the team, and never says whose address it is.
          */
         post: operations["v1.house.team.invite"];
@@ -3134,10 +3134,35 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change where somebody works
-         * @description `location_ids`: the places they hear about; null for every location.
+         * Change where somebody works, and what they may do
+         * @description What is left out stays. `location_ids`: the places they hear about; null for
+         *     every location. `access`: `manager` or `staff`; not the owner's (`main_stays`)
+         *     and not your own.
          */
         patch: operations["v1.house.team.update"];
+        trace?: never;
+    };
+    "/house/team/{seat}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand the brand on
+         * @description To somebody in the team, who becomes its owner; you go on as a manager. For
+         *     the owner alone (`only_main`), confirmed with the `password` or a `code` from
+         *     POST /account/confirm-code (`handover`). `signed_in` is false when you have to
+         *     log in again, with the same email address and password as before.
+         */
+        post: operations["v1.house.team.owner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/team/invitation/{token}": {
@@ -4006,7 +4031,9 @@ export interface components {
             welcome_back: boolean;
             /** @description Creators finish their profile when approved; brands still add locations. */
             profile_complete: boolean;
-            /** @description Whether they opened the brand: only they pause or end its membership. Always true for creators. */
+            /** @description What a person may do in a brand's team: `owner`, `manager` or `staff` (staff change no profile, team, locations or plan). Null for creators. */
+            access: string | null;
+            /** @description Whether they own the brand: only they pause or end its membership, or hand it on. Always true for creators. */
             main: boolean;
             /** @description Every brand this login works for, the one shown now marked (POST /me/brand changes it). Empty for creators. */
             brands: {
@@ -11251,7 +11278,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    for: "leave" | "password";
+                    for: "leave" | "password" | "handover";
                 };
             };
         };
@@ -11845,6 +11872,8 @@ export interface operations {
                             id: number;
                             name: string;
                             email: string;
+                            /** @enum {string} */
+                            access: "owner" | "manager" | "staff";
                             main: boolean;
                             you: boolean;
                             all_locations: boolean;
@@ -11855,6 +11884,8 @@ export interface operations {
                         invites: {
                             id: number;
                             email: string;
+                            /** @enum {string} */
+                            access: "manager" | "staff";
                             all_locations: boolean;
                             places: string[];
                             sent_at: string;
@@ -11879,6 +11910,8 @@ export interface operations {
                 "application/json": {
                     /** Format: email */
                     email: string;
+                    /** @enum {string} */
+                    access?: "staff" | "manager";
                     location_ids?: number[] | null;
                 };
             };
@@ -11894,6 +11927,8 @@ export interface operations {
                             id: number;
                             name: string;
                             email: string;
+                            /** @enum {string} */
+                            access: "owner" | "manager" | "staff";
                             main: boolean;
                             you: boolean;
                             all_locations: boolean;
@@ -11904,6 +11939,8 @@ export interface operations {
                         invites: {
                             id: number;
                             email: string;
+                            /** @enum {string} */
+                            access: "manager" | "staff";
                             all_locations: boolean;
                             places: string[];
                             sent_at: string;
@@ -11951,6 +11988,8 @@ export interface operations {
                             id: number;
                             name: string;
                             email: string;
+                            /** @enum {string} */
+                            access: "owner" | "manager" | "staff";
                             main: boolean;
                             you: boolean;
                             all_locations: boolean;
@@ -11961,6 +12000,8 @@ export interface operations {
                         invites: {
                             id: number;
                             email: string;
+                            /** @enum {string} */
+                            access: "manager" | "staff";
                             all_locations: boolean;
                             places: string[];
                             sent_at: string;
@@ -12008,6 +12049,8 @@ export interface operations {
                             id: number;
                             name: string;
                             email: string;
+                            /** @enum {string} */
+                            access: "owner" | "manager" | "staff";
                             main: boolean;
                             you: boolean;
                             all_locations: boolean;
@@ -12018,6 +12061,8 @@ export interface operations {
                         invites: {
                             id: number;
                             email: string;
+                            /** @enum {string} */
+                            access: "manager" | "staff";
                             all_locations: boolean;
                             places: string[];
                             sent_at: string;
@@ -12053,6 +12098,8 @@ export interface operations {
                             id: number;
                             name: string;
                             email: string;
+                            /** @enum {string} */
+                            access: "owner" | "manager" | "staff";
                             main: boolean;
                             you: boolean;
                             all_locations: boolean;
@@ -12063,6 +12110,8 @@ export interface operations {
                         invites: {
                             id: number;
                             email: string;
+                            /** @enum {string} */
+                            access: "manager" | "staff";
                             all_locations: boolean;
                             places: string[];
                             sent_at: string;
@@ -12086,10 +12135,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": {
-                    location_ids: number[] | null;
+                    /** @enum {string} */
+                    access?: "staff" | "manager";
+                    location_ids?: number[] | null;
                 };
             };
         };
@@ -12104,6 +12155,8 @@ export interface operations {
                             id: number;
                             name: string;
                             email: string;
+                            /** @enum {string} */
+                            access: "owner" | "manager" | "staff";
                             main: boolean;
                             you: boolean;
                             all_locations: boolean;
@@ -12114,6 +12167,8 @@ export interface operations {
                         invites: {
                             id: number;
                             email: string;
+                            /** @enum {string} */
+                            access: "manager" | "staff";
                             all_locations: boolean;
                             places: string[];
                             sent_at: string;
@@ -12126,6 +12181,53 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.team.owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The seat ID */
+                seat: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    password?: string | null;
+                    code?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        handed_over: boolean;
+                        signed_in: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.team.invitation": {

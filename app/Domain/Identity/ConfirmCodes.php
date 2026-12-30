@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  */
 class ConfirmCodes extends LoginCodes
 {
-    /** Cancel my card, and a new password (login_codes.purpose, ten letters at most). */
-    public const FOR = ['leave', 'password'];
+    /** Cancel my card, a new password, and a brand's new owner (login_codes.purpose, ten letters at most). */
+    public const FOR = ['leave', 'password', 'handover'];
 
     private string $what = 'leave';
 

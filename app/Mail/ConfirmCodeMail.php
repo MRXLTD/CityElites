@@ -21,16 +21,16 @@ class ConfirmCodeMail extends Mailable
 
     public function content(): Content
     {
-        $leaves = $this->what === 'leave';
-
         return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
-            'heading' => $leaves ? 'Confirm that you’re leaving' : 'Confirm your new password',
+            'heading' => match ($this->what) { 'leave' => 'Confirm that you’re leaving', 'handover' => 'Confirm the new owner', default => 'Confirm your new password' },
             'intro' => 'Enter this code to '.$this->words().'.',
             'minutes' => ConfirmCodes::MINUTES,
             'action' => null,
-            'note' => ($leaves
-                ? 'Didn’t ask for this? Then don’t share the code: nothing is cancelled without it.'
-                : 'Didn’t ask for this? Then don’t share the code: your password stays as it is without it.')
+            'note' => 'Didn’t ask for this? Then don’t share the code: '.match ($this->what) {
+                'leave' => 'nothing is cancelled without it.',
+                'handover' => 'your brand stays yours without it.',
+                default => 'your password stays as it is without it.',
+            }
                 .' Somebody may be using a device where you’re logged in, so check Privacy & security.',
             'sent' => 'Sent because someone logged in as '.$this->user->email.' asked to '.$this->words(false).'.',
         ]);
@@ -38,6 +38,9 @@ class ConfirmCodeMail extends Mailable
 
     private function words(bool $yours = true): string
     {
+        if ($this->what === 'handover') {
+            return $yours ? 'hand your brand on' : 'hand the brand on';
+        }
         if ($this->what !== 'leave') {
             return $yours ? 'change your password' : 'change the password';
         }

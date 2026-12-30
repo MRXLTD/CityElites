@@ -16,12 +16,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int $brand_profile_id
  * @property int $user_id
  * @property bool $main
- * @property string $role
+ * @property string $role `manager` or `staff`
  * @property bool $all_locations
  */
 class TeamMember extends Model
 {
     protected $table = 'brand_team';
+
+    /** Everything but what is the owner's alone: ending, pausing or handing on the brand. */
+    public const MANAGER = 'manager';
+
+    /** Home, bookings, scanning, invitations, conversations and the Club; not the brand's profile, team, locations and plan. */
+    public const STAFF = 'staff';
+
+    public const ROLES = [self::STAFF, self::MANAGER];
 
     protected $guarded = ['id'];
 
@@ -45,6 +53,18 @@ class TeamMember extends Model
     public function locations(): BelongsToMany
     {
         return $this->belongsToMany(BrandLocation::class, 'brand_team_locations', 'team_member_id', 'brand_location_id');
+    }
+
+    /** Whoever opened the brand, or was handed it, always is. */
+    public function isManager(): bool
+    {
+        return $this->main || $this->role === self::MANAGER;
+    }
+
+    /** `owner`, `manager` or `staff`, as the apps name them. */
+    public function access(): string
+    {
+        return $this->main ? 'owner' : $this->role;
     }
 
     /** Whether something at this location (null: at none in particular) concerns them. */

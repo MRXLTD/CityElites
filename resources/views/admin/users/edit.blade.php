@@ -196,24 +196,35 @@
                                     <tr>
                                         <td>
                                             @if ($seat->user->is($editedUser)){{ $seat->user->name }}@else<a href="{{ route('admin.users.edit', $seat->user) }}">{{ $seat->user->name }}</a>@endif
-                                            @if ($seat->main)<span class="badge bg-blue-lt ms-1">Opened the brand</span>@endif
+                                            <span class="badge bg-{{ $seat->main ? 'blue' : 'secondary' }}-lt ms-1">{{ ucfirst($seat->access()) }}</span>
                                             @if ($seat->user->isSuspended() && ! $seat->user->is($editedUser))<span class="badge bg-red-lt ms-1">Suspended</span>@endif
                                             <div class="text-secondary small">{{ $seat->user->email }}</div>
                                         </td>
                                         <td class="text-secondary">{{ $seat->all_locations ? 'All locations' : $seat->locations->map(fn ($l) => $l->label())->implode(' · ') }}</td>
                                         <td class="w-1">
                                             @unless ($seat->main)
+                                                <div class="d-flex gap-2 justify-content-end">
+                                                <form method="POST" action="{{ route('admin.users.team.role', [$editedUser, $seat]) }}">
+                                                    @csrf @method('PATCH')
+                                                    <input type="hidden" name="role" value="{{ $seat->isManager() ? 'staff' : 'manager' }}">
+                                                    <button type="submit" class="btn btn-sm">{{ $seat->isManager() ? 'Make staff' : 'Make manager' }}</button>
+                                                </form>
+                                                <form method="POST" action="{{ route('admin.users.team.owner', [$editedUser, $seat]) }}" onsubmit="return confirm(@js('Make '.$seat->user->name.' the owner of this brand? The owner until now goes on as a manager and has to log in again.'));">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm">Make owner</button>
+                                                </form>
                                                 <form method="POST" action="{{ route('admin.users.team.destroy', [$editedUser, $seat]) }}" onsubmit="return confirm(@js('Take '.$seat->user->name.' out of the team? They are signed out at once.'));">
                                                     @csrf @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
                                                 </form>
+                                                </div>
                                             @endunless
                                         </td>
                                     </tr>
                                 @endforeach
                                 @foreach ($teamInvites as $invite)
                                     <tr>
-                                        <td>{{ $invite->email }}<div class="text-secondary small">Invited {{ $invite->sent_at->diffForHumans() }}{{ $invite->expires_at->isPast() ? ', the link has expired' : '' }}</div></td>
+                                        <td>{{ $invite->email }}<div class="text-secondary small">{{ ucfirst($invite->role) }}, invited {{ $invite->sent_at->diffForHumans() }}{{ $invite->expires_at->isPast() ? ', the link has expired' : '' }}</div></td>
                                         <td class="text-secondary">Not joined yet</td>
                                         <td class="w-1">
                                             <form method="POST" action="{{ route('admin.users.team-invites.destroy', [$editedUser, $invite]) }}">
@@ -238,7 +249,7 @@
                     <div class="card-header"><h3 class="card-title">{{ $editedUser->brandProfile ? 'Also works for' : 'Works for' }}</h3></div>
                     <div class="list-group list-group-flush">
                         @foreach ($worksFor as $seat)
-                            <a class="list-group-item list-group-item-action" href="{{ route('admin.users.edit', $seat->brand->user) }}">{{ $seat->brand->business_name }}@if ($seat->main) <span class="badge bg-blue-lt ms-1">Opened the brand</span>@endif</a>
+                            <a class="list-group-item list-group-item-action" href="{{ route('admin.users.edit', $seat->brand->user) }}">{{ $seat->brand->business_name }}@if ($seat->main) <span class="badge bg-{{ $seat->main ? 'blue' : 'secondary' }}-lt ms-1">{{ ucfirst($seat->access()) }}</span>@endif</a>
                         @endforeach
                     </div>
                 </div>

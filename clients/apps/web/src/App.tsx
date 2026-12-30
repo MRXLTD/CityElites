@@ -533,6 +533,12 @@ function Role({ creator, brand }: { creator: ReactNode; brand: ReactNode }) {
   return me.data?.account_type === 'brand' ? brand : creator;
 }
 
+/** The brand's team, locations, plan and About: not for its staff (user decision 2026-12-30). */
+function Managers({ children }: { children: ReactNode }) {
+  const me = useMe().data;
+  return me?.account_type === 'brand' && me.access !== 'staff' ? children : <Navigate to="/settings" replace />;
+}
+
 /** The other side's page about the same booking or invitation (a forwarded link, a typed address). */
 function OtherSide({ to }: { to: string }) {
   const { code = '' } = useParams();
@@ -793,7 +799,7 @@ function SettingsListRoute() {
 
 function TeamRoute() {
   const navigate = useNavigate();
-  return <TeamScreen onBack={useBack()('/settings', true)} onLeave={() => navigate('/me/leave')} />;
+  return <TeamScreen onBack={useBack()('/settings', true)} onLeave={() => navigate('/me/leave')} onSignedOut={() => navigate('/login', { replace: true })} />;
 }
 
 /** The link in the email that asks somebody into a brand's team. */
@@ -954,8 +960,8 @@ export function App() {
           <Route path="club" element={<Role brand={<ClubRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={back('/')} onIn={(code) => navigate(`/bookings/${code}`, { replace: true })} />} />} />
           <Route path="house" element={<MeRoute />} />
-          <Route path="house/locations" element={<Role brand={<LocationsRoute />} creator={<Navigate to="/settings" replace />} />} />
-          <Route path="house/team" element={<Role brand={<TeamRoute />} creator={<Navigate to="/settings" replace />} />} />
+          <Route path="house/locations" element={<Managers><LocationsRoute /></Managers>} />
+          <Route path="house/team" element={<Managers><TeamRoute /></Managers>} />
           <Route path="me" element={<MeRoute />} />
           <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={back('/settings', true)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
           <Route path="me/account" element={<AccountScreen onAbout={() => navigate('/me/about')} onBack={back('/settings', true)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
@@ -970,7 +976,7 @@ export function App() {
           <Route path="settings" element={<SettingsListRoute />} />
           <Route path="settings/app" element={<SettingsScreen onBack={back('/settings', true)} />} />
           <Route path="settings/privacy" element={<PrivacyRoute />} />
-          <Route path="settings/plan" element={<Role brand={<PlanRoute />} creator={<Navigate to="/settings" replace />} />} />
+          <Route path="settings/plan" element={<Managers><PlanRoute /></Managers>} />
           {/* Members live at the root: /marex. Static paths above always win. */}
           <Route path=":username" element={<ProfileRoute />} />
         </Route>

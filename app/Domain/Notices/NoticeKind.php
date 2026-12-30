@@ -31,6 +31,12 @@ final class NoticeKind
         'errors' => 'New errors on the site or in the app',
     ];
 
+    /** What a brand's staff don't hear: the plan and the membership are its managers' (user decision 2026-12-30). */
+    public static function isForManagers(string $type): bool
+    {
+        return str_starts_with($type, 'plan_') || in_array($type, ['brand_approved', 'warning'], true);
+    }
+
     /** Everything else about a booking is a change to it. */
     private const OF = [
         'message' => 'messages',
@@ -56,6 +62,7 @@ final class NoticeKind
         'support_closed' => null,
         'brand_approved' => null,
         'warning' => null,
+        'team_owner' => null,
         // Their plan and what it costs: emails of their own (PlanMail), nothing to switch off.
         'plan_ending' => null,
         'plan_ended' => null,

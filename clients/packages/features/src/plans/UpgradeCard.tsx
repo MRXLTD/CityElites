@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { LockedCard } from '@collabhub/ui';
 import { useHouseOptions } from '../house/queries';
 import { useGo } from '../links';
+import { useMe } from '../session';
 
 /** What each stands for, out of focus. */
 const PHOTO = {
@@ -24,6 +25,7 @@ export function useUpgrade(feature: Upgrade): string | null {
 export function UpgradeCard({ feature, shape }: { feature: Upgrade; shape?: 'card' | 'row' | 'page' }) {
   const plan = useUpgrade(feature);
   const go = useGo();
+  const staff = useMe().data?.access === 'staff';
   if (!plan) return null;
-  return <LockedCard shape={shape} photo={`/gfx/images/site/${PHOTO[feature]}.webp`} title={t('plan.upgradeTo', { plan })} body={t(`plan.opens.${feature}`)} onClick={() => go('/settings/plan')} />;
+  return <LockedCard shape={shape} photo={`/gfx/images/site/${PHOTO[feature]}.webp`} title={t(staff ? 'plan.includedIn' : 'plan.upgradeTo', { plan })} body={t(`plan.opens.${feature}`)} onClick={staff ? undefined : () => go('/settings/plan')} />;
 }
