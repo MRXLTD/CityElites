@@ -142,7 +142,7 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
 
 function Question({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <Card tone="warning" className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-4">
       <div>
         <h2 className="font-display text-lg ch-head">{title}</h2>
         <p className="mt-1 text-sm text-fg-muted">{body}</p>
@@ -176,9 +176,9 @@ export function RescheduleCard({ c, onAgreed }: { c: C; /** The new date was agr
   if (c.reschedule) {
     const date = c.reschedule.starts_at ? slotLine(c.reschedule) : '';
     return (
-      <Card tone="warning" className="flex flex-col gap-3">
+      <Card className="flex flex-col gap-3">
         <p className="flex items-center gap-2 font-display text-base">
-          <Icon name="calendar" size="sm" className="text-warning" />
+          <Icon name="calendar" size="sm" className="text-accent" />
           {c.reschedule.by_me ? t('reschedule.pendingMine', { date }) : t('reschedule.pendingTheirs', { name: other, date })}
         </p>
         <div className="flex flex-wrap gap-2">

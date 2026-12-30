@@ -628,7 +628,6 @@
 .ch-map-grows { transition: height var(--ch-motion-base) var(--ch-motion-ease); }
 .ch-map-grows[data-drawn] { transition: none; }
 @media (min-width: 64rem) { .ch-map-grows { transition: none; } }
-.ch-warn { background: color-mix(in srgb, var(--ch-color-warning) 14%, transparent); }
 /* Home sent them to this very block: it lights up twice (user decision 2026-12-30). */
 .ch-blink { position: relative; }
 .ch-blink::after { content: ''; position: absolute; inset: -0.25rem; border-radius: calc(var(--ch-radius-lg) + 0.25rem); pointer-events: none; background: color-mix(in srgb, var(--ch-color-action) 22%, transparent); box-shadow: 0 0 0 2px var(--ch-color-action); opacity: 0; animation: ch-blink 0.7s ease-in-out 0.45s 2; }

@@ -61,7 +61,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   );
 
   if (query.isPending) return wrap(t('app.loading'), <div className="pt-1.5 lg:pt-5"><SkeletonDetail /></div>);
-  if (query.isError) return wrap(t('app.loading'), <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>);
+  if (query.isError) return wrap(t('app.loading'), <div className="px-5 pt-16 pb-8"><Banner tone="neutral">{errorMessage(query.error)}</Banner></div>);
 
   const inv = query.data;
   const gift = inv.gift;
@@ -157,7 +157,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   const mine = answered && inv.my_collaboration ? (
     <Card tone="glass" className="flex items-center justify-between gap-3">
       <div>
-        <p className="ch-caps text-xs text-fg-muted">{t('invitation.yourRequest')}</p>
+        <p className="ch-caps text-xs text-fg-muted">{t(inv.my_collaboration.by_brand ? 'invitation.yourInvitation' : 'invitation.yourRequest')}</p>
         <Pill state={statusTone(inv.my_collaboration.status)} className="mt-2">{statusLabel(inv.my_collaboration.status)}</Pill>
       </div>
       <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.code)}>{t('invitation.viewBooking')}</Button>

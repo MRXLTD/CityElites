@@ -406,6 +406,7 @@ export const en = {
     byInvitation: 'This one is by personal invitation from the brand. There’s more waiting for you in Discover.',
     invitedYou: '{brand} invited you.',
     yourRequest: 'Your request',
+    yourInvitation: 'Your invitation',
     viewBooking: 'View booking',
     location: 'Location',
     beenThere: 'You have been here before. You can ask for another date.',

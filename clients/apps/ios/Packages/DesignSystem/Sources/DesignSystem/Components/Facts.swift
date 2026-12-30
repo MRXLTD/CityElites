@@ -174,8 +174,8 @@ public struct Notice: View {
     }
 }
 
-/// A question that waits for an answer: a card with a breath of orange and an orange
-/// edge (user decision 2026-12-30), its buttons on it.
+/// A question that waits for an answer: a card like any other, its buttons on it. Only plain
+/// text notices have a colour (user decision 2026-12-30).
 public struct AskCard<Content: View>: View {
     @Environment(\.theme) private var theme
     private let title: String
@@ -196,7 +196,6 @@ public struct AskCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.warning.opacity(0.14), in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.warning.opacity(0.4), lineWidth: 1) }
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
     }
 }
