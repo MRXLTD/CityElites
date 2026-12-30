@@ -277,7 +277,7 @@ struct HouseInvitationScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            if let told { Text(told).font(.subheadline).foregroundStyle(theme.accent) }
+            if let told { Text(told).font(.subheadline).foregroundStyle(theme.noticeInk) }
         }
     }
 

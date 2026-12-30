@@ -161,6 +161,7 @@
 .ch-thumb[data-state='on'] .ch-count { background: var(--ch-color-action-fg); color: var(--ch-color-action); }
 /* A name inside a line that leads somewhere of its own: easier to hit than its letters are high. */
 .ch-name-link { position: relative; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; }
+.ch-photo-words button { pointer-events: auto; }
 .ch-name-link::after { content: ''; position: absolute; inset: -0.5rem -0.25rem -0.25rem; }
 @media (hover: hover) { .ch-name-link:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* What is still loading: grey, with a light that passes over it (Skeleton.tsx; user decision 2026-12-30). */
@@ -586,6 +587,15 @@
 /* City Elite is our own lime whatever accent a member chose: the crown, its bubble, the words
    (user decision 2026-12-30). On white the words are black, the crown stays lime. */
 @utility text-elite { color: var(--ch-color-brand); [data-scheme='light'] & { color: var(--ch-color-fg); } }
+/* A sheet that begins with a photo: its Close stands in the photo's corner; beside it on a wide desktop (useWide.ts). */
+.ch-sheet-over { position: absolute; inset-inline: 0; top: 2rem; z-index: 10; padding-inline: 2rem; pointer-events: none; }
+.ch-sheet-over > button { pointer-events: auto; }
+@media (min-width: 64rem) { .ch-sheet-over { top: 0.75rem; } }
+@media (min-width: 72rem) { .ch-sheet-over { top: 0; padding-inline: 1.25rem; } }
+/* Good news and plain notices are our own lime too: in pink or red they read as errors
+   (user decision 2026-12-30). */
+.ch-notice { color: var(--ch-color-brand); background: color-mix(in srgb, var(--ch-color-brand) 14%, transparent); }
+[data-scheme='light'] .ch-notice { color: var(--ch-color-fg); background: color-mix(in srgb, var(--ch-color-brand) 42%, transparent); }
 .ch-elite-bubble { background: var(--ch-color-brand); color: black; }
 /* The logo mark (2026-12-19): a crown in the accent over a bar in the text
    colour (LogoMark, drawn from design/brand/crown.svg). */

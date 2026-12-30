@@ -14,6 +14,10 @@ between two builds: those lines stand first and move under the next build's numb
 ## 0.19.1
 
 - Discover's order menu says Near you, Soonest, Newest and Oldest. Soonest is new: the invitation with the nearest open date comes first.
+- An invitation that isn't for everyone no longer says what a member lacks. It says "The brand is choosing guests personally for this one. You're welcome to send a request." or "This one is by personal invitation from the brand. There's more waiting for you in Discover.", and what the brand asks for is left out of its details then.
+- Website: the photo in an invitation's drawer is a card with rounded corners and room around it, no longer from edge to edge, with the brand, the title, the dates and the reward on it.
+- A saved heart is red in every theme.
+- Good news and plain notices, such as "{brand} invited you.", are always in our own lime, whatever accent you chose. In pink or red they looked like errors.
 - The large cards in Discover and Bookings are a fifth lower, so more of them stand on a screen. On a desktop bookings stand four in a row.
 - Discover: the list button stands before the grid button, as the list is what everybody starts with.
 - Discover's tags: New is in our own lime whatever accent you chose, Instant is green, and "Not eligible" is now "By invitation", in a quiet white instead of red. Tags on photos are dark glass in light mode too.

@@ -19,7 +19,7 @@ struct ExtraCard: View {
                 Text("On top for \(extra.label)").displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
                 if let guests = extra.guestsLine { Text(guests).font(.subheadline).foregroundStyle(theme.fgMuted) }
                 if let details = extra.details, !details.isEmpty { Text(details).font(.subheadline).foregroundStyle(theme.fgMuted) }
-                if extra.yours == true { Text("This includes you.").font(.subheadline).foregroundStyle(theme.accent) }
+                if extra.yours == true { Text("This includes you.").font(.subheadline).foregroundStyle(theme.noticeInk) }
             }
             Spacer(minLength: 0)
         }

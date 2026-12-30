@@ -53,7 +53,7 @@ export function Sheet({ open, onOpenChange, title, description, closeLabel, bare
           <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="tap flex shrink-0 cursor-grab justify-center pb-1 pt-2.5 lg:hidden">
             <span aria-hidden="true" className="h-1.5 w-10 rounded-pill bg-border-strong" />
           </div>
-          <div className={cx('flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-1 lg:pt-5', bare && 'absolute inset-x-0 top-4 z-10 lg:top-0')}>
+          <div className={cx('flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-1 lg:pt-5', bare && 'ch-sheet-over')}>
             <div className={bare ? 'sr-only' : 'min-w-0'}>
               <Dialog.Title className="font-display text-2xl ch-head tracking-tight">{title}</Dialog.Title>
               {description ? <Dialog.Description className="mt-1 text-sm text-fg-muted">{description}</Dialog.Description> : null}

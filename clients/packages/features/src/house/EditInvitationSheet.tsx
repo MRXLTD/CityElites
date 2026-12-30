@@ -80,7 +80,7 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
       footer={<Button size="lg" disabled={save.isPending} onClick={submit}>{t('builder.saveChanges')}</Button>}
     >
       <div className="flex flex-col gap-4">
-        {inv.counts.upcoming > 0 ? <Banner tone="accent">{t('builder.termsNote')}</Banner> : null}
+        {inv.counts.upcoming > 0 ? <Banner tone="notice">{t('builder.termsNote')}</Banner> : null}
         <TextField label={t('builder.name')} value={f.title ?? ''} onChange={set('title')} maxLength={60} error={err('title')} />
         <TextArea label={t('builder.description')} value={f.description ?? ''} onChange={set('description')} maxLength={limits?.description_max} error={err('description')} />
         <TextArea label={t('builder.brief')} hint={hint} value={f.brief ?? ''} onChange={set('brief')} maxLength={limits?.description_max} error={err('brief')} />

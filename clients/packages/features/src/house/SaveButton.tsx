@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { useSave } from './queries';
 
 /**
- * The heart (never a bookmark, user decision 2026-12-26). On a creator: the
+ * The heart (never a bookmark, user decision 2026-12-26), red once saved whatever the accent (2026-12-30). On a creator: the
  * brand's own list, seen by its team alone. On a `brand`: the creator's own.
  */
 export function SaveButton({ username, name, saved, brand = false, size = 'md' }: { username: string; name: string; saved: boolean; brand?: boolean; size?: 'md' | 'lg' | 'photo' }) {
@@ -35,7 +35,7 @@ export function SaveButton({ username, name, saved, brand = false, size = 'md' }
       className={cx(
         'tap flex items-center justify-center rounded-round outline-focus active:scale-95 focus-visible:outline-2',
         size === 'lg' ? 'size-12 bg-surface ring-1 ring-border' : 'size-11',
-        on ? 'text-accent' : size === 'md' ? 'text-fg-muted' : 'text-fg',
+        on ? 'text-badge' : size === 'md' ? 'text-fg-muted' : 'text-fg',
       )}
     >
       {size === 'photo' ? (

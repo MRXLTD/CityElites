@@ -181,8 +181,8 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
           </div>
           <div className="flex flex-col gap-4 px-5 pb-6 pt-4 md:px-8 lg:px-0">
             {/* In every sort: a notice that came and went would move the list. */}
-            {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
-            {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
+            {located === 'home' ? <Banner tone="notice">{t('discover.locationDenied')}</Banner> : null}
+            {located === 'none' ? <Banner tone="notice">{t('discover.locationUnavailable')}</Banner> : null}
 
             {/* Two rows (user decision 2026-12-30): the order and what to show, then the niches. */}
             <div className="flex flex-col gap-3">

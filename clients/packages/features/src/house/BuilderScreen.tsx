@@ -119,8 +119,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
           if (!waiting && !full) submit();
         }}
       >
-        {waiting ? <Banner tone="accent">{t('setup.waitingPublish')}</Banner> : null}
-        {!waiting && full ? <Banner tone="accent">{o.plan.full}<SeePlans /></Banner> : null}
+        {waiting ? <Banner tone="notice">{t('setup.waitingPublish')}</Banner> : null}
+        {!waiting && full ? <Banner tone="notice">{o.plan.full}<SeePlans /></Banner> : null}
         <Columns>
         <Column>
         <section id="builder-cover" className="flex flex-col gap-3">

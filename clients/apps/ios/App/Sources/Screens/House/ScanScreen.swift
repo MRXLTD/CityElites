@@ -123,7 +123,7 @@ struct ScanScreen: View {
     @ViewBuilder
     private func checkedIn(_ booking: Booking) -> some View {
         part { person("\(booking.creatorName) is checked in", booking.creator.imageUrl, booking.offer.title, badge: nil, elite: booking.creator.isElite) }
-        Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(theme.positive).frame(maxWidth: .infinity)
+        Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(theme.noticeInk).frame(maxWidth: .infinity)
             .accessibilityHidden(true)
         Button("Scan another") { again() }.buttonStyle(.primary)
         NavigationLink(value: AppRoute.booking(booking.code)) { Text("Open booking") }.buttonStyle(.secondary)

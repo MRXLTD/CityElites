@@ -34,7 +34,7 @@ struct InvitationScreen: View {
         .background(theme.bg)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            if let invitation, invitation.canAsk, booked == nil {
+            if let invitation, invitation.canAsk, booked == nil, !invitation.isClosed {
                 part { requestBar(invitation) }
             }
         }
@@ -85,7 +85,7 @@ struct InvitationScreen: View {
             if let extra = inv.extra { ExtraCard(extra: extra) }
 
             if inv.mayRepeat == true, booked == nil {
-                Text("You have been here before. You can ask for another date.").font(.subheadline).foregroundStyle(theme.accent)
+                Text("You have been here before. You can ask for another date.").font(.subheadline).foregroundStyle(theme.noticeInk)
             }
             if let mine = inv.myCollaboration, !inv.canAsk || booked != nil {
                 Card {
@@ -115,9 +115,9 @@ struct InvitationScreen: View {
     /// Open to this member by now, and not kept for others.
     private func mayAsk(_ inv: Invitation) -> Bool { inv.opensAt == nil && (inv.eligibility?.mayRequest ?? true) }
 
-    /// Full, declined or expired: others may fit (user decision 2026-12-25).
+    /// Full, declined, expired or by the brand's invitation alone: others may fit (user decisions 2026-12-25 and 30).
     private func leadsNowhere(_ inv: Invitation) -> Bool {
-        inv.isFull || ["declined", "expired"].contains(inv.myCollaboration?.status ?? "")
+        inv.isFull || inv.isClosed || ["declined", "expired"].contains(inv.myCollaboration?.status ?? "")
     }
 
     private func sentWords(_ status: String) -> String {
@@ -148,10 +148,12 @@ struct InvitationScreen: View {
             if let days = inv.deliverDays { list.append(Fact(label: "Content due", value: "\(days) days after the visit")) }
             list.append(Fact(label: "Use of the content", value: BookingText.reuse(inv.contentReuse, brand: false)))
         }
-        if let min = inv.minFollowers, min > 0 {
+        // What the brand asks for is not held against whoever lacks it (user decision 2026-12-30).
+        let fits: Bool = inv.eligibility?.eligible ?? true
+        if fits, let min = inv.minFollowers, min > 0 {
             list.append(Fact(label: "Minimum reach", value: "\(StandingText.short(min))+"))
         }
-        if let status = inv.minStatus { list.append(Fact(label: "Open to", value: status.label)) }
+        if fits, let status = inv.minStatus { list.append(Fact(label: "Open to", value: status.label)) }
         if inv.guestsAllowed > 0 {
             list.append(Fact(label: "Guests", value: "You plus \(inv.guestsAllowed)"))
         }
@@ -202,31 +204,35 @@ struct InvitationScreen: View {
     private func eligibility(_ inv: Invitation) -> some View {
         if let mine = inv.myCollaboration, mine.byBrand == true, !["declined", "expired"].contains(mine.status) {
             // Whoever the brand invited need not fit what it asks for.
-            note("\(inv.brand.name) invited you.", symbol: "checkmark.seal", color: theme.accent)
+            note("\(inv.brand.name) invited you.", symbol: "checkmark.seal", color: theme.noticeInk, ground: theme.noticeSoft)
         } else if let e = inv.eligibility {
-            // Quiet when only the brand can ask them, never red (user decision 2026-12-30).
+            // Quiet grey for whoever does not fit, may they ask or not (user decision 2026-12-30).
             // Being eligible is the usual thing and says nothing (user decision 2026-12-30).
             if let words = eligibilityWords(inv, e) {
-                let color: Color = e.eligible ? theme.accent : e.mayRequest ? theme.warning : theme.fgMuted
-                note(words, symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color)
+                let color: Color = e.eligible ? theme.noticeInk : theme.fgMuted
+                let ground: Color = e.eligible ? theme.noticeSoft : color.opacity(0.1)
+                note(words, symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color, ground: ground)
             }
         }
     }
 
-    private func note(_ text: String, symbol: String, color: Color) -> some View {
+    private func note(_ text: String, symbol: String, color: Color, ground: Color) -> some View {
         Label(text, systemImage: symbol)
             .font(.subheadline)
             .foregroundStyle(color)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color.opacity(0.1), in: TokenShape(theme.radius.md))
+            .background(ground, in: TokenShape(theme.radius.md))
     }
 
     private func eligibilityWords(_ inv: Invitation, _ e: Invitation.Eligibility) -> String? {
         guard e.eligible else {
-            return (inv.ineligibleReasons + (e.mayRequest ? ["You can still send a request."] : [])).joined(separator: " ")
+            // Never why: no audience, status or anything else a member might lack (user decision 2026-12-30).
+            return e.mayRequest
+                ? "The brand is choosing guests personally for this one. You’re welcome to send a request."
+                : "This one is by personal invitation from the brand. There’s more waiting for you in Discover."
         }
-        if let opens = inv.opensAt { return "Opens to you on \(BookingText.moment(opens)). Higher statuses see new invitations first." }
+        if let opens = inv.opensAt { return "Opens to you on \(BookingText.moment(opens))." }
         return inv.earlyAs.map { "As \($0), you have special early access to this invitation." }
     }
 
@@ -337,7 +343,7 @@ struct InvitationScreen: View {
     private func needsPlace(_ inv: Invitation) -> Bool { inv.locations.count > 1 && chosen(inv)?.locationId == nil }
 
     private func slotHint(_ inv: Invitation) -> String? {
-        if waits(inv) { return "This date is full. We tell you as soon as a place opens up. Higher statuses come first." }
+        if waits(inv) { return "This date is full. We tell you as soon as a place opens up." }
         return booksAtOnce(inv) ? "Booked at once, without waiting for an answer." : nil
     }
 

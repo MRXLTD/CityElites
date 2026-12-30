@@ -2,7 +2,6 @@ import { onlineManager } from '@tanstack/react-query';
 import { toApiError, type ApiError } from '@collabhub/api';
 import { en, t, type MessageKey } from '@collabhub/i18n';
 import { ApiFailure } from './api';
-import { platformName } from './format';
 
 /** Turns any API failure into words the person can act on. */
 export function errorMessage(error: unknown, status?: number): string {
@@ -24,24 +23,4 @@ export const isPlanLimit = (error: unknown): boolean => error instanceof ApiFail
 export function fieldError(error: unknown, key: string): string | undefined {
   const ctx = (error as { error?: { context?: { errors?: Record<string, string[]> } } } | null)?.error?.context?.errors;
   return ctx?.[key]?.[0];
-}
-
-/** The reasons an invitation is not a match, as short sentences. */
-export function eligibilityMessages(
-  reasons: {
-    followers: { ok: boolean; need: number | null; have: number };
-    niche: { ok: boolean };
-    platform: { ok: boolean; need: unknown[] };
-    status: { ok: boolean };
-  },
-  minStatus?: { label: string } | null,
-): string[] {
-  const out: string[] = [];
-  if (!reasons.status.ok && minStatus) out.push(t('invitation.needStatus', { status: minStatus.label }));
-  if (!reasons.followers.ok && reasons.followers.need !== null) {
-    out.push(t('invitation.needFollowers'));
-  }
-  if (!reasons.platform.ok) out.push(t('invitation.needPlatform', { platforms: reasons.platform.need.map((p) => platformName(String(p))).join(', ') }));
-  if (!reasons.niche.ok) out.push(t('invitation.needNiche'));
-  return out;
 }

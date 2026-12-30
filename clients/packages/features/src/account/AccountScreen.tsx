@@ -136,7 +136,7 @@ function Email({ account: a }: { account: Account }) {
         <div className="flex flex-col gap-4">
           {sent ? (
             <>
-              <Banner tone="accent">{t('account.codeSent', { email: sent })}</Banner>
+              <Banner tone="notice">{t('account.codeSent', { email: sent })}</Banner>
               <TextField label={t('account.code')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} error={fieldError(verifyEmail.error, 'code')} />
               <Button size="lg" disabled={code.length !== 6 || verifyEmail.isPending} onClick={() => verifyEmail.mutate(code, { onSuccess: () => { close(false); toast.show(t('account.saved')); } })}>
                 {t('account.confirm')}

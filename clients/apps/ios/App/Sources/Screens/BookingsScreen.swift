@@ -169,7 +169,7 @@ struct EmptyList: View {
         VStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.system(size: 32, weight: .light))
-                .foregroundStyle(theme.fgMuted)
+                .foregroundStyle(systemImage == "heart" ? theme.badge : theme.fgMuted)
             Text(title)
                 .displayFont(22, relativeTo: .title3)
                 .foregroundStyle(theme.fg)

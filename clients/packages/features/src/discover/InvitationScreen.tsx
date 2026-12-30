@@ -1,9 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Column, Columns, Cover, NameLink, Pill, QuietLink, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Cover, NameLink, PhotoFacts, Pill, QuietLink, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
-import { eligibilityMessages, errorMessage } from '../errors';
+import { errorMessage } from '../errors';
+import { mainFacts } from './InvitationCard';
 import { formatSlot, formatTime, reuseLabel, shortCount, statusLabel, statusTone } from '../format';
 import { ExtraCard, RewardsList } from '../rewards';
 import { ReportSheet } from '../trust/ReportSheet';
@@ -55,13 +56,13 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
     </Sheet>
   );
 
-  if (query.isPending) return wrap(t('app.loading'), <div className="pt-5"><SkeletonDetail /></div>);
+  if (query.isPending) return wrap(t('app.loading'), <div className="pt-1.5 lg:pt-5"><SkeletonDetail /></div>);
   if (query.isError) return wrap(t('app.loading'), <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>);
 
   const inv = query.data;
   const maxParty = slot?.party_size_max ?? inv.guests_allowed + 1;
-  const reasons = inv.eligibility ? eligibilityMessages(inv.eligibility.reasons, inv.min_status) : [];
   const needsLocation = inv.locations.length > 1 && !slot?.location_id;
+  const fits = inv.eligibility?.eligible ?? true;
   const may = !inv.opens_at && (inv.eligibility?.may_request ?? true);
   const canSubmit = (!inv.my_collaboration || inv.may_repeat) && slot !== undefined && (!needsLocation || locationId !== null) && may;
   // A full date has a waitlist; some are booked at once.
@@ -70,7 +71,10 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   const full = inv.slots.length > 0 && inv.slots.every((s) => s.remaining === 0);
   const over = ['declined', 'expired'].includes(inv.my_collaboration?.status ?? '');
 
-  const cta = inv.my_collaboration && !inv.may_repeat ? undefined : (
+  // Only the brand can ask them: no dates and no button that would lead nowhere.
+  const closed = !fits && !inv.eligibility?.may_request;
+
+  const cta = closed || (inv.my_collaboration && !inv.may_repeat) ? undefined : (
     <Button size="lg" disabled={!canSubmit || request.isPending} onClick={() => request.mutate()}>
       {request.isPending ? t(atOnce ? 'invitation.booking' : 'invitation.requesting') : t(waits ? 'invitation.waitlist' : atOnce ? 'invitation.book' : 'invitation.request')}
     </Button>
@@ -86,16 +90,26 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
             <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, false)} />
           </>
         ) : null}
-        {inv.min_status ? <Row label={t('invitation.openTo')} value={inv.min_status.label} /> : null}
-        {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
+        {/* What the brand asks for is not held against whoever lacks it (user decision 2026-12-30). */}
+        {fits && inv.min_status ? <Row label={t('invitation.openTo')} value={inv.min_status.label} /> : null}
+        {fits && inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
         {inv.guests_allowed > 0 ? <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} /> : null}
       </Card>
     ) : null;
 
-  const cover = <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} flush={!beside} />;
+  const name = <NameLink name={inv.brand.name} onOpen={onOpenBrand ? () => onOpenBrand(inv.brand.username) : undefined} />;
+  // In the drawer the main things stand on the photo, as on the card that opened it (user decision 2026-12-30).
+  const words = (
+    <>
+      <p className="ch-caps text-2xs">{name}</p>
+      <h2 className="font-display text-2xl leading-tight tracking-tight">{inv.title}</h2>
+      <PhotoFacts facts={mainFacts(inv)} />
+    </>
+  );
+  const cover = <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false}>{beside ? null : words}</Cover>;
   const heading = (
     <>
-      <p className="ch-caps mb-2 text-xs text-accent"><NameLink name={inv.brand.name} onOpen={onOpenBrand ? () => onOpenBrand(inv.brand.username) : undefined} /></p>
+      <p className="ch-caps mb-2 text-xs text-accent">{name}</p>
       <h2 className="font-display text-3xl ch-head leading-tight tracking-tight">{inv.title}</h2>
     </>
   );
@@ -104,10 +118,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
     inv.title,
     <>
       {beside ? null : (
-        <div className="-mx-5 -mt-12 mb-5">
-          {cover}
-          <div className="px-5 pt-5">{heading}</div>
-        </div>
+        <div className="mb-5 mt-1.5 lg:mt-5">{cover}</div>
       )}
       {/* On a desktop the facts, the dates and the note stand beside the photo and what it is about (user decision 2026-12-30). */}
       <Columns layout={beside ? 'aside' : 'stack'} gap="close" className={beside ? 'pt-5' : undefined}>
@@ -116,13 +127,12 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
 
         {/* Being eligible is the rule and says nothing; only the exceptions do (user decision 2026-12-30). */}
         {/* Order (user decision 2026-12-19): eligibility, description, reach and guests, what you receive. */}
-        {/* Red only when they cannot even ask (user decision 2026-12-26); whoever the brand invited need not fit. */}
+        {/* Quiet grey for whoever does not fit, may they ask or not (user decision 2026-12-30); whoever the brand invited need not. */}
         {inv.my_collaboration?.by_brand && !over ? (
-          <Banner tone="accent">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
+          <Banner tone="notice">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
         ) : inv.eligibility && (!inv.eligibility.eligible || inv.opens_at || inv.early_as) ? (
-          <Banner tone={inv.eligibility.eligible ? 'accent' : inv.eligibility.may_request ? 'warning' : 'neutral'}>
-            {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.early', { member: inv.early_as ?? '' })) : reasons.join(' ')}
-            {!inv.eligibility.eligible && inv.eligibility.may_request ? ` ${t('invitation.mayRequest')}` : ''}
+          <Banner tone={inv.eligibility.eligible ? 'notice' : 'neutral'}>
+            {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.early', { member: inv.early_as ?? '' })) : t(inv.eligibility.may_request ? 'invitation.byRequest' : 'invitation.byInvitation')}
           </Banner>
         ) : null}
 
@@ -145,7 +155,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
         <Column place="aside">
         {beside ? <div className="pr-12">{heading}</div> : null}
         {beside ? facts : null}
-        {inv.may_repeat ? <Banner tone="accent">{t('invitation.beenThere')}</Banner> : null}
+        {inv.may_repeat ? <Banner tone="notice">{t('invitation.beenThere')}</Banner> : null}
         {inv.my_collaboration && !inv.may_repeat ? (
           <Card tone="glass" className="flex items-center justify-between gap-3">
             <div>
@@ -158,7 +168,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
               {t('invitation.viewBooking')}
             </Button>
           </Card>
-        ) : (
+        ) : closed ? null : (
           <>
             <section className="flex flex-col gap-3">
               <h2 className="font-display text-xl ch-head tracking-tight">{t('invitation.chooseDate')}</h2>
@@ -234,7 +244,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
         )}
         </Column>
         <Column place="across">
-        {(full || over) && onOpenOther ? <Similar code={code} onOpen={onOpenOther} /> : null}
+        {(full || over || closed) && onOpenOther ? <Similar code={code} onOpen={onOpenOther} /> : null}
         <QuietLink onClick={() => setReporting(true)}>{t('report.invitation')}</QuietLink>
         </Column>
       </Columns>

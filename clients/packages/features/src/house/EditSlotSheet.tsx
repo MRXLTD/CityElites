@@ -56,7 +56,7 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
     >
       <div className="flex flex-col gap-4">
         {update.error ? <Problem error={update.error} /> : null}
-        {taken ? <Banner tone="accent">{t('invitations.dateFixed')}</Banner> : null}
+        {taken ? <Banner tone="notice">{t('invitations.dateFixed')}</Banner> : null}
         <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={day} disabled={taken} onChange={setDay} />
         <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} disabled={taken} onChange={(e) => setAt(e.target.value)} />
         <TextField label={t('builder.places')} icon="user" type="number" min={Math.max(1, slot?.held ?? 1)} value={capacity} onChange={(e) => setCapacity(e.target.value)} />

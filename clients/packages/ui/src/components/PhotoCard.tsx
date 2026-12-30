@@ -40,6 +40,20 @@ export interface PhotoCardProps {
   className?: string;
 }
 
+/** Dates, places and rewards on a photo. `line`: one line, what does not fit beside the others is left out; the first ones matter most. */
+export function PhotoFacts({ facts, line }: { facts: { icon: IconName; text: string }[]; line?: boolean }) {
+  return (
+    <span className={cx('flex flex-wrap gap-x-4 text-sm', line ? 'h-5 overflow-hidden' : 'gap-y-1')}>
+      {facts.map((f) => (
+        <span key={f.icon} className="flex min-w-0 items-center gap-1.5">
+          <Icon name={f.icon} size="sm" />
+          <span className="truncate">{f.text}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * An invitation or a booking as a photo with its words on it (user decision
  * 2026-12-30). The whole card opens it; the title is the button keyboards and
@@ -115,15 +129,7 @@ export function PhotoCard({ src, images, shape = 'large', eyebrow, title, label,
           small ? (
             facts.map((f) => <span key={f.icon} className="truncate text-xs leading-tight opacity-85">{f.text}</span>)
           ) : (
-            // One line: what does not fit beside the others is left out, the first ones matter most.
-            <span className="flex h-5 flex-wrap gap-x-4 overflow-hidden text-sm">
-              {facts.map((f) => (
-                <span key={f.icon} className="flex min-w-0 items-center gap-1.5">
-                  <Icon name={f.icon} size="sm" />
-                  <span className="truncate">{f.text}</span>
-                </span>
-              ))}
-            </span>
+            <PhotoFacts facts={facts} line />
           )
         ) : null}
       </span>

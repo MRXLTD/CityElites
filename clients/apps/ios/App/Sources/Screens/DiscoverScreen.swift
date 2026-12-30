@@ -173,10 +173,10 @@ struct DiscoverScreen: View {
             if let note = locationBanner {
                 Label(note, systemImage: "location")
                     .font(.footnote)
-                    .foregroundStyle(theme.fg)
+                    .foregroundStyle(theme.noticeInk)
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.accentSoft, in: TokenShape(theme.radius.lg))
+                    .background(theme.noticeSoft, in: TokenShape(theme.radius.lg))
             }
 
             // The pills keep room around them for the finger, so the rows need little.

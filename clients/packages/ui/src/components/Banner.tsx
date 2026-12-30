@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { cx } from '../cx';
 
 export interface BannerProps {
-  tone?: 'negative' | 'warning' | 'positive' | 'accent' | 'neutral';
+  /** `notice`: good news and whatever is no problem, in our own lime whatever the accent. */
+  tone?: 'negative' | 'warning' | 'notice' | 'neutral';
   children: ReactNode;
   className?: string;
 }
@@ -16,9 +17,8 @@ export function Banner({ tone = 'negative', children, className }: BannerProps) 
         'rounded-md px-4 py-3 text-sm font-medium',
         tone === 'negative' && 'bg-surface-raised text-negative',
         tone === 'warning' && 'bg-surface-raised text-warning',
-        tone === 'positive' && 'bg-surface-raised text-positive',
         tone === 'neutral' && 'bg-surface-raised text-fg-muted',
-        tone === 'accent' && 'bg-accent-soft text-accent',
+        tone === 'notice' && 'ch-notice',
         className,
       )}
     >

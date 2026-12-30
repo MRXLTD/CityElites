@@ -120,7 +120,7 @@ export function BookingQuestions({ c }: { c: C }) {
         </Question>
       ) : null}
       {!brand && c.delivery_overdue ? <Banner>{t('bookings.overdueMine', { name })}</Banner> : null}
-      {c.terms_waiting ? <Banner tone="accent">{t('bookings.termsWaiting', { name })}</Banner> : null}
+      {c.terms_waiting ? <Banner tone="notice">{t('bookings.termsWaiting', { name })}</Banner> : null}
       {c.terms_change && actions.includes('accept_terms') ? (
         <Question title={t('bookings.termsTitle', { name })} body={t('bookings.termsBody')}>
           {c.terms_change.changed.includes('brief') ? <Changed label={t('bookings.brief')}>{c.terms_change.brief}</Changed> : null}
@@ -223,7 +223,7 @@ export function RescheduleCard({ c }: { c: C }) {
           ) : undefined
         }
       >
-        {c.reschedule_options.length === 0 ? <Banner tone="accent">{t('reschedule.none')}</Banner> : null}
+        {c.reschedule_options.length === 0 ? <Banner tone="notice">{t('reschedule.none')}</Banner> : null}
         <div role="radiogroup" aria-label={t('reschedule.title')} className="grid gap-2 sm:grid-cols-2">
           {c.reschedule_options.map((s) => (
             <button

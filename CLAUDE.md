@@ -167,6 +167,8 @@ spec is not in the repo: ask the user.
 - **In dark mode an accent has one shade, words and icons too, never a paler second one (U 2026-12-30)**; light mode's words are darker.
 - **City Elite is always our own lime, whatever accent a member chose (U 2026-12-30)**: the crown, its bubble (black crown) and the
   words (web `text-elite`, iOS `theme.eliteInk`; black on white in light mode, where only the crown stays lime). Not on the member card.
+- **Good news and plain notices are our own lime too, whatever the accent (U 2026-12-30)**, black words on it in light mode: web
+  `Banner tone="notice"`, iOS `theme.noticeInk`/`noticeSoft`. Orange warns, red is for errors alone.
 - **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio: there
   is one intro line and the About tab (U 2026-12-26, see "Profiles").
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
@@ -179,6 +181,7 @@ spec is not in the repo: ask the user.
   iOS `BookingText.numbers`, PHP `d/m/Y`, typed in `DateField`, never `type="date"`; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
   in i18n, `APP_NAME`, `APP_URL`, `config('app.support_email')`, iOS
   `AppConfig.displayName`.
+- **A photo in a drawer is a card with room around it, never from edge to edge, the main words on it (U 2026-12-30)** (`Cover` with children).
 - **Photos never animate (U)**; carousels swipe, dots are buttons, no arrows;
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
   Small ways out (Log out, Leave, Report) stand in the middle with a small arrow, all alike
@@ -632,7 +635,7 @@ spec is not in the repo: ask the user.
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small
   menu (Near you / Soonest: the next date with a place left / Newest / Oldest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
   All: always visible, never behind a button, and no trips (U 2026-12-26); no search. Tags (U 2026-12-30): New in our lime whatever the accent (token `brand`), Instant green, on dark glass in every theme (`ch-photo-tag`). Ineligible invitations are greyscale:
-  "By request" (the message in orange) where one may still ask, "By invitation" (dim white) where only the brand can ask them (U 2026-12-30: never "Not eligible", never red). A brand may
+  "By request" (the tag orange, the message grey) where one may still ask, "By invitation" (dim white) where only the brand can ask them (U 2026-12-30: never "Not eligible", never red). **Never say why, in any word (U 2026-12-30)**: no audience, status, niche or platform, two gentle lines alone (`invitation.byRequest`/`byInvitation`). A brand may
   invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.
 - **Both Homes are a mosaic of tiles (U 2026-12-26)**, the bell and one's own photo at the top right (U 2026-12-30): two columns, four from tablets
   up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large, without a Open card button (U 2026-12-30; without
@@ -650,7 +653,7 @@ spec is not in the repo: ask the user.
   accent, completed green, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
   photo (`person`); one in a row on phones. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
-- **Saving a creator is a heart (U 2026-12-26)**, never a bookmark; on a profile the buttons
+- **Saving a creator is a heart (U 2026-12-26)**, never a bookmark, red once saved in every theme (U 2026-12-30, token `badge`); on a profile the buttons
   stand in the order Invite, heart, three dots (one's own: Edit, three dots), on both sides (iOS: one toolbar, `moreActions(before:)`);
   Share profile is the first line behind the dots (U 2026-12-30).
   **Creators save brands the same way (U 2026-12-26)**: `saved_brands`, `/saved/brands`, Discover → Saved (the

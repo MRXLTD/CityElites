@@ -30,7 +30,7 @@ struct BookingQuestions: View {
             if booking.termsWaiting == true {
                 Text("You changed the terms. \(name) hasn’t answered yet and keeps the old ones until then.")
                     .font(.subheadline)
-                    .foregroundStyle(theme.accent)
+                    .foregroundStyle(theme.noticeInk)
             }
             if booking.can("accept_terms"), let change = booking.termsChange { terms(change) }
         }

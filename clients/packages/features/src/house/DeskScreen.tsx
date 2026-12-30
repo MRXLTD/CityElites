@@ -64,7 +64,7 @@ export function DeskScreen({
       <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} actions={<HomeActions onBell={onBell} onProfile={onProfile} />} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
         {me.data?.brand_waiting ? (
-          <Banner tone="accent">
+          <Banner tone="notice">
             <span className="block font-display">{t('setup.waitingTitle')}</span>
             <span className="block">{t('setup.waitingBody')}</span>
           </Banner>

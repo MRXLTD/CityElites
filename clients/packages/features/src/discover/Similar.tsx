@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { InvitationCard } from './InvitationCard';
 import { useSimilar } from './queries';
 
-/** Up to three others, where this one leads nowhere: declined, expired or full (user decision 2026-12-25). */
+/** Up to three others, where this one leads nowhere: declined, expired, full or by the brand's invitation alone (user decisions 2026-12-25 and 30). */
 export function Similar({ code, onOpen }: { code: string; onOpen: (code: string) => void }) {
   const others = useSimilar(code).data ?? [];
   if (!others.length) return null;

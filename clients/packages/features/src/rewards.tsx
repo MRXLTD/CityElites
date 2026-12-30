@@ -116,7 +116,7 @@ export function ExtraCard({ extra }: { extra: Extra }) {
         <span className="font-display text-lg">{t('invitation.extraTitle', { status: extra.label })}</span>
         {extra.guests > 0 ? <p className="text-sm text-fg-muted">{extraGuests(extra.guests)}</p> : null}
         {extra.details ? <p className="text-sm leading-relaxed whitespace-pre-line text-fg-muted">{extra.details}</p> : null}
-        {extra.yours ? <p className="text-sm text-accent">{t('invitation.extraYours')}</p> : null}
+        {extra.yours ? <p className="text-sm text-elite">{t('invitation.extraYours')}</p> : null}
       </div>
     </div>
   );

@@ -241,7 +241,8 @@ struct ClubCard: View {
     }
 }
 
-/// The heart (never a bookmark, user decision 2026-12-26; the web's `SaveButton`).
+/// The heart (never a bookmark, user decision 2026-12-26; the web's `SaveButton`), red once
+/// saved whatever the accent (2026-12-30).
 /// On a creator: the brand's own list, seen by its team alone. On a `brand`:
 /// the creator's own.
 struct SaveButton: View {
@@ -281,10 +282,10 @@ struct SaveButton: View {
     private var icon: some View {
         let heart = Image(systemName: isOn ? "heart.fill" : "heart")
         if onPhoto {
-            heart.font(.system(size: 15, weight: .medium)).foregroundStyle(isOn ? theme.accent : theme.fg)
+            heart.font(.system(size: 15, weight: .medium)).foregroundStyle(isOn ? theme.badge : theme.fg)
                 .frame(width: 36, height: 36).glassSurface(Circle())
         } else {
-            heart.font(.system(size: 17, weight: .medium)).foregroundStyle(isOn ? theme.accent : theme.fgMuted)
+            heart.font(.system(size: 17, weight: .medium)).foregroundStyle(isOn ? theme.badge : theme.fgMuted)
         }
     }
 

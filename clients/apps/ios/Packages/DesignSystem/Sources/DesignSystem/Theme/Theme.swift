@@ -64,6 +64,11 @@ public struct Theme: Sendable, Hashable {
     /// The words "City Elite": our own lime whatever accent the member chose, black on white (user decision 2026-12-30).
     public var eliteInk: Color { isDark ? store.colors.brand.color : store.colors.fg.color }
 
+    /// Good news and plain notices: our own lime too, as in pink or red they read as errors
+    /// (user decision 2026-12-30).
+    public var noticeInk: Color { eliteInk }
+    public var noticeSoft: Color { store.colors.brand.color.opacity(isDark ? 0.14 : 0.42) }
+
     /// A shadow colour, following the accent where the token says so.
     public func color(_ ref: ColorRef) -> Color {
         switch ref {

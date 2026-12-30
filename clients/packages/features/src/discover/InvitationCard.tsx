@@ -19,18 +19,23 @@ function tagOf(inv: Invitation): Pick<PhotoCardProps, 'tag' | 'tagIcon' | 'tagSt
   return inv.created_at && Date.now() - new Date(inv.created_at).getTime() < WEEK ? { tag: t('discover.newBadge'), tagState: 'brand' } : {};
 }
 
-/** An invitation as a creator meets it: large in Discover, small on Home and wherever several stand in a row. The heart keeps its brand. */
-export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: { inv: Invitation; onOpen: () => void; shape?: 'large' | 'small'; /** How far away it is. */ km?: number | null; className?: string }) {
-  const saved = useSavedBrands().data;
-  const small = shape === 'small';
+/** What matters most, with its icon: the dates, the places left, what they receive. */
+export function mainFacts(inv: Invitation, small = false): { icon: IconName; text: string }[] {
   const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
   const dates = datesLine(inv.slots, small);
-  const facts: { icon: IconName; text: string }[] = [
+  return [
     ...(dates ? [{ icon: 'calendar' as const, text: dates }] : []),
     // Only when they are about to be gone.
     ...(small || !inv.slots.length || left > 3 ? [] : [{ icon: 'users' as const, text: left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full') }]),
     ...(small ? [] : [{ icon: 'gift' as const, text: rewardsLine(inv.rewards) }]),
   ];
+}
+
+/** An invitation as a creator meets it: large in Discover, small on Home and wherever several stand in a row. The heart keeps its brand. */
+export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: { inv: Invitation; onOpen: () => void; shape?: 'large' | 'small'; /** How far away it is. */ km?: number | null; className?: string }) {
+  const saved = useSavedBrands().data;
+  const small = shape === 'small';
+  const dates = datesLine(inv.slots, small);
   const { username, name } = inv.brand;
   // On a narrow card a long name is cut off, never the distance.
   const far = km === undefined || km === null ? null : t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) });
@@ -46,7 +51,7 @@ export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: 
       title={inv.title}
       label={[inv.title, name, dates].filter(Boolean).join(', ')}
       eyebrow={(small ? [far, name] : [name, far]).filter(Boolean).join(' · ')}
-      facts={facts}
+      facts={mainFacts(inv, small)}
       corner={username ? <SaveButton brand username={username} name={name ?? ''} saved={!!saved?.some((b) => b.username === username)} size="photo" /> : undefined}
       onClick={onOpen}
     />

@@ -211,7 +211,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
     >
       <div className="flex flex-col gap-5">
         {isPlanLimit(invite.error) ? <Problem error={invite.error} /> : null}
-        {list.isSuccess && items.length === 0 ? <Banner tone="accent">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
+        {list.isSuccess && items.length === 0 ? <Banner tone="notice">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
         <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
           <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>
           {items.length ? <p className="px-1 text-sm text-fg-muted">{t('profile.inviteAnyone', { name })}</p> : null}

@@ -134,12 +134,12 @@ struct BookingScreen: View {
             if c.beenBefore == true, c.can("accept") {
                 Text("\(c.creatorName) has already been to you on this invitation, and asks for another date.")
                     .font(.subheadline)
-                    .foregroundStyle(theme.accent)
+                    .foregroundStyle(theme.noticeInk)
             }
             if let notice {
                 Label(notice, systemImage: "checkmark.circle")
                     .font(.subheadline)
-                    .foregroundStyle(theme.positive)
+                    .foregroundStyle(theme.noticeInk)
             }
             if let failure {
                 FormMessage(failure)

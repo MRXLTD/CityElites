@@ -102,7 +102,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
           <Column>
           {scan.isError ? <Banner>{errorMessage(scan.error)}</Banner> : null}
           {found.bookings.length === 0 ? (
-            <Banner tone="accent">{t('scan.noBookingToday', { name: found.member.name })}</Banner>
+            <Banner tone="notice">{t('scan.noBookingToday', { name: found.member.name })}</Banner>
           ) : (
             <section className="flex flex-col gap-3">
               <h2 className="font-display text-lg ch-head">{t('scan.todayWithYou')}</h2>
@@ -150,8 +150,8 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
             </div>
           ) : null}
         </div>
-        {cameraError ? <Banner tone="accent">{t('scan.cameraOff')}</Banner> : null}
-        {notCard ? <Banner tone="accent">{t('scan.notCard')}</Banner> : null}
+        {cameraError ? <Banner tone="notice">{t('scan.cameraOff')}</Banner> : null}
+        {notCard ? <Banner tone="notice">{t('scan.notCard')}</Banner> : null}
         {lookup.isError ? <Banner>{errorMessage(lookup.error)}</Banner> : null}
         {scan.isError ? <Banner>{errorMessage(scan.error)}</Banner> : null}
         </Column>

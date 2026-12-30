@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <span
               className={cx(
                 'flex size-7 shrink-0 items-center justify-center rounded-round',
-                t.tone === 'error' ? 'bg-surface-raised text-negative' : t.tone === 'info' ? 'bg-surface-raised text-fg' : 'bg-action-gradient text-action-fg',
+                t.tone === 'error' ? 'bg-surface-raised text-negative' : t.tone === 'info' ? 'bg-surface-raised text-fg' : 'ch-elite-bubble',
               )}
             >
               <Icon name={t.tone === 'error' ? 'close' : t.tone === 'info' ? 'bell' : 'check'} size="sm" />

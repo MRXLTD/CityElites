@@ -126,6 +126,9 @@ struct Invitation: Decodable, Sendable, Identifiable {
 
     var isIneligible: Bool { eligibility.map { !$0.eligible } ?? false }
 
+    /// Only the brand can ask them: nothing here to send.
+    var isClosed: Bool { eligibility.map { !$0.eligible && !$0.mayRequest } ?? false }
+
     /// Published in the last seven days: the card's "New" tag.
     var isNew: Bool {
         guard let created = BookingText.parse(createdAt) else { return false }
@@ -189,27 +192,6 @@ struct Invitation: Decodable, Sendable, Identifiable {
         if early == true { return PhotoTag("Early access", tone: .accent) }
         if isInstant { return PhotoTag("Instant", systemImage: "clock", tone: .positive) }
         return isNew ? PhotoTag("New", tone: .brand) : nil
-    }
-
-    /// The reasons a creator is not eligible, in the web's words.
-
-    var ineligibleReasons: [String] {
-        guard let r = eligibility?.reasons else { return [] }
-        var out: [String] = []
-        if !r.followers.ok, let need = r.followers.need {
-            _ = need
-            out.append("This invitation requires a bigger audience.")
-        }
-        if !r.platform.ok {
-            out.append("This invitation needs \(r.platform.need.map(Platform.name).joined(separator: ", ")).")
-        }
-        if !r.niche.ok {
-            out.append("This invitation is for different niches than yours.")
-        }
-        if r.status?.ok == false, let minStatus {
-            out.append("This invitation is for \(minStatus.label).")
-        }
-        return out
     }
 }
 

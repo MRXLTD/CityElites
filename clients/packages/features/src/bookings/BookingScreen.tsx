@@ -180,13 +180,13 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           </section>
         ) : null}
 
-        {c.been_before && actions.includes('accept') ? <Banner tone="accent">{t('bookings.beenBefore', { name: other })}</Banner> : null}
+        {c.been_before && actions.includes('accept') ? <Banner tone="notice">{t('bookings.beenBefore', { name: other })}</Banner> : null}
         {failure ? <Problem error={failure} /> : null}
 
         {c.reschedule ? <RescheduleCard c={c} /> : null}
 
         {c.changes?.open ? (
-          <Banner tone="accent">
+          <Banner tone="notice">
             <span className="block font-display">{c.my_role === 'brand' ? t('bookings.changesSent') : t(c.content_approval ? 'bookings.changesAsked' : 'bookings.missingAsked', { brand: c.brand.name ?? '' })}</span>
             <span className="block whitespace-pre-line">{c.changes.note}</span>
           </Banner>
