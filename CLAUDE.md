@@ -617,7 +617,7 @@ spec is not in the repo: ask the user.
   "By request" (the message in orange) where one may still ask, "Not eligible" (red) where not (U). A brand may
   invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.
 - **Both Homes are a mosaic of tiles (U 2026-12-26)**, the bell and one's own photo at the top right (U 2026-12-30): two columns, four from tablets
-  up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large (without
+  up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large, without a Show card button (U 2026-12-30; without
   one the best new invitation), My Card in its finish, Eligible now on the accent,
   numbers with a large dim icon that open their lists; below, "Fresh, for you" with tall cards. My Card wears its
   shimmer; no floating card here. A brand's

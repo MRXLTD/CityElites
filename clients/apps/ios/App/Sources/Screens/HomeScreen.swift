@@ -2,8 +2,8 @@ import DesignSystem
 import SwiftUI
 
 /// The creator's Home, a mosaic of tiles like the web's (user decision
-/// 2026-12-26): the next booking large (with Show card on the visit day), My
-/// Card in its finish and light, the figures that open their lists, and below
+/// 2026-12-26): the next booking large (without a button: My
+/// Card is right below it, 2026-12-30), My Card in its finish and light, the figures that open their lists, and below
 /// them "Fresh, for you": the newest invitations as tall cards (user decisions
 /// 2026-12-30).
 struct HomeScreen: View {
@@ -88,17 +88,9 @@ struct HomeScreen: View {
     private var hero: some View {
         if let next {
             NavigationLink(value: AppRoute.booking(next.code)) {
-                PhotoTile(image: next.offer.imageURLs.first, tag: "Next booking", title: next.offer.title, detail: "\(next.brand.name) · \(next.when)", hero: true, hasButton: next.showsCard)
+                PhotoTile(image: next.offer.imageURLs.first, tag: "Next booking", title: next.offer.title, detail: "\(next.brand.name) · \(next.when)", hero: true)
             }
             .buttonStyle(.plain)
-            .overlay(alignment: .bottomLeading) {
-                if next.showsCard {
-                    Button("Show card") { showsCard = true }
-                        .buttonStyle(.primaryCompact)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 11)
-                }
-            }
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
                 PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", title: lead.title, detail: [lead.brand.name, lead.nextDay].compactMap { $0 }.joined(separator: " · "), hero: true)

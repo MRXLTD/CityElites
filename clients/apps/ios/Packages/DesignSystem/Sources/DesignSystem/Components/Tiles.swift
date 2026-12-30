@@ -67,8 +67,7 @@ public struct TilePlaceholder: View {
     }
 }
 
-/// A photo with what it is about on it. `hero`: the large one that comes first,
-/// with room for a button below its words when `hasButton`.
+/// A photo with what it is about on it. `hero`: the large one that comes first.
 public struct PhotoTile: View {
     @Environment(\.theme) private var theme
     private let image: URL?
@@ -77,17 +76,15 @@ public struct PhotoTile: View {
     private let title: String
     private let detail: String
     private let hero: Bool
-    private let hasButton: Bool
 
     /// `person`: whose initials stand there without a photo.
-    public init(image: URL?, person: String? = nil, tag: String, title: String, detail: String = "", hero: Bool = false, hasButton: Bool = false) {
+    public init(image: URL?, person: String? = nil, tag: String, title: String, detail: String = "", hero: Bool = false) {
         self.image = image
         self.person = person
         self.tag = tag
         self.title = title
         self.detail = detail
         self.hero = hero
-        self.hasButton = hasButton
     }
 
     public var body: some View {
@@ -137,7 +134,6 @@ public struct PhotoTile: View {
         }
         .foregroundStyle(theme.onPhoto)
         .padding(hero ? 16 : 14)
-        .padding(.bottom, hasButton ? 48 : 0)
     }
 
     private func initials(_ name: String) -> String {

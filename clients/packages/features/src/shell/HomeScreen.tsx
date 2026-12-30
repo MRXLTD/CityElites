@@ -14,7 +14,8 @@ const WEEK = 7 * 86400_000;
 
 /**
  * The creator's Home, a mosaic of tiles (user decision 2026-12-26): the next
- * booking large, My Card in its finish and light, the figures that open their
+ * booking large (My Card right below it is the way to the card, so no button of its
+ * own, 2026-12-30), My Card in its finish and light, the figures that open their
  * lists, and below them "Fresh, for you": the newest invitations as tall cards
  * (user decisions 2026-12-30).
  */
@@ -83,7 +84,6 @@ export function HomeScreen({
               tag={t('home.nextBooking')}
               title={next.offer.title}
               detail={[next.brand.name, next.slot ? formatSlot(next.slot.starts_at, next.slot.any_time) : null].filter(Boolean).join(' · ')}
-              action={next.available_actions.includes('pass') ? <Button size="sm" onClick={onCard}>{t('home.showCard')}</Button> : undefined}
               onClick={() => onOpenBooking(next.code)}
             />
           ) : lead ? (

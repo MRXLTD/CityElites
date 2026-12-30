@@ -28,13 +28,11 @@ export interface PhotoTileProps {
   size?: 'hero' | 'slide' | 'photo';
   /** Two columns, where the row would have a hole otherwise (a number only from tablets up). */
   wide?: boolean;
-  /** A button of its own on the tile. */
-  action?: ReactNode;
   onClick: () => void;
 }
 
 /** A photo with what it is about on it; the whole tile opens it. */
-export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wide, action, onClick }: PhotoTileProps) {
+export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wide, onClick }: PhotoTileProps) {
   const hero = size !== 'photo';
   return (
     <div className={cx('relative', size === 'slide' ? 'ch-tile-slide' : hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'ch-tile-wide')}>
@@ -46,12 +44,11 @@ export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wid
         ) : null}
         <span aria-hidden="true" className="ch-tile-shade absolute inset-0" />
         <span className="ch-caps glass absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs text-fg ring-1 ring-border md:left-4 md:top-4">{tag}</span>
-        <span className={cx('relative flex w-full min-w-0 flex-col text-on-photo', hero ? 'p-4 md:p-5' : 'p-3 md:p-4', action && 'pb-18 md:pb-20')}>
+        <span className={cx('relative flex w-full min-w-0 flex-col text-on-photo', hero ? 'p-4 md:p-5' : 'p-3 md:p-4')}>
           <span className={cx('line-clamp-2 font-display leading-tight', hero ? 'text-2xl md:text-3xl' : 'text-base md:text-lg')}>{title}</span>
           {detail ? <span className="mt-1 truncate text-sm opacity-80">{detail}</span> : null}
         </span>
       </button>
-      {action ? <span className="absolute bottom-4 left-4 flex md:bottom-5 md:left-5">{action}</span> : null}
     </div>
   );
 }
