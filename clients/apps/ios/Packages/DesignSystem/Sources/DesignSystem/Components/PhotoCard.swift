@@ -4,19 +4,12 @@ import SwiftUI
 /// 2026-12-30), the web's PhotoCard. `muted` greys the photo (an invitation the
 /// member is not eligible for).
 public struct PhotoCard: View {
-    /// `wide`: one in a row, the words large on it. `low`: the same for what is
-    /// booked. `tall`: two in a row, where more must fit.
-    public enum Shape: Sendable {
-        case wide, low, tall
+    /// `large`: one in a row. `small`: the same shape two in a row, where more
+    /// must fit. No card is ever higher than it is wide.
+    public enum Shape: Sendable { case large, small }
 
-        var ratio: CGFloat {
-            switch self {
-            case .wide: return 11 / 9
-            case .low: return 8 / 5
-            case .tall: return 5 / 7
-            }
-        }
-    }
+    /// A bank card's proportions, for both.
+    private static let ratio: CGFloat = 8 / 5
 
     /// What else there is to know, with its icon.
     public struct Fact: Hashable, Sendable {
@@ -40,7 +33,7 @@ public struct PhotoCard: View {
     private let images: [URL]
     private let muted: Bool
 
-    /// `eyebrow`: a short line above the title, below it on tall cards. `person`:
+    /// `eyebrow`: a short line above the title, below it on small cards. `person`:
     /// whose it is, at the top left; the tag stands at the right then.
     public init(_ shape: Shape, eyebrow: String, title: String, facts: [Fact] = [], tag: PhotoTag? = nil, person: Avatar? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false) {
         self.shape = shape
@@ -54,13 +47,13 @@ public struct PhotoCard: View {
         self.muted = muted
     }
 
-    private var isTall: Bool { shape == .tall }
-    private var edge: CGFloat { isTall ? 12 : 16 }
+    private var isSmall: Bool { shape == .small }
+    private var edge: CGFloat { isSmall ? 9 : 16 }
 
     public var body: some View {
         Color.clear
-            .aspectRatio(shape.ratio, contentMode: .fit)
-            .overlay { PhotoCarousel(images: isTall || shape == .low ? Array(images.prefix(1)) : images, seed: seed, muted: muted, dotsOnTop: true) }
+            .aspectRatio(Self.ratio, contentMode: .fit)
+            .overlay { PhotoCarousel(images: isSmall ? Array(images.prefix(1)) : images, seed: seed, muted: muted, dotsOnTop: true) }
             .overlay { shade }
             .overlay(alignment: .topLeading) { corner }
             .overlay(alignment: .topTrailing) { if person != nil, let tag { tag.padding(edge) } }
@@ -74,7 +67,7 @@ public struct PhotoCard: View {
     /// On a narrow card a long tag gets smaller before it reaches the heart.
     @ViewBuilder
     private var corner: some View {
-        if let person { person.padding(edge) } else if let tag { tag.padding(edge).padding(.trailing, isTall ? 40 : 0) }
+        if let person { person.padding(edge) } else if let tag { tag.padding(edge).padding(.trailing, isSmall ? 40 : 0) }
     }
 
     /// Dark enough under the words on any photo.
@@ -90,14 +83,14 @@ public struct PhotoCard: View {
 
     @ViewBuilder
     private var words: some View {
-        if isTall { tallWords } else { wideWords }
+        if isSmall { smallWords } else { largeWords }
     }
 
-    private var wideWords: some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private var largeWords: some View {
+        VStack(alignment: .leading, spacing: 4) {
             if !eyebrow.isEmpty { Text(eyebrow).controlLabel(size: 11).lineLimit(1).opacity(0.85) }
             Text(title)
-                .displayFont(24, relativeTo: .title2)
+                .displayFont(21, relativeTo: .title3)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
             if !facts.isEmpty { factLines }
@@ -122,17 +115,18 @@ public struct PhotoCard: View {
         }
     }
 
-    private var tallWords: some View {
-        VStack(alignment: .leading, spacing: 3) {
+    private var smallWords: some View {
+        VStack(alignment: .leading, spacing: 1) {
             Text(title)
-                .displayFont(18, relativeTo: .headline)
+                .displayFont(15, relativeTo: .subheadline)
                 .multilineTextAlignment(.leading)
-                .lineLimit(3)
-            if !eyebrow.isEmpty { Text(eyebrow).font(.footnote).lineLimit(1).opacity(0.85) }
-            ForEach(facts, id: \.self) { Text($0.text).font(.footnote).lineLimit(1).opacity(0.85) }
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            if !eyebrow.isEmpty { Text(eyebrow).font(.caption2).lineLimit(1).opacity(0.85) }
+            ForEach(facts, id: \.self) { Text($0.text).font(.caption2).lineLimit(1).opacity(0.85) }
         }
         .foregroundStyle(theme.onPhoto)
-        .padding(12)
+        .padding(10)
         .allowsHitTesting(false)
     }
 }

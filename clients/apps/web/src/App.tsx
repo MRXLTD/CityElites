@@ -639,7 +639,6 @@ function DiscoverRoute() {
       <DiscoverScreen onOpen={(next) => navigate(`/discover/${next}`, { replace: code !== '' })} onBrand={(username) => navigate(`/${username}`)} />
       {code ? (
         <InvitationScreen
-          sheet
           code={code}
           onBack={() => (fromList.current ? navigate(-1) : navigate('/discover', { replace: true }))}
           onBooked={(c) => navigate(`/bookings/${c}`)}

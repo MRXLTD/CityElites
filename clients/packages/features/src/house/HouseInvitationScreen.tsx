@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, DateField, ListRow, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, DateField, ListRow, PageHeader, Pill, Skeleton, Switch, TextField, useToast, useWide } from '@collabhub/ui';
 import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
@@ -33,22 +33,40 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
   const toast = useToast();
   const suggested = useSuggestions(code, query.data?.is_live === true);
 
+  const beside = useWide();
+
   if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
   const inv = query.data;
   const failure = status.error ?? add.error ?? remove.error ?? close.error;
   const live = inv.status === 'active';
 
+  const rewards = <RewardsList rewards={inv.rewards} brand={me.data?.display_name ?? ''} title={t('builder.rewards')} />;
+  const facts = (
+    <Card tone="list" padding="none" className="text-sm">
+      {inv.min_status_label ? <Row label={t('invitation.openTo')} value={inv.min_status_label} /> : null}
+      {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
+      <Row label={t('builder.guests')} value={inv.guests_allowed > 0 ? String(inv.guests_allowed) : t('invitations.noGuests')} />
+      {inv.collaboration_type !== 'attendance' ? (
+        <>
+          <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
+          <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, true)} />
+        </>
+      ) : null}
+    </Card>
+  );
+
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('invitations.eyebrow')} title={inv.title} subtitle={rewardsLine(inv.rewards)} onBack={onBack} backLabel={t('common.back')} actions={
           <>
-            <Pill size="bar" state={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
+            <Pill size="bar" state={live ? 'positive' : 'warning'}>{live ? t('invitations.open') : t('invitations.paused')}</Pill>
             <BarButton icon="pencil" label={t('builder.edit')} onClick={() => setEditing(true)} />
           </>
         }
       />
-      <div className="flex flex-col gap-5 px-5 md:px-8">
+      <Columns layout="aside" gap="close" className="px-5 md:px-8">
+        <Column>
         <GalleryEditor
           items={inv.images}
           busy={images.isPending}
@@ -60,6 +78,9 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
           }
         />
         {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
+        </Column>
+
+        <Column place="aside">
         <Card className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-display">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount', 'invitations.requestsNone')}</p>
@@ -71,12 +92,17 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
         </Card>
 
         <div className="flex items-center gap-3 text-sm font-display">
-          <Switch id="live-switch" checked={live} onCheckedChange={(v) => status.mutate(v ? 'active' : 'inactive')} label={t('invitations.live')} />
-          <label htmlFor="live-switch">{live ? t('invitations.live') : t('invitations.paused')}</label>
+          <Switch id="live-switch" checked={live} onCheckedChange={(v) => status.mutate(v ? 'active' : 'inactive')} label={t('invitations.open')} />
+          <label htmlFor="live-switch">{live ? t('invitations.open') : t('invitations.paused')}</label>
         </div>
         {failure ? <Problem error={failure} /> : null}
 
         {live ? <TonightCard inv={inv} /> : null}
+        {beside ? facts : null}
+        {beside ? rewards : null}
+        </Column>
+
+        <Column place="rest">
 
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg ch-head">{t('invitations.dates')}</h2>
@@ -116,7 +142,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
             ))}
           </Card>
           <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="ch-fields">
               <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={when} onChange={setWhen} />
               <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
               <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
@@ -154,18 +180,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
         ) : null}
 
         {/* What creators read, in their order: reach and guests, what they receive, the brief. */}
-        <Card tone="list" padding="none" className="text-sm">
-          {inv.min_status_label ? <Row label={t('invitation.openTo')} value={inv.min_status_label} /> : null}
-          {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
-          <Row label={t('builder.guests')} value={inv.guests_allowed > 0 ? String(inv.guests_allowed) : t('invitations.noGuests')} />
-          {inv.collaboration_type !== 'attendance' ? (
-            <>
-              <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
-              <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, true)} />
-            </>
-          ) : null}
-        </Card>
-        <RewardsList rewards={inv.rewards} brand={me.data?.display_name ?? ''} title={t('builder.rewards')} />
+        {beside ? null : facts}
+        {beside ? null : rewards}
         {inv.extra ? <ExtraCard extra={inv.extra} /> : null}
         {inv.brief ? (
           <section className="flex flex-col gap-2">
@@ -176,7 +192,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
         <Button size="lg" variant="secondary" onClick={onRepeat}>
           {t('builder.repeat')}
         </Button>
-      </div>
+        </Column>
+      </Columns>
       <EditSlotSheet slot={slot} onClose={() => setSlot(null)} />
       <EditInvitationSheet inv={inv} open={editing} onOpenChange={setEditing} />
     </div>

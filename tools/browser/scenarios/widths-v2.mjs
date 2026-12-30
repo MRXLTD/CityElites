@@ -74,10 +74,11 @@ export default async function ({ as, go, step, expect }) {
     }
     const discover = seen.find((s) => s.path === '/discover');
     expect(Math.abs(discover.right - right) <= 2, `Discover ends at ${right} like the others, not at ${discover.right}`);
-    // Tablets have Discover's map above its title, and a profile's name keeps clear of its buttons (16px lower, below 1280).
-    const profile = (p) => width < 1280 && ['/harbour-kitchen', '/mia-travels'].includes(p);
-    const low = seen.filter((s) => (s.back ? s.top < 64 || s.top > 72 : s.top !== (profile(s.path) ? 64 : 48)) && !(s.path === '/discover' && width < 1024));
-    expect(low.length === 0, `pages that do not begin 48px from the top: ${low.map((s) => `${s.path} (${s.top})`).join(', ')}`);
+    // Tablets have Discover's map above its title. Back and a page's buttons begin on the logo's line (32px): a profile
+    // begins beside them, below 1280 under them, and what follows Back stands below it.
+    const begins = (p) => (['/harbour-kitchen', '/mia-travels'].includes(p) ? (width < 1280 ? 88 : 32) : 48);
+    const low = seen.filter((s) => (s.back ? s.top < 88 || s.top > 96 : s.top !== begins(s.path)) && !(s.path === '/discover' && width < 1024));
+    expect(low.length === 0, `pages that do not begin where they should: ${low.map((s) => `${s.path} (${s.top})`).join(', ')}`);
     const uneven = seen.filter((s) => s.title !== null && s.title - s.top !== 24 && !(s.path === '/discover' && width < 1024));
     expect(uneven.length === 0, `pages without a caption above the title: ${uneven.map((s) => `${s.path} (${s.top}, ${s.title})`).join(', ')}`);
 }

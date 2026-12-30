@@ -235,21 +235,18 @@ public struct PhotoTag: View {
     @Environment(\.theme) private var theme
     private let text: String
     private let systemImage: String?
-    private let accent: Bool
     private let tone: StatusTone?
 
-    public init(_ text: String, systemImage: String? = nil, accent: Bool = false, tone: StatusTone? = nil) {
+    /// Always glass, in the colour of what it says (user decision 2026-12-30).
+    public init(_ text: String, systemImage: String? = nil, tone: StatusTone? = nil) {
         self.text = text
         self.systemImage = systemImage
-        self.accent = accent
         self.tone = tone
     }
 
     public var body: some View {
         if let tone {
             label.statusGlass(tone, theme: theme, onPhoto: true)
-        } else if accent {
-            label.foregroundStyle(theme.actionFg).background(theme.action, in: TokenShape(theme.radius.pill))
         } else {
             label
                 .foregroundStyle(theme.onPhoto)

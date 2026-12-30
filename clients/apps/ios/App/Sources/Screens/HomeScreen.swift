@@ -148,7 +148,7 @@ struct HomeScreen: View {
                     .foregroundStyle(theme.accent)
             }
             HStack(alignment: .top, spacing: TileHeight.gap) {
-                ForEach(others) { InvitationLink(invitation: $0, shape: .tall) }
+                ForEach(others) { InvitationLink(invitation: $0, shape: .small) }
                 // One alone stays as wide as one of two.
                 if others.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
             }

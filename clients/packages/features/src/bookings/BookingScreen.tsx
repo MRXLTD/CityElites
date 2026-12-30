@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
@@ -38,10 +38,13 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill state={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
-      <div className="flex flex-col gap-5 px-5 md:px-8">
+      <Columns layout="aside" gap="close" className="px-5 md:px-8">
+        <Column>
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
         <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
+        </Column>
 
+        <Column place="aside">
         {/* What the page was opened for comes first. */}
         <BookingQuestions c={c} />
 
@@ -76,8 +79,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             >
               <Avatar name={name} src={(brandSide ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={isTop(badge)} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate font-display text-lg">{name}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="max-w-full truncate font-display text-lg">{name}</span>
                   <StandingSeal badge={badge} />
                 </span>
                 {brandSide ? (
@@ -195,7 +198,9 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         {!brandSide && onOpenInvitation && ['declined', 'expired'].includes(c.status) ? <Similar code={c.offer.code} onOpen={onOpenInvitation} /> : null}
 
         <RatingCard c={c} />
+        </Column>
 
+        <Column place="rest">
         {c.offer.description ? <p className="text-base leading-relaxed text-fg-muted">{c.offer.description}</p> : null}
         {/* A brand has it beside what was delivered. */}
         {c.offer.brief && !(brandSide && c.delivery) ? (
@@ -206,7 +211,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         ) : null}
         <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} title={brandSide ? t('builder.rewards') : undefined} />
         {c.offer.extra ? <ExtraCard extra={c.offer.extra} /> : null}
-      </div>
+        </Column>
+      </Columns>
 
       <Sheet open={confirm} onOpenChange={setConfirm} title={t('bookings.cancelConfirm')} closeLabel={t('common.close')}>
         {c.cancels_late ? <Banner className="mb-4">{t(brandSide ? 'bookings.cancelLateBrand' : 'bookings.cancelLate')}</Banner> : null}

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, PageHeader } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, PageHeader } from '@collabhub/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CardNumberField } from '../auth/CardNumberField';
 import { errorMessage } from '../errors';
@@ -90,7 +90,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
     return (
       <div className="mx-auto max-w-6xl pb-10">
         <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.confirmTitle')} onBack={onBack} backLabel={t('common.back')} />
-        <div className="flex flex-col gap-5 px-5 md:px-8">
+        <Columns gap="close" className="px-5 md:px-8">
           <Card tone="glass" padding="lg" className="flex flex-col items-center gap-3 text-center">
             <Avatar name={found.member.name} size="lg" src={found.member.image_url} elite={isTop(found.member.badge)} />
             <div>
@@ -99,6 +99,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
             </div>
             <p className="text-sm text-fg-muted">{t('scan.comparePhoto')}</p>
           </Card>
+          <Column>
           {scan.isError ? <Banner>{errorMessage(scan.error)}</Banner> : null}
           {found.bookings.length === 0 ? (
             <Banner tone="accent">{t('scan.noBookingToday', { name: found.member.name })}</Banner>
@@ -128,7 +129,8 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
               </Button>
             ) : null}
           </div>
-        </div>
+          </Column>
+        </Columns>
       </div>
     );
   }
@@ -136,7 +138,8 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.title')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex max-w-xl flex-col gap-5 px-5 md:px-8">
+      <Columns gap="close" className="px-5 md:px-8 max-lg:max-w-xl">
+        <Column>
         <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-raised">
           <video ref={video} muted className="size-full object-cover" />
           {!cameraOn ? (
@@ -151,6 +154,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
         {notCard ? <Banner tone="accent">{t('scan.notCard')}</Banner> : null}
         {lookup.isError ? <Banner>{errorMessage(lookup.error)}</Banner> : null}
         {scan.isError ? <Banner>{errorMessage(scan.error)}</Banner> : null}
+        </Column>
 
         <form
           className="flex flex-col gap-3"
@@ -175,7 +179,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
             {t('scan.find')}
           </Button>
         </form>
-      </div>
+      </Columns>
     </div>
   );
 }

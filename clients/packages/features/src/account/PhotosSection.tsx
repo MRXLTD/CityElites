@@ -74,7 +74,7 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
             <div className="flex items-center gap-4 md:gap-6">
               <span className="relative w-2/5 max-w-48 shrink-0">
                 <img src={photo.photo_url} alt={t('profile.photoN', { n: photos.indexOf(photo) + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-border" />
-                {photo.main ? <span className="ch-caps absolute bottom-2 left-2 rounded-pill bg-action-gradient px-2.5 py-1 text-2xs text-action-fg">{t('account.mainPhoto')}</span> : null}
+                {photo.main ? <span className="ch-photo-tag ch-caps glass glass-tone-accent absolute bottom-2 left-2 rounded-pill px-2.5 py-1 text-2xs">{t('account.mainPhoto')}</span> : null}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-3 md:max-w-xs">
                 <Button size="sm" variant="secondary" className="glass justify-center whitespace-nowrap" disabled={busy} onClick={() => pick(photo.id)}>

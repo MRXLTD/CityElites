@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Columns, Icon, ListRow, PageHeader, Pill, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
@@ -45,6 +45,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
         {team.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
         {team.isError ? <Banner>{errorMessage(team.error)}</Banner> : null}
 
+        <Columns>
         {team.data ? (
           <Section title={t('team.yours')}>
             {team.data.members.map((m) => (
@@ -77,6 +78,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
             ))}
           </Section>
         ) : null}
+        </Columns>
       </div>
 
       <InviteSheet open={inviting} places={places} onClose={() => setInviting(false)} />

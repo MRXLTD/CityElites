@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, PageHeader, Pill, QuietLink, Sheet, Skeleton, TextArea, Cover, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Cover, Icon, Pill, QuietLink, Sheet, Skeleton, TextArea, useToast, useWide } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
@@ -11,10 +11,10 @@ import { useInvitation } from './queries';
 import { Similar } from './Similar';
 
 /**
- * One invitation and the request form. `sheet` renders it as the drawer that
- * opens over Discover/Home (the original apply sheet); otherwise a page.
+ * One invitation and the request form: the drawer that opens over Discover
+ * (on a desktop a window with two columns).
  */
-export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, onOpenOther }: { code: string; onBack: () => void; onBooked: (collaborationCode: string) => void; sheet?: boolean; onOpenBrand?: (username: string) => void; /** Another invitation, from "You might also like". */ onOpenOther?: (code: string) => void }) {
+export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOther }: { code: string; onBack: () => void; onBooked: (collaborationCode: string) => void; onOpenBrand?: (username: string) => void; /** Another invitation, from "You might also like". */ onOpenOther?: (code: string) => void }) {
   const api = useApi();
   const toast = useToast();
   const qc = useQueryClient();
@@ -47,17 +47,13 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
     },
   });
 
-  const wrap = (title: string, body: React.ReactNode, footer?: React.ReactNode) =>
-    sheet ? (
-      <Sheet open onOpenChange={(o) => !o && onBack()} title={title} closeLabel={t('common.close')} bare footer={footer}>
-        {body}
-      </Sheet>
-    ) : (
-      <div className="mx-auto max-w-6xl pb-10">
-        {body}
-        {footer ? <div className="px-5 md:px-8">{footer}</div> : null}
-      </div>
-    );
+  const beside = useWide();
+
+  const wrap = (title: string, body: React.ReactNode, footer?: React.ReactNode) => (
+    <Sheet open onOpenChange={(o) => !o && onBack()} title={title} closeLabel={t('common.close')} bare wide footer={footer}>
+      {body}
+    </Sheet>
+  );
 
   if (query.isPending) return wrap(t('app.loading'), <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>);
   if (query.isError) return wrap(t('app.loading'), <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>);
@@ -80,25 +76,46 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
     </Button>
   );
 
+  const facts = inv.collaboration_type || inv.locations.length ? (
+      <Card tone="list" padding="none">
+        {inv.collaboration_type ? <Row label={t('invitation.type')} value={t(`builder.${TYPES[inv.collaboration_type as Type]}`)} hint={t(`invitation.typeHint.${inv.collaboration_type as Type}`)} /> : null}
+        {inv.locations.length === 1 ? <Row label={t('invitation.where')} value={inv.locations[0]!.address} href={`https://www.openstreetmap.org/?mlat=${inv.locations[0]!.lat}&mlon=${inv.locations[0]!.lng}#map=17/${inv.locations[0]!.lat}/${inv.locations[0]!.lng}`} /> : null}
+        {inv.collaboration_type !== 'attendance' ? (
+          <>
+            <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
+            <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, false)} />
+          </>
+        ) : null}
+        {inv.min_status ? <Row label={t('invitation.openTo')} value={inv.min_status.label} /> : null}
+        {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
+        {inv.guests_allowed > 0 ? <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} /> : null}
+      </Card>
+    ) : null;
+
+  const cover = <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} flush={!beside} />;
+  const heading = (
+    <>
+      <button type="button" disabled={!onOpenBrand} onClick={() => onOpenBrand?.(inv.brand.username)} className="ch-caps mb-2 inline-flex items-center gap-2 text-xs text-accent outline-focus focus-visible:outline-2">
+        {inv.brand.name}
+        {onOpenBrand ? <Icon name="chevron" size="sm" /> : null}
+      </button>
+      <h2 className="font-display text-3xl ch-head leading-tight tracking-tight">{inv.title}</h2>
+    </>
+  );
+
   return wrap(
     inv.title,
     <>
-      {sheet ? (
+      {beside ? null : (
         <div className="-mx-5 -mt-12 mb-5">
-          <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} flush />
-          <div className="px-5 pt-5">
-            <button type="button" disabled={!onOpenBrand} onClick={() => onOpenBrand?.(inv.brand.username)} className="ch-caps mb-2 inline-flex items-center gap-2 text-xs text-accent outline-focus focus-visible:outline-2">
-              {inv.brand.name}
-              {onOpenBrand ? <Icon name="chevron" size="sm" /> : null}
-            </button>
-            <h2 className="font-display text-3xl ch-head leading-tight tracking-tight">{inv.title}</h2>
-          </div>
+          {cover}
+          <div className="px-5 pt-5">{heading}</div>
         </div>
-      ) : (
-        <PageHeader title={inv.title} eyebrow={inv.brand.name} onBack={onBack} backLabel={t('common.back')} />
       )}
-      <div className={sheet ? 'flex flex-col gap-5' : 'flex flex-col gap-5 px-5 md:px-8'}>
-        {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
+      {/* On a desktop the facts, the dates and the note stand beside the photo and what it is about (user decision 2026-12-30). */}
+      <Columns layout={beside ? 'aside' : 'stack'} gap="close" className={beside ? 'pt-5' : undefined}>
+        <Column>
+        {beside ? cover : null}
 
         {/* Being eligible is the rule and says nothing; only the exceptions do (user decision 2026-12-30). */}
         {/* Order (user decision 2026-12-19): eligibility, description, reach and guests, what you receive. */}
@@ -122,25 +139,15 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
           </section>
         ) : null}
 
-        {inv.collaboration_type || inv.locations.length ? (
-          <Card tone="list" padding="none">
-            {inv.collaboration_type ? <Row label={t('invitation.type')} value={t(`builder.${TYPES[inv.collaboration_type as Type]}`)} hint={t(`invitation.typeHint.${inv.collaboration_type as Type}`)} /> : null}
-            {inv.locations.length === 1 ? <Row label={t('invitation.where')} value={inv.locations[0]!.address} href={`https://www.openstreetmap.org/?mlat=${inv.locations[0]!.lat}&mlon=${inv.locations[0]!.lng}#map=17/${inv.locations[0]!.lat}/${inv.locations[0]!.lng}`} /> : null}
-            {inv.collaboration_type !== 'attendance' ? (
-              <>
-                <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
-                <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, false)} />
-              </>
-            ) : null}
-            {inv.min_status ? <Row label={t('invitation.openTo')} value={inv.min_status.label} /> : null}
-            {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
-            {inv.guests_allowed > 0 ? <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} /> : null}
-          </Card>
-        ) : null}
+        {beside ? null : facts}
 
         <RewardsList rewards={inv.rewards} brand={inv.brand.name} />
         {inv.extra ? <ExtraCard extra={inv.extra} /> : null}
 
+        </Column>
+        <Column place="aside">
+        {beside ? <div className="pr-12">{heading}</div> : null}
+        {beside ? facts : null}
         {inv.may_repeat ? <Banner tone="accent">{t('invitation.beenThere')}</Banner> : null}
         {inv.my_collaboration && !inv.may_repeat ? (
           <Card tone="glass" className="flex items-center justify-between gap-3">
@@ -228,12 +235,15 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
             {request.isError ? <Banner>{errorMessage(request.error)}</Banner> : null}
           </>
         )}
+        </Column>
+        <Column place="across">
         {(full || over) && onOpenOther ? <Similar code={code} onOpen={onOpenOther} /> : null}
         <QuietLink onClick={() => setReporting(true)}>{t('report.invitation')}</QuietLink>
-      </div>
+        </Column>
+      </Columns>
       <ReportSheet open={reporting} onOpenChange={setReporting} subject={{ kind: 'invitation', code }} title={t('report.invitation')} name={inv.brand.name} />
     </>,
-    cta,
+    cta && beside ? <div className="ml-auto w-2/5">{cta}</div> : cta,
   );
 }
 

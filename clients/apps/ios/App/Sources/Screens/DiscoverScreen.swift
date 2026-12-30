@@ -203,8 +203,8 @@ struct DiscoverScreen: View {
                     )
                 }
                 // The same cards in both views, so they glide to their new places.
-                LazyVGrid(columns: columns, spacing: isGrid ? 12 : 14) {
-                    ForEach(shown) { entry in InvitationLink(invitation: entry.item, km: entry.km, shape: isGrid ? .tall : .wide) }
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(shown) { entry in InvitationLink(invitation: entry.item, km: entry.km, shape: isGrid ? .small : .large) }
                 }
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 40)

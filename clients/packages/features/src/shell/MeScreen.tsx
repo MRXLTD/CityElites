@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Card, ClockGlass, Icon, ListRow, PageHeader, QuietLink, RedCount, type IconName } from '@collabhub/ui';
+import { Avatar, Card, ClockGlass, Icon, ListRow, PageHeader, QuietLink, RedCount, useWide, type IconName } from '@collabhub/ui';
 import { useState } from 'react';
 import { useUnread } from '../inbox/queries';
 import { useLogout, useMe } from '../session';
@@ -47,9 +47,11 @@ export function MeScreen({
   const unread = useUnread().data;
   const elsewhere = (unread?.elsewhere ?? 0) > 0;
   const brand = me.data?.account_type === 'brand';
+  const wide = useWide();
   const several = brand && me.data?.several_brands === true;
   const row = (icon: IconName, title: string, onClick: () => void, count = 0) => (
     <ListRow
+      key={icon}
       title={title}
       leading={
         <span className="flex size-8 items-center justify-center rounded-round bg-action-gradient text-action-fg">
@@ -65,6 +67,17 @@ export function MeScreen({
       onClick={onClick}
     />
   );
+
+  const rows = [
+    row('user', t('me.accountRow'), onAccount),
+    brand && row('users', t('me.teamRow'), onTeam),
+    brand && row('pin', t('me.locationsRow'), onLocations),
+    me.data?.account_type === 'influencer' && row('card', t('me.cardRow'), onCardSettings),
+    row('gear', t('me.settings'), onSettings),
+    brand && row('gem', t('plan.title'), onPlan),
+    row('shield', t('me.privacyRow'), onPrivacy),
+    row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport, unread?.support),
+  ].filter((r) => !!r);
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -106,16 +119,14 @@ export function MeScreen({
             />
           </Card>
         ) : null}
-        <Card tone="list" padding="none">
-          {row('user', t('me.accountRow'), onAccount)}
-          {brand ? row('users', t('me.teamRow'), onTeam) : null}
-          {brand ? row('pin', t('me.locationsRow'), onLocations) : null}
-          {me.data?.account_type === 'influencer' ? row('card', t('me.cardRow'), onCardSettings) : null}
-          {row('gear', t('me.settings'), onSettings)}
-          {brand ? row('gem', t('plan.title'), onPlan) : null}
-          {row('shield', t('me.privacyRow'), onPrivacy)}
-          {row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport, unread?.support)}
-        </Card>
+        {/* Side by side where a row across the page would be empty (user decision 2026-12-30). */}
+        {wide ? (
+          <div className="grid grid-cols-2 gap-3">
+            {rows.map((r) => <Card key={r.key} tone="list" padding="none">{r}</Card>)}
+          </div>
+        ) : (
+          <Card tone="list" padding="none">{rows}</Card>
+        )}
         {/* A small link, like "Leave"; from desktop up it sits under the sidebar's account (user decision 2026-12-19). */}
         <QuietLink className="self-center lg:hidden" onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })} disabled={logout.isPending}>{t('auth.logout')}</QuietLink>
       </div>

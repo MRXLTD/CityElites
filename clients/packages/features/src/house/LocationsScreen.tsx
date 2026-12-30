@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, MapView, PageHeader, Skeleton, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Icon, ListRow, MapView, PageHeader, Skeleton, useToast } from '@collabhub/ui';
 import { useMemo } from 'react';
 import { errorMessage } from '../errors';
 import { LocationSearch } from './LocationSearch';
@@ -22,11 +22,13 @@ export function LocationsScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className="mx-auto max-w-6xl pb-12">
       <PageHeader eyebrow={t('locations.eyebrow')} title={t('locations.title')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-6 px-5 md:px-8">
+      <Columns className="px-5 md:px-8">
         {list.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
         {list.isError ? <Banner>{errorMessage(list.error)}</Banner> : null}
 
-        {locations.length > 0 ? <MapView label={t('locations.map')} pins={pins} className="h-56 rounded-lg ring-1 ring-border md:h-72" /> : null}
+        {locations.length > 0 ? <MapView label={t('locations.map')} pins={pins} className="h-56 rounded-lg ring-1 ring-border md:h-72 xl:h-96" /> : null}
+
+        <Column>
 
         {list.data ? (
           <section className="flex flex-col gap-3" aria-labelledby="locations-yours">
@@ -71,7 +73,8 @@ export function LocationsScreen({ onBack }: { onBack: () => void }) {
             )}
           </section>
         ) : null}
-      </div>
+        </Column>
+      </Columns>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
       <div className="px-5 pt-6 md:px-8">
         {query.isPending ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[0, 1].map((i) => <Skeleton key={i} className="ch-card-low rounded-lg" />)}
+            {[0, 1].map((i) => <Skeleton key={i} className="ch-card-photo rounded-lg" />)}
           </div>
         ) : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
@@ -59,7 +59,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
               return (
                 <PhotoCard
                   key={c.id}
-                  shape="low"
+                  shape="large"
                   src={c.offer.cover_url}
                   tag={statusLabel(c.status)}
                   tagState={statusTone(c.status)}

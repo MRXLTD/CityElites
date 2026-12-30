@@ -70,7 +70,7 @@ export function DeliveryCard({ c }: { c: C }) {
         {d.rounds > 1 ? ` · ${t('bookings.deliveryRound', { count: d.rounds })}` : ''}
       </h2>
       {brand && c.offer.brief ? (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="flex flex-col gap-5">
           {work}
           <Agreed brief={c.offer.brief} />
         </div>

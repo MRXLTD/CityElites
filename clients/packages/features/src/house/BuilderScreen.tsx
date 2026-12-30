@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from '../rewards';
-import { Banner, Button, DateField, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
+import { Banner, Button, Column, Columns, DateField, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { InstantBook, InstantFor } from './InstantBook';
@@ -116,6 +116,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
       >
         {waiting ? <Banner tone="accent">{t('setup.waitingPublish')}</Banner> : null}
         {!waiting && full ? <Banner tone="accent">{o.plan.full}<SeePlans /></Banner> : null}
+        <Columns>
+        <Column>
         <section id="builder-cover" className="flex flex-col gap-3">
           <h2 className="ch-caps text-xs text-fg-muted">{t('builder.photos')}</h2>
           <GalleryEditor
@@ -133,6 +135,9 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
           <TextArea label={t('builder.brief')} hint={t('builder.minChars', { count: min })} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={o.limits.description_max} />
         </Group>
 
+        </Column>
+
+        <Column>
         <Group title={t('builder.rewards')}>
           <p className="-mt-1 px-1 text-xs text-fg-muted">{t('builder.rewardsHint')}</p>
           <RewardsEditor value={rewards} onChange={setRewards} />
@@ -147,7 +152,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
         <Group title={t('builder.dates')}>
           {slots.map((s, i) => (
             <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="ch-fields">
                 <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={s.day} onChange={(day) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, day } : x)))} />
                 <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={s.at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
                 <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
@@ -167,6 +172,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
             {t('builder.addDate')}
           </Button>
         </Group>
+        </Column>
+        </Columns>
 
         <section className="flex flex-col gap-8 rounded-lg bg-surface p-4 ring-1 ring-border md:p-6">
           <button type="button" aria-expanded={more} onClick={() => setMore((x) => !x)} className="tap flex items-center gap-4 text-left outline-focus focus-visible:outline-2">
@@ -177,7 +184,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
             <Icon name="chevron" className={cx('text-fg-muted transition-transform transition-base', more ? '-rotate-90' : 'rotate-90')} />
           </button>
           {more ? (
-            <>
+            <Columns>
+              <Column>
               <TextArea label={t('builder.description')} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={o.limits.description_max} />
               <Group title={t('builder.type')}>
                 <Chips
@@ -201,6 +209,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                 <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
               </Group>
 
+              </Column>
+              <Column>
               <Group title={t('builder.openTo')}>
                 <StatusChips value={minStatus} everyone={t('builder.openToAll')} onChange={setMinStatus} />
                 <p className="text-sm text-fg-muted">{t('builder.openToHint')}</p>
@@ -232,7 +242,8 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                 <Switch id="allow-ineligible" checked={allowIneligible} onCheckedChange={setAllowIneligible} label={t('builder.allowIneligible')} />
                 <label htmlFor="allow-ineligible">{t('builder.allowIneligible')}</label>
               </div>
-            </>
+              </Column>
+            </Columns>
           ) : null}
         </section>
 

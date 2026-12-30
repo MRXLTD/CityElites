@@ -32,12 +32,12 @@ final class SavedBrands {
 }
 
 /// An invitation as a creator meets it, which opens its page: large in Discover,
-/// tall on Home and wherever several stand together. The heart keeps its brand.
+/// small on Home and wherever several stand together. The heart keeps its brand.
 struct InvitationLink: View {
     @Environment(Session.self) private var session
     let invitation: Invitation
     var km: Double?
-    var shape: PhotoCard.Shape = .tall
+    var shape: PhotoCard.Shape = .small
 
     var body: some View {
         NavigationLink(value: AppRoute.invitation(invitation.code)) {
@@ -47,7 +47,7 @@ struct InvitationLink: View {
         .overlay(alignment: .topTrailing) {
             if session.me?.isBrand != true {
                 SaveButton(username: invitation.brand.username, name: invitation.brand.name, saved: SavedBrands.shared.has(invitation.brand.username), brand: true, onPhoto: true)
-                    .padding(shape == .tall ? 4 : 8)
+                    .padding(shape == .small ? 4 : 8)
             }
         }
     }
@@ -57,7 +57,7 @@ struct InvitationLink: View {
 struct InvitationCard: View {
     let invitation: Invitation
     var km: Double?
-    var shape: PhotoCard.Shape = .tall
+    var shape: PhotoCard.Shape = .small
 
     var body: some View {
         PhotoCard(
@@ -77,14 +77,14 @@ struct InvitationCard: View {
         guard let km else { return invitation.brand.name }
         let far: String = km < 10 ? String(format: "%.1f km", km) : "\(Int(km.rounded())) km"
         // On a narrow card a long name is cut off, never the distance.
-        return shape == .tall ? "\(far) · \(invitation.brand.name)" : "\(invitation.brand.name) · \(far)"
+        return shape == .small ? "\(far) · \(invitation.brand.name)" : "\(invitation.brand.name) · \(far)"
     }
 
     private var facts: [PhotoCard.Fact] {
-        let tall: Bool = shape == .tall
+        let small: Bool = shape == .small
         var out: [PhotoCard.Fact] = []
-        if let dates = invitation.dates(short: tall) { out.append(.init(dates, systemImage: "calendar")) }
-        guard !tall else { return out }
+        if let dates = invitation.dates(short: small) { out.append(.init(dates, systemImage: "calendar")) }
+        guard !small else { return out }
         out.append(.init(invitation.rewardsLine, systemImage: "gift"))
         // Only when they are about to be gone.
         if let places = invitation.placesLine { out.append(.init(places, systemImage: "person.2")) }

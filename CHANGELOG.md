@@ -15,6 +15,11 @@ between two builds: those lines stand first and move under the next build's numb
 
 - Discover: the list button stands before the grid button, as the list is what everybody starts with. On the iPhone with the next build.
 - Discover's tags: New is in our own lime whatever accent you chose, Instant is green, and "Not eligible" is now "By invitation", in a quiet white instead of red. Tags on photos are dark glass in light mode too. On the iPhone with the next build.
+- Desktop pages use their width: bookings, both sides of an invitation, a new invitation, Your profile, App settings, Privacy & security, Card settings, Locations, Team, Scan, Support and Notifications stand in two columns instead of long rows with a gap in the middle. An invitation opens in a wider window, with the dates beside its photo.
+- Every card of an invitation or a booking has the proportions of a bank card, in two sizes, large and small; the tall ones are gone. The large ones are lower, so more fit on a screen. On a desktop, profiles show four in a row. On the iPhone with the next build.
+- Every tag on a photo is glass, such as "1 request", "Early access" and "Main". On the iPhone with the next build.
+- A brand's invitation says "Open" instead of "Live" on its own page. On the iPhone with the next build.
+- Beside the menu, a page's buttons, the Back link and a profile's photo begin on the logo's line instead of at the very top.
 
 ## 0.19.0
 

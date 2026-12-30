@@ -191,7 +191,7 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
   return (
     <>
       <div ref={start} aria-hidden="true" />
-      <div ref={top} className={cx('ch-top contents', hasTabs && 'ch-top-with-tabs')}>
+      <div ref={top} className={cx('ch-top contents', hasTabs && 'ch-top-with-tabs', hero && !covers && 'ch-top-hero')}>
         <div ref={navigation} className="ch-top-bar bar-bleed sticky top-0 z-20 pt-safe">
           <HeaderGlass shown={covers} />
           {/* On phones both sides are at least as wide as their buttons, and the title is centred while there is room; from tablets up it stands beside Back. */}
@@ -224,8 +224,8 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
         {strips}
       </div>
       {hero ? (
-        // On phones it begins higher when the bar is empty; beside the menu 48px from the top, like every page.
-        <header className={cx('relative', !onBack && 'md:-mt-4', !onBack && !actions && 'max-md:-mt-7')}>
+        // On phones it begins higher when the bar is empty; beside the menu its photo begins on the buttons' line, on tablets below them.
+        <header className={cx('relative', !onBack && 'md:-mt-4 xl:-mt-14', !onBack && !actions && 'max-md:-mt-7')}>
           {/* At the foot of the name, not the hero's bottom: the small title takes over after a short scroll however tall the hero is. */}
           <div ref={name as Ref<HTMLDivElement>} aria-hidden="true" className="absolute top-12" />
           {hero}

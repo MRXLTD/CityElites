@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, EmptyState, Icon, PageHeader, Skeleton, type IconName } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Columns, EmptyState, Icon, PageHeader, Skeleton, type IconName } from '@collabhub/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, formatWhen } from '../format';
@@ -40,11 +40,13 @@ export function NotificationsScreen({ onBack, onSettings, onOpen }: { onBack: ()
       <div className="flex flex-col gap-8 px-5 md:px-8">
         {q.isPending ? <Skeleton className="h-40 rounded-lg" /> : null}
         {q.isError ? <Banner>{errorMessage(q.error)}</Banner> : null}
+        {waiting.length || earlier.length ? (
+        <Columns>
         {waiting.length ? (
           <Part title={t('activity.waiting')}>
             {waiting.map((w, i) => (
               <Row key={w.code} photo={<Photo name={w.name} src={w.image_url} elite={w.elite} />} title={w.title} detail={[w.invitation, w.starts_at ? formatSlot(w.starts_at, w.any_time) : null].filter(Boolean).join(' · ')} fresh={seen.has(w.code)}>
-                <Button size="sm" variant={i === 0 ? 'primary' : 'secondary'} aria-label={`${w.button}: ${w.title}`} className="mt-3 h-9 self-start" onClick={() => onOpen(w.url)}>
+                <Button size="sm" variant={i === 0 ? 'primary' : 'secondary'} aria-label={`${w.button}: ${w.title}`} className="h-9 shrink-0 max-md:mt-3 max-md:self-start md:self-center" onClick={() => onOpen(w.url)}>
                   {w.button}
                 </Button>
               </Row>
@@ -68,6 +70,8 @@ export function NotificationsScreen({ onBack, onSettings, onOpen }: { onBack: ()
               );
             })}
           </Part>
+        ) : null}
+        </Columns>
         ) : null}
         {q.isSuccess && !waiting.length && !earlier.length ? (
           <Card padding="none">
@@ -102,12 +106,14 @@ function Row({ photo, title, detail, fresh, onClick, children }: { photo: ReactN
   const body = (
     <>
       {photo}
-      <span className="flex min-w-0 flex-1 flex-col py-0.5">
+      <span className="flex min-w-0 flex-1 flex-col py-0.5 md:flex-row md:gap-4">
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-start gap-3">
           <span className="line-clamp-2 min-w-0 flex-1 font-display text-base leading-snug text-fg">{title}</span>
           {fresh ? <span role="img" aria-label={t('activity.isNew')} className="mt-1.5 size-2.5 shrink-0 rounded-round bg-badge" /> : null}
         </span>
         <span className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{detail}</span>
+      </span>
         {children}
       </span>
     </>

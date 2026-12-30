@@ -355,7 +355,7 @@ struct ProfileScreen: View {
     @ViewBuilder
     private func item(_ item: Profile.Item, _ p: Profile) -> some View {
         let day: String? = item.date.map { BookingText.day($0, anyTime: item.anyTime == true) }
-        let card = PhotoCard(.tall, eyebrow: item.subtitle, title: item.title, facts: day.map { [.init($0, systemImage: "calendar")] } ?? [],
+        let card = PhotoCard(.small, eyebrow: item.subtitle, title: item.title, facts: day.map { [.init($0, systemImage: "calendar")] } ?? [],
                              seed: item.number, images: [item.coverUrl.url].compactMap { $0 })
         if p.isBrand, let route = Self.route(item.code, mine: p.isMe, creator: session.me?.isCreator != false) {
             NavigationLink(value: route) { card }.buttonStyle(.plain)

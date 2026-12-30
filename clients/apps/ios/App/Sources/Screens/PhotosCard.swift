@@ -86,7 +86,7 @@ struct PhotosCard: View {
                 .frame(width: 136, height: 136)
                 .clipShape(TokenShape(theme.radius.lg))
                 .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-                .overlay(alignment: .bottomLeading) { if photo.main { Pill("Main", tone: .accent).padding(8) } }
+                .overlay(alignment: .bottomLeading) { if photo.main { PhotoTag("Main", tone: .accent).padding(8) } }
                 .accessibilityLabel(photo.main ? "Your main photo" : "Photo \((photos.firstIndex { $0.id == photo.id } ?? 0) + 1)")
             VStack(spacing: 10) {
                 PhotoChooser(picked: aimed(at: photo.id), failure: $failure) {

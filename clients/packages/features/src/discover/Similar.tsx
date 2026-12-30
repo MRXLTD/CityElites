@@ -13,7 +13,7 @@ export function Similar({ code, onOpen }: { code: string; onOpen: (code: string)
       </h2>
       <div className="tap -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
         {others.map((inv) => (
-          <InvitationCard key={inv.id} inv={inv} className="w-44 shrink-0 snap-start md:w-auto" onOpen={() => onOpen(inv.code)} />
+          <InvitationCard key={inv.id} inv={inv} className="w-52 shrink-0 snap-start md:w-auto" onOpen={() => onOpen(inv.code)} />
         ))}
       </div>
     </section>

@@ -29,7 +29,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const [sort, setSort] = useState<Sort>('near');
   const [show, setShow] = useState<Show>('eligible');
   const [niche, setNiche] = useState<string | null>(null);
-  // Large cards or two tall ones in a row: seen at once, kept with the account (user decision 2026-12-30).
+  // Large cards or two small ones in a row: seen at once, kept with the account (user decision 2026-12-30).
   const [picked, setPicked] = useState<View | null>(null);
   const view: View = picked ?? (me.data?.discover_view === 'grid' ? 'grid' : 'list');
   const grid = view === 'grid';
@@ -223,9 +223,9 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
             </section>
           ) : null}
           <div ref={cards} className={`relative grid px-5 md:px-8 lg:px-0 ${grid ? 'grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-2 xl:grid-cols-3' : 'gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'}`}>
-            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className={`rounded-lg ${grid ? 'ch-card-tall' : 'ch-card-wide'}`} />) : null}
+            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className={`rounded-lg ch-card-photo`} />) : null}
             {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
-            {items.map(({ inv, km }) => <InvitationCard key={inv.id} shape={grid ? 'tall' : 'wide'} inv={inv} km={km} onOpen={() => onOpen(inv.code)} />)}
+            {items.map(({ inv, km }) => <InvitationCard key={inv.id} shape={grid ? 'small' : 'large'} inv={inv} km={km} onOpen={() => onOpen(inv.code)} />)}
           </div>
           {show === 'saved' && saved.isError ? <Banner className="mx-5 md:mx-8 lg:mx-0">{errorMessage(saved.error)}</Banner> : null}
           {show === 'saved' && saved.data?.length === 0 ? <EmptyState icon="heart" title={t('discover.savedNoneTitle')} body={t('discover.savedNoneBody')} /> : null}

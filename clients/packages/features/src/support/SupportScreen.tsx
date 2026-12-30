@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, RedCount, Skeleton, TextArea, cx } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Pill, RedCount, Skeleton, TextArea, cx } from '@collabhub/ui';
 import { useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { formatWhen } from '../format';
@@ -31,7 +31,7 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('support.eyebrow')} title={supportName} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-8 px-5 md:px-8">
+      <Columns className="px-5 md:px-8">
         {tickets.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {tickets.isError ? <Banner>{errorMessage(tickets.error)}</Banner> : null}
         {earlier.length ? (
@@ -51,7 +51,9 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
             </Card>
           </section>
         ) : null}
-        <form onSubmit={submit} className="flex flex-col gap-5">
+        <form onSubmit={submit}>
+          <Columns layout={earlier.length ? 'stack' : 'even'} gap="close">
+          <Column>
           <div className="flex flex-col gap-1">
             {earlier.length ? <h2 className="font-display text-xl ch-head tracking-tight">{t('support.fresh')}</h2> : null}
             <p className="text-fg-muted">{me.data?.email ? t('support.intro', { email: me.data.email }) : t('support.introNoEmail')}</p>
@@ -73,6 +75,8 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
               ))}
             </div>
           </fieldset>
+          </Column>
+          <Column>
           <TextArea label={t('support.message')} value={body} onChange={(e) => setBody(e.target.value)} rows={8} required minLength={10} maxLength={4000} />
           <input
             ref={picker}
@@ -97,8 +101,10 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
           <Button type="submit" size="lg" disabled={open.isPending || !topic || body.trim().length < 10}>
             {t('support.send')}
           </Button>
+          </Column>
+          </Columns>
         </form>
-      </div>
+      </Columns>
     </div>
   );
 }

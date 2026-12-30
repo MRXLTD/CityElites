@@ -34,7 +34,7 @@ export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[];
         <button
           type="button"
           onClick={() => picker.current?.open()}
-          className="tap flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-surface text-fg-muted ring-1 ring-border-strong ring-inset outline-focus focus-visible:outline-2 lg:aspect-21/9"
+          className="tap flex aspect-cover w-full flex-col items-center justify-center gap-2 rounded-lg bg-surface text-fg-muted ring-1 ring-border-strong ring-inset outline-focus focus-visible:outline-2"
         >
           <Icon name="plus" />
           <span className="ch-caps text-xs text-fg">{t('builder.addCover')}</span>

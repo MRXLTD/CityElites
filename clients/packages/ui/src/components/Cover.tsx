@@ -19,7 +19,7 @@ export interface CoverProps {
 
 /** A wide hero photograph for detail pages and sheets; swipe when there are several. */
 export function Cover({ src, images, alt = '', label = '', photoLabel, muted, flush, className }: CoverProps) {
-  const shape = flush ? 'aspect-video' : 'aspect-video rounded-lg ring-1 ring-border lg:aspect-21/9';
+  const shape = flush ? 'aspect-video' : 'aspect-cover rounded-lg ring-1 ring-border';
   const photos = images?.length ? images : src ? [src] : [];
   return (
     <div className={`group relative w-full overflow-hidden bg-surface-raised ${shape} ${className ?? ''}`}>

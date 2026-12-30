@@ -33,7 +33,7 @@ export function RewardsEditor({ value, onChange, errors }: { value: Partial<Reco
   };
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:max-lg:grid-cols-4">
         {REWARD_TYPES.map((type) => (
           <button
             key={type}
@@ -81,7 +81,7 @@ export function RewardsList({ rewards, brand, title }: { rewards: readonly Rewar
   return (
     <section className="flex flex-col gap-3">
       <h3 className="ch-caps text-xs text-fg-muted">{title ?? t('rewards.whatYouReceive')}</h3>
-      <ul className="flex flex-col gap-3">
+      <ul className="ch-pairs">
         {rewards.map((r) => (
           <li key={r.type} className="flex gap-4 rounded-lg bg-surface p-4 ring-1 ring-border">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-round bg-surface-raised text-accent">

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Icon, PageHeader, QuietLink, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { Banner, Button, Column, Columns, Icon, PageHeader, QuietLink, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { Block } from './Block';
@@ -38,15 +38,21 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
         onBack={onBack} backLabel={t('common.back')}
         actions={onViewProfile ? <Button size="bar" variant="secondary" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
       />
-      <div className="flex flex-col gap-8 px-5 md:px-8">
+      <Columns className="px-5 md:px-8">
+        <Column>
         <PhotosSection account={a} />
         {about.data ? <Intro about={about.data} onAbout={onAbout} /> : <Skeleton className="h-48 rounded-lg" />}
         <Details account={a} />
         <Email account={a} />
+        </Column>
+        <Column>
         {brand ? null : <CityBlock account={a} />}
         {brand ? null : <Languages account={a} />}
         <Niches account={a} />
         <Socials account={a} />
+        </Column>
+      </Columns>
+      <div className="mt-8 flex flex-col px-5 md:px-8">
         {/* Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card. */}
         {onLeave ? <QuietLink onClick={onLeave}>{t(a.user.main ? 'me.leaveRow' : 'team.leaveRow')}</QuietLink> : null}
       </div>

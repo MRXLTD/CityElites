@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { cardFinishes, cardShimmers, cardStatuses, shimmerStatus, statusAllows, type CardShimmer, type CardStatus } from '@collabhub/tokens';
-import { Button, Card, CardFinishPicker, Icon, PageHeader, SegmentedControl, Skeleton, useToast, type CardFinishGroup } from '@collabhub/ui';
+import { Button, Card, CardFinishPicker, Column, Columns, Icon, PageHeader, SegmentedControl, Skeleton, useToast, useWide, type CardFinishGroup } from '@collabhub/ui';
 import { useSavePreferences } from '../settings/queries';
 import { useMe } from '../session';
 import { MemberCardView } from './MemberCardView';
@@ -26,6 +26,7 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
   const card = useCard();
   const save = useSavePreferences();
   const toast = useToast();
+  const wide = useWide();
   const saved = { onSuccess: () => toast.show(t('settings.saved')), onError: () => toast.show(t('errors.unknown'), 'error') };
   const status = (card.data?.tier ?? 'member') as CardStatus;
   // What the card shows: the member's pick while their status allows it.
@@ -40,14 +41,18 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
   ) as Record<CardStatus, CardFinishGroup>;
   const nextShimmer = cardShimmers.find((s) => shimmerStatus[s] === next);
 
+  const perks = card.data ? <StatusPerks early={card.data.early_access} /> : null;
+
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('card.settingsEyebrow')} title={t('card.settingsTitle')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-8 px-5 md:px-8">
-        <div className="mx-auto w-full max-w-sm">
+      <Columns className="px-5 md:px-8">
+        <div className={wide ? undefined : 'mx-auto w-full max-w-sm'}>
           {card.data ? <MemberCardView compact card={card.data} finish={finish} shimmer={shimmer} /> : <Skeleton className="aspect-card w-full rounded-member" />}
         </div>
 
+        {wide ? perks : null}
+        <Column place="across">
         <section className="flex flex-col gap-2">
           <CardFinishPicker label={t('settings.cardFinish')} value={finish} status={status} groups={groups} onChange={(name) => save.mutate({ card_finish: name }, saved)} />
           {status === 'member' && next ? (
@@ -82,12 +87,13 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
           </section>
         )}
 
-        {card.data ? <StatusPerks early={card.data.early_access} /> : null}
+        {wide ? null : perks}
 
         <Button size="lg" onClick={onOpenCard}>
           {t('card.open')}
         </Button>
-      </div>
+        </Column>
+      </Columns>
     </div>
   );
 }

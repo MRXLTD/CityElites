@@ -58,11 +58,11 @@ struct InvitationsScreen: View {
                                   message: "Publish an invitation so creators can request a spot.",
                                   action: ("New invitation", { building = true }))
                     }
-                    // Tall cards, two in a row (user decision 2026-12-30).
+                    // Small cards, two in a row (user decision 2026-12-30).
                     LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 12) {
                         ForEach(items) { item in
                             NavigationLink(value: AppRoute.houseInvitation(item.code)) {
-                                PhotoCard(.tall, eyebrow: item.dates ?? "No open dates", title: item.title,
+                                PhotoCard(.small, eyebrow: item.dates ?? "No open dates", title: item.title,
                                           facts: [.init(item.counts.upcoming == 0 ? "None booked" : "\(item.counts.upcoming) booked", systemImage: "person.2")],
                                           tag: tag(item), seed: item.id, images: item.imageURLs, muted: !item.isLive)
                             }
@@ -83,7 +83,7 @@ struct InvitationsScreen: View {
 
     private func tag(_ i: HouseInvitation) -> PhotoTag? {
         if !i.isLive { return PhotoTag("Paused", tone: .warning) }
-        return i.counts.requests > 0 ? PhotoTag(HouseText.count(i.counts.requests, "request", "requests"), accent: true) : nil
+        return i.counts.requests > 0 ? PhotoTag(HouseText.count(i.counts.requests, "request", "requests"), tone: .accent) : nil
     }
 
     private func load() async {
@@ -187,7 +187,7 @@ struct HouseInvitationScreen: View {
 
             VStack(spacing: 0) {
                 Toggle(isOn: Binding(get: { i.isLive }, set: { live in Task { await set(live) } })) {
-                    Text(i.isLive ? "Live" : "Paused").foregroundStyle(theme.fg)
+                    Text(i.isLive ? "Open" : "Paused").foregroundStyle(theme.fg)
                 }
                 .tint(theme.switchOn)
                 .disabled(working)

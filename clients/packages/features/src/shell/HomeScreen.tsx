@@ -16,7 +16,7 @@ const WEEK = 7 * 86400_000;
  * The creator's Home, a mosaic of tiles (user decision 2026-12-26): the next
  * booking large (My Card right below it is the way to the card, so no button of its
  * own, 2026-12-30), My Card in its finish and light, the figures that open their
- * lists, and below them "Fresh, for you": the newest invitations as tall cards
+ * lists, and below them "Fresh, for you": the newest invitations as small cards
  * (user decisions 2026-12-30).
  */
 export function HomeScreen({

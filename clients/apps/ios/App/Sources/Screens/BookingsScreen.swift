@@ -145,7 +145,7 @@ struct BookingCard: View {
 
     var body: some View {
         PhotoCard(
-            .low,
+            .large,
             eyebrow: booking.isBrandSide ? booking.offer.title : booking.brand.name,
             title: booking.isBrandSide ? booking.otherName : booking.offer.title,
             facts: [.init(booking.when, systemImage: "calendar")],

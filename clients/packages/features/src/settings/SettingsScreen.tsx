@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { AccentPicker, Card, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
+import { AccentPicker, Card, Column, Columns, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
 import { useMe } from '../session';
 import { NoticeSwitches } from './NoticeSwitches';
 import { usePush } from './push';
@@ -53,7 +53,8 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('settings.eyebrow')} title={t('settings.title')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-8 px-5 md:px-8">
+      <Columns className="px-5 md:px-8">
+        <Column>
         <Section title={t('settings.appearance')}>
           <Card tone="list" padding="none">
             <div className="px-4 py-4">
@@ -113,10 +114,13 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
           </Card>
         </Section>
 
+        </Column>
+        <Column>
         <Section title={t('settings.kinds')}>
           <NoticeSwitches />
         </Section>
-      </div>
+        </Column>
+      </Columns>
     </div>
   );
 }

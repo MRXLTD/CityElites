@@ -740,6 +740,7 @@ export const en = {
     captions: { live: 'Open to creators', ended: 'No longer open', all: 'Everything you have published' },
     eyebrow: 'Your invitation',
     live: 'Live',
+    open: 'Open',
     ended: 'Ended',
     all: 'All',
     new: 'New invitation',

@@ -40,14 +40,14 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
           />
         }
       />
-      {/* Tall cards, two in a row on phones (user decision 2026-12-30). */}
+      {/* Small cards, two in a row on phones (user decision 2026-12-30). */}
       <div className="grid grid-cols-2 gap-3 px-5 pt-6 md:grid-cols-3 md:gap-4 md:px-8 lg:grid-cols-4">
-        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="ch-card-tall rounded-lg" />) : null}
+        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="ch-card-photo rounded-lg" />) : null}
         {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (
           <PhotoCard
             key={inv.id}
-            shape="tall"
+            shape="small"
             src={inv.images[0]?.url ?? inv.cover_url}
             {...(inv.status !== 'active' ? { tag: t('invitations.paused'), tagState: 'warning' as const } : inv.counts.requests > 0 ? { tag: countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount') } : {})}
             title={inv.title}

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAccount, useSendConfirmCode } from '../account/queries';
@@ -84,7 +84,8 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('privacy.eyebrow')} title={t('privacy.title')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-8 px-5 md:px-8">
+      <Columns className="px-5 md:px-8">
+        <Column>
         {account.isError ? <Banner>{errorMessage(account.error)}</Banner> : null}
 
         <Section title={t('privacy.password')}>
@@ -149,6 +150,8 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
           ) : blocks.isPending ? <Skeleton className="h-14 rounded-lg" /> : <p className="px-4 text-sm text-fg-muted">{t('privacy.noneBlocked')}</p>}
         </Section>
 
+        </Column>
+        <Column>
         <Section title={t('privacy.data')}>
           <Card tone="list" padding="none">
             <ListRow
@@ -168,7 +171,8 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
             ))}
           </Card>
         </Section>
-      </div>
+        </Column>
+      </Columns>
 
       <Sheet open={changing} onOpenChange={setChanging} title={t(hasPassword ? 'privacy.change' : 'privacy.set')} closeLabel={t('common.close')}>
         <PasswordForm key={round} hasPassword={hasPassword} onSaved={() => { setChanging(false); toast.show(t('privacy.saved')); }} />

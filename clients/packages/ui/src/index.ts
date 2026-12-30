@@ -6,6 +6,8 @@ export { iconPaths, type IconName } from './components/icons';
 export { Button, type ButtonProps } from './components/Button';
 export { Pill, type PillProps, type StatusTone } from './components/Pill';
 export { usePhone } from './usePhone';
+export { useWide } from './useWide';
+export { Column, Columns, type ColumnProps, type ColumnsProps } from './components/Columns';
 export { ViewSwitch, type ViewSwitchProps } from './components/ViewSwitch';
 export { SegmentedControl, type SegmentedOption, type SegmentedControlProps } from './components/SegmentedControl';
 export { RedCount } from './components/RedCount';

@@ -99,6 +99,14 @@
 @media (width < 48rem) { .ch-top-root { --ch-bar-less: 0.75rem; } }
 .ch-top-bar { margin-bottom: calc(var(--ch-bar-less) * var(--ch-p)); }
 .ch-top-row { height: calc(4rem - var(--ch-bar-less) * var(--ch-p)); }
+/* Beside the menu, Back and a page's buttons begin on the logo's line, 32px from the top (user
+   decision 2026-12-30); scrolled, the bar gives that room back and stays as high as it was. */
+@media (width >= 48rem) {
+  .ch-top:not(.ch-top-root) .ch-top-bar { padding-top: calc(env(safe-area-inset-top) + 1.5rem); top: -1.5rem; }
+  /* What stands beside the buttons there (a profile's photo) can still be tapped. */
+  .ch-top-hero .ch-top-bar { pointer-events: none; }
+  .ch-top-hero .ch-top-bar :is(a, button) { pointer-events: auto; }
+}
 .ch-top-line { transform: scale(calc(1 - 0.38 * var(--ch-p))); transform-origin: left center; }
 @media (width < 48rem) {
   .ch-top-root .ch-top-buttons { transform: scale(calc(1 - 0.14 * var(--ch-p))); transform-origin: right center; }
@@ -128,6 +136,32 @@
 /* The notifications: a hairline between two of them, from the words on. */
 .ch-rows > * + * { position: relative; }
 .ch-rows > * + *::before { content: ''; position: absolute; inset: 0 1rem auto 4.75rem; border-top: 1px solid var(--ch-color-border); }
+/* Columns: one below the other, side by side from here up (the same width in useWide.ts). */
+.ch-columns, .ch-column { display: flex; flex-direction: column; min-width: 0; }
+.ch-column { gap: inherit; }
+.ch-column:empty { display: none; }
+@media (min-width: 72rem) {
+  .ch-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 1.5rem; }
+  .ch-columns-aside { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .ch-column-aside { grid-column: 2; grid-row: 1 / span 2; }
+  .ch-column-rest { grid-column: 1; }
+  .ch-columns > :only-child, .ch-column-across { grid-column: 1 / -1; }
+}
+@media (min-width: 72rem) { .ch-sheet-wide { max-width: 68rem; } }
+/* A date's fields: beside each other as long as each has room to be read. */
+.ch-fields { display: grid; gap: 0.75rem; }
+@media (min-width: 48rem) { .ch-fields { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } }
+/* Cards two by two where there is room, an odd last one over both. */
+.ch-pairs { display: grid; gap: 0.75rem; }
+@container (min-width: 56rem) {
+  .ch-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ch-pairs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* A page's photo: wide and low only where it has the whole width. */
+@utility aspect-cover {
+  aspect-ratio: 16 / 9;
+  @media (min-width: 64rem) and (max-width: 71.99rem) { aspect-ratio: 21 / 9; }
+}
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);
@@ -279,12 +313,13 @@
 .ch-faces > :nth-child(5) { left: 18%; top: 24%; width: 2.25rem; height: 2.25rem; }
 .ch-faces > :nth-child(6) { left: 21%; top: 60%; width: 1.75rem; height: 1.75rem; }
 /* Invitations and bookings: a photo with its words on it, dark enough under them on any photo. */
-.ch-card-wide { aspect-ratio: 11 / 9; }
-.ch-card-low { aspect-ratio: 8 / 5; }
-.ch-card-tall { aspect-ratio: 5 / 7; }
+.ch-card-photo { aspect-ratio: 8 / 5; container-type: inline-size; }
+.ch-card-title { font-size: max(min(8.6cqi, 1rem), min(6.5cqi, 1.5rem)); line-height: 1.2; }
 .ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
-@media (min-width: 48rem) { .ch-card-wide { aspect-ratio: 4 / 3; } }
-@media (min-width: 64rem) { .ch-card-wide { aspect-ratio: 1; } }
+/* Past work: two, three, and on a desktop four in a row (useWide.ts). */
+.ch-work { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (min-width: 48rem) { .ch-work { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+@media (min-width: 72rem) { .ch-work { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* The row after the first ones: it fades out, a button stands on its end. */
 .ch-peek { max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black, transparent 90%); mask-image: linear-gradient(to bottom, black, transparent 90%); }
 /* The Club's photos, and the City Elites' own row above them: one after another

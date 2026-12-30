@@ -180,8 +180,8 @@ struct Invitation: Decodable, Sendable, Identifiable {
         if let eligibility, !eligibility.eligible {
             return eligibility.mayRequest ? PhotoTag("By request", tone: .warning) : PhotoTag("By invitation", tone: .neutral)
         }
-        if isTonight { return PhotoTag("Tonight", accent: true) }
-        if early == true { return PhotoTag("Early access", accent: true) }
+        if isTonight { return PhotoTag("Tonight", tone: .accent) }
+        if early == true { return PhotoTag("Early access", tone: .accent) }
         if isInstant { return PhotoTag("Instant", systemImage: "clock", tone: .positive) }
         return isNew ? PhotoTag("New", tone: .brand) : nil
     }

@@ -183,10 +183,14 @@ spec is not in the repo: ask the user.
 - **In a row of choices the default stands first (U 2026-12-30)**: what is marked when a page opens is never the second.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
   tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
-- **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, in
-  three shapes: `wide` (Discover, one in a row on phones), `low` (bookings), `tall`, two in a
-  row where more must fit (Home, past collaborations, a brand's own Invitations). A tag stands
-  top left on glass, a heart top right; with the other side's photo (left) the tag moves right.
+- **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**,
+  always in a bank card's proportions (8:5), never higher than wide, in two sizes: `large` (one in
+  a row on phones: Discover, bookings) and `small`, two in a row where more must fit (Discover's grid, Home, past
+  collaborations, a brand's own Invitations; on a desktop's profile four). A tag stands
+  top left, always on glass in the colour of what it says, a heart top right; with the other side's photo (left) the tag moves right.
+- **No row runs across a desktop with a gap in its middle (U 2026-12-30)**: from 72rem on, pages stand in
+  `Columns` (`even`, or `aside`: a wide one and a narrow one; `useWide()` where something has
+  another place there), rewards in `ch-pairs`, a date's fields in `ch-fields`. One below the other on phones, in the phone's own order.
 - **Headers are glass (U 2026-12-24, after the user's own example):** a page
   goes in sharp just below its header and is blurred more and more towards the
   top, as it sinks into the bar's colour; no edge anywhere. `HeaderGlass` on both
@@ -223,7 +227,7 @@ spec is not in the repo: ask the user.
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
   `max-w-7xl`. **Beside the menu every signed-in page begins 48px from the top (U
-  2026-12-25)**; with a Back link, right below it. A small accent caption stands above every title
+  2026-12-25)**; Back, a page's buttons and a profile's photo begin on the logo's line, 32px (U 2026-12-30). A small accent caption stands above every title
   (`eyebrow`, U), following the open tab, so titles line up. On phones the sides are 20px
   everywhere, `px-5` (`bin/browse run widths-v2` at every width measures it). Your
   own profile has no Settings cog (U 2026-12-26): on phones Me opens `/settings`, as on the iPhone (one's profile first,
@@ -609,7 +613,7 @@ spec is not in the repo: ask the user.
 
 ## Brand and creator pages
 
-- **Discover** has a list and a grid button beside its title (U 2026-12-30; list first, it is the default): large cards or tall ones side by side, `discover_view`, kept with the account. Cards glide to their places in a new order, never jump (U; web
+- **Discover** has a list and a grid button beside its title (U 2026-12-30; list first, it is the default): large cards or small ones side by side, `discover_view`, kept with the account. Cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small
@@ -620,7 +624,7 @@ spec is not in the repo: ask the user.
 - **Both Homes are a mosaic of tiles (U 2026-12-26)**, the bell and one's own photo at the top right (U 2026-12-30): two columns, four from tablets
   up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large, without a Show card button (U 2026-12-30; without
   one the best new invitation), My Card in its finish, Eligible now on the accent,
-  numbers with a large dim icon that open their lists; below, "Fresh, for you" with tall cards. My Card wears its
+  numbers with a large dim icon that open their lists; below, "Fresh, for you" with small cards. My Card wears its
   shimmer; no floating card here. A brand's
   (`coming`, `club_faces`, `rating` in `GET /house/desk`): the next arrivals large, to swipe, The Club with faces, Scan,
   the requests by their faces (answered on their own page, not here), numbers, rating;
