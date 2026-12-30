@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
+use App\Support\AppLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
@@ -35,7 +36,7 @@ class SupportTicketReplyMail extends Mailable
                 'ticket' => $this->ticket,
                 'm' => $this->message,
                 'name' => (string) $this->ticket->user?->displayName(),
-                'url' => $this->isWhole() ? null : url(SupportDesk::path($this->ticket)),
+                'url' => $this->isWhole() ? null : AppLink::to(SupportDesk::path($this->ticket)),
             ],
         );
     }

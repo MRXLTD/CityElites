@@ -17,7 +17,7 @@ final class BookingFacts
         return array_filter([
             'Invitation' => (string) ($c->agreed()['title'] ?? $c->offer?->displayName()),
             $side === 'brand' ? 'Creator' : 'Brand' => (string) ($side === 'brand' ? $creator : $c->brand?->business_name),
-            'When' => $c->slot ? self::when($c->slot, $c->timezone()) : '',
+            'When' => $c->slot && ! $c->is_gift ? self::when($c->slot, $c->timezone()) : '',
             'Where' => (string) $c->location?->label(),
         ], fn (string $value) => $value !== '');
     }
@@ -26,7 +26,7 @@ final class BookingFacts
     public static function when(OfferSlot $slot, string $timezone): string
     {
         return $slot->any_time
-            ? $slot->starts_at->format('d.m.Y').', any time'
+            ? $slot->starts_at->format('d.m.Y').', '.$slot->anyTimeWords()
             : $slot->starts_at->copy()->setTimezone($timezone)->format('d.m.Y, H:i');
     }
 }

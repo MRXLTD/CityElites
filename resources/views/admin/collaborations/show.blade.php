@@ -11,7 +11,6 @@
     $rate = fn ($stars, $comment) => $stars === null ? '<span class="text-secondary">Not yet</span>' : '<span class="'.($stars >= 4 ? 'text-green' : 'text-red').'">'.$stars.' of 5</span>'.($comment ? '<br><span class="text-secondary">&ldquo;'.e($comment).'&rdquo;</span>' : '');
     $revealed = $c->ratingsShown();
     $agreed = $c->agreed();
-    $reuse = ['none' => 'No reuse', 'own' => 'On the brand\'s own channels', 'ads' => 'Own channels and paid ads'];
     $actorName = function ($e) use ($c) {
         if (! $e->actor_user_id) {
             return 'System';
@@ -38,7 +37,15 @@
                         <dt class="col-5">Creator</dt><dd class="col-7">@if ($c->influencer?->user)<a href="{{ route('admin.users.edit', $c->influencer->user) }}">{{ $c->influencer->user->displayName() }}</a> <span class="text-secondary">({{ $c->influencer->user->username }})</span>@endif</dd>
                         <dt class="col-5">Brand</dt><dd class="col-7">@if ($c->brand?->user)<a href="{{ route('admin.users.edit', $c->brand->user) }}">{{ $c->brand->business_name }}</a>@else{{ $c->brand?->business_name }}@endif</dd>
                         <dt class="col-5">Invitation</dt><dd class="col-7">@if ($c->offer)<a href="{{ route('admin.invitations.edit', $c->offer) }}">{{ $c->offer->displayName() }}</a> <span class="text-secondary">({{ $c->offer->code }})</span>@endif</dd>
-                        <dt class="col-5">Date</dt><dd class="col-7">@include('admin.partials.slot-time', ['slot' => $c->slot])</dd>
+                        @if ($c->is_gift)
+                            <dt class="col-5">Gift</dt><dd class="col-7">{{ \App\Models\Offer::GIFT_BY[$c->giftBy()] ?? '' }}@if ($agreed['gift_details'] ?? null)<br><span class="text-secondary">{{ $agreed['gift_details'] }}</span>@endif</dd>
+                            @if ($c->giftBy() === 'post')
+                                <dt class="col-5">Send it to</dt><dd class="col-7">@if ($c->gift_address){{ implode(', ', array_filter($c->gift_address)) }}@elseif ($c->gift_address_at)<span class="text-secondary">Deleted, as promised</span>@else<span class="text-secondary">Not given yet</span>@endif</dd>
+                                <dt class="col-5">Sent</dt><dd class="col-7">{!! $stamp($c->gift_sent_at) !!}@if ($c->gift_note)<br><span class="text-secondary">{{ $c->gift_note }}</span>@endif</dd>
+                            @endif
+                        @endif
+                        @if ($c->walk_in)<dt class="col-5">Walk-in</dt><dd class="col-7">Let in at the door</dd>@endif
+                        <dt class="col-5">{{ $c->is_gift ? 'Available until' : 'Date' }}</dt><dd class="col-7">@include('admin.partials.slot-time', ['slot' => $c->slot])</dd>
                         @if ($c->proposedSlot)
                             <dt class="col-5">Reschedule</dt><dd class="col-7">Proposed @include('admin.partials.slot-time', ['slot' => $c->proposedSlot]) <span class="text-secondary">by {{ (int) $c->reschedule_by_user_id === $c->brandUserId() ? 'the brand' : 'the creator' }}</span></dd>
                         @endif
@@ -71,17 +78,16 @@
                         @if ($c->changes_requested_at)
                             <dt class="col-5">Changes asked</dt><dd class="col-7">{{ $c->changes_note }} <span class="text-secondary">({!! $stamp($c->changes_requested_at) !!})</span></dd>
                         @endif
-                        <dt class="col-5">Brand rated</dt><dd class="col-7">{!! $rate($c->brand_stars, $c->brand_comment) !!}</dd>
-                        <dt class="col-5">Creator rated</dt><dd class="col-7">{!! $rate($c->creator_stars, $c->creator_comment) !!} @if (! $revealed && ($c->brand_rated_at || $c->creator_rated_at))<span class="text-secondary small">(hidden until both rate @if ($c->rating_closes_at)or {{ $c->rating_closes_at->format('d.m.Y') }}@endif)</span>@endif</dd>
+                        @unless ($c->is_gift)<dt class="col-5">Brand rated</dt><dd class="col-7">{!! $rate($c->brand_stars, $c->brand_comment) !!}</dd>
+                        <dt class="col-5">Creator rated</dt><dd class="col-7">{!! $rate($c->creator_stars, $c->creator_comment) !!} @if (! $revealed && ($c->brand_rated_at || $c->creator_rated_at))<span class="text-secondary small">(hidden until both rate @if ($c->rating_closes_at)or {{ $c->rating_closes_at->format('d.m.Y') }}@endif)</span>@endif</dd>@endunless
                         @if ($c->reminder_sent_at || $c->day_of_notified_at)
                             <dt class="col-5">Reminders</dt><dd class="col-7">@if ($c->reminder_sent_at)Day before: {!! $stamp($c->reminder_sent_at) !!}@endif @if ($c->day_of_notified_at)<br>Day of: {!! $stamp($c->day_of_notified_at) !!}@endif</dd>
                         @endif
                         @if ($c->answer_by && $c->status === \App\Domain\Collaboration\Status::Requested)<dt class="col-5">Answer by</dt><dd class="col-7">{!! $stamp($c->answer_by) !!}</dd>@endif
-                        @if ($c->deliver_by && $c->status === \App\Domain\Collaboration\Status::CheckedIn)<dt class="col-5">Content due</dt><dd class="col-7">{!! $stamp($c->deliver_by) !!}@if ($c->deliver_overdue_at) <span class="text-red">overdue</span>@endif</dd>@endif
+                        @if ($c->deliver_by && $c->status === \App\Domain\Collaboration\Status::CheckedIn)<dt class="col-5">Content due</dt><dd class="col-7">{{ \App\Domain\Collaboration\Terms::isFlexible($agreed) ? 'Flexible, the brand is asked ' : '' }}{!! $stamp($c->deliver_by) !!}@if ($c->deliver_overdue_at) <span class="text-red">overdue</span>@endif</dd>@endif
                         @if ($c->arrival_asked_at)<dt class="col-5">Nobody scanned</dt><dd class="col-7">Brand asked {!! $stamp($c->arrival_asked_at) !!}@if ($c->arrival_asked_creator_at)<br>Creator asked {!! $stamp($c->arrival_asked_creator_at) !!}@endif</dd>@endif
                         @if ($c->objection_note)<dt class="col-5">Creator objects</dt><dd class="col-7">{{ $c->objection_note }} <span class="text-secondary">({!! $stamp($c->objected_at) !!})</span></dd>@endif
-                        <dt class="col-5">Reuse of content</dt><dd class="col-7">{{ $reuse[$agreed['content_reuse'] ?? 'none'] ?? '—' }}</dd>
-                        <dt class="col-5">Agreed terms</dt><dd class="col-7">{{ $agreed['brief'] ?? '—' }}<br><span class="text-secondary">{{ collect($agreed['rewards'] ?? [])->map(fn ($r) => (\App\Models\Offer::REWARD_LABELS[$r['type']] ?? $r['type']).': '.$r['details'])->implode(' · ') }}</span>@if ($extra = $agreed['extra'] ?? null)<br><span class="text-secondary">For {{ \App\Domain\Collaboration\Reputation::andUp($extra['status']) }}: {{ implode(', ', array_filter([$extra['guests'] ? $extra['guests'].' more '.\Illuminate\Support\Str::plural('guest', $extra['guests']) : null, $extra['details']])) }}</span>@endif @if ($c->terms_proposed)<br><span class="text-orange">The brand asked for new terms, not answered yet.</span>@endif</dd>
+                        <dt class="col-5">Agreed terms</dt><dd class="col-7">{{ ($agreed['brief'] ?? '') ?: '—' }}@if ($wanted = \App\Domain\Collaboration\Content::summary($agreed['content'] ?? []))<br>{{ $wanted }}@endif @if ($agreed['languages'] ?? [])<br><span class="text-secondary">In {{ collect(\App\Domain\Identity\Languages::shown($agreed['languages']))->pluck('name')->implode(', ') }}</span>@endif<br><span class="text-secondary">{{ collect($agreed['rewards'] ?? [])->map(fn ($r) => (\App\Models\Offer::REWARD_LABELS[$r['type']] ?? $r['type']).': '.$r['details'])->implode(' · ') }}</span></dd>
                         @if ($c->cancelled_by)<dt class="col-5">Cancelled by</dt><dd class="col-7">{{ ['influencer' => 'The creator', 'brand' => 'The brand', 'admin' => 'Admin'][$c->cancelled_by] ?? ucfirst($c->cancelled_by) }}@if ($c->cancel_reason): {{ $c->cancel_reason }}@endif</dd>@endif
                     </dl>
                 </div>
@@ -116,7 +122,7 @@
                             </form>
                         @endif
 
-                        @if (in_array($c->status, [\App\Domain\Collaboration\Status::Confirmed, \App\Domain\Collaboration\Status::NoShow, \App\Domain\Collaboration\Status::Disputed], true))
+                        @if (! $c->is_gift && in_array($c->status, [\App\Domain\Collaboration\Status::Confirmed, \App\Domain\Collaboration\Status::NoShow, \App\Domain\Collaboration\Status::Disputed], true))
                             <form method="POST" action="{{ route('admin.collaborations.attended', $c) }}" class="d-flex flex-column gap-2">
                                 @csrf
                                 <label class="form-label mb-0">{{ $c->status !== \App\Domain\Collaboration\Status::Confirmed ? 'They did come: undo the no-show' : 'Record the visit (no scan happened)' }}</label>
@@ -134,7 +140,7 @@
                             </form>
                         @endif
 
-                        @if (in_array($c->status, [\App\Domain\Collaboration\Status::CheckedIn, \App\Domain\Collaboration\Status::Delivered], true))
+                        @if (in_array($c->status, $c->is_gift ? [\App\Domain\Collaboration\Status::Confirmed] : [\App\Domain\Collaboration\Status::CheckedIn, \App\Domain\Collaboration\Status::Delivered], true))
                             <form method="POST" action="{{ route('admin.collaborations.complete', $c) }}" class="d-flex flex-column gap-2">
                                 @csrf
                                 <label class="form-label mb-0">Complete without the delivery or approval step</label>
@@ -157,12 +163,12 @@
         </div>
 
         <div class="col-lg-7">
-            @if (in_array($c->status, [\App\Domain\Collaboration\Status::Delivered, \App\Domain\Collaboration\Status::Completed], true))
+            @if (! $c->is_gift && $c->status === \App\Domain\Collaboration\Status::Completed)
                 <div class="card mb-3">
                     <div class="card-header"><h3 class="card-title">Ratings</h3></div>
                     <form method="POST" action="{{ route('admin.collaborations.rate', $c) }}" class="card-body">
                         @csrf
-                        <p class="text-secondary">1 to 5 stars; 4 and 5 count as positive for a creator's status. A change counts at once. "Not rated" lets that side rate again. Members see the ratings when both are in, or after 14 days.</p>
+                        <p class="text-secondary">1 to 5 stars; 4 and 5 count as positive for a creator's status. A change counts at once. "Not rated" lets that side rate again. Members see the ratings when both are in, or 7 days after the completion.</p>
                         <div class="row g-2">
                             @foreach (['brand_stars' => 'The brand about the creator', 'creator_stars' => 'The creator about the brand'] as $field => $text)
                                 <div class="col-sm-6">
@@ -192,7 +198,7 @@
                             <div class="text-secondary small">
                                 {{ $actorName($e) }}{{ $e->person_name ? ' ('.$e->person_name.')' : '' }}
                                 @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $status($e->from_status) }} &rarr; @endif{{ $status($e->to_status) }}@endif
-                                @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'answer' => 'answering afterwards', default => 'admin' } }}@endif
+                                @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'answer' => 'answering afterwards', 'walk_in' => 'a walk-in', default => 'admin' } }}@endif
                                 @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('d.m.Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('d.m.Y H:i') }} UTC</time>@endif @endif
                                 @if (! empty($e->payload['late'])) &middot; late @endif
                                 @if (! empty($e->payload['reason'])) &middot; {{ $e->payload['reason'] }} @endif

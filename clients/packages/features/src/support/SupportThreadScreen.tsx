@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, HeaderGlass, Icon, Sheet, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
+import { Banner, Button, HeaderGlass, Icon, MessageField, Sheet, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
@@ -41,7 +41,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!body.trim() && !attachment) return;
+    if (reply.isPending || (!body.trim() && !attachment)) return;
     reply.mutate({ body, attachment }, { onSuccess: reset });
   };
 
@@ -120,15 +120,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
             >
               <Icon name="plus" />
             </button>
-            <textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={1}
-              maxLength={4000}
-              aria-label={t('inbox.compose')}
-              placeholder={t('inbox.compose')}
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg outline-none placeholder:text-fg-subtle"
-            />
+            <MessageField label={t('inbox.compose')} value={body} onChange={setBody} maxLength={4000} />
             <button
               type="submit"
               aria-label={t('inbox.send')}

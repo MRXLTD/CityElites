@@ -50,7 +50,7 @@ class ProfileController extends Controller
         $about = About::of($user);
         if ($user->account_type === 'influencer') {
             $p = $user->influencerProfile()->with(['socials', 'locations.location', 'niches.contentNiche'])->firstOrFail();
-            $work = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)
+            $work = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)->visits()
                 ->with('offer', 'brand')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
 
             return response()->json([
@@ -80,6 +80,12 @@ class ProfileController extends Controller
                 'locations' => null,
                 'open_invitations' => null,
                 'standing' => Reputation::forMembers(Reputation::forCreator($p)),
+                /**
+                 * Their own profile only: the way to the next status, for a bar without numbers (`share` 0 to 100; null for City Elite and everybody else).
+                 *
+                 * @var array{from: string, to: string, share: int}|null
+                 */
+                'next_status' => $viewer?->id === $user->id ? Reputation::next($p) : null,
                 'rating' => null,
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
@@ -97,6 +103,12 @@ class ProfileController extends Controller
                     'cover_url' => $c->offer->featureImageUrl(),
                     'date' => (string) $c->completed_at?->toIso8601String(),
                     'any_time' => false,
+                    /**
+                     * The collaboration itself, for its own page (GET /past/{code}).
+                     *
+                     * @var string|null
+                     */
+                    'collaboration' => (string) $c->code,
                 ])->values()->all(),
                 'collaborators' => $this->collaborators($p, $viewer, 1),
                 'is_me' => $viewer?->id === $user->id,
@@ -136,10 +148,11 @@ class ProfileController extends Controller
                 'count' => (int) $p->locations->count(),
                 'cities' => $cities,
                 /** Each of them, by street and city, with the whole address. */
-                'places' => $p->locations->sortBy('id')->map(fn (BrandLocation $l) => ['label' => $l->label(), 'address' => (string) $l->formatted_address, 'lat' => (float) $l->latitude, 'lng' => (float) $l->longitude])->values()->all(),
+                'places' => $p->locations->sortBy('id')->map(fn (BrandLocation $l) => ['label' => $l->label(), 'address' => (string) $l->formatted_address, 'lat' => (float) $l->latitude, 'lng' => (float) $l->longitude, /** Only where they differ from the brand's own, which stand in About: "Mon to Fri 10:00 – 18:00", a line for each. */ 'hours' => array_map(fn (array $h) => $h['days'].' '.$h['time'], About::hours($l->hours ?? []))])->values()->all(),
             ],
             'open_invitations' => (int) $open->count(),
             'standing' => Reputation::brandForMembers($p),
+            'next_status' => null,
             /** What creators gave, on average, from three ratings on ("4.9/5"); before that `label` is null: the brand is new. */
             'rating' => Reputation::brandRating($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
@@ -158,6 +171,8 @@ class ProfileController extends Controller
                 /** The next date ahead, never one that has passed. */
                 'date' => (string) $o->bookingSlots->first()?->starts_at->toIso8601String(),
                 'any_time' => (bool) $o->bookingSlots->first()?->any_time,
+                /** @var string|null */
+                'collaboration' => null,
             ])->values()->all(),
             /** Whom they have worked with, the last ones first (user decisions 2026-12-26): creators on a brand's profile, brands on a creator's. */
             'collaborators' => $this->collaborators($p, $viewer, 1),
@@ -201,14 +216,14 @@ class ProfileController extends Controller
         return [$user, $viewer];
     }
 
-    /** @return array{total: int, page: int, pages: int, people: list<array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, elite: bool}>} */
+    /** @return array{total: int, page: int, pages: int, people: list<array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, rating: float|null, elite: bool}>} */
     private function collaborators(BrandProfile|InfluencerProfile $whose, ?User $viewer, int $page): array
     {
         [$mine, $theirs, $model] = $whose instanceof BrandProfile
             ? ['brand_profile_id', 'influencer_profile_id', new InfluencerProfile]
             : ['influencer_profile_id', 'brand_profile_id', new BrandProfile];
         $table = $model->getTable();
-        $last = Collaboration::query()->where($mine, $whose->id)->where('status', Status::Completed->value)
+        $last = Collaboration::query()->where($mine, $whose->id)->where('status', Status::Completed->value)->visits()
             ->groupBy($theirs)->select($theirs, DB::raw('MAX(completed_at) AS last_at'));
         $found = $model->newQuery()->select("{$table}.*")
             ->joinSub($last, 'work', "work.{$theirs}", '=', "{$table}.id")

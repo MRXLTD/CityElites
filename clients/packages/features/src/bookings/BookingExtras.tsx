@@ -1,9 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, Sheet, Stars, TextArea, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, QuietLink, Sheet, Stars, TextArea, useToast } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
-import { formatDay, formatSlot, reuseLabel } from '../format';
-import { ExtraCard, RewardsList } from '../rewards';
+import { deadline, inLanguages } from '../facts';
+import { formatDay, slotLine } from '../format';
+import { RewardsList } from '../rewards';
 import { useCollabPost, type useCollaboration } from './queries';
 
 type C = NonNullable<ReturnType<typeof useCollaboration>['data']>;
@@ -67,7 +68,7 @@ function Given({ label, stars, comment, text }: { label: string; stars: number; 
  * took place, an objection, content that is late, changed terms (user
  * decisions 2026-12-25).
  */
-export function BookingQuestions({ c }: { c: C }) {
+export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were agreed to: the conversation says so. */ onAgreed?: () => void }) {
   const toast = useToast();
   const arrival = useCollabPost<{ came: boolean }>(c.code, 'arrival');
   const objection = useCollabPost<{ note: string }>(c.code, 'objection');
@@ -120,16 +121,17 @@ export function BookingQuestions({ c }: { c: C }) {
         </Question>
       ) : null}
       {!brand && c.delivery_overdue ? <Banner>{t('bookings.overdueMine', { name })}</Banner> : null}
-      {c.terms_waiting ? <Banner tone="notice">{t('bookings.termsWaiting', { name })}</Banner> : null}
+      {c.terms_waiting ? <Banner tone="warning">{t('bookings.termsWaiting', { name })}</Banner> : null}
       {c.terms_change && actions.includes('accept_terms') ? (
         <Question title={t('bookings.termsTitle', { name })} body={t('bookings.termsBody')}>
-          {c.terms_change.changed.includes('brief') ? <Changed label={t('bookings.brief')}>{c.terms_change.brief}</Changed> : null}
+          {c.terms_change.changed.includes('brief') ? <Changed label={t('facts.whatToShow')}>{c.terms_change.brief}</Changed> : null}
           {c.terms_change.changed.includes('rewards') ? <RewardsList rewards={c.terms_change.rewards} brand={c.brand.name ?? ''} /> : null}
-          {c.terms_change.changed.includes('extra') && c.terms_change.extra ? <ExtraCard extra={c.terms_change.extra} /> : null}
+          {c.terms_change.changed.includes('content') ? <Changed label={t('facts.youCreate')}>{c.terms_change.content_summary ?? t('facts.nothing')}</Changed> : null}
+          {c.terms_change.changed.includes('languages') ? <Changed label={t('account.languages')}>{c.terms_change.languages.length ? inLanguages(c.terms_change.languages.map((l) => l.name)) : t('editor.anyLanguage')}</Changed> : null}
+          {c.terms_change.changed.includes('deliver_days') ? <Changed label={t('bookings.deliverWithin')}>{deadline(c.terms_change.deliver_days)}</Changed> : null}
           {c.terms_change.changed.includes('guests_allowed') ? <Changed label={t('invitation.guests')}>{String(c.terms_change.guests_allowed)}</Changed> : null}
-          {c.terms_change.changed.includes('content_reuse') ? <Changed label={t('bookings.reuse')}>{reuseLabel(c.terms_change.content_reuse, false)}</Changed> : null}
           <div className={pair}>
-            <Button disabled={terms.isPending} onClick={() => terms.mutate({ accept: true }, failed)}>{t('bookings.termsAccept')}</Button>
+            <Button disabled={terms.isPending} onClick={() => terms.mutate({ accept: true }, { ...failed, onSuccess: () => { toast.show(t('bookings.termsAccepted')); onAgreed?.(); } })}>{t('bookings.termsAccept')}</Button>
             <Button variant="secondary" disabled={terms.isPending} onClick={() => terms.mutate({ accept: false }, failed)}>{t('bookings.termsKeep')}</Button>
           </div>
         </Question>
@@ -140,7 +142,7 @@ export function BookingQuestions({ c }: { c: C }) {
 
 function Question({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-4 ring-action">
+    <Card tone="warning" className="flex flex-col gap-4">
       <div>
         <h2 className="font-display text-lg ch-head">{title}</h2>
         <p className="mt-1 text-sm text-fg-muted">{body}</p>
@@ -160,7 +162,7 @@ function Changed({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Propose / answer another date (the original reschedule flow), within the invitation's open dates. */
-export function RescheduleCard({ c }: { c: C }) {
+export function RescheduleCard({ c, onAgreed }: { c: C; /** The new date was agreed to: the conversation says so. */ onAgreed?: () => void }) {
   const toast = useToast();
   const propose = useCollabPost<{ slot_id: number }>(c.code, 'reschedule');
   const accept = useCollabPost(c.code, 'reschedule/accept');
@@ -172,16 +174,16 @@ export function RescheduleCard({ c }: { c: C }) {
   const failed = (e: unknown) => toast.show(errorMessage(e), 'error');
 
   if (c.reschedule) {
-    const date = c.reschedule.starts_at ? formatSlot(c.reschedule.starts_at, c.reschedule.any_time) : '';
+    const date = c.reschedule.starts_at ? slotLine(c.reschedule) : '';
     return (
-      <Card className="flex flex-col gap-3 ring-action">
+      <Card tone="warning" className="flex flex-col gap-3">
         <p className="flex items-center gap-2 font-display text-base">
-          <Icon name="calendar" size="sm" className="text-accent" />
+          <Icon name="calendar" size="sm" className="text-warning" />
           {c.reschedule.by_me ? t('reschedule.pendingMine', { date }) : t('reschedule.pendingTheirs', { name: other, date })}
         </p>
         <div className="flex flex-wrap gap-2">
           {actions.includes('accept_reschedule') ? (
-            <Button disabled={accept.isPending} onClick={() => accept.mutate(undefined, { onSuccess: () => toast.show(t('reschedule.accepted')), onError: failed })}>
+            <Button disabled={accept.isPending} onClick={() => accept.mutate(undefined, { onSuccess: () => { toast.show(t('reschedule.accepted')); onAgreed?.(); }, onError: failed })}>
               <Icon name="check" size="sm" />
               {t('reschedule.accept')}
             </Button>
@@ -196,15 +198,12 @@ export function RescheduleCard({ c }: { c: C }) {
       </Card>
     );
   }
-  if (!actions.includes('reschedule')) return null;
+  // No other open date: nothing to propose.
+  if (!actions.includes('reschedule') || c.reschedule_options.length === 0) return null;
 
   return (
     <>
-      {/* No other open date: dimmed and not tappable (user decision 2026-12-18). */}
-      <Button variant="secondary" disabled={c.reschedule_options.length === 0} title={c.reschedule_options.length === 0 ? t('reschedule.none') : undefined} className={c.reschedule_options.length === 0 ? 'opacity-40' : undefined} onClick={() => setOpen(true)}>
-        <Icon name="calendar" size="sm" />
-        {t('reschedule.action')}
-      </Button>
+      <QuietLink onClick={() => setOpen(true)}>{t('bookings.proposeDate')}</QuietLink>
       <Sheet
         open={open}
         onOpenChange={setOpen}
@@ -216,14 +215,14 @@ export function RescheduleCard({ c }: { c: C }) {
             <Button
               size="lg"
               disabled={pick === null || propose.isPending}
-              onClick={() => pick !== null && propose.mutate({ slot_id: pick }, { onSuccess: () => { setOpen(false); toast.show(t('reschedule.sent')); }, onError: failed })}
+              onClick={() => pick !== null && propose.mutate({ slot_id: pick }, { onSuccess: () => { setOpen(false); toast.show(t('reschedule.sent'), 'waiting'); }, onError: failed })}
             >
               {t('reschedule.send')}
             </Button>
           ) : undefined
         }
       >
-        {c.reschedule_options.length === 0 ? <Banner tone="notice">{t('reschedule.none')}</Banner> : null}
+        {c.reschedule_options.length === 0 ? <Banner tone="neutral">{t('reschedule.none')}</Banner> : null}
         <div role="radiogroup" aria-label={t('reschedule.title')} className="grid gap-2 sm:grid-cols-2">
           {c.reschedule_options.map((s) => (
             <button
@@ -234,7 +233,7 @@ export function RescheduleCard({ c }: { c: C }) {
               onClick={() => setPick(s.id)}
               className="ch-chip tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus transition-colors transition-base active:scale-98 focus-visible:outline-2"
             >
-              {formatSlot(s.starts_at, s.any_time)}
+              {slotLine(s)}
             </button>
           ))}
         </div>

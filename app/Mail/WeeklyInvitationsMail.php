@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Mail\Concerns\CanBeSwitchedOff;
 use App\Models\User;
+use App\Support\AppLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -30,7 +31,7 @@ class WeeklyInvitationsMail extends Mailable
             'line' => 'Hello '.$this->user->displayName().', '.($this->total === 1 ? 'this invitation suits you.' : 'these invitations suit you.'),
             'invitations' => $this->invitations,
             'more' => $this->total - count($this->invitations),
-            'action' => ['label' => 'See them in Discover', 'url' => url('/discover')],
+            'action' => ['label' => 'See them in Discover', 'url' => AppLink::to('/discover')],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

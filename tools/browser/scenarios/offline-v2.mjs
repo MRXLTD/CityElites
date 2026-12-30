@@ -19,7 +19,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByRole('link', { name: 'Bookings' }).first().click();
     await mia.getByText('You’re offline', { exact: true }).waitFor({ timeout: 15_000 });
     expect(await mia.getByRole('heading', { name: /Upcoming/ }).count() > 0, 'the bookings are there');
-    expect(await mia.getByText(/hasn’t been opened here/).count() === 0, 'a page that has its list is not missing');
+    // The tab is there; the lists beside it that were never opened say so out of sight.
+    expect(await mia.getByText(/hasn’t been opened here/).filter({ visible: true }).count() === 0, 'a page that has its list is not missing');
     await shot(mia, 'offline-1-bookings');
 
     step('the app opened anew without internet: My Card, never opened before');

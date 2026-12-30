@@ -23,7 +23,12 @@ class Offer extends Model
     /** As the app words them (i18n `rewards`, `collabType`). */
     public const REWARD_LABELS = ['experience' => 'Experience', 'product' => 'Product', 'gift_card' => 'Gift card', 'custom' => 'Custom terms'];
 
-    public const COLLABORATION_TYPES = ['review' => 'Review', 'advertisement' => 'Advertisement', 'attendance' => 'Attendance'];
+    public const COLLABORATION_TYPES = ['review' => 'Review', 'advertisement' => 'Advertisement', 'attendance' => 'Attendance', 'gift' => 'Gift'];
+
+    /** How a gift reaches the creator (user decision 2026-12-30). */
+    public const GIFT_BY = ['post' => 'By post', 'pickup' => 'Pick-up', 'code' => 'Code or link'];
+
+    public const GIFT_DETAILS_MAX = 1000;
 
     public const GUESTS_MAX = 5;
 
@@ -44,19 +49,19 @@ class Offer extends Model
         'collaboration_type',
         'brand_brief',
         'rewards',
-        'min_followers',
         'allow_ineligible_to_apply',
         'feature_image',
         'gallery',
         'slots',
         'guests_allowed',
         'deliver_days',
-        'content_reuse',
         'repeat_allowed',
         'min_status',
-        'extra_status',
-        'extra_guests',
-        'extra_details',
+        'content',
+        'languages',
+        'gift_by',
+        'gift_first_come',
+        'gift_details',
         'visit_window_start',
         'visit_window_end',
     ];
@@ -69,13 +74,14 @@ class Offer extends Model
                 \App\Services\Uploads::drop(array_diff([$offer->getOriginal('feature_image'), ...($offer->getOriginal('gallery') ?? [])], $offer->imagePaths()));
             }
         });
+        // ... and so does an address typed for this one alone.
+        static::deleting(fn (self $offer) => BrandLocation::query()->where('one_off', true)->whereIn('id', $offer->locations()->select('brand_location_id'))->get()->each->delete());
         static::deleted(fn (self $offer) => \App\Services\Uploads::drop($offer->imagePaths()));
     }
 
     protected function casts(): array
     {
         return [
-            'min_followers' => 'integer',
             'allow_ineligible_to_apply' => 'boolean',
             'slots' => 'integer',
             'guests_allowed' => 'integer',
@@ -83,51 +89,14 @@ class Offer extends Model
             'visit_window_end' => 'date',
             'gallery' => 'array',
             'rewards' => 'array',
-            'extra_guests' => 'integer',
+            'content' => 'array',
+            'languages' => 'array',
+            'gift_first_come' => 'boolean',
         ];
     }
 
     /** The statuses a brand can keep something for: everybody is a Member. */
     public const PERK_STATUSES = ['insider', 'club', 'city_elite'];
-
-    public const EXTRA_DETAILS_MAX = 300;
-
-    /**
-     * What a status and those above get on top: more guests, something in the
-     * brand's words, or both (user decision 2026-12-25).
-     *
-     * @return array{status: string, guests: int, details: string|null}|null
-     */
-    public function extra(): ?array
-    {
-        return $this->extra_status === null ? null : [
-            'status' => (string) $this->extra_status,
-            'guests' => (int) $this->extra_guests,
-            'details' => $this->extra_details === null ? null : (string) $this->extra_details,
-        ];
-    }
-
-    /** Columns for the extra from validated input (null: none). @param array<string, mixed>|null $extra @return array<string, mixed> */
-    public static function extraFrom(?array $extra): array
-    {
-        $details = trim((string) ($extra['details'] ?? ''));
-
-        return $extra === null || ($details === '' && (int) ($extra['guests'] ?? 0) === 0)
-            ? ['extra_status' => null, 'extra_guests' => 0, 'extra_details' => null]
-            : ['extra_status' => $extra['status'], 'extra_guests' => (int) ($extra['guests'] ?? 0), 'extra_details' => $details === '' ? null : $details];
-    }
-
-    /** Whether somebody of this status gets it. */
-    public function hasExtraFor(string $status): bool
-    {
-        return $this->extra_status !== null && \App\Domain\Collaboration\Reputation::atLeast($status, $this->extra_status);
-    }
-
-    /** The guests somebody of this status may bring. */
-    public function guestsFor(string $status): int
-    {
-        return (int) $this->guests_allowed + ($this->hasExtraFor($status) ? (int) $this->extra_guests : 0);
-    }
 
     /** An invitation's niches, at most (user decision 2026-12-18). None: every creator. */
     public const MAX_NICHES = 4;
@@ -148,10 +117,50 @@ class Offer extends Model
         return $this->status === 'active';
     }
 
-    /** Bookable time slots (v2). Not `slots`: that name is the legacy capacity column. */
+    /** Bookable time slots (v2), never those made at the door for a walk-in. Not `slots`: that name is the legacy capacity column. */
     public function bookingSlots(): HasMany
     {
-        return $this->hasMany(\App\Domain\Collaboration\OfferSlot::class);
+        return $this->hasMany(\App\Domain\Collaboration\OfferSlot::class)->where('offer_slots.walk_in', false);
+    }
+
+    /** Something to give away: nobody visits. Its one date is the last day to ask for it, its places how many there are. */
+    public function isGift(): bool
+    {
+        return $this->collaboration_type === 'gift';
+    }
+
+    /** A gift that comes to the creator, by post or as a code: it has no place. */
+    public function isSent(): bool
+    {
+        return $this->isGift() && $this->gift_by !== 'pickup';
+    }
+
+    /** The address typed for this invitation alone (user decision 2026-12-30), or null. */
+    public function ownPlace(): ?BrandLocation
+    {
+        return $this->eligibleLocations()->firstWhere('one_off', true);
+    }
+
+    /**
+     * What the creator makes. The platforms it names are what they have to be on.
+     *
+     * @param  array<int, mixed>|null  $pieces
+     */
+    public function setContent(?array $pieces): void
+    {
+        $pieces = \App\Domain\Collaboration\Content::from($pieces);
+        $this->forceFill(['content' => $pieces])->save();
+        $this->platforms()->delete();
+        foreach (\App\Domain\Collaboration\Content::platforms($pieces) as $platform) {
+            $this->platforms()->create(['platform' => $platform]);
+        }
+        $this->unsetRelation('platforms');
+    }
+
+    /** @return HasMany<\App\Domain\Collaboration\OfferView, $this> */
+    public function views(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Collaboration\OfferView::class);
     }
 
     /** Keeps the legacy window and capacity columns (which isBookable() reads) in step with the slots. */
@@ -220,6 +229,9 @@ class Offer extends Model
      */
     public function eligibleLocations(): Collection
     {
+        if ($this->isSent()) {
+            return new Collection;
+        }
         if ($this->location_mode === 'all') {
             return $this->brandProfile->locations;
         }

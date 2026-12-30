@@ -9,6 +9,7 @@ use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\DeliveryItem;
+use App\Domain\Collaboration\OfferView;
 use App\Domain\Identity\About;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\SupportDesk\SupportDesk;
@@ -144,6 +145,7 @@ final class DataExport
             'Bookings and requests' => $bookings->map(fn (Collaboration $c) => [
                 'Code' => $c->code, 'Invitation' => $titles[$c->id], 'With' => $creator ? $c->brand?->business_name : $c->influencer?->user?->displayName(), 'Status' => $c->status->value,
                 'Date' => $when($c->slot?->starts_at), 'Place' => $c->location?->formatted_address, 'Note' => $c->intro_note, 'Asked' => $when($c->created_at),
+                'Address for the gift' => $creator && is_array($c->gift_address) ? implode(', ', array_filter($c->gift_address)) : null,
                 'Delivered' => array_values(array_filter([
                     ...$c->deliveryItems->filter(fn (DeliveryItem $i) => $creator || $i->sent_at !== null)
                         ->map(fn (DeliveryItem $i) => $i->kind === 'link' ? $i->url : $this->file(Storage::disk('local')->path((string) $i->path), 'content')),
@@ -152,6 +154,7 @@ final class DataExport
                 'Rating you gave' => $this->rating($c, $creator ? 'creator' : 'brand'),
                 'Rating you got' => $c->ratingsShown() ? $this->rating($c, $creator ? 'brand' : 'creator') : null,
             ])->all(),
+            'Invitations you opened' => $creator ? OfferView::query()->where('user_id', $user->id)->join('offers', 'offers.id', '=', 'offer_views.offer_id')->orderBy('offer_views.created_at')->get(['offers.name', 'offer_views.created_at'])->map(fn ($v) => ['Invitation' => $v->name, 'First opened' => Carbon::parse($v->created_at)->format('d.m.Y')])->all() : null,
             'Messages' => CollabMessage::query()->whereIn('collaboration_id', $bookings->modelKeys())->whereNull('deleted_at')->whereNull('removed_by_admin_at')->with('sender')->orderBy('collaboration_id')->orderBy('id')->get()->map(fn (CollabMessage $m) => [
                 'Conversation' => $titles[$m->collaboration_id], 'From' => $m->sender_user_id === $user->id ? 'You' : $m->sender?->displayName(), 'Sent' => $when($m->created_at), 'Message' => $m->body,
                 'Attachment' => $this->file($m->attachment_path ? Storage::disk('local')->path($m->attachment_path) : null, 'messages'),

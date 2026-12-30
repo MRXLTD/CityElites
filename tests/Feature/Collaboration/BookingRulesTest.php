@@ -107,14 +107,15 @@ class BookingRulesTest extends TestCase
 
         // Asked again after another change, they accept.
         Sanctum::actingAs($this->brand->user);
-        $this->patchJson($url, ['content_reuse' => 'ads'])->assertOk();
+        $this->patchJson($url, ['deliver_days' => 21])->assertOk();
         $this->postJson("/api/v1/collaborations/{$booked->code}/terms", ['accept' => true])->assertStatus(403);
         Sanctum::actingAs($this->creator->user);
-        $this->postJson("/api/v1/collaborations/{$booked->code}/terms", ['accept' => true])->assertOk()->assertJsonPath('offer.content_reuse', 'ads')->assertJsonPath('offer.brief', trim($new));
+        $this->postJson("/api/v1/collaborations/{$booked->code}/terms", ['accept' => true])->assertOk()->assertJsonPath('offer.deliver_days', 21)->assertJsonPath('offer.brief', trim($new));
+        $this->assertDatabaseHas('app_notifications', ['type' => 'v2_terms_accepted', 'url' => "/inbox/{$booked->code}"]);
 
         // Whom it does not concern: a new title or minimum asks nobody.
         Sanctum::actingAs($this->brand->user);
-        $this->patchJson($url, ['title' => 'Another name', 'min_followers' => 9000])->assertOk();
+        $this->patchJson($url, ['title' => 'Another name', 'repeat_allowed' => true])->assertOk();
         $this->assertNull($booked->fresh()->terms_proposed);
     }
 
@@ -199,7 +200,7 @@ class BookingRulesTest extends TestCase
         $this->assertSame('objection_closed', $this->reason(fn () => $this->machine->object($late, $creator->user, 'I was there')));
     }
 
-    public function test_ratings_are_stars_with_a_comment_and_close_after_fourteen_days(): void
+    public function test_ratings_open_with_the_completion_and_close_after_seven_days(): void
     {
         $c = $this->booked();
         $c->forceFill(['status' => Status::CheckedIn, 'checked_in_at' => now()])->save();
@@ -208,6 +209,8 @@ class BookingRulesTest extends TestCase
 
         $c = $this->machine->deliver($c, $this->creator->user, ['https://instagram.com/p/one']);
         $url = "/api/v1/collaborations/{$c->code}/rating";
+        $this->assertNotContains('rate', $c->availableActionsFor($this->brand->user), 'nothing to rate before it is completed');
+        $c = $this->machine->complete($c, $this->brand->user);
         Sanctum::actingAs($this->brand->user);
         $this->postJson($url, ['stars' => 6])->assertStatus(422);
         $this->postJson($url, ['stars' => 2, 'comment' => 'Arrived an hour late.'])->assertOk()->assertJsonPath('rating.my_stars', 2)->assertJsonPath('rating.their_stars', null);
@@ -215,8 +218,9 @@ class BookingRulesTest extends TestCase
         $this->getJson("/api/v1/collaborations/{$c->code}")->assertJsonPath('rating.their_stars', null)->assertJsonPath('rating.their_comment', null)->assertJsonPath('rating.revealed', false);
         $this->assertSame(0, Reputation::forCreator($this->creator)['rated']);
 
-        // The creator never rates: after 14 days it is shown, and it counts.
-        $this->assertSame(1, $this->machine->sweep(now()->addDays(15))['ratings_closed']);
+        // The creator never rates: after 7 days it is shown, and it counts.
+        $this->assertSame(0, $this->machine->sweep(now()->addDays(6))['ratings_closed']);
+        $this->assertSame(1, $this->machine->sweep(now()->addDays(7)->addHour())['ratings_closed']);
         $this->getJson("/api/v1/collaborations/{$c->code}")->assertJsonPath('rating.their_stars', 2)->assertJsonPath('rating.their_comment', 'Arrived an hour late.')->assertJsonPath('rating.revealed', true);
         $this->postJson($url, ['stars' => 5])->assertStatus(409)->assertJsonPath('error.code', 'rating_closed');
         $standing = Reputation::forCreator($this->creator);
@@ -229,7 +233,7 @@ class BookingRulesTest extends TestCase
         foreach ([5, 5, 4] as $n => $stars) {
             $profile()->assertJsonPath('rating.label', null);
             $creator = $this->makeInfluencer();
-            $c = $this->delivered($creator);
+            $c = $this->machine->complete($this->delivered($creator), $this->brand->user);
             $this->machine->rate($c, $creator->user, $stars);
             $this->machine->rate($c, $this->brand->user, 5);
         }
@@ -276,21 +280,21 @@ class BookingRulesTest extends TestCase
         $this->assertGreaterThan(20, $seen);
     }
 
-    public function test_a_request_is_reminded_twice_and_expires_after_72_hours(): void
+    public function test_a_request_is_reminded_twice_and_expires_after_seven_days(): void
     {
         $c = $this->machine->request($this->creator, $this->offer, $this->slot(['starts_at' => now()->addDays(20)]));
-        $this->assertSame(0, $this->machine->sweep(now()->addHours(23))['reminded']);
-        $this->assertSame(1, $this->machine->sweep(now()->addHours(25))['reminded']);
-        $this->assertSame(0, $this->machine->sweep(now()->addHours(26))['reminded']);
-        $this->assertSame(1, $this->machine->sweep(now()->addHours(49))['reminded']);
+        $this->assertSame(0, $this->machine->sweep(now()->addDay())['reminded']);
+        $this->assertSame(1, $this->machine->sweep(now()->addDays(2)->addHour())['reminded']);
+        $this->assertSame(0, $this->machine->sweep(now()->addDays(3))['reminded']);
+        $this->assertSame(1, $this->machine->sweep(now()->addDays(5)->addHour())['reminded']);
         $this->assertSame(2, $this->told($this->brand->user, 'answer_reminder'));
-        $this->assertSame(1, $this->machine->sweep(now()->addHours(73))['expired']);
+        $this->assertSame(1, $this->machine->sweep(now()->addDays(7)->addHour())['expired']);
         $this->assertSame(1, $this->told($this->creator->user, 'expired'));
 
-        // Closer dates have less time; an invitation from the brand waits until its date.
+        // Closer dates have less time; an invitation from the brand has the same seven days.
         $soon = $this->slot(['starts_at' => now()->addDay()]);
         $this->assertTrue($this->machine->request($this->makeInfluencer(), $this->offer, $soon)->answer_by->equalTo($soon->starts_at));
-        $this->assertNull($this->machine->invite($this->brand->user, $this->makeInfluencer(), $this->offer, $this->slot())->answer_by);
+        $this->assertEqualsWithDelta(7 * 24, now()->diffInHours($this->machine->invite($this->brand->user, $this->makeInfluencer(), $this->offer, $this->slot(['starts_at' => now()->addDays(20)]))->answer_by), 1);
     }
 
     public function test_three_late_cancellations_weigh_as_one_no_show(): void
@@ -340,7 +344,7 @@ class BookingRulesTest extends TestCase
     public function test_a_review_completes_by_itself_unless_something_agreed_is_missing(): void
     {
         $c = $this->delivered();
-        $this->assertSame(['request_changes', 'rate'], $c->availableActionsFor($this->brand->user));
+        $this->assertSame(['complete', 'request_changes'], $c->availableActionsFor($this->brand->user));
         $this->assertSame(0, $this->machine->sweep(now()->addDays(2))['auto_released']);
         Sanctum::actingAs($this->brand->user);
         $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => 'The link to the second post is missing.'])->assertOk()->assertJsonPath('status', 'checked_in');
@@ -349,19 +353,45 @@ class BookingRulesTest extends TestCase
         $this->assertSame(Status::Completed, $c->refresh()->status);
     }
 
-    public function test_followers_count_on_the_platforms_the_invitation_asks_for(): void
+    /** The list, the request and the count of everybody who fits: one answer. */
+    public function test_who_fits_an_invitation_is_the_same_everywhere(): void
     {
-        $this->offer->forceFill(['min_followers' => 100_000])->save();
-        $this->offer->platforms()->delete();
-        $this->offer->platforms()->create(['platform' => 'instagram']);
-        $this->creator->socials()->update(['following_count' => 48_000]);
-        $this->creator->socials()->forceCreate(['influencer_profile_id' => $this->creator->id, 'platform' => 'tiktok', 'username' => 'tt', 'following_count' => 120_000]);
+        [$food, $music] = array_map(fn (string $n) => ContentNiche::query()->create(['name' => $n, 'slug' => strtolower($n), 'sort_order' => 1]), ['Food', 'Music']);
+        $people = [];
+        foreach ([[], ['instagram', 'tiktok'], ['tiktok']] as $platforms) {
+            foreach ([null, ['pt'], ['lv', 'en']] as $languages) {
+                foreach ([$food, $music] as $niche) {
+                    $p = $this->makeInfluencer();
+                    $p->socials()->delete();
+                    foreach ($platforms as $platform) {
+                        $p->socials()->create(['platform' => $platform, 'username' => $platform.$p->id]);
+                    }
+                    $p->niches()->create(['content_niche_id' => $niche->id]);
+                    $p->forceFill(['languages' => $languages, 'status_rank' => $p->id % 4])->save();
+                    $people[] = $p->fresh();
+                }
+            }
+        }
         $service = app(EligibilityService::class);
-        $explain = fn () => $service->explain($this->offer->fresh(), $service->inputsFor($this->creator->fresh()))['followers'];
-
-        $this->assertSame(['ok' => false, 'need' => 100_000, 'have' => 48_000], $explain());
-        $this->offer->platforms()->create(['platform' => 'tiktok']);
-        $this->assertSame(['ok' => true, 'need' => 100_000, 'have' => 120_000], $explain());
+        $reel = [['platform' => 'instagram', 'format' => 'reel', 'count' => 1]];
+        $both = [...$reel, ['platform' => 'tiktok', 'format' => 'video', 'count' => 2]];
+        $any = [['platform' => null, 'format' => 'short_video', 'count' => 1]];
+        foreach ([[null, [], [], $any], ['insider', [$food], [], $any], [null, [$food, $music], ['pt'], $reel], ['club', [], ['lv'], $both], [null, [$music], ['pt', 'en'], $both], [null, [], [], null]] as [$status, $niches, $languages, $content]) {
+            $offer = $this->makeOffer($this->brand, ['min_status' => $status, 'languages' => $languages ?: null]);
+            foreach ($niches as $niche) {
+                $offer->niches()->create(['content_niche_id' => $niche->id]);
+            }
+            if ($content !== null) {
+                $offer->setContent($content);
+                $offer->save();
+            } else {
+                // From before 0.20.0: one of the platforms it names is enough.
+                $offer->platforms()->createMany([['platform' => 'instagram'], ['platform' => 'tiktok']]);
+            }
+            $offer = $offer->fresh(['niches', 'platforms']);
+            $one = collect([...$people, $this->creator])->filter(fn (InfluencerProfile $p) => $service->isEligible($offer, $service->inputsFor($p->fresh())))->pluck('id')->sort()->values()->all();
+            $this->assertSame($one, \App\Domain\Collaboration\Reach::of($offer)->creators()->pluck('id')->sort()->values()->all());
+        }
     }
 
     public function test_pausing_waits_for_open_bookings_and_ends_undecided_requests(): void
@@ -383,14 +413,18 @@ class BookingRulesTest extends TestCase
     {
         $niche = ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]);
         $this->offer->niches()->create(['content_niche_id' => $niche->id]);
-        $this->offer->platforms()->firstOrCreate(['platform' => 'instagram']);
-        $this->offer->forceFill(['min_followers' => 10_000])->save();
+        $this->offer->forceFill(['min_status' => 'insider', 'languages' => ['pt']])->save();
         $fits = $this->makeInfluencer(20_000);
         $top = $this->makeInfluencer(12_000);
         $top->forceFill(['status_override' => 'club'])->save();
+        $fits->forceFill(['status_override' => 'insider'])->save();
+        // One without the status, one who makes content in another language.
         $small = $this->makeInfluencer(2_000);
+        $other = $this->makeInfluencer();
+        $other->forceFill(['status_override' => 'club', 'languages' => ['lv']])->save();
         $asked = $this->makeInfluencer(90_000);
-        foreach ([$fits, $top, $small, $asked] as $p) {
+        foreach ([$fits, $top, $small, $other, $asked] as $p) {
+            Reputation::forCreator($p->fresh());
             $p->niches()->create(['content_niche_id' => $niche->id]);
         }
         $this->machine->invite($this->brand->user, $asked, $this->offer->fresh(), $this->slot());

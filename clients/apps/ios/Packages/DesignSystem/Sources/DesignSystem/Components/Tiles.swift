@@ -51,82 +51,6 @@ public struct AccentFolds: View {
     }
 }
 
-/// A photo with what it is about on it. `hero`: the large one that comes first.
-public struct PhotoTile: View {
-    @Environment(\.theme) private var theme
-    private let image: URL?
-    private let person: String?
-    private let tag: String
-    private let tone: StatusTone?
-    private let title: String
-    private let detail: String
-    private let hero: Bool
-
-    /// `person`: whose initials stand there without a photo.
-    public init(image: URL?, person: String? = nil, tag: String, tone: StatusTone? = nil, title: String, detail: String = "", hero: Bool = false) {
-        self.image = image
-        self.person = person
-        self.tag = tag
-        self.tone = tone
-        self.title = title
-        self.detail = detail
-        self.hero = hero
-    }
-
-    public var body: some View {
-        photo
-            .overlay { shade }
-            .overlay(alignment: .topLeading) { PhotoTag(tag, tone: tone).padding(12) }
-            .overlay(alignment: .bottomLeading) { words }
-            .modifier(TileFrame(height: .tall))
-            .modifier(TileEdge())
-            .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private var photo: some View {
-        if let image {
-            // Grey until it is there, as the tile itself while the page loads.
-            theme.surfaceRaised.overlay { RemotePhoto(url: image, placeholder: false) }
-        } else if let person {
-            theme.surfaceRaised.overlay {
-                Text(initials(person)).displayFont(56).foregroundStyle(theme.fgSubtle).padding(.bottom, 40).accessibilityHidden(true)
-            }
-        } else {
-            PhotoPlaceholder(seed: 0)
-        }
-    }
-
-    /// Dark enough under the words on any photo.
-    private var shade: some View {
-        let dark: Color = theme.scrim
-        let stops: [Gradient.Stop] = [
-            .init(color: dark, location: 0),
-            .init(color: dark.opacity(0.8), location: 0.4),
-            .init(color: dark.opacity(0), location: 0.78),
-        ]
-        return LinearGradient(stops: stops, startPoint: .bottom, endPoint: .top).allowsHitTesting(false)
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .displayFont(hero ? 24 : 17, relativeTo: hero ? .title2 : .headline)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2)
-            if !detail.isEmpty {
-                Text(detail).font(hero ? .subheadline : .footnote).opacity(0.85).lineLimit(1)
-            }
-        }
-        .foregroundStyle(theme.onPhoto)
-        .padding(hero ? 16 : 14)
-    }
-
-    private func initials(_ name: String) -> String {
-        name.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
-    }
-}
-
 /// Several large tiles in the place of one (who comes next, user decision
 /// 2026-12-30): one after another to swipe, from edge to edge of the screen; the
 /// next one looks in. The dots say how many.
@@ -250,12 +174,14 @@ public struct ClubTile: View {
     ]
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 LogoMark(crown: theme.fg, bar: theme.fg).frame(height: 18)
                 Text(title).displayFont(24, relativeTo: .title2).foregroundStyle(theme.fg).lineLimit(1)
             }
-            Text(detail).font(.subheadline).foregroundStyle(theme.fgMuted).multilineTextAlignment(.leading).frame(maxWidth: 150, alignment: .leading)
+            Spacer(minLength: 8)
+            // At its foot, on one line (user decision 2026-12-30).
+            Text(detail).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

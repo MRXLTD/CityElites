@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\AppLink;
 use Carbon\CarbonInterface;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -34,7 +35,7 @@ class PausedCardWarningMail extends Mailable
                 'Hello '.$this->user->displayName().', your membership has been paused for almost a year. It will be cancelled on '.$on.'.',
                 'Log in before then to keep it: your membership comes back at once.',
             ],
-            'action' => ['label' => 'Reactivate my '.$this->what(), 'url' => url('/login')],
+            'action' => ['label' => 'Reactivate my '.$this->what(), 'url' => AppLink::to('/')],
             'note' => 'If you do nothing, your account is closed for good.'.($this->what() === 'card' ? ' A new application would be reviewed at our discretion.' : ''),
             'sent' => 'Sent to '.$this->user->mailbox()?->email.', the address of your paused membership.',
         ]);

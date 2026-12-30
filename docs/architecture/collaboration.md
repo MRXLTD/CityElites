@@ -13,14 +13,18 @@ requested --accept--> confirmed --check in--> checked_in --deliver--> delivered 
    |    waitlisted       |   no_show             |   '--request changes---'  (advertisement only)
    |                     cancelled               '--> completed              (attendance: at check-in)
    declined | expired | cancelled                every exit keeps the row
+
+gift:     requested --accept--> confirmed --sent--> --received--> completed      (no visit, no rating)
+walk-in:  the brand scans --> requested (walk_in) --the creator agrees--> checked_in
 ```
 
 - Instant Book skips `requested` (`offer_slots.instant_book`, with an optional
-  lowest creator status in `instant_min_tier`).
+  lowest creator status in `instant_status`); a gift may be `gift_first_come`.
+- A brand can complete a booking at any time from the check-in on.
 - A creator may join the waitlist of a full date; a freed or added place moves
   the first one up to `requested`. A brand cannot invite into a full date.
 - One active collaboration per creator and invitation (partial unique index).
-- `disputed` exists as a state; nothing opens a dispute yet.
+- `disputed`: the creator objects to a no-show; the admin settles it.
 
 ## Who changes what
 
@@ -33,12 +37,12 @@ their buttons from it.
 
 | Who | Methods |
 | --- | --- |
-| Creator | `request`, `deliver` |
-| Brand | `invite`, `checkInByCard`, `approve`, `requestChanges` |
+| Creator | `request`, `deliver`, a gift's address and `received`, the yes to a walk-in |
+| Brand | `invite`, `checkInByCard`, `walkIn`, `complete`, `requestChanges`, a gift's `sent` |
 | Whoever received the request | `accept`, `decline` |
 | Either | `cancel`, `proposeReschedule`, `acceptReschedule`, `declineReschedule`, `rate` |
 | Admin (always with a reason) | `adminMove`, `adminCheckIn`, `adminComplete`, `adminConfirm`, `adminRate`, `adminCancel` |
-| Scheduler | `sweep` (hourly): no-shows, expired requests, lapsed date changes, "silence approves" after `COLLAB_AUTO_RELEASE_DAYS` |
+| Scheduler | `sweep` (hourly): expired requests, visits nobody scanned, lapsed date changes, overdue content, "silence approves", gifts nobody confirmed |
 | Deleting an account or invitation | `closeForRemoval`, called by `Removal` |
 
 ## Tables
@@ -60,8 +64,13 @@ it keeps its old name, and its window columns mirror the slots.
 ## Rules worth knowing
 
 - "Today" is the day where the visit takes place (`Collaboration::timezone()`).
-- Ratings stay hidden until both sides have rated; only those pairs count
-  towards a status (`Reputation`).
+- Ratings open with the completion, for 7 days, and stay hidden until both sides
+  have rated or the time is over (`Reputation`). A gift has none.
+- What was agreed is the booking's own copy (`terms`, `Terms::of()`), with the
+  content piece by piece (`Content`).
+- Asking again: `AskingAgain` decides (never sent, declined, cancelled, no-show,
+  been there, over).
+- Who fits an invitation and how many that is: `InvitationMatch` and `Reach`.
 - Refusals are `CollaborationException`s: `{error: {code, message, context}}`.
 
 ## Not built

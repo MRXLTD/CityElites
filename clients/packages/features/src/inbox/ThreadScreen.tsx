@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skeleton, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, MessageField, Pill, Sheet, Skeleton, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
@@ -10,6 +10,8 @@ import { useThread, type ThreadMessage, type ThreadMeta } from './queries';
 
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const NEGATIVE = ['declined', 'cancelled', 'no_show', 'expired', 'reschedule_declined'];
+/** What still waits for somebody, in orange; the rest is grey (user decision 2026-12-30). */
+const WAITING = ['requested', 'waitlisted', 'reschedule_requested', 'terms_proposed', 'terms_updated', 'changes_requested', 'answer_reminder', 'delivery_reminder', 'delivery_overdue', 'arrival_asked', 'disputed'];
 const POSITIVE = ['confirmed', 'checked_in', 'completed', 'auto_released', 'rescheduled', 'ratings_revealed'];
 /** The pill on an event card when the booking needs this viewer next (as the original chat cards did). */
 const ACTION_FOR: Record<string, string[]> = {
@@ -27,7 +29,7 @@ type Item = { kind: 'message'; at: string; m: ThreadMessage } | { kind: 'event';
 
 /** As wide as the invitation's card above it (user decision 2026-12-30). */
 function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; actions: string[]; onOpen: () => void }) {
-  const tone = NEGATIVE.includes(e.type) ? 'text-negative' : POSITIVE.includes(e.type) ? 'text-positive' : 'text-accent';
+  const tone = NEGATIVE.includes(e.type) ? 'text-negative' : POSITIVE.includes(e.type) ? 'text-positive' : WAITING.includes(e.type) ? 'text-warning' : 'text-fg-muted';
   const needsMe = (ACTION_FOR[e.type] ?? []).some((a) => actions.includes(a));
   return (
     <li className="flex justify-center">
@@ -36,7 +38,7 @@ function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; ac
         onClick={onOpen}
         className="tap flex w-full max-w-xs items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
       >
-        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-round bg-surface-raised', tone)}>
+        <span className={cx('ch-tint flex size-9 shrink-0 items-center justify-center rounded-round', tone)}>
           <Icon name={NEGATIVE.includes(e.type) ? 'close' : e.type.startsWith('reschedul') ? 'calendar' : 'check'} size="sm" />
         </span>
         <span className="min-w-0 flex-1">
@@ -73,7 +75,7 @@ export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage;
   const mapUrl = m.location ? `https://www.openstreetmap.org/?mlat=${m.location.lat}&mlon=${m.location.lng}#map=16/${m.location.lat}/${m.location.lng}` : null;
   return (
     <li className={m.mine ? 'flex flex-col items-end' : 'flex flex-col items-start'}>
-      {label ? <p className="ch-caps mb-1 text-2xs text-fg-muted">{label}</p> : null}
+      {label ? <p className="mb-1 px-1 text-xs font-medium text-fg-muted">{label}</p> : null}
       <div
         className={cx(
           'max-w-xs rounded-lg px-4 py-3 text-sm md:max-w-md',
@@ -201,6 +203,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
   const attached = photo ? photo.name : file ? file.name : place ? t('inbox.sharedLocation') : null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (send.isPending || edit.isPending) return;
     if (editing) {
       if (body.trim()) edit.mutate({ id: editing.id, body: body.trim() }, { onSuccess: reset, onError: (er) => toast.show(errorMessage(er), 'error') });
       return;
@@ -281,16 +284,14 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
           </div>
         ) : null}
         <ul className="flex flex-col gap-3" aria-live="polite">
-          {items.map((it, i) => {
-            // Who of the team it was, above the first of their messages in a row.
-            const before = items[i - 1];
-            const author = it.kind === 'message' && !(before?.kind === 'message' && before.m.author === it.m.author) ? it.m.author : null;
+          {items.map((it) => {
             return it.kind === 'message' ? (
               <Bubble
                 key={`m${it.m.id}`}
                 m={it.m}
                 seen={(meta?.other_read_up_to ?? 0) >= it.m.id}
-                label={author ?? undefined}
+                // Who wrote it, above every message received (user decision 2026-12-30).
+                label={it.m.author ?? (it.m.mine ? undefined : meta?.other.name.split(' ')[0])}
                 onUnsend={() => unsend.mutate(it.m.id)}
                 onEdit={() => {
                   setEditing(it.m);
@@ -342,15 +343,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
                 <Icon name="plus" />
               </button>
             ) : null}
-            <textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={1}
-              maxLength={2000}
-              aria-label={t('inbox.compose')}
-              placeholder={t('inbox.compose')}
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg outline-none placeholder:text-fg-subtle"
-            />
+            <MessageField label={t('inbox.compose')} value={body} onChange={setBody} maxLength={2000} />
             <button
               type="submit"
               aria-label={editing ? t('inbox.saveEdit') : t('inbox.send')}

@@ -2,6 +2,9 @@
 
 namespace App\Domain\Site;
 
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Status;
+use App\Http\Controllers\Api\V1\PastController;
 use App\Models\Offer;
 use App\Models\User;
 use App\Support\PublicCode;
@@ -53,6 +56,14 @@ final class LinkPreview
             ];
         }
 
+        $past = count($parts) === 2 && $parts[0] === 'past' ? self::past($parts[1]) : null;
+        if ($past && ($cover = $past->offer->imagePaths()[0] ?? null)) {
+            return [
+                'kind' => 'invitation', 'path' => '/past/'.$past->code, 'title' => (string) $past->offer->displayName(), 'description' => $past->brand->business_name.' · '.$past->influencer->user->displayName(),
+                'image' => self::image((string) $past->code, $cover), 'width' => SharePicture::WIDTH, 'height' => SharePicture::HEIGHT,
+            ];
+        }
+
         return [
             'kind' => $user ? 'profile' : 'site', 'path' => $user ? '/'.$user->username : $path, 'title' => $user ? (string) $user->displayName() : (string) config('app.name'), 'description' => $user ? self::place($user) : (string) config('app.slogan'),
             'image' => '/gfx/images/share.png', 'width' => SharePicture::WIDTH, 'height' => SharePicture::HEIGHT,
@@ -64,6 +75,7 @@ final class LinkPreview
     {
         return match (true) {
             str_starts_with($code, 'E') => self::invitation($code)?->imagePaths()[0] ?? null,
+            str_starts_with($code, 'C') => self::past($code)?->offer->imagePaths()[0] ?? null,
             ($user = self::profile($code)) !== null => self::photoOf($user),
             default => null,
         };
@@ -82,6 +94,14 @@ final class LinkPreview
     private static function invitation(string $code): ?Offer
     {
         return PublicCode::isCode($code) ? Offer::query()->openToCreators()->where('code', $code)->with('brandProfile')->first() : null;
+    }
+
+    /** One that took place, if guests may read about it (as in PastController). */
+    private static function past(string $code): ?Collaboration
+    {
+        $c = PublicCode::isCode($code) ? Collaboration::query()->where('code', $code)->where('status', Status::Completed->value)->visits()->with('offer', 'brand.user', 'influencer.user')->first() : null;
+
+        return $c !== null && PastController::visible($c) ? $c : null;
     }
 
     private static function photoOf(User $user): ?string

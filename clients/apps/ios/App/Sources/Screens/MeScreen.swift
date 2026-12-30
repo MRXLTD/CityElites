@@ -73,7 +73,10 @@ struct MeScreen: View {
                         .buttonStyle(.plain)
                         .disabled(session.isWorking)
                         .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
+                    // As close to the last block as its words are to each other (user decision 2026-12-30).
+                    .listSectionSpacing(8)
                 }
             }
             .topGlass()

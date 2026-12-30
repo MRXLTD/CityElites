@@ -8,7 +8,7 @@ describe('datesLine (when an invitation takes place)', () => {
   const two = { starts_at: '2027-01-09T19:00:00Z' };
   it('says its one date still ahead', () => expect(datesLine([past, one], true, now)).toBe('05.01.2027'));
   it('counts several', () => expect(datesLine([two, one], false, now)).toBe('2 dates from 05.01.2027'));
-  it('says from when on a narrow card', () => expect(datesLine([two, one], true, now)).toBe('From 05.01.2027'));
+  it('says the next one alone on a narrow card', () => expect(datesLine([two, one], true, now)).toBe('05.01.2027'));
   it('says nothing when all are over', () => expect(datesLine([past], true, now)).toBeNull());
 });
 

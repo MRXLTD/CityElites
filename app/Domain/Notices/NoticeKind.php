@@ -18,7 +18,6 @@ final class NoticeKind
         'reminders' => 'Reminders',
         'messages' => 'Messages',
         'invitations' => 'New invitations',
-        'tonight' => 'Tonight',
         'news' => 'News',
     ];
 
@@ -36,7 +35,6 @@ final class NoticeKind
     private const OF = [
         'message' => 'messages',
         'new_invitation' => 'invitations',
-        'tonight' => 'tonight',
         'announcement' => 'news',
         'v2_requested' => 'requests',
         'v2_waitlisted' => 'requests',
@@ -51,6 +49,9 @@ final class NoticeKind
         'v2_arrival_asked' => 'reminders',
         'v2_delivery_reminder' => 'reminders',
         'v2_delivery_overdue' => 'reminders',
+        'v2_gift_address_reminder' => 'reminders',
+        'v2_gift_send_reminder' => 'reminders',
+        'v2_gift_arrived_reminder' => 'reminders',
         'support_reply' => null,
         'support_closed' => null,
         'brand_approved' => null,
@@ -83,7 +84,7 @@ final class NoticeKind
     {
         return match ($user->account_type) {
             'admin' => array_keys(self::ADMIN_LABELS),
-            'brand', 'team' => array_values(array_diff(array_keys(self::LABELS), ['invitations', 'tonight'])),
+            'brand', 'team' => array_values(array_diff(array_keys(self::LABELS), ['invitations'])),
             default => array_keys(self::LABELS),
         };
     }
@@ -105,7 +106,6 @@ final class NoticeKind
             'reminders' => $brand ? 'The day before a visit, and what waits for your answer.' : 'The day before a visit, and before your content is due.',
             'messages' => 'The email comes once, when a message has waited for an hour.',
             'invitations' => 'Push at most twice a day, and one email a week.',
-            'tonight' => 'A free place near you on the same day, booked at once. At most twice a day.',
             'news' => 'What is new here, now and then.',
             default => '',
         };

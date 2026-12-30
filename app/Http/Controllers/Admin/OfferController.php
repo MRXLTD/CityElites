@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\Content;
 use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Reach;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\Status;
-use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\House\ContentInput;
 use App\Http\Requests\Api\V1\House\RewardInput;
 use App\Models\ContentNiche;
 use App\Models\Offer;
@@ -119,7 +121,11 @@ class OfferController extends Controller
             'selectedLocationIds' => $offer->locations->pluck('brand_location_id')->all(),
             'niches' => ContentNiche::query()->orderBy('sort_order')->get(),
             'selectedNicheIds' => $offer->niches->pluck('content_niche_id')->all(),
-            'selectedPlatforms' => $offer->platforms->pluck('platform')->all(),
+            'contentKinds' => Content::catalogue(),
+            'contentCounts' => collect($offer->content ?? [])->mapWithKeys(fn (array $p) => [($p['platform'] ?? 'any').':'.$p['format'] => (int) $p['count']])->all(),
+            'ownPlace' => $offer->ownPlace(),
+            'reach' => Reach::of($offer)->count(),
+            'seen' => $offer->views()->count(),
             'live' => Removal::liveCount($offer),
             'total' => $offer->collaborations()->count(),
             'slots' => $offer->bookingSlots()->orderBy('starts_at')->get()->each(function (OfferSlot $slot) {
@@ -135,11 +141,16 @@ class OfferController extends Controller
         $data = $request->validate([
             'day' => ['required', 'date_format:Y-m-d'],
             'time' => ['nullable', 'date_format:H:i'],
+            'any_from' => ['nullable', 'date_format:H:i', 'required_with:any_until', 'different:any_until'],
+            'any_until' => ['nullable', 'date_format:H:i', 'required_with:any_from'],
             'tz' => ['nullable', 'timezone:all'],
             'capacity' => ['required', 'integer', 'min:1', 'max:200'],
             'instant_book' => ['nullable', 'boolean'],
         ]);
 
+        if ($offer->isGift()) {
+            return back()->with('admin_error', 'A gift has one date: until when it can be asked for.');
+        }
         $anyTime = empty($data['time']);
         $startsAt = $anyTime ? $data['day'] : Carbon::parse($data['day'].' '.$data['time'], $data['tz'] ?? 'UTC')->toIso8601String();
         if ($anyTime ? Carbon::parse($data['day'])->lt(today()) : Carbon::parse($startsAt)->lte(now())) {
@@ -149,6 +160,8 @@ class OfferController extends Controller
         $offer->bookingSlots()->create(OfferSlot::attributesFrom([
             'starts_at' => $startsAt,
             'any_time' => $anyTime,
+            'any_from' => $data['any_from'] ?? null,
+            'any_until' => $data['any_until'] ?? null,
             'capacity' => $data['capacity'],
             'party_size_max' => (int) $offer->guests_allowed + 1,
             'instant_book' => (bool) ($data['instant_book'] ?? false),
@@ -172,7 +185,7 @@ class OfferController extends Controller
         }
 
         $added = (int) $data['capacity'] - (int) $slot->capacity;
-        $instant = (bool) ($data['instant_book'] ?? false);
+        $instant = ! $slot->offer->isGift() && ($data['instant_book'] ?? false);
         $slot->forceFill(['capacity' => (int) $data['capacity'], 'instant_book' => $instant, 'instant_min_tier' => $instant ? ($data['instant_status'] ?? null) : null])->save();
         $slot->offer->syncWindowFromSlots();
         $promoted = $machine->placesAdded($slot, $added);
@@ -202,11 +215,17 @@ class OfferController extends Controller
         $request->merge(['rewards' => collect((array) $request->input('reward_details', []))
             ->filter(fn ($d, $type) => is_string($d) && trim($d) !== '' && in_array($type, Offer::REWARD_TYPES, true))
             ->map(fn ($d, $type) => ['type' => $type, 'details' => $d])->values()->all()]);
-        $validated = $request->validate($this->offerRules());
+        // One number per kind of content: "instagram:reel" => 2.
+        $request->merge(['content' => collect((array) $request->input('content_counts', []))->filter(fn ($n) => is_numeric($n) && (int) $n > 0)
+            ->map(fn ($n, $key) => ['platform' => ($p = strtok((string) $key, ':')) === 'any' ? null : $p, 'format' => (string) str((string) $key)->after(':'), 'count' => (int) $n])->values()->all()]);
+        $validated = $request->validate($this->offerRules($offer));
 
         $this->authorizeLocationIds($offer, $validated);
 
         // The type decides how a booking completes (approval, attendance): it cannot change under live ones.
+        if (($validated['collaboration_type'] === 'gift') !== $offer->isGift()) {
+            return back()->withInput()->withErrors(['collaboration_type' => 'A gift stays a gift, and a visit a visit: they have different dates.']);
+        }
         if ($validated['collaboration_type'] !== $offer->collaboration_type && ($live = Removal::liveCount($offer)) > 0) {
             return back()->withInput()->withErrors(['collaboration_type' => "The collaboration type cannot change while {$live} booking(s) are open."]);
         }
@@ -239,15 +258,16 @@ class OfferController extends Controller
                 'description' => trim((string) ($validated['description'] ?? '')),
                 'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
-                'brand_brief' => $validated['brand_brief'],
+                'brand_brief' => trim((string) ($validated['brand_brief'] ?? '')),
                 'rewards' => Offer::rewardsFrom($validated['rewards']),
-                'min_followers' => $validated['min_followers'],
                 'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
                 'feature_image' => $featureImagePath,
                 'gallery' => $gallery ?: null,
                 'guests_allowed' => $validated['guests_allowed'] ?? 0,
                 'min_status' => $validated['min_status'] ?? null,
-                ...Offer::extraFrom(empty($validated['extra']['status']) ? null : $validated['extra']),
+                'languages' => ($validated['languages'] ?? []) ?: null,
+                'deliver_days' => $validated['deliver_days'] ?? $offer->deliver_days,
+                ...($offer->isGift() ? ['gift_first_come' => (bool) ($validated['gift_first_come'] ?? false), 'gift_details' => $validated['gift_details'] ?? null] : []),
             ]);
             $offer->syncPartySize();
 
@@ -256,13 +276,16 @@ class OfferController extends Controller
                 $offer->niches()->create(['content_niche_id' => $id]);
             }
 
-            $offer->platforms()->delete();
-
-            foreach (array_unique($validated['platforms']) as $platform) {
-                $offer->platforms()->create(['platform' => $platform]);
+            // One from before 0.20.0 keeps its list of platforms until it says exactly what is wanted.
+            if ($offer->content !== null || $validated['content'] !== []) {
+                $offer->setContent($validated['content']);
             }
 
+            $keep = $offer->ownPlace();
             $offer->locations()->delete();
+            if ($keep !== null && $validated['location_mode'] === 'all') {
+                $keep->delete();
+            }
 
             if ($validated['location_mode'] === 'specific') {
                 foreach ($validated['location_ids'] as $locationId) {
@@ -299,7 +322,7 @@ class OfferController extends Controller
             return;
         }
 
-        $ownLocationIds = $offer->brandProfile->locations()->pluck('id');
+        $ownLocationIds = $offer->brandProfile->locations()->pluck('id')->push((int) $offer->ownPlace()?->id);
 
         foreach ($offerData['location_ids'] ?? [] as $locationId) {
             abort_unless($ownLocationIds->contains($locationId), 422, 'Invalid location selected.');
@@ -307,16 +330,15 @@ class OfferController extends Controller
     }
 
     /** The brand API's rules (StoreInvitationRequest), minus what only the Builder sends. */
-    private function offerRules(): array
+    private function offerRules(Offer $offer): array
     {
-        return RewardInput::rules() + [
+        return RewardInput::rules() + array_intersect_key(ContentInput::rules() + ContentInput::details(), array_flip(['content', 'content.*', 'content.*.platform', 'content.*.format', 'content.*.count', 'languages', 'languages.*', 'deliver_days', 'gift_first_come', 'gift_details'])) + [
             'name' => ['required', 'string', 'min:5', 'max:60'],
             'description' => ['nullable', 'string', 'max:'.config('app.description_max_length')],
             'niches' => ['nullable', 'array', 'max:'.Offer::MAX_NICHES],
             'niches.*' => ['integer', 'distinct', 'exists:content_niches,id'],
             'collaboration_type' => ['required', Rule::in(array_keys(Offer::COLLABORATION_TYPES))],
-            'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
-            'min_followers' => ['required', 'integer', 'min:'.config('app.min_followers_threshold')],
+            'brand_brief' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'location_mode' => ['required', 'in:all,specific'],
             'location_ids' => ['exclude_if:location_mode,all', 'required_if:location_mode,specific', 'array', 'min:1'],
             'location_ids.*' => ['integer', 'distinct', 'exists:brand_locations,id'],
@@ -326,14 +348,8 @@ class OfferController extends Controller
             'gallery_images.*' => ['image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
             'remove_gallery' => ['nullable', 'array'],
             'remove_gallery.*' => ['string', 'max:64'],
-            'platforms' => ['required', 'array', 'min:1'],
-            'platforms.*' => ['string', Rule::in(AccountController::PLATFORMS)],
             'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.Offer::GUESTS_MAX],
             'min_status' => ['nullable', Rule::in(Offer::PERK_STATUSES)],
-            'extra' => ['nullable', 'array'],
-            'extra.status' => ['nullable', Rule::in(Offer::PERK_STATUSES)],
-            'extra.guests' => ['nullable', 'integer', 'min:0', 'max:'.Offer::GUESTS_MAX],
-            'extra.details' => ['nullable', 'string', 'max:'.Offer::EXTRA_DETAILS_MAX],
         ];
     }
 }

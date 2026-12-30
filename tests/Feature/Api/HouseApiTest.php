@@ -65,7 +65,6 @@ class HouseApiTest extends TestCase
             'brief' => str_repeat('One reel and three stories please. ', 2),
             'collaboration_type' => 'review',
             'rewards' => [['type' => 'experience', 'details' => str_repeat('Dinner for two with wine. ', 3)]],
-            'min_followers' => 5000,
             'platforms' => ['instagram'],
             'niche_ids' => [$this->niche->id],
             'guests_allowed' => 1,
@@ -84,10 +83,10 @@ class HouseApiTest extends TestCase
 
     public function test_a_new_invitation_keeps_what_was_chosen_under_more_options(): void
     {
-        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['deliver_days' => 7, 'content_reuse' => 'ads', 'repeat_allowed' => true]))
-            ->assertCreated()->assertJsonPath('deliver_days', 7)->assertJsonPath('content_reuse', 'ads')->assertJsonPath('repeat_allowed', true);
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['deliver_days' => 30, 'repeat_allowed' => true]))
+            ->assertCreated()->assertJsonPath('deliver_days', 30)->assertJsonPath('repeat_allowed', true);
         $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload())
-            ->assertCreated()->assertJsonPath('deliver_days', 14)->assertJsonPath('content_reuse', 'none')->assertJsonPath('repeat_allowed', false);
+            ->assertCreated()->assertJsonPath('deliver_days', 7)->assertJsonPath('repeat_allowed', false);
     }
 
     public function test_an_invitation_has_at_most_four_niches(): void
@@ -134,8 +133,6 @@ class HouseApiTest extends TestCase
 
     public function test_the_builder_enforces_the_club_limits(): void
     {
-        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['min_followers' => 10]))
-            ->assertStatus(422)->assertJsonValidationErrors('min_followers');
         // Cash is not a reward; each reward needs its words; each type once.
         foreach (['cash', 'both', 'comped'] as $type) {
             $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['rewards' => [['type' => $type, 'details' => str_repeat('Two hundred euros. ', 3)]]]))
@@ -482,7 +479,7 @@ class HouseApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('niches.0.name', 'Food')
             ->assertJsonCount(1, 'locations')
-            ->assertJsonStructure(['limits' => ['min_followers', 'description_min', 'description_max']]);
+            ->assertJsonStructure(['content' => [['kind', 'choices']], 'languages', 'limits' => ['description_min', 'description_max']]);
     }
 
     public function test_a_date_without_a_time_is_stored_as_any_time(): void

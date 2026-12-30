@@ -15,7 +15,6 @@ final class AppSettings
      * @var array<string, array{label: string, help: string, type: string, default: string}>
      */
     public const RULES = [
-        'MIN_FOLLOWER_THRESHOLD' => ['label' => 'Lowest minimum followers', 'help' => 'No invitation can ask for fewer.', 'type' => 'int', 'default' => '2000'],
         'DESCRIPTION_MIN_LENGTH' => ['label' => 'Shortest description (characters)', 'help' => 'For descriptions, briefs and rewards.', 'type' => 'int', 'default' => '30'],
         'DESCRIPTION_MAX_LENGTH' => ['label' => 'Longest description (characters)', 'help' => 'For descriptions and briefs (a reward may have 1,000).', 'type' => 'int', 'default' => '500'],
         'EARLY_ACCESS_CITY_ELITE' => ['label' => 'City Elite see new invitations (hours before everyone else)', 'help' => 'Everyone else sees an invitation this many hours after it was published, or two days before its first date if that is sooner. 0 in all three: everybody at once.', 'type' => 'int', 'default' => '24'],

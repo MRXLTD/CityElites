@@ -80,23 +80,24 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await desk(joao, 'Harbour Kitchen');
     await go(await as('guest'), '/team/sandbox-invite');
 
-    step('what he writes stands under his name for the team, and under the brand’s for the creator');
+    step('what he writes stands under his first name for the team and for the creator (user decision 2026-12-30)');
     const words = 'Our terrace is open, see you soon.';
     await go(joao, booking.replace('/requests/', '/inbox/'));
     await joao.getByRole('textbox', { name: /message/i }).fill(words);
     await joao.getByRole('button', { name: 'Send', exact: true }).click();
     await main(joao).getByText(words).waitFor();
-    expect((await main(joao).getByText('João Pinto').count()) === 0, 'no name on what he wrote himself');
+    expect((await main(joao).getByText('João', { exact: true }).count()) === 0, 'no name on what he wrote himself');
     await go(brand, booking.replace('/requests/', '/inbox/'));
     await main(brand).getByText(words).waitFor();
-    await main(brand).getByText('João Pinto').waitFor();
+    await main(brand).getByText('João', { exact: true }).waitFor();
     await settled(brand);
     await shot(brand, 'team-8-chat');
     const mia = await as('influencer');
     mia.setDefaultTimeout(8_000);
     await go(mia, booking.replace('/requests/', '/inbox/'));
     await main(mia).getByText(words).waitFor();
-    expect((await main(mia).getByText('João Pinto').count()) === 0, 'a creator talks to the brand');
+    await main(mia).getByText('João', { exact: true }).waitFor();
+    expect((await main(mia).getByText('João Pinto').count()) === 0, 'his first name alone');
     // An open conversation keeps a worker of the test server busy.
     await Promise.all([brand.goto('about:blank'), mia.goto('about:blank')]);
 

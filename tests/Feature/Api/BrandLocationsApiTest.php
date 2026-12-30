@@ -105,4 +105,39 @@ class BrandLocationsApiTest extends TestCase
         Sanctum::actingAs($this->makeInfluencer()->user);
         $this->getJson('/api/v1/house/locations')->assertForbidden();
     }
+
+    public function test_a_location_keeps_its_own_hours_and_a_date_for_any_time_has_a_beginning_and_an_end(): void
+    {
+        Sanctum::actingAs($this->brand->user);
+        $week = fn (string $opens, string $closes) => array_map(fn (int $day) => ['day' => $day, 'opens' => $day === 7 ? null : $opens, 'closes' => $day === 7 ? null : $closes], range(1, 7));
+        $this->putJson('/api/v1/account/about', ['hours' => $week('10:00', '18:00')])->assertOk();
+        $id = $this->brand->locations()->firstOrFail()->id;
+
+        $this->getJson('/api/v1/house/options')->assertOk()->assertJsonPath('hours.0.opens', '10:00')->assertJsonPath('locations.0.hours.0.opens', '10:00');
+        $this->putJson("/api/v1/house/locations/{$id}/hours", ['hours' => $week('12:00', '20:00')])->assertOk()->assertJsonPath('data.0.hours.0.closes', '20:00')->assertJsonPath('hours.0.closes', '18:00');
+        $this->getJson('/api/v1/house/options')->assertJsonPath('hours.0.opens', '10:00')->assertJsonPath('locations.0.hours.0.opens', '12:00')->assertJsonPath('locations.0.hours.6.opens', null);
+        $this->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertOk()->assertJsonPath('locations.places.0.hours', ['Mon to Sat 12:00 – 20:00', 'Sunday Closed']);
+        // Closed every day, or nothing: the brand's own again.
+        $this->putJson("/api/v1/house/locations/{$id}/hours", ['hours' => null])->assertOk()->assertJsonPath('data.0.hours', null);
+        $this->putJson("/api/v1/house/locations/{$id}/hours", [])->assertStatus(422);
+
+        $other = $this->makeBrand();
+        $this->putJson('/api/v1/house/locations/'.$other->locations()->firstOrFail()->id.'/hours', ['hours' => null])->assertNotFound();
+    }
+
+    public function test_any_time_lies_between_two_hours(): void
+    {
+        $offer = $this->makeOffer($this->brand);
+        Sanctum::actingAs($this->brand->user);
+        $day = ['starts_at' => now()->addDays(9)->toDateString(), 'any_time' => true, 'capacity' => 2];
+        $url = "/api/v1/house/invitations/{$offer->code}/slots";
+        $slot = collect($this->postJson($url, $day + ['any_from' => '10:00', 'any_until' => '18:00'])->assertCreated()->json('slots'))->firstWhere('any_from', '10:00');
+        $this->assertSame('18:00', $slot['any_until']);
+        $this->assertSame('any time between 10:00 and 18:00', OfferSlot::query()->findOrFail($slot['id'])->anyTimeWords());
+        // One without the other, or the same twice, is no time; with a time of its own there is none.
+        $this->postJson($url, $day + ['any_from' => '10:00'])->assertStatus(422);
+        $this->postJson($url, $day + ['any_from' => '10:00', 'any_until' => '10:00'])->assertStatus(422);
+        $timed = $this->putJson('/api/v1/house/slots/'.$slot['id'], ['starts_at' => now()->addDays(9)->setTime(12, 0)->toIso8601String(), 'capacity' => 2, 'any_from' => '10:00', 'any_until' => '18:00'])->assertOk();
+        $this->assertNull(collect($timed->json('slots'))->firstWhere('id', $slot['id'])['any_from']);
+    }
 }

@@ -62,7 +62,7 @@ class RestoredFeaturesApiTest extends TestCase
         Sanctum::actingAs($this->creator->user);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => true])->assertStatus(409);
 
-        Collaboration::query()->where('code', $id)->update(['status' => 'delivered', 'checked_in_at' => now(), 'delivered_at' => now()]);
+        Collaboration::query()->where('code', $id)->update(['status' => 'completed', 'checked_in_at' => now(), 'delivered_at' => now(), 'completed_at' => now()]);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => true])->assertOk()
             ->assertJsonPath('rating.mine', true)->assertJsonPath('rating.theirs', null)->assertJsonPath('rating.revealed', false);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => false])->assertStatus(422)->assertJsonPath('error.code', 'already_rated');
@@ -95,7 +95,9 @@ class RestoredFeaturesApiTest extends TestCase
             ->assertJsonPath('slot.id', $other->id)->assertJsonPath('reschedule', null);
 
         Sanctum::actingAs($this->creator->user);
-        $this->getJson('/api/v1/notifications')->assertJsonPath('data.0.title', fn ($t) => str_contains($t, 'accepted the new date'));
+        // It leads to the conversation, where the change stands and there may be something to write (user decision 2026-12-30).
+        $this->getJson('/api/v1/notifications')->assertJsonPath('data.0.title', fn ($t) => str_contains($t, 'accepted the new date'))
+            ->assertJsonPath('data.0.url', "/inbox/{$id}");
     }
 
     public function test_a_declined_reschedule_keeps_the_original_date(): void
@@ -230,7 +232,7 @@ class RestoredFeaturesApiTest extends TestCase
     public function test_a_brand_may_invite_whoever_could_not_ask_themselves(): void
     {
         $slot = $this->slot();
-        $this->offer->forceFill(['min_followers' => 999999999, 'min_status' => 'city_elite', 'allow_ineligible_to_apply' => false])->save();
+        $this->offer->forceFill(['min_status' => 'city_elite', 'allow_ineligible_to_apply' => false])->save();
         Sanctum::actingAs($this->creator->user);
         $this->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->assertStatus(422);
         $this->getJson('/api/v1/invitations/'.$this->offer->code)->assertJsonPath('eligibility.may_request', false);

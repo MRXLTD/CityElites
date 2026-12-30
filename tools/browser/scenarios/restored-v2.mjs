@@ -30,7 +30,7 @@ export default async function ({ as, shot, step, expect }) {
     await nav(mia, 'Discover').click();
     await mia.locator('button').filter({ hasText: 'Tasting menu for two' }).click();
     const sheet = mia.getByRole('dialog');
-    await sheet.getByRole('button', { name: /Harbour Kitchen/ }).click();
+    await sheet.getByRole('button', { name: /^(?!Save).*Harbour Kitchen/ }).click();
     await mia.getByRole('heading', { name: 'Harbour Kitchen', exact: true }).waitFor();
     await shot(mia, 'r-3-brand-profile');
 
@@ -42,11 +42,11 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('dialog').getByRole('button', { name: /19:30/ }).click();
     const loc = mia.getByRole('dialog').getByRole('button', { name: /Rua do Porto/ });
     if (await loc.count()) await loc.click();
-    await mia.getByRole('dialog').getByRole('button', { name: 'Book a spot' }).click();
+    await mia.getByRole('dialog').getByRole('button', { name: /^Book / }).click();
     await mia.waitForURL(/\/bookings\/[A-Z]{5}$/);
     const code = mia.url().match(/bookings\/([A-Z]{5})/)[1];
     expect(/^C[A-HJ-NP-Z]{4}$/.test(code), `the booking URL uses a C-code (${code})`);
-    await mia.getByRole('button', { name: 'Change date' }).click();
+    await mia.getByRole('button', { name: 'Propose another date' }).click();
     await mia.getByRole('dialog').getByRole('radio', { name: /20:00/ }).click();
     await mia.getByRole('dialog').getByRole('button', { name: 'Propose date' }).click();
     await mia.getByText(/You proposed/).waitFor();
@@ -62,6 +62,9 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('button', { name: /Mia Travels, Tasting menu for two/ }).click();
     await brand.getByRole('button', { name: 'Accept new date' }).click();
     await brand.getByText('Booking moved').waitFor();
+    // Agreed: on to the conversation, where it stands (user decision 2026-12-30).
+    await brand.waitForURL(new RegExp(`/inbox/${code}$`));
+    await brand.getByText('Date changed').first().waitFor();
     await shot(brand, 'r-5-reschedule-accepted');
 
     step('chat: booking event cards, a file, and an edited message');
@@ -94,11 +97,15 @@ export default async function ({ as, shot, step, expect }) {
     await nav(brand, 'Invitations').click();
     await brand.locator('button').filter({ hasText: 'Tasting menu for two' }).first().click();
     await brand.getByRole('button', { name: 'Edit', exact: true }).click();
+    await brand.getByRole('heading', { name: 'Edit invitation', level: 1 }).waitFor();
+    await shot(brand, 'r-8-edit-invitation', { full: true });
+    await brand.getByRole('button', { name: /^Guests/ }).click();
     const edit = brand.getByRole('dialog');
-    await edit.getByLabel('Guests allowed').fill('2');
-    await shot(brand, 'r-8-edit-invitation');
-    await edit.getByRole('button', { name: 'Save changes' }).click();
-    await brand.getByText('Invitation updated').first().waitFor();
+    await edit.getByRole('button', { name: 'One more' }).click();
+    await edit.getByText(/will be asked/).waitFor();
+    await edit.getByRole('button', { name: 'Save', exact: true }).click();
+    await edit.getByRole('button', { name: 'Saved', exact: true }).waitFor();
+    await brand.keyboard.press('Escape');
 
     step('brand opens a creator profile from a request and invites them');
     // Leo comes in two days: that visit is called off first.

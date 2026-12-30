@@ -6,6 +6,7 @@ import { errorMessage } from '../errors';
 import { useMe } from '../session';
 import { MemberCardView } from './MemberCardView';
 import { useCard } from './queries';
+import { WalkInSheet } from './WalkInSheet';
 
 /** Keeps the screen awake while the card is shown at the door, where supported. */
 function useWakeLock() {
@@ -44,7 +45,7 @@ function useShortScreen() {
  * browser's full-screen mode), follows the screen's orientation, and a tap
  * anywhere puts it away.
  */
-export function CardScreen({ onClose }: { onClose: () => void }) {
+export function CardScreen({ onClose, onIn }: { onClose: () => void; /** A brand let them in as a walk-in: their new booking. */ onIn: (code: string) => void }) {
   const card = useCard();
   const me = useMe();
   useWakeLock();
@@ -60,6 +61,7 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
+    <>
     <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pt-safe pb-safe">
       <button
         type="button"
@@ -76,7 +78,9 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
           </span>
         ) : null}
       </button>
-    </div>,
+    </div>
+    <WalkInSheet onIn={onIn} />
+    </>,
     document.body,
   );
 }

@@ -8,7 +8,8 @@ export const glassTones = {
   accent: 'glass glass-tone-accent',
   positive: 'glass glass-tone-positive',
   negative: 'glass glass-tone-negative',
-  bright: 'glass font-semibold text-fg ring-1 ring-fg',
+  /** Why it is here, on Home: no status, so no colour. */
+  plain: 'glass text-fg ring-1 ring-border',
   neutral: 'glass text-fg/65 ring-1 ring-border',
   brand: 'glass glass-tone-brand',
 } as const;

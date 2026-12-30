@@ -8,7 +8,6 @@ return [
 	 * hardcoded, since where to set the bar for "influencer" is a
 	 * business call that may change as the target audience does.
 	 */
-	'min_followers_threshold' => (int) env('MIN_FOLLOWER_THRESHOLD', 2000),
 
 	/*
 	 * Character length bounds for every free-text "description"-type

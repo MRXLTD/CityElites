@@ -2,29 +2,31 @@
 
 namespace App\Services;
 
+use App\Domain\Collaboration\Reach;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Identity\Languages;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 
 /**
- * Who an invitation is for: the one definition behind the lists, the request
- * itself, the suggestions and the alerts.
+ * Who an invitation is for: the status, niches, languages and platforms the
+ * brand chose (user decision 2026-12-30: no minimum of followers any more). The
+ * one definition behind the lists and the request itself; `Reach` asks the
+ * database the same question about everybody at once, and a test holds them together.
  */
 class EligibilityService
 {
-    /** What counts about a creator, gathered once and not again for every invitation. */
+    /** What counts about a creator, gathered once and not again for every invitation. @return array{niche_ids: list<int>, platforms: list<string>, languages: list<string>, rank: int} */
     public function inputsFor(?InfluencerProfile $profile): array
     {
-        if (!$profile) {
-            return ['niche_ids' => [], 'platforms' => [], 'followers' => 0, 'reach' => [], 'rank' => 0];
+        if (! $profile) {
+            return ['niche_ids' => [], 'platforms' => [], 'languages' => [], 'rank' => 0];
         }
 
         return [
-            'niche_ids' => $profile->niches()->pluck('content_niche_id')->all(),
+            'niche_ids' => $profile->niches()->pluck('content_niche_id')->map(fn ($id) => (int) $id)->all(),
             'platforms' => $profile->socials()->pluck('platform')->all(),
-            'followers' => (int) ($profile->socials()->max('following_count') ?? 0),
-            /** Followers on each platform: an invitation looks only at those it asks for. */
-            'reach' => $profile->socials()->pluck('following_count', 'platform')->map(fn ($n) => (int) $n)->all(),
+            'languages' => Languages::of($profile),
             /** Their status, as Reputation keeps it on the profile. */
             'rank' => (int) $profile->status_rank,
         ];
@@ -42,68 +44,46 @@ class EligibilityService
         return $this->hasStatus($offer, $inputs) && ($offer->allow_ineligible_to_apply || $this->isEligible($offer, $inputs));
     }
 
-    /**
-     * The followers, the niches, the platforms and the status it asks for: any
-     * overlap of niches and platforms is enough. Whether others may still ask
-     * ("by request") is `mayRequest`. Load `niches` and `platforms` first.
-     */
+    /** Load `niches` and `platforms` first. */
     public function isEligible(Offer $offer, array $inputs): bool
     {
-        // Reached on at least one of the platforms asked for (user decision 2026-12-25).
-        $meetsFollowers = $offer->min_followers === null
-            || $this->reachOn($offer, $inputs) >= $offer->min_followers;
-
-        // An invitation without niches is for every creator (user decision 2026-12-25: they are an option now).
-        $hasNicheMatch = $offer->niches->isEmpty() || $offer->niches
-            ->pluck('content_niche_id')
-            ->intersect($inputs['niche_ids'])
-            ->isNotEmpty();
-
-        $hasPlatformMatch = $offer->platforms
-            ->pluck('platform')
-            ->intersect($inputs['platforms'])
-            ->isNotEmpty();
-
-        return $meetsFollowers && $hasNicheMatch && $hasPlatformMatch && $this->hasStatus($offer, $inputs);
+        return $this->hasStatus($offer, $inputs) && $this->hasNiche($offer, $inputs) && $this->hasLanguage($offer, $inputs) && $this->hasPlatforms($offer, $inputs);
     }
 
-    /** The creator's largest following among the platforms the offer asks for (all of theirs when it names none). */
-    private function reachOn(Offer $offer, array $inputs): int
+    /** One niche in common; without niches it is for everybody. */
+    private function hasNiche(Offer $offer, array $inputs): bool
+    {
+        return $offer->niches->isEmpty() || $offer->niches->pluck('content_niche_id')->intersect($inputs['niche_ids'])->isNotEmpty();
+    }
+
+    /** One language in common; who has not said counts for every language. */
+    private function hasLanguage(Offer $offer, array $inputs): bool
+    {
+        return empty($offer->languages) || empty($inputs['languages']) || array_intersect($offer->languages, $inputs['languages']) !== [];
+    }
+
+    /** All the platforms its content is for; one of them for an invitation from before 0.20, which only listed some. */
+    private function hasPlatforms(Offer $offer, array $inputs): bool
     {
         $asked = $offer->platforms->pluck('platform');
-        $reach = collect($inputs['reach'] ?? []);
 
-        return (int) ($asked->isEmpty() ? $reach : $reach->only($asked->all()))->max();
+        return $asked->isEmpty() || ($offer->content === null ? $asked->intersect($inputs['platforms'])->isNotEmpty() : $asked->diff($inputs['platforms'])->isEmpty());
     }
 
     /**
-     * Why an offer is or is not eligible, for showing the creator what they
-     * need ("You need 1,400 more followers") instead of a bare yes or no.
-     * Same criteria as isEligible(); keep them in sync.
+     * What is missing. For the server and older iPhone builds: the apps never tell
+     * a member why (user decision 2026-12-30). `followers` is no longer asked for.
      *
-     * @return array{followers: array{ok: bool, need: int|null, have: int}, niche: array{ok: bool}, platform: array{ok: bool, need: list<string>}, status: array{ok: bool, need: string|null}}
+     * @return array{followers: array{ok: bool, need: int|null, have: int}, niche: array{ok: bool}, language: array{ok: bool}, platform: array{ok: bool, need: list<string>}, status: array{ok: bool, need: string|null}}
      */
     public function explain(Offer $offer, array $inputs): array
     {
-        $needPlatforms = $offer->platforms->pluck('platform')->values()->all();
-
         return [
-            'followers' => [
-                'ok' => $offer->min_followers === null || $this->reachOn($offer, $inputs) >= $offer->min_followers,
-                'need' => $offer->min_followers,
-                'have' => $this->reachOn($offer, $inputs),
-            ],
-            'niche' => [
-                'ok' => $offer->niches->isEmpty() || $offer->niches->pluck('content_niche_id')->intersect($inputs['niche_ids'])->isNotEmpty(),
-            ],
-            'platform' => [
-                'ok' => collect($needPlatforms)->intersect($inputs['platforms'])->isNotEmpty(),
-                'need' => $needPlatforms,
-            ],
-            'status' => [
-                'ok' => $this->hasStatus($offer, $inputs),
-                'need' => $offer->min_status,
-            ],
+            'followers' => ['ok' => true, 'need' => null, 'have' => 0],
+            'niche' => ['ok' => $this->hasNiche($offer, $inputs)],
+            'language' => ['ok' => $this->hasLanguage($offer, $inputs)],
+            'platform' => ['ok' => $this->hasPlatforms($offer, $inputs), 'need' => $offer->platforms->pluck('platform')->values()->all()],
+            'status' => ['ok' => $this->hasStatus($offer, $inputs), 'need' => $offer->min_status],
         ];
     }
 }

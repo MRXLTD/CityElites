@@ -98,7 +98,6 @@ trait BuildsMarketplace
             'description' => str_repeat('A fine description. ', 3),
             'collaboration_type' => 'review',
             'rewards' => [['type' => 'experience', 'details' => str_repeat('Dinner for two. ', 3)]],
-            'min_followers' => 2000,
             'allow_ineligible_to_apply' => true,
             'slots' => 5,
             'guests_allowed' => 1,

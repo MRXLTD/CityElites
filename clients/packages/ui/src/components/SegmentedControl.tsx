@@ -28,7 +28,7 @@ export interface SegmentedControlProps<T extends string> {
   iconsOnPhones?: boolean;
 }
 
-/** The iOS segmented control, 2rem high everywhere (user decision 2026-12-26); scrolls sideways when the options do not fit. The open one is a solid block of the accent; the glass is the iPhone app's (user decision 2026-12-30). */
+/** The iOS segmented control, 2rem high everywhere (user decision 2026-12-26); scrolls sideways when the options do not fit. Neutral like Apple's own at every size, never the accent (user decision 2026-12-30). */
 export function SegmentedControl<T extends string>({ value, onValueChange, options, label, block, iconsOnPhones }: SegmentedControlProps<T>) {
   const root = useRef<HTMLDivElement>(null);
   // The open segment stays in sight when the options scroll (only the control moves, never the page).
@@ -45,7 +45,7 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
       value={value}
       onValueChange={(v) => v && onValueChange(v as T)}
       aria-label={label}
-      className={cx('tap no-scrollbar relative max-w-full gap-1 overflow-x-auto rounded-control bg-surface p-1 ring-1 ring-border', block ? 'flex' : 'inline-flex')}
+      className={cx('tap no-scrollbar relative max-w-full gap-1 overflow-x-auto rounded-control ch-slider p-1', block ? 'flex' : 'inline-flex')}
     >
       {options.map((o) => (
         <ToggleGroup.Item
@@ -53,11 +53,11 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           value={o.value}
           disabled={o.locked}
           className={cx(
-            'ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control py-1 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 ch-thumb',
+            'flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control py-0.5 text-sm font-medium text-fg outline-focus transition-colors transition-base focus-visible:outline-2 ch-thumb',
             // Shared across the width, but never narrower than the words: then the control scrolls.
             block ? 'min-w-fit flex-1 px-2' : 'px-4',
             iconsOnPhones && 'max-md:px-0',
-            o.locked && 'cursor-not-allowed opacity-45 hover:text-fg-muted',
+            o.locked && 'cursor-not-allowed opacity-45',
           )}
         >
           {o.icon ? <Icon name={o.icon} size="sm" /> : null}
@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           {o.count && o.count > 0 ? (
             <span
               aria-label={o.countLabel}
-              className="ch-count -my-1 ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round bg-action-gradient px-1.5 text-2xs leading-none tracking-normal text-action-fg"
+              className="ch-count -my-1 ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round px-1.5 text-2xs leading-none"
             >
               {o.count > 99 ? '99+' : o.count}
             </span>

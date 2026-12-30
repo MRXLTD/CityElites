@@ -3,6 +3,9 @@ import { unwrap, useApi } from '../api';
 
 export type Scope = 'requests' | 'sent' | 'upcoming' | 'delivery' | 'past' | 'today';
 
+/** How a past booking stands. */
+export type Ended = 'delivered' | 'completed' | 'cancelled' | 'declined' | 'no_show' | 'expired';
+
 export function useCollaborations(scope: Scope | undefined) {
   const api = useApi();
   return useQuery({
@@ -12,12 +15,20 @@ export function useCollaborations(scope: Scope | undefined) {
 }
 
 /** A list on its own page: fifty at a time, more on request. */
-export function useBookingList(scope: Scope) {
+export function useBookingList(scope: Scope, status?: Ended) {
   const api = useApi();
+  const qc = useQueryClient();
+  type First = Awaited<ReturnType<typeof first>>;
+  const first = async (page: number) => unwrap(await api.GET('/collaborations', { params: { query: { scope, status, per_page: 50, page } } }));
   return useInfiniteQuery({
-    queryKey: ['collaborations', scope, 'pages'],
-    queryFn: async ({ pageParam }) => unwrap(await api.GET('/collaborations', { params: { query: { scope, per_page: 50, page: pageParam } } })),
+    queryKey: ['collaborations', scope, 'pages', status ?? ''],
+    queryFn: ({ pageParam }) => first(pageParam),
     initialPageParam: 1,
+    // Home has asked for the first page already: it stands at once, and without internet too.
+    placeholderData: () => {
+      const known = status ? undefined : qc.getQueryData<First>(['collaborations', scope]);
+      return known && { pages: [known], pageParams: [1] };
+    },
     getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
     select: (data) => data.pages.flatMap((p) => p.data),
   });
@@ -33,16 +44,18 @@ export function useCollaborationCounts() {
   });
 }
 
-export function useCollaboration(code: string) {
+export function useCollaboration(code: string, /** Asked again every so many milliseconds. */ every?: number) {
   const api = useApi();
   return useQuery({
     queryKey: ['collaboration', code],
     queryFn: async () => unwrap(await api.GET('/collaborations/{collaboration}', { params: { path: { collaboration: code } } })),
+    enabled: code !== '',
+    refetchInterval: every,
   });
 }
 
-/** Runs one of the simple actions (accept, decline, cancel, approve) and refreshes everything that shows bookings. */
-export function useAction(code: string, action: 'accept' | 'decline' | 'cancel' | 'approve') {
+/** Runs one of the simple actions (accept, decline, cancel, complete) and refreshes everything that shows bookings. */
+export function useAction(code: string, action: 'accept' | 'decline' | 'cancel' | 'complete') {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
@@ -77,6 +90,21 @@ export function useDeliver(code: string) {
   });
 }
 
+/** Where to send a gift. The answer is the booking. */
+export function useGiftAddress(code: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { name: string; line1: string; line2?: string; postal_code: string; city: string; country: string }) =>
+      unwrap(await api.PUT('/collaborations/{collaboration}/gift/address', { params: { path: { collaboration: code } }, body })),
+    onSuccess: (c) => {
+      qc.setQueryData(['collaboration', code], c);
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
 /** A picture for the delivery, kept until it is handed in. The answer is the booking. */
 export function useAddPicture(code: string) {
   const api = useApi();
@@ -101,7 +129,7 @@ export function useRemovePicture(code: string) {
 }
 
 /** Posts to a collaboration sub-path (rating, reschedule…) and refreshes every list that shows bookings. */
-export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline' | 'changes' | 'conversation' | 'arrival' | 'objection' | 'delivery/extend' | 'delivery/close' | 'terms') {
+export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline' | 'changes' | 'conversation' | 'arrival' | 'objection' | 'delivery/extend' | 'delivery/close' | 'terms' | 'gift/sent' | 'gift/received') {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({

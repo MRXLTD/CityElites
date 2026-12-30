@@ -1,0 +1,29 @@
+import { t } from '@collabhub/i18n';
+import { Button } from '@collabhub/ui';
+import { useEffect, useState } from 'react';
+import { DoorPage } from './DoorPage';
+import { isAppleMobile } from './LoginLinkScreen';
+
+/** May the app be opened from here: an iPhone, and a scheme the email named. */
+export const canOpenApp = (app: string | null): app is string => Boolean(app && /^[a-z][a-z0-9.+-]*$/i.test(app) && isAppleMobile());
+
+/** Where a link of an email leads to: the app, or on with the website (user decision 2026-12-30). */
+export function OpenChoice({ url, busy, onWeb }: { /** The very screen, in the app. */ url: string; busy?: boolean; onWeb: () => void }) {
+  return (
+    <DoorPage title={t('open.title')} body={t('open.body')}>
+      <div className="flex flex-col gap-3">
+        <Button size="lg" onClick={() => { window.location.href = url; }}>{t('open.app')}</Button>
+        <Button size="lg" variant="secondary" arrow={false} disabled={busy} onClick={onWeb}>{t('open.web')}</Button>
+      </div>
+    </DoorPage>
+  );
+}
+
+/** /open?to=/bookings/CXXXX&app=scheme: on an iPhone it asks, everywhere else it goes straight on. */
+export function OpenScreen({ to, app, onWeb }: { to: string; app: string | null; onWeb: () => void }) {
+  const [asks] = useState(() => canOpenApp(app));
+  useEffect(() => {
+    if (!asks) onWeb();
+  }, [asks, onWeb]);
+  return asks ? <OpenChoice url={`${app}://open${to}`} onWeb={onWeb} /> : null;
+}

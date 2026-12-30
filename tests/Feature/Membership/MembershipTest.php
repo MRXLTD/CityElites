@@ -294,7 +294,7 @@ class MembershipTest extends TestCase
         $this->assertSame('brand', $user->account_type);
         $this->assertSame('Maison Verde', $user->brandProfile->business_name);
         $this->assertSame('+37129001122', $user->brandProfile->contact_phone);
-        Mail::assertSent(MembershipWelcome::class, fn ($m) => ! str_contains($m->render(), 'Card number') && str_contains($m->render(), '/login'));
+        Mail::assertSent(MembershipWelcome::class, fn ($m) => ! str_contains($m->render(), 'Card number') && str_contains($m->render(), '/open?to=/&amp;app='));
     }
 
     // ---- brands register themselves --------------------------------------

@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Mail\Concerns\CanBeSwitchedOff;
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Support\AppLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -39,7 +40,7 @@ class NoticeMail extends Mailable
             // An announcement may have paragraphs.
             'lines' => array_values(array_filter(['Hello '.$this->user->displayName().',', ...preg_split('/\R\s*\R/', $body) ?: []])),
             'facts' => $this->facts,
-            'action' => ['label' => $this->button(), 'url' => url((string) ($this->notice->url ?: ($this->notice->type === 'announcement' ? '/' : '/notifications')))],
+            'action' => ['label' => $this->button(), 'url' => AppLink::to((string) ($this->notice->url ?: ($this->notice->type === 'announcement' ? '/' : '/notifications')))],
             ...$this->foot($this->user, $this->kind),
         ]);
     }
@@ -48,11 +49,11 @@ class NoticeMail extends Mailable
     {
         return match (true) {
             str_starts_with((string) $this->notice->url, '/inbox/') => 'Open the conversation',
-            $this->notice->type === 'tonight' => 'See the invitation',
             $this->notice->type === 'announcement' => 'Open '.config('app.name'),
             $this->notice->type === 'v2_requested' && $this->user->account_type === 'influencer' => 'Answer the invitation',
             $this->user->isBrandSide() && in_array($this->notice->type, ['v2_requested', 'v2_waitlisted', 'v2_promoted', 'v2_answer_reminder'], true) => 'Answer the request',
             in_array($this->notice->type, ['v2_terms_proposed', 'v2_reschedule_requested', 'v2_arrival_asked', 'v2_delivery_overdue'], true) => 'Answer now',
+            in_array($this->notice->type, ['v2_gift_address_reminder', 'v2_gift_address', 'v2_gift_send_reminder', 'v2_gift_sent', 'v2_gift_arrived_reminder'], true) => 'Open the gift',
             default => 'See the booking',
         };
     }

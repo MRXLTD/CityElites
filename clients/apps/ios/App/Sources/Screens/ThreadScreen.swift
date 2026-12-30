@@ -130,10 +130,11 @@ struct ThreadScreen: View {
         .fileImporter(isPresented: $picksFile, allowedContentTypes: Self.fileTypes) { result in
             if case .success(let url) = result { Task { await hold { try .read(url) } } }
         }
-        .alert("Editing message", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+        // The message is handed to Save: the alert has let go of `editing` by the time it runs.
+        .alert("Editing message", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { m in
             TextField("Message", text: $editText)
-            Button("Save") { Task { await saveEdit() } }
-            Button("Cancel", role: .cancel) { editing = nil }
+            Button("Save") { Task { await saveEdit(m) } }
+            Button("Cancel", role: .cancel) {}
         }
         .quickLookPreview($preview)
     }
@@ -510,10 +511,8 @@ struct ThreadScreen: View {
         }
     }
 
-    private func saveEdit() async {
-        guard let m = editing else { return }
+    private func saveEdit(_ m: ThreadMessage) async {
         let text = editText.trimmingCharacters(in: .whitespacesAndNewlines)
-        editing = nil
         guard !text.isEmpty, text != m.body else { return }
         await run { try await InboxAPI.edit(m.id, text: text, session: session) }
     }

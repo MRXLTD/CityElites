@@ -99,8 +99,11 @@ function watch(qc: QueryClient, brand: () => string | null): () => void {
     // A chat asks every few seconds: one write for all that came in between.
     timer ||= window.setTimeout(put, 1500);
   });
+  // Leaving or closing the page: what is still waiting is put away now.
+  window.addEventListener('pagehide', put);
   return () => {
     stop();
+    window.removeEventListener('pagehide', put);
     window.clearTimeout(timer);
   };
 }

@@ -1,22 +1,19 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Switch, TextArea, TextField, useToast, SkeletonForm } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, TextArea, TextField, useToast, SkeletonForm } from '@collabhub/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ApiFailure } from '../api';
 import { errorMessage, fieldError } from '../errors';
 import { aboutIcon } from '../profile/about';
-import { useAbout, useSaveAbout, type About } from './aboutQueries';
+import { useAbout, useSaveAbout, type About, type AboutInput } from './aboutQueries';
 import { SaveButton } from './Block';
 import { CountedText } from './CountedText';
+import { LanguagePicker } from './LanguagePicker';
+import { HoursFields, dayName, fullWeek, weekReady, type Day } from './HoursFields';
 import { useBlock } from './useBlock';
 
-type Day = { day: number; opens: string | null; closes: string | null };
 type Link = { name: string; url: string };
 /** What the sheet is about. A new one begins with the choice. */
 type Editing = { kind: 'question'; key?: string } | { kind: 'detail'; key?: string } | { kind: 'hours' } | { kind: 'links' };
-
-const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-const NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-const dayName = (day: number) => t(`about.days.${NAMES[day - 1] ?? 'mon'}`);
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -115,6 +112,7 @@ function EditSheet({ about, editing, onChange, onClose }: { about: About; editin
       {!editing ? null
         : editing.kind === 'hours' ? <HoursForm about={about} onDone={onClose} />
           : editing.kind === 'links' ? <LinksForm about={about} onDone={onClose} />
+            : editing.kind === 'detail' && editing.key === 'languages' && about.language_choices.length ? <LanguagesForm about={about} onDone={onClose} />
             : editing.key ? <TextForm key={editing.key} about={about} kind={editing.kind} id={editing.key} onDone={onClose} />
               : editing.kind === 'question' ? (
                 <Card tone="list" padding="none">
@@ -179,33 +177,24 @@ function TextForm({ about, kind, id, onDone }: { about: About; kind: 'question' 
   );
 }
 
-/** Seven days, each open or closed; the first one's hours can be used for all. */
 function HoursForm({ about, onDone }: { about: About; onDone: () => void }) {
-  const [week, setWeek] = useState<Day[]>(() => DAYS.map((day) => about.hours?.find((h) => h.day === day) ?? { day, opens: null, closes: null }));
+  const [week, setWeek] = useState<Day[]>(() => fullWeek(about.hours));
   const save = useSave(onDone);
-  const set = (day: number, part: Partial<Day>) => setWeek((w) => w.map((h) => (h.day === day ? { ...h, ...part } : h)));
-  const first = week.find((h) => h.opens && h.closes);
-  const ready = first !== undefined && week.every((h) => (h.opens === null) === (h.closes === null) && h.opens !== '' && h.closes !== '');
   return (
-    <Form ready={ready} busy={save.isPending} error={save.error ? errorMessage(save.error) : undefined} onSave={() => save.send({ hours: week })} onRemove={about.hours ? () => save.send({ hours: null }) : undefined}>
-      <ul className="flex flex-col gap-2">
-        {week.map((h) => {
-          const name = dayName(h.day);
-          return (
-            <li key={h.day} className="flex min-h-12 items-center gap-3">
-              <Switch label={name} checked={h.opens !== null} onCheckedChange={(on) => set(h.day, on ? { opens: first?.opens ?? '12:00', closes: first?.closes ?? '22:00' } : { opens: null, closes: null })} />
-              <span className="min-w-0 flex-1"><span aria-hidden="true" className="md:hidden">{name.slice(0, 3)}</span><span className="max-md:sr-only">{name}</span></span>
-              {h.opens === null ? <span className="text-fg-muted">{t('about.closed')}</span> : (
-                <span className="ch-times flex items-center gap-2">
-                  <TextField type="time" hideLabel label={t('about.opens', { day: name })} value={h.opens} onChange={(e) => set(h.day, { opens: e.target.value })} />
-                  <TextField type="time" hideLabel label={t('about.closes', { day: name })} value={h.closes ?? ''} onChange={(e) => set(h.day, { closes: e.target.value })} />
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {first ? <Button variant="secondary" className="self-start" onClick={() => setWeek((w) => w.map((h) => ({ ...h, opens: first.opens, closes: first.closes })))}>{t('about.everyDay', { opens: first.opens ?? '', closes: first.closes ?? '' })}</Button> : null}
+    <Form ready={weekReady(week)} busy={save.isPending} error={save.error ? errorMessage(save.error) : undefined} onSave={() => save.send({ hours: week })} onRemove={about.hours ? () => save.send({ hours: null }) : undefined}>
+      <HoursFields week={week} onChange={setWeek} />
+    </Form>
+  );
+}
+
+/** A brand's: those they serve in and those the team speaks, in one list (user decision 2026-12-30). */
+function LanguagesForm({ about, onDone }: { about: About; onDone: () => void }) {
+  const [chosen, setChosen] = useState(about.languages);
+  const save = useSave(onDone);
+  return (
+    <Form ready={chosen.length > 0} busy={save.isPending} error={save.error ? errorMessage(save.error) : undefined} onSave={() => save.send({ languages: chosen as NonNullable<AboutInput['languages']> })} onRemove={about.details.some((d) => d.key === 'languages') ? () => save.send({ languages: [] }) : undefined}>
+      <p className="text-sm text-fg-muted">{t('about.languagesHint')}</p>
+      <LanguagePicker languages={about.language_choices} chosen={chosen} max={about.max_languages} onChange={setChosen} />
     </Form>
   );
 }

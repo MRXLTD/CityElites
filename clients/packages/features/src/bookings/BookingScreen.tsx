@@ -1,31 +1,55 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, NameLink, PageHeader, Pill, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, PageHeader, PersonLine, Pill, QuietLink, Sheet, TextArea, useToast, usePhone, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
+import { CreateTile, ReceiveTile, WhatToShow, WhenTile, WhereTile, inLanguages, rewardFits } from '../facts';
 import { Problem } from '../Problem';
 import { Similar } from '../discover/Similar';
-import { audienceLine, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
+import { useInbox } from '../inbox/queries';
+import { PhotoCardTop, usePhotoTop } from '../photo/PhotoTop';
+import { audienceLine, formatDay, formatSlot, isPlatform, platformName, slotLine, statusLabel, statusTone } from '../format';
 import { StandingSeal, isTop } from '../standing';
-import { ExtraCard, RewardsList } from '../rewards';
+import { RewardsList } from '../rewards';
 import { BookingQuestions, RatingCard, RescheduleCard } from './BookingExtras';
 import { CalendarButton } from './CalendarSheet';
 import { DeliverSheet, DeliveryCard } from './Delivery';
+import { GiftCard } from './GiftParts';
 import { useAction, useCollabPost, useCollaboration } from './queries';
 
+/** Nothing more happens to these: the conversation is the last thing on their page (user decision 2026-12-30). */
+const OVER = ['completed', 'declined', 'expired', 'cancelled', 'no_show', 'not_delivered'];
+
+/**
+ * A booking, for both sides (user decision 2026-12-30, picture 2A): the title, the
+ * date and the status on the photo, then who it is with, what there is to do, and the
+ * same four answers as on the invitation.
+ */
 export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation, onOpenInvitation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void; /** Creators: another invitation, when this one came to nothing. */ onOpenInvitation?: (code: string) => void }) {
   const query = useCollaboration(code);
   const cancel = useAction(code, 'cancel');
   const accept = useAction(code, 'accept');
   const decline = useAction(code, 'decline');
-  const approve = useAction(code, 'approve');
+  const complete = useAction(code, 'complete');
   const requestChanges = useCollabPost<{ note: string }>(code, 'changes');
   const startConversation = useCollabPost(code, 'conversation');
+  const unread = (useInbox().data ?? []).find((row) => row.code === code)?.unread ?? 0;
   const toast = useToast();
   const wide = useWide();
-  const [confirm, setConfirm] = useState(false);
+  const phone = usePhone();
+  const [ask, setAsk] = useState<'cancel' | 'complete' | 'changes' | null>(null);
   const [delivering, setDelivering] = useState(false);
-  const [sendingBack, setSendingBack] = useState(false);
   const [changes, setChanges] = useState('');
+
+  const c = query.data;
+  const images = c?.offer.images.length ? c.offer.images : c?.offer.cover_url ? [c.offer.cover_url] : [];
+  const top = {
+    images,
+    title: c?.offer.title ?? '',
+    detail: !c ? null : c.gift ? c.gift.label : c.slot ? slotLine(c.slot) : t('bookings.tbc'),
+    // A small tag, so it has its colour (user decision 2026-12-30).
+    tag: c ? <Pill state={statusTone(c.status)}>{statusLabel(c.status)}</Pill> : null,
+  };
+  const { photo, hero } = usePhotoTop(top);
 
   if (query.isPending) return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -33,211 +57,239 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       <div className="px-5 md:px-8"><SkeletonDetail person /></div>
     </div>
   );
-  if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
+  if (query.isError || !c) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
 
-  const c = query.data;
-  const actions = c.available_actions as string[];
+  const actions: string[] = c.available_actions;
   const brandSide = c.my_role === 'brand';
+  const over = OVER.includes(c.status);
   const other = (brandSide ? c.creator.name : c.brand.name) ?? '';
-  const failure = [cancel, accept, decline, approve, startConversation].find((m) => m.isError)?.error;
-
-  // Who it is with: first beside the photo on a desktop (user decision 2026-12-30), below the facts on phones.
+  const first = brandSide ? other.split(' ')[0]! : other;
+  const failure = [cancel, accept, decline, complete, startConversation].find((m) => m.isError)?.error;
   const username = brandSide ? c.creator.handle : c.brand.username;
-  const badge = brandSide ? c.creator.badge : null;
-  const person = (
+  const open = onOpenProfile && username ? () => onOpenProfile(username) : undefined;
+
+  const person = brandSide ? (
     <button
       type="button"
-      disabled={!onOpenProfile || !username}
-      onClick={() => onOpenProfile && username && onOpenProfile(username)}
+      disabled={!open}
+      onClick={open}
       className="tap flex w-full items-center gap-4 rounded-lg bg-surface p-4 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
     >
-      <Avatar name={other} src={(brandSide ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={isTop(badge)} />
+      <Avatar name={other} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="max-w-full truncate font-display text-lg">{other}</span>
-          <StandingSeal badge={badge} />
+          <StandingSeal badge={c.creator.badge} />
         </span>
-        {brandSide ? (
-          <span className="block text-sm text-fg-muted">
-            {audienceLine(c.creator.followers)}
-            {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
-              <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
-            ))}
-          </span>
-        ) : username ? <span className="block text-sm text-fg-muted">@{username}</span> : null}
+        <span className="block text-sm text-fg-muted">
+          {audienceLine(c.creator.followers)}
+          {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
+            <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
+          ))}
+        </span>
       </span>
-      {onOpenProfile && username ? <Icon name="chevron" size="sm" className="text-fg-muted" /> : null}
+      {open ? <Icon name="chevron" size="sm" className="text-fg-muted" /> : null}
     </button>
+  ) : (
+    <PersonLine
+      photo={<Avatar size="sm" name={other} src={c.brand.image_url ?? undefined} />}
+      name={other}
+      onOpen={open}
+      end={c.brand.rating ? <><Icon name="starFull" size="xs" className="text-accent" />{c.brand.rating}</> : null}
+    />
   );
 
-  // What can be done: under the photo, above the brief, on a desktop (user decision 2026-12-30).
-  const buttons = (
-    <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
-      {actions.includes('pass') ? (
-        <>
-          <Button onClick={onPass}>
-            <Icon name="card" size="sm" />
-            {t('bookings.showCard')}
-          </Button>
-        </>
-      ) : null}
-      {actions.includes('accept') ? (
-        <Button onClick={() => accept.mutate()} disabled={accept.isPending}>
-          <Icon name="check" size="sm" />
-          {t('bookings.accept')}
-        </Button>
-      ) : null}
-      {actions.includes('decline') ? (
-        <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>
-          <Icon name="close" size="sm" />
-          {t('bookings.decline')}
-        </Button>
-      ) : null}
-      {actions.includes('start_conversation') ? (
-        // Opens the thread for both sides before deciding (user decision 2026-12-18).
-        <Button variant="secondary" onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation?.() })} disabled={startConversation.isPending}>
-          <Icon name="chat" size="sm" />
-          {t('bookings.startConversation')}
-        </Button>
-      ) : null}
-      {actions.includes('deliver') ? (
-        <Button
-          onClick={() => setDelivering(true)}
-        >
-          <Icon name="send" size="sm" />
-          {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
-        </Button>
-      ) : null}
-      {actions.includes('approve') ? (
-        <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
-          <Icon name="check" size="sm" />
-          {t('bookings.approve')}
-        </Button>
-      ) : null}
-      {actions.includes('request_changes') ? (
-        <Button variant="secondary" onClick={() => setSendingBack(true)}>
-          <Icon name="pencil" size="sm" />
-          {t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')}
-        </Button>
-      ) : null}
-      {/* Nothing to open yet while the brand can still start it. */}
-      {onConversation && !actions.includes('start_conversation') ? (
-        <Button variant="secondary" onClick={onConversation}>
-          <Icon name="chat" size="sm" />
-          {t('bookings.conversation')}
-        </Button>
-      ) : null}
-      {c.calendar ? <CalendarButton calendar={c.calendar} /> : null}
-      {!c.reschedule ? <RescheduleCard c={c} /> : null}
-      {actions.includes('cancel') ? (
-        <Button variant="quiet" onClick={() => setConfirm(true)}>
-          <Icon name="close" size="sm" />
-          {t('bookings.cancel')}
-        </Button>
-      ) : null}
+  // What it was opened for, right below who it is with; on a desktop under the photo.
+  const main = [
+    actions.includes('pass') ? (
+      <Button key="pass" onClick={onPass}>
+        <Icon name="card" size="sm" />
+        {t('bookings.showCard')}
+      </Button>
+    ) : null,
+    actions.includes('accept') ? (
+      <Button key="accept" onClick={() => accept.mutate()} disabled={accept.isPending}>{t('bookings.accept')}</Button>
+    ) : null,
+    actions.includes('decline') ? (
+      <Button key="decline" variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>{t('bookings.decline')}</Button>
+    ) : null,
+    actions.includes('deliver') ? (
+      <Button key="deliver" onClick={() => setDelivering(true)}>
+        <Icon name="send" size="sm" />
+        {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
+      </Button>
+    ) : null,
+    // At any time from the check-in on (user decision 2026-12-30).
+    actions.includes('complete') ? (
+      <Button key="complete" variant={c.status === 'delivered' ? 'primary' : 'secondary'} disabled={complete.isPending} onClick={() => (c.status === 'delivered' ? complete.mutate(undefined, { onSuccess: () => toast.show(t('bookings.completedToast')) }) : setAsk('complete'))}>
+        <Icon name="check" size="sm" />
+        {t(c.status === 'delivered' && c.content_approval ? 'bookings.completeDelivered' : 'bookings.complete')}
+      </Button>
+    ) : null,
+    actions.includes('request_changes') ? (
+      <Button key="changes" variant="secondary" onClick={() => setAsk('changes')}>{t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')}</Button>
+    ) : null,
+  ].filter(Boolean);
+  const buttons = main.length ? (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:basis-0 [&>button]:justify-center [&>button]:whitespace-nowrap">{main}</div>
+      {c.answer_by ? <p className="text-center text-sm text-fg-muted">{t(actions.includes('accept') ? 'bookings.answerUntil' : 'bookings.answeredBy', { date: formatSlot(c.answer_by) })}</p> : null}
     </div>
+  ) : c.answer_by ? <p className="text-center text-sm text-fg-muted">{t('bookings.answeredBy', { date: formatSlot(c.answer_by) })}</p> : null;
+
+  const due = c.deliver_by && !c.deliver_flexible ? t('facts.by', { date: formatDay(c.deliver_by) }) : null;
+  const tiles = (
+    <FactTiles>
+      {c.gift ? (
+        <FactTile icon="gift" label={t(brandSide ? 'facts.howItReachesThem' : 'facts.howItReaches')} value={c.gift.label} />
+      ) : (
+        <WhenTile slot={c.slot} people={c.party_size} action={c.calendar ? <CalendarButton calendar={c.calendar} /> : undefined} />
+      )}
+      {c.location ? <WhereTile place={c.location} /> : null}
+      <ReceiveTile rewards={c.offer.rewards} brand={brandSide} />
+      <CreateTile of={c.offer} brand={brandSide} due={due} />
+    </FactTiles>
+  );
+
+  const facts = (
+    <>
+      {/* What the page was opened for comes before the facts. */}
+      {/* An agreed change leads to the conversation: it stands there, and there may be something to write (user decision 2026-12-30). */}
+      <BookingQuestions c={c} onAgreed={onConversation} />
+      {c.walk_in && actions.includes('accept') ? <Banner tone="warning">{t('bookings.walkIn', { name: other })}</Banner> : null}
+      {/* The note that came with the request or the invitation: both sides see it. */}
+      {c.intro_note ? (
+        <Card padding="md" className="flex flex-col gap-2" role="group" aria-labelledby="booking-note">
+          <h2 id="booking-note" className="ch-caps text-2xs text-fg-muted">{t('bookings.note', { name: (c.initiated_by === 'brand' ? c.brand.name : c.creator.name) ?? '' })}</h2>
+          <p className="leading-relaxed whitespace-pre-line">{c.intro_note}</p>
+        </Card>
+      ) : null}
+      {c.been_before && actions.includes('accept') ? <Banner tone="warning">{t('bookings.beenBefore', { name: other })}</Banner> : null}
+      {c.asked_before ? <Banner tone="neutral">{t(`bookings.before.${c.asked_before}`, { name: other })}</Banner> : null}
+      {c.reschedule ? <RescheduleCard c={c} onAgreed={onConversation} /> : null}
+    </>
+  );
+
+  const details = (
+    <>
+      {c.changes?.open ? (
+        <Banner tone="warning">
+          <span className="block font-display">{brandSide ? t('bookings.changesSent') : t(c.content_approval ? 'bookings.changesAsked' : 'bookings.missingAsked', { brand: c.brand.name ?? '' })}</span>
+          <span className="block whitespace-pre-line">{c.changes.note}</span>
+        </Banner>
+      ) : null}
+      {brandSide ? null : <WhatToShow of={c.offer} />}
+      {/* What the law asks of the creator, until the content is delivered (user decision 2026-12-25). */}
+      {!brandSide && !c.gift && c.offer.collaboration_type !== 'attendance' && ['confirmed', 'checked_in'].includes(c.status) ? (
+        <Card padding="md" className="flex gap-4">
+          <Icon name="flag" size="sm" className="mt-1 shrink-0 text-accent" />
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-lg">{t('bookings.adTitle')}</h2>
+            <p className="text-sm leading-relaxed text-fg-muted">{t('bookings.adBody')}</p>
+          </div>
+        </Card>
+      ) : null}
+      <DeliveryCard c={c} />
+      <RatingCard c={c} />
+      {rewardFits(c.offer.rewards) ? null : <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} title={brandSide ? t('facts.theyReceive') : undefined} />}
+    </>
+  );
+
+  const rows: FoldRow[] = [
+    // A brand has it beside what was delivered, once there is something.
+    ...(brandSide && !c.delivery && (c.offer.brief || c.offer.languages.length) ? [{ key: 'asked', title: t('facts.whatYouAsked'), body: <WhatYouAsked c={c} /> }] : []),
+    ...(c.offer.description ? [{ key: 'about', title: t('facts.about'), body: <p className="whitespace-pre-line">{c.offer.description}</p> }] : []),
+    ...(c.checked_in_by ? [{ key: 'scanned', title: t('bookings.scannedBy'), value: c.checked_in_by }] : []),
+  ];
+
+  const rest = (
+    <>
+      <FoldRows rows={rows} />
+      {failure && !main.length ? <Problem error={failure} /> : null}
+      {/* Nothing came of it: what else there is (user decision 2026-12-25). */}
+      {!brandSide && onOpenInvitation && ['declined', 'expired'].includes(c.status) ? <Similar code={c.offer.code} onOpen={onOpenInvitation} /> : null}
+      <div className="flex flex-col items-center gap-1">
+        {c.reschedule ? null : <RescheduleCard c={c} />}
+        {actions.includes('start_conversation') && onConversation ? (
+          // Opens the thread for both sides before deciding (user decision 2026-12-18).
+          <QuietLink disabled={startConversation.isPending} onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation() })}>{t('bookings.writeFirst', { name: first })}</QuietLink>
+        ) : null}
+        {actions.includes('cancel') ? <QuietLink onClick={() => setAsk('cancel')}>{t('bookings.cancel')}</QuietLink> : null}
+      </div>
+      {over && onConversation ? (
+        <div className="flex flex-col gap-2.5">
+          <Button variant="secondary" onClick={onConversation}>
+            <Icon name="chat" size="sm" />
+            {t('bookings.openConversation')}
+          </Button>
+          {c.conversation_until ? <p className="text-center text-sm text-fg-muted">{t('bookings.conversationUntil', { date: formatDay(c.conversation_until) })}</p> : null}
+        </div>
+      ) : null}
+    </>
+  );
+
+  const above = (
+    <>
+      {failure && main.length ? <Problem error={failure} /> : null}
+      {buttons}
+    </>
   );
 
   return (
-    <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={c.offer.title} eyebrow={<NameLink name={other} onOpen={onOpenProfile && username ? () => onOpenProfile(username) : undefined} />} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="status" size="bar">{statusLabel(c.status)}</Pill>} />
-      <Columns layout="aside" gap="close" className="px-5 md:px-8">
-        <Column>
-        {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
-        <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
-        {wide ? buttons : null}
-        </Column>
+    <div className="relative mx-auto max-w-6xl pb-10">
+      {photo}
+      <PageHeader
+        title={c.offer.title}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        actions={!over && onConversation && !actions.includes('start_conversation') ? <BarButton icon="chat" label={unread ? t('bookings.conversationNew', { count: unread }) : t('bookings.conversation')} count={unread} onClick={onConversation} /> : undefined}
+        hero={phone ? hero : <span aria-hidden="true" />}
+      />
+      {wide ? (
+        <Columns layout="aside" gap="close" className="relative px-8">
+          <Column>
+            <PhotoCardTop {...top} />
+            {above}
+          </Column>
+          <Column place="aside">
+            {person}
+            {facts}
+            {tiles}
+            <GiftCard c={c} />
+          </Column>
+          <Column place="rest">
+            {details}
+            {rest}
+          </Column>
+        </Columns>
+      ) : (
+        <div className="relative flex flex-col gap-5 px-5 md:px-8">
+          {phone ? null : <PhotoCardTop {...top} />}
+          {person}
+          {facts}
+          {above}
+          {tiles}
+          <GiftCard c={c} />
+          {details}
+          {rest}
+        </div>
+      )}
 
-        <Column place="aside">
-        {wide ? person : null}
-        {/* What the page was opened for comes before the facts. */}
-        <BookingQuestions c={c} />
-
-        <Card tone="list" padding="none" className="text-sm">
-          <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : t('bookings.tbc')} />
-          {c.location ? (
-            <Line
-              label={t('bookings.where')}
-              value={c.location.address}
-              href={c.location.lat != null && c.location.lng != null ? `https://www.openstreetmap.org/?mlat=${c.location.lat}&mlon=${c.location.lng}#map=17/${c.location.lat}/${c.location.lng}` : undefined}
-              hrefLabel={t('bookings.openMap')}
-            />
-          ) : null}
-          <Line label={t('invitation.guests')} value={brandSide ? (c.party_size > 1 ? t('bookings.creatorPlus', { count: c.party_size - 1 }) : t('bookings.creatorAlone')) : c.party_size > 1 ? t('bookings.party', { count: c.party_size }) : t('bookings.justYou')} />
-          {typeLabel(c.offer.collaboration_type) ? <Line label={t('bookings.type')} value={typeLabel(c.offer.collaboration_type)!} /> : null}
-          {c.offer.collaboration_type !== 'attendance' ? <Line label={t('bookings.reuse')} value={reuseLabel(c.offer.content_reuse, brandSide)} /> : null}
-          {brandSide && c.answer_by ? <Line label={t('bookings.answerBy')} value={formatSlot(c.answer_by)} /> : null}
-          {c.deliver_by ? <Line label={t('bookings.deliverBy')} value={formatDay(c.deliver_by)} /> : c.status === 'confirmed' && c.offer.collaboration_type !== 'attendance' ? <Line label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: c.offer.deliver_days })} /> : null}
-          {c.checked_in_by ? <Line label={t('bookings.scannedBy')} value={c.checked_in_by} /> : null}
-        </Card>
-
-        {wide ? null : person}
-        {/* The note that came with the request or the invitation: both sides see it. */}
-        {c.intro_note ? (
-          <section aria-labelledby="booking-note" className="flex flex-col gap-2">
-            <h2 id="booking-note" className="ch-caps text-xs text-fg-muted">{t('bookings.note', { name: (c.initiated_by === 'brand' ? c.brand.name : c.creator.name) ?? '' })}</h2>
-            <Card padding="md" className="text-sm leading-relaxed whitespace-pre-line">{c.intro_note}</Card>
-          </section>
-        ) : null}
-
-        {c.been_before && actions.includes('accept') ? <Banner tone="notice">{t('bookings.beenBefore', { name: other })}</Banner> : null}
-        {failure ? <Problem error={failure} /> : null}
-
-        {c.reschedule ? <RescheduleCard c={c} /> : null}
-
-        {c.changes?.open ? (
-          <Banner tone="notice">
-            <span className="block font-display">{c.my_role === 'brand' ? t('bookings.changesSent') : t(c.content_approval ? 'bookings.changesAsked' : 'bookings.missingAsked', { brand: c.brand.name ?? '' })}</span>
-            <span className="block whitespace-pre-line">{c.changes.note}</span>
-          </Banner>
-        ) : null}
-
-        {/* What the law asks of the creator, until the content is delivered (user decision 2026-12-25). */}
-        {!brandSide && c.offer.collaboration_type !== 'attendance' && ['confirmed', 'checked_in'].includes(c.status) ? (
-          <Card padding="md" className="flex gap-4">
-            <Icon name="flag" size="sm" className="mt-1 shrink-0 text-accent" />
-            <div className="flex flex-col gap-1">
-              <h2 className="font-display text-lg">{t('bookings.adTitle')}</h2>
-              <p className="text-sm leading-relaxed text-fg-muted">{t('bookings.adBody')}</p>
-            </div>
-          </Card>
-        ) : null}
-
-        <DeliveryCard c={c} />
-
-        {wide ? null : buttons}
-
-        {/* Nothing came of it: what else there is (user decision 2026-12-25). */}
-        {!brandSide && onOpenInvitation && ['declined', 'expired'].includes(c.status) ? <Similar code={c.offer.code} onOpen={onOpenInvitation} /> : null}
-
-        <RatingCard c={c} />
-        </Column>
-
-        <Column place="rest">
-        {c.offer.description ? <p className="text-base leading-relaxed text-fg-muted">{c.offer.description}</p> : null}
-        {/* A brand has it beside what was delivered. */}
-        {c.offer.brief && !(brandSide && c.delivery) ? (
-          <section className="flex flex-col gap-2">
-            <h2 className="ch-caps text-xs text-fg-muted">{t('bookings.brief')}</h2>
-            <p className="whitespace-pre-line leading-relaxed">{c.offer.brief}</p>
-          </section>
-        ) : null}
-        <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} title={brandSide ? t('builder.rewards') : undefined} />
-        {c.offer.extra ? <ExtraCard extra={c.offer.extra} /> : null}
-        </Column>
-      </Columns>
-
-      <Sheet open={confirm} onOpenChange={setConfirm} title={t('bookings.cancelConfirm')} closeLabel={t('common.close')}>
+      <Sheet open={ask === 'cancel'} onOpenChange={(on) => !on && setAsk(null)} title={t('bookings.cancelConfirm')} closeLabel={t('common.close')}>
         {c.cancels_late ? <Banner className="mb-4">{t(brandSide ? 'bookings.cancelLateBrand' : 'bookings.cancelLate')}</Banner> : null}
         <div className="flex gap-3">
-          <Button variant="secondary" onClick={() => setConfirm(false)}>{t('bookings.cancelKeep')}</Button>
-          <Button onClick={() => cancel.mutate(undefined, { onSuccess: () => setConfirm(false) })} disabled={cancel.isPending}>{t('bookings.cancelDo')}</Button>
+          <Button variant="secondary" onClick={() => setAsk(null)}>{t('bookings.cancelKeep')}</Button>
+          <Button onClick={() => cancel.mutate(undefined, { onSuccess: () => setAsk(null) })} disabled={cancel.isPending}>{t('bookings.cancelDo')}</Button>
         </div>
+      </Sheet>
+
+      <Sheet open={ask === 'complete'} onOpenChange={(on) => !on && setAsk(null)} title={t('bookings.completeConfirm')} description={c.delivery ? undefined : t('bookings.completeBody', { name: other })} closeLabel={t('common.close')}>
+        <Button size="lg" disabled={complete.isPending} onClick={() => complete.mutate(undefined, { onSuccess: () => { setAsk(null); toast.show(t('bookings.completedToast')); }, onError: (e) => toast.show(errorMessage(e), 'error') })}>{t('bookings.complete')}</Button>
       </Sheet>
 
       <DeliverSheet c={c} open={delivering} onOpenChange={setDelivering} />
 
-      <Sheet open={sendingBack} onOpenChange={setSendingBack} title={t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')} closeLabel={t('common.close')}>
+      <Sheet open={ask === 'changes'} onOpenChange={(on) => !on && setAsk(null)} title={t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')} closeLabel={t('common.close')}>
         <div className="flex flex-col gap-4">
           <p className="text-sm text-fg-muted">{t(c.content_approval ? 'bookings.requestChangesBody' : 'bookings.missingBody', { creator: c.creator.name ?? '' })}</p>
           <TextArea label={t(c.content_approval ? 'bookings.requestChangesNote' : 'bookings.missingNote')} value={changes} onChange={(e) => setChanges(e.target.value)} rows={4} maxLength={1000} />
@@ -250,7 +302,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 { note: changes.trim() },
                 {
                   onSuccess: () => {
-                    setSendingBack(false);
+                    setAsk(null);
                     setChanges('');
                     toast.show(t('bookings.changesSentToast'));
                   },
@@ -266,21 +318,14 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   );
 }
 
-function Line({ label, value, href, hrefLabel }: { label: string; value: string; href?: string; hrefLabel?: string }) {
+type C = NonNullable<ReturnType<typeof useCollaboration>['data']>;
+
+/** The brand's own words and the languages, folded away on its side. */
+function WhatYouAsked({ c }: { c: C }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
-      <span className="text-fg-muted">{label}</span>
-      {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" title={hrefLabel} className="text-right font-display text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-          {value}
-        </a>
-      ) : (
-        <span className="text-right font-display">{value}</span>
-      )}
+    <div className="flex flex-col gap-2">
+      {c.offer.brief ? <p className="whitespace-pre-line">{c.offer.brief}</p> : null}
+      {c.offer.languages.length ? <p>{inLanguages(c.offer.languages.map((l) => l.name))}</p> : null}
     </div>
   );
 }
-
-const typeLabel = (type: string | null | undefined): string | null =>
-  type === 'review' ? t('builder.typeReview') : type === 'advertisement' ? t('builder.typeAd') : type === 'attendance' ? t('builder.typeAttendance') : null;
-

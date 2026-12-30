@@ -176,7 +176,6 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(rui, 'setup-15-desk');
     await go(rui, '/invitations/new');
     await rui.getByText(/As soon as your brand is approved/).waitFor();
-    expect(await rui.getByRole('button', { name: 'Publish', exact: false }).last().isDisabled(), 'nothing to publish yet');
     await shot(rui, 'setup-16-waiting');
 
     step('an admin approves the brand');

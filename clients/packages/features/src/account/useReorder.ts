@@ -9,9 +9,9 @@ const SLIP = 8;
  * dragged; the others make room. With a mouse it begins with the pull itself,
  * with a keyboard the arrow keys move the chosen one.
  */
-export function useReorder(ids: readonly number[], onOrder: (ids: number[]) => void, disabled: boolean) {
-  const items = useRef(new Map<number, HTMLElement>());
-  const held = useRef<{ id: number; from: number; to: number; x: number; y: number; rects: DOMRect[]; pointer: number; lifted: boolean; mouse: boolean; el: HTMLElement } | null>(null);
+export function useReorder<K extends string | number>(ids: readonly K[], onOrder: (ids: K[]) => void, disabled: boolean) {
+  const items = useRef(new Map<K, HTMLElement>());
+  const held = useRef<{ id: K; from: number; to: number; x: number; y: number; rects: DOMRect[]; pointer: number; lifted: boolean; mouse: boolean; el: HTMLElement } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [drag, setDrag] = useState<{ from: number; to: number; dx: number; dy: number; rects: DOMRect[] } | null>(null);
   const moved = useRef(false);
@@ -53,7 +53,7 @@ export function useReorder(ids: readonly number[], onOrder: (ids: number[]) => v
     onOrder(next);
   };
 
-  const bind = (id: number, i: number) => {
+  const bind = (id: K, i: number) => {
     let style: CSSProperties | undefined;
     if (drag) {
       const { from, to, rects } = drag;

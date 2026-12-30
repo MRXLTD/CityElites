@@ -12,6 +12,7 @@ use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\DeliveryItem;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Collaboration\Terms;
 use App\Domain\Identity\About;
 use App\Domain\Identity\ProfilePhotos;
 use App\Domain\Membership\Setup;
@@ -195,14 +196,18 @@ class BrowserSeed extends Command
     }
 
     /**
-     * What came with 0.16.0: invitations open to everyone by now, something on top
-     * for higher statuses, a delivery of links and pictures,
+     * Invitations open to everyone by now, one that says exactly what it wants,
+     * gifts, a delivery of links and pictures,
      * a saved creator, and a few weeks of statistics.
      */
     private function newerThings(BrandProfile $brand, InfluencerProfile $mia, InfluencerProfile $leo, Offer $dinner, Collaboration $ad): void
     {
         Offer::query()->update(['created_at' => now()->subDays(3)]);
-        $dinner->forceFill(['created_at' => now()->subDays(2), 'extra_status' => 'club', 'extra_guests' => 1, 'extra_details' => 'A glass of champagne on arrival.'])->save();
+        $dinner->forceFill(['created_at' => now()->subDays(2), 'languages' => ['en', 'pt']])->save();
+        // Exactly what is wanted, on a platform both are on.
+        $dinner->setContent([['platform' => 'instagram', 'format' => 'reel', 'count' => 1], ['platform' => 'instagram', 'format' => 'story', 'count' => 3]]);
+        Collaboration::query()->where('offer_id', $dinner->id)->get()->each(fn (Collaboration $c) => $c->forceFill(['terms' => Terms::of($dinner->fresh())])->save());
+        $this->gifts($brand, $mia, $leo);
 
         foreach (['https://instagram.com/p/winepairing', 'https://www.tiktok.com/@leoeats/video/7301'] as $url) {
             DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'link', 'url' => $url, 'sent_at' => $ad->delivered_at]);
@@ -227,6 +232,31 @@ class BrowserSeed extends Command
             }
         }
         Artisan::call('statuses:refresh');
+    }
+
+    /** Two gifts: one by post that Leo has asked for and got, one with a code for whoever is first. */
+    private function gifts(BrandProfile $brand, InfluencerProfile $mia, InfluencerProfile $leo): void
+    {
+        $gift = function (string $name, string $words, string $by, bool $first, ?string $details, ?string $cover) use ($brand) {
+            $offer = Offer::forceCreate([
+                'brand_profile_id' => $brand->id, 'status' => 'active', 'name' => $name, 'description' => $words, 'collaboration_type' => 'gift', 'brand_brief' => '',
+                'rewards' => [['type' => 'product', 'details' => $words]], 'content' => [], 'gift_by' => $by, 'gift_first_come' => $first, 'gift_details' => $details,
+                'slots' => 5, 'guests_allowed' => 0, 'location_mode' => 'all', 'feature_image' => $cover, 'created_at' => now()->subDays(5),
+                'visit_window_start' => now()->toDateString(), 'visit_window_end' => now()->addDays(21)->toDateString(),
+            ]);
+            OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(21)->setTime(23, 59), 'any_time' => true, 'any_from' => '12:00', 'any_until' => '18:00', 'capacity' => 5, 'party_size_max' => 1]);
+
+            return $offer;
+        };
+        $box = $gift('A box from the harbour', 'Smoked fish, sea salt and a bottle of olive oil, packed by our kitchen.', 'post', false, null, Offer::query()->where('name', 'Wine pairing night')->value('feature_image'));
+        $gift('Ten euros for your next lunch', 'A code for ten euros off, for a table on any weekday at noon.', 'code', true, 'HARBOUR-10', Offer::query()->where('name', 'Sunset cocktails')->value('feature_image'));
+        $c = Collaboration::query()->create([
+            'offer_id' => $box->id, 'offer_slot_id' => $box->bookingSlots()->value('id'), 'influencer_profile_id' => $leo->id, 'brand_profile_id' => $brand->id,
+            'status' => Status::Confirmed, 'initiated_by' => 'influencer', 'party_size' => 1, 'confirmed_at' => now()->subDay(),
+        ]);
+        foreach (['requested', 'confirmed'] as $type) {
+            CollaborationEvent::query()->create(['collaboration_id' => $c->id, 'type' => $type, 'to_status' => $type]);
+        }
     }
 
     /**
@@ -427,7 +457,7 @@ class BrowserSeed extends Command
             'brand_profile_id' => $brand->id, 'status' => 'active', 'name' => $name, 'description' => $description, 'collaboration_type' => $type,
             'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
             'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
-            'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 4, 'guests_allowed' => 1,
+            'allow_ineligible_to_apply' => false, 'slots' => 4, 'guests_allowed' => 1,
             'location_mode' => 'all', 'feature_image' => $cover,
             'visit_window_start' => $start->toDateString(), 'visit_window_end' => $end->toDateString(),
         ]);

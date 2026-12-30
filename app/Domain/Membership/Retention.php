@@ -24,6 +24,9 @@ final class Retention
     /** The days on which a member used the app: a year, and a month to compare it with. */
     public const USAGE_MONTHS = 13;
 
+    /** A postal address for a gift, after it has arrived or come to nothing (CollaborationMachine::sweep). */
+    public const GIFT_ADDRESS_DAYS = 30;
+
     /** Pictures added to a delivery that was never handed in. */
     public const LEFT_PICTURES_DAYS = 60;
 

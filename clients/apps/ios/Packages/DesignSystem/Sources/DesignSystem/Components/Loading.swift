@@ -112,18 +112,31 @@ public struct LoadingCards: View {
 
     public var body: some View {
         Loading {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: isSmall ? 2 : 1), spacing: isSmall ? 12 : 14) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: isSmall ? 2 : 1), spacing: isSmall ? 20 : 14) {
                 ForEach(0 ..< count, id: \.self) { _ in card }
             }
         }
     }
 
+    @ViewBuilder
     private var card: some View {
-        BoneCard(ratio: isSmall ? 8 / 5 : 2, padding: isSmall ? 12 : 16) {
-            VStack(alignment: .leading, spacing: isSmall ? 7 : 10) {
-                if !isSmall { Bone(110, height: 10) }
-                Bone(isSmall ? 104 : 210, height: isSmall ? 14 : 20)
-                Bone(isSmall ? 74 : 150, height: isSmall ? 9 : 12)
+        if isSmall {
+            VStack(alignment: .leading, spacing: 8) {
+                BoneCard(ratio: 8 / 5) { EmptyView() }
+                Bone(124, height: 15)
+                Bone(84, height: 11)
+            }
+        } else {
+            LoadingCards.large
+        }
+    }
+
+    fileprivate static var large: some View {
+        BoneCard(ratio: 2) {
+            VStack(alignment: .leading, spacing: 10) {
+                Bone(110, height: 10)
+                Bone(210, height: 20)
+                Bone(150, height: 12)
             }
         }
     }
@@ -238,43 +251,45 @@ public struct LoadingForm: View {
     }
 }
 
-/// An invitation or a booking to come: its photo, its name, what it is about.
+/// An invitation or a booking to come: the photo's place, the words at its foot, who
+/// it is with, the four answers. `room`: how much of the photo stands above the words.
 public struct LoadingDetail: View {
-    @Environment(\.theme) private var theme
+    private let room: CGFloat
 
-    public init() {}
+    public init(room: CGFloat) { self.room = room }
 
     public var body: some View {
         Loading {
             VStack(alignment: .leading, spacing: 22) {
-                BoneCard(ratio: 16 / 9) { EmptyView() }
                 VStack(alignment: .leading, spacing: 12) {
-                    Bone(110, height: 11)
-                    Bone(260, height: 28)
-                    Bone(96, height: 26)
+                    Bone(260, height: 32)
+                    HStack {
+                        Bone(150, height: 15)
+                        Spacer(minLength: 0)
+                        Bone(96, height: 24)
+                    }
                 }
-                BoneCard {
-                    VStack(alignment: .leading, spacing: 20) {
-                        ForEach(0 ..< 4, id: \.self) { row in
-                            HStack(spacing: 14) {
-                                Bone(22, height: 22)
-                                VStack(alignment: .leading, spacing: 7) {
-                                    Bone(56, height: 9)
-                                    Bone(pick([190, 230, 90, 150], row), height: 14)
-                                }
+                .padding(.top, room)
+                HStack(spacing: 12) { Bone(48, height: 48); Bone(150, height: 16) }
+                Bone(height: 50, radius: 25)
+                ForEach(0 ..< 2, id: \.self) { row in
+                    HStack(spacing: 12) {
+                        ForEach(0 ..< 2, id: \.self) { at in
+                            BoneCard(height: 104, place: .topLeading) {
+                                VStack(alignment: .leading, spacing: 12) { Bone(70, height: 10); Bone(pick([96, 116, 84, 104], row * 2 + at), height: 16) }
                             }
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Bone(130, height: 11)
+                    Bone(130, height: 18)
                     Bone(height: 13)
                     Bone(height: 13)
                     Bone(200, height: 13)
                 }
-                Bone(height: 50, radius: 25)
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
     }
 }
@@ -289,7 +304,7 @@ public struct LoadingTiles: View {
     public var body: some View {
         Loading {
             VStack(spacing: TileHeight.gap) {
-                Self.slab(.tall, large: true)
+                LoadingCards.large
                 HStack(alignment: .top, spacing: TileHeight.gap) {
                     slab(.tall)
                     VStack(spacing: TileHeight.gap) { slab(.number); slab(.number) }
@@ -303,21 +318,20 @@ public struct LoadingTiles: View {
     /// The large one alone.
     public struct Large: View {
         public init() {}
-        public var body: some View { Loading { LoadingTiles.slab(.tall, large: true) } }
+        public var body: some View { Loading { LoadingCards.large } }
     }
 
-    private static func tile(large: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Spacer(minLength: 0)
-            Bone(large ? 190 : 40, height: 22)
-            Bone(large ? 150 : 84, height: 12)
+    private func slab(_ height: TileHeight) -> some View {
+        Slab(height: height) {
+            VStack(alignment: .leading, spacing: 10) {
+                Spacer(minLength: 0)
+                Bone(40, height: 22)
+                Bone(84, height: 12)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     }
-
-    fileprivate static func slab(_ height: TileHeight, large: Bool = false) -> some View { Slab(height: height) { tile(large: large) } }
-    private func slab(_ height: TileHeight) -> some View { Self.slab(height) }
 }
 
 private struct Slab<Content: View>: View {

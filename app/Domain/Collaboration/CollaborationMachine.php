@@ -65,6 +65,10 @@ class CollaborationMachine
         if ($offer->brandProfile->user_id !== $brandUser->id) {
             throw CollaborationException::forbidden('not_your_offer');
         }
+        // One of each: who has had it is not offered it again.
+        if ($offer->isGift() && Collaboration::query()->where('offer_id', $offer->id)->where('influencer_profile_id', $creator->id)->where('status', Status::Completed->value)->exists()) {
+            throw CollaborationException::notBookable('already_been');
+        }
 
         return $this->create($creator, $offer, $slot, $note, 1, $locationId, 'brand', $brandUser);
     }
@@ -78,6 +82,7 @@ class CollaborationMachine
         ?int $locationId,
         string $initiatedBy,
         User $actor,
+        bool $walkIn = false,
     ): Collaboration {
         $offer->loadMissing('brandProfile', 'niches', 'platforms');
         $brand = $offer->brandProfile;
@@ -92,8 +97,12 @@ class CollaborationMachine
         if (Blocks::between($creator->user_id, $brand?->user_id)) {
             throw CollaborationException::notBookable('invitation_inactive');
         }
-        if (! $offer->isBookable()) {
+        if (! $offer->isBookable() && ! $walkIn) {
             throw CollaborationException::notBookable('offer_ended');
+        }
+        // A gift has only the one: how many there are, and until when.
+        if ($offer->isGift()) {
+            $slot = $offer->bookingSlots()->orderBy('id')->first();
         }
         // Every booking needs a date: without one there is no "today", so no pass, no check-in and no sweep.
         if (! $slot) {
@@ -102,14 +111,13 @@ class CollaborationMachine
         if ($slot->offer_id !== $offer->id) {
             throw CollaborationException::notBookable('slot_mismatch');
         }
-        if ($slot->is_blackout || $slot->starts_at->isPast()) {
+        if (! $walkIn && ($slot->is_blackout || $slot->starts_at->isPast())) {
             throw CollaborationException::notBookable('slot_unavailable');
         }
 
-        // Worked out afresh: it decides who may ask, how many they may bring and whether they are booked at once.
+        // Worked out afresh: it decides who may ask and whether they are booked at once.
         $standing = $this->tiers->tierFor($creator);
-        $maxParty = (int) $slot->party_size_max + $offer->guestsFor($standing) - (int) $offer->guests_allowed;
-        if ($partySize < 1 || $partySize > max(1, $maxParty)) {
+        if ($partySize < 1 || $partySize > max(1, (int) $slot->party_size_max)) {
             throw CollaborationException::notBookable('party_size');
         }
 
@@ -119,27 +127,33 @@ class CollaborationMachine
             throw CollaborationException::notEligible($this->eligibility->explain($offer, $inputs));
         }
         // Higher statuses first; a brand may invite whom it likes at any time.
-        if ($initiatedBy === 'influencer' && ! $slot->tonight && ($opens = EarlyAccess::opensAt($offer, $standing)) !== null) {
+        if ($initiatedBy === 'influencer' && ($opens = EarlyAccess::opensAt($offer, $standing)) !== null) {
             throw CollaborationException::notOpenYet($opens);
         }
 
-        // Someone who has been there asks again only if the brand allows it, and for another date (user decision 2026-12-25).
-        $before = Collaboration::query()->where('offer_id', $offer->id)->where('influencer_profile_id', $creator->id)
-            ->whereIn('status', [Status::Completed->value, Status::NotDelivered->value])->get(['offer_slot_id']);
-        if ($initiatedBy === 'influencer' && $before->isNotEmpty()) {
-            if (! $offer->repeat_allowed) {
-                throw CollaborationException::notBookable('already_been');
-            }
-            if ($before->contains('offer_slot_id', $slot->id)) {
-                throw CollaborationException::notBookable('same_date');
-            }
+        // How it went before decides whether they may ask again, and whether at once (user decision 2026-12-30).
+        $before = Collaboration::query()->where('offer_id', $offer->id)->where('influencer_profile_id', $creator->id)->get();
+        $again = $initiatedBy === 'influencer' ? AskingAgain::verdict($offer, $before) : AskingAgain::FRESH;
+        if ($again === AskingAgain::OVER) {
+            throw CollaborationException::notBookable(AskingAgain::note($before) === 'declined' ? 'declined_twice' : 'already_been');
+        }
+        if ($again === AskingAgain::REPEAT && $before->contains(fn (Collaboration $c) => in_array($c->status, [Status::Completed, Status::NotDelivered], true) && (int) $c->offer_slot_id === (int) $slot->id)) {
+            throw CollaborationException::notBookable('same_date');
+        }
+        // Whoever owes this much content brings some of it first.
+        if ($initiatedBy === 'influencer' && Collaboration::query()->where('influencer_profile_id', $creator->id)->where('status', Status::CheckedIn->value)->whereNotNull('deliver_overdue_at')->count() >= (int) config('collaboration.overdue_allowed')) {
+            throw CollaborationException::tooMuchOverdue();
         }
 
-        // A place for tonight is at one location, whatever was chosen.
-        $location = $this->resolveLocation($offer, $slot->brand_location_id ?? $locationId);
+        // Nobody goes anywhere for a gift; and at the door they are where they are.
+        $location = match (true) {
+            $offer->isSent() => null,
+            $walkIn && $locationId === null => ($places = $offer->eligibleLocations())->count() === 1 ? (int) $places->first()->id : null,
+            default => $this->resolveLocation($offer, $locationId),
+        };
 
         try {
-            $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $brand, $standing) {
+            $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $brand, $standing, $again, $walkIn) {
                 $lockedSlot = $slot ? OfferSlot::query()->whereKey($slot->id)->lockForUpdate()->first() : null;
                 $full = $lockedSlot?->isFull() ?? false;
                 // A waitlist place is something a creator asks for; a creator cannot accept one, so a brand cannot invite into a full date.
@@ -150,11 +164,11 @@ class CollaborationMachine
                 // Beyond what the brand's plan includes a creator asks, as for any other date.
                 $instant = $initiatedBy === 'influencer'
                     && $eligible
-                    && $lockedSlot?->instant_book
-                    && ($lockedSlot->tonight || Plans::hasInstantBook($brand))
+                    && $again !== AskingAgain::BY_REQUEST
+                    && ($offer->isGift() ? $offer->gift_first_come : $lockedSlot?->instant_book && Plans::hasInstantBook($brand))
                     && Plans::allows($brand, Feature::Bookings)
                     && ! $full
-                    && ($lockedSlot->instant_min_tier === null || Reputation::atLeast($standing, $lockedSlot->instant_min_tier));
+                    && ($offer->isGift() || $lockedSlot->instant_min_tier === null || Reputation::atLeast($standing, $lockedSlot->instant_min_tier));
 
                 $status = $instant ? Status::Confirmed : ($full ? Status::Waitlisted : Status::Requested);
 
@@ -169,14 +183,19 @@ class CollaborationMachine
                     'party_size' => $partySize,
                     'intro_note' => $note,
                     'confirmed_at' => $instant ? now() : null,
-                    'terms' => Terms::of($offer, $standing),
-                    'answer_by' => $status === Status::Requested && $initiatedBy === 'influencer' ? $this->answerBy($lockedSlot) : null,
+                    'terms' => Terms::of($offer),
+                    'walk_in' => $walkIn,
+                    'answer_by' => match (true) {
+                        $walkIn => now()->addMinutes((int) config('collaboration.walk_in_minutes')),
+                        $status === Status::Requested => $this->answerBy($lockedSlot),
+                        default => null,
+                    },
                 ]);
 
                 $this->record($collaboration, $instant ? 'confirmed' : ($full ? 'waitlisted' : 'requested'), $actor, null, $status, [
                     'instant' => $instant,
                     'initiated_by' => $initiatedBy,
-                ]);
+                ] + ($walkIn ? ['walk_in' => true] : []));
 
                 return $collaboration;
             });
@@ -197,7 +216,7 @@ class CollaborationMachine
             $this->requireReceiver($c, $actor);
             $this->requireState($c, [Status::Requested], 'accept');
 
-            if ($c->slot) {
+            if ($c->slot && ! $c->walk_in) {
                 $slot = OfferSlot::query()->whereKey($c->offer_slot_id)->lockForUpdate()->first();
                 // The hourly sweep expires it soon; until then a started date cannot be accepted either.
                 if ($slot->starts_at->isPast()) {
@@ -212,7 +231,10 @@ class CollaborationMachine
                 Plans::require($c->brand, Feature::Bookings);
             }
 
-            return $this->move($c, Status::Confirmed, 'confirmed', $actor, ['confirmed_at' => now()]);
+            $c = $this->move($c, Status::Confirmed, 'confirmed', $actor, ['confirmed_at' => now()], $c->walk_in ? ['walk_in' => true] : []);
+
+            // They stand at the door, and the brand has seen their card.
+            return $c->walk_in ? $this->arrive($c, $actor, 'walk_in') : $c;
         });
     }
 
@@ -236,6 +258,10 @@ class CollaborationMachine
             $this->requireState($c, [Status::Requested, Status::Waitlisted, Status::Confirmed], 'cancel');
             if ($c->awaitsArrivalAnswer()) {
                 throw CollaborationException::notBookable('visit_over');
+            }
+            // On its way: only the creator can say that it has arrived.
+            if ($c->is_gift && $c->gift_sent_at !== null) {
+                throw CollaborationException::notBookable('gift_sent');
             }
 
             $wasHolding = $c->status->holdsCapacity();
@@ -338,7 +364,7 @@ class CollaborationMachine
     {
         return $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason) {
             $this->requireAdmin($admin);
-            $this->requireState($c, [Status::Confirmed, Status::NoShow, Status::Disputed], 'mark attended');
+            $this->requireState($c, $c->is_gift ? [] : [Status::Confirmed, Status::NoShow, Status::Disputed], 'mark attended');
             // A no-show is closed, so the creator may have asked again since: one live booking per creator and invitation.
             if ($c->status === Status::NoShow && Collaboration::query()->where('offer_id', $c->offer_id)->where('influencer_profile_id', $c->influencer_profile_id)
                 ->whereIn('status', Status::activeValues())->exists()) {
@@ -354,9 +380,22 @@ class CollaborationMachine
     {
         return $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason) {
             $this->requireAdmin($admin);
+            $this->requireState($c, $c->is_gift ? [Status::Confirmed] : [Status::CheckedIn, Status::Delivered], 'complete');
+
+            return $this->move($c, Status::Completed, 'completed', $admin, [], ['by' => 'admin', 'reason' => $reason]);
+        });
+    }
+
+    /** The brand is content: from the check-in on it completes a booking whenever it likes, delivered or not (user decision 2026-12-30). */
+    public function complete(Collaboration $collaboration, User $actor): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor) {
+            if ($actor->id !== $c->brandUserId()) {
+                throw CollaborationException::forbidden('brand_only');
+            }
             $this->requireState($c, [Status::CheckedIn, Status::Delivered], 'complete');
 
-            return $this->move($c, Status::Completed, 'completed', $admin, ['completed_at' => now()], ['by' => 'admin', 'reason' => $reason]);
+            return $this->move($c, Status::Completed, 'completed', $actor, ['terms_proposed' => null, 'terms_proposed_at' => null, 'deliver_overdue_at' => null]);
         });
     }
 
@@ -390,7 +429,7 @@ class CollaborationMachine
     {
         return $this->locked($collaboration, function (Collaboration $c) use ($admin, $brandStars, $creatorStars, $reason) {
             $this->requireAdmin($admin);
-            $this->requireState($c, [Status::Delivered, Status::Completed], 'change the ratings of');
+            $this->requireState($c, $c->is_gift ? [] : [Status::Completed], 'change the ratings of');
             $wasRevealed = $c->ratingsShown();
             foreach (['brand' => $brandStars, 'creator' => $creatorStars] as $by => $stars) {
                 if ($stars === null) {
@@ -476,7 +515,7 @@ class CollaborationMachine
                 ->lockForUpdate()
                 ->first();
 
-            return $next ? $this->move($next, Status::Requested, 'promoted', null, ['answer_by' => $this->answerBy($slot), 'answer_reminders' => 0]) : null;
+            return $next ? $this->move($next, Status::Requested, 'promoted', null, ['answer_by' => $this->answerBy($slot), 'asked_at' => now(), 'answer_reminders' => 0]) : null;
         });
     }
 
@@ -507,17 +546,163 @@ class CollaborationMachine
         });
     }
 
-    /** The visit happened. Attendance has no delivery step: the check-in is the proof, so it completes at once. */
-    /** @param array<string, mixed> $payload */
+    /**
+     * Somebody stands at the door on another day than theirs: the booking moves
+     * to today and they are in (user decision 2026-12-30). Their old place is free again.
+     */
+    public function checkInToday(Collaboration $collaboration, User $actor, string $memberCode, string $method = 'card'): Collaboration
+    {
+        $freed = null;
+        $result = $this->locked($collaboration, function (Collaboration $c) use ($actor, $memberCode, $method, &$freed) {
+            if ($actor->id !== $c->brandUserId()) {
+                throw CollaborationException::forbidden('brand_only');
+            }
+            $this->requireState($c, $c->is_gift ? [] : [Status::Confirmed], 'check in');
+            $c->loadMissing('influencer.user', 'offer');
+            if (! hash_equals((string) $c->influencer?->user?->code, strtoupper(trim($memberCode)))) {
+                throw CollaborationException::pass('wrong_card');
+            }
+            if (! $c->isVisitDay()) {
+                $freed = $c->slot?->starts_at->isFuture() ? (int) $c->offer_slot_id : null;
+                $this->moveToNow($c);
+            }
+
+            return $this->arrive($c, $actor, in_array($method, ['card', 'card_number'], true) ? $method : 'card');
+        });
+        if ($freed !== null) {
+            $this->promoteWaitlist($freed);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Nobody expected them, and they are welcome: the brand picks one of its live
+     * invitations. The creator agrees to it on their own phone and is checked in
+     * with that. Whoever had already asked for this one has agreed: they are in at once.
+     */
+    public function walkIn(User $brandUser, InfluencerProfile $creator, Offer $offer, string $memberCode, ?int $locationId = null): Collaboration
+    {
+        $offer->loadMissing('brandProfile');
+        if ($offer->brandProfile->user_id !== $brandUser->id) {
+            throw CollaborationException::forbidden('not_your_offer');
+        }
+        if ($offer->isGift()) {
+            throw CollaborationException::notBookable('gift');
+        }
+        if (! hash_equals((string) $creator->user?->code, strtoupper(trim($memberCode)))) {
+            throw CollaborationException::pass('wrong_card');
+        }
+        $open = Collaboration::query()->where('offer_id', $offer->id)->where('influencer_profile_id', $creator->id)->whereIn('status', Status::activeValues())->first();
+        if ($open === null) {
+            return DB::transaction(function () use ($creator, $offer, $locationId, $brandUser) {
+                return $this->create($creator, $offer, $this->slotNow($offer), null, 1, $locationId, 'brand', $brandUser, walkIn: true);
+            });
+        }
+        if ($open->status === Status::Confirmed) {
+            return $this->checkInToday($open, $brandUser, $memberCode);
+        }
+
+        return $this->locked($open, function (Collaboration $c) use ($brandUser) {
+            $this->requireState($c, [Status::Requested, Status::Waitlisted], 'check in');
+            $c->loadMissing('offer');
+            if ($c->initiated_by === 'brand') {
+                // They have an invitation they never answered: the same question, now for today.
+                if (! $c->walk_in) {
+                    $this->moveToNow($c);
+                    $c->forceFill(['walk_in' => true])->save();
+                }
+                $c->forceFill(['answer_by' => now()->addMinutes((int) config('collaboration.walk_in_minutes')), 'asked_at' => now()])->save();
+                $this->record($c, 'requested', $brandUser, $c->status, $c->status, ['initiated_by' => 'brand', 'walk_in' => true]);
+
+                return $c;
+            }
+            Plans::require($c->brand, Feature::Bookings);
+            $this->moveToNow($c);
+            $c = $this->move($c, Status::Confirmed, 'confirmed', $brandUser, ['confirmed_at' => now(), 'walk_in' => true]);
+
+            return $this->arrive($c, $brandUser, 'walk_in');
+        });
+    }
+
+    /** A date of their own for somebody at the door, in no list. */
+    private function slotNow(Offer $offer): OfferSlot
+    {
+        return OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now(), 'capacity' => 1, 'party_size_max' => (int) $offer->guests_allowed + 1, 'walk_in' => true, 'is_blackout' => true]);
+    }
+
+    private function moveToNow(Collaboration $c): void
+    {
+        $slot = $this->slotNow($c->offer);
+        $c->forceFill(['offer_slot_id' => $slot->id, 'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null])->save();
+        $c->setRelation('slot', $slot);
+        $this->record($c, 'moved_to_today', null, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String()]);
+    }
+
+    // ------------------------------------------------------------------
+    // Gifts (user decision 2026-12-30): nobody visits, nothing is owed
+    // ------------------------------------------------------------------
+
+    /**
+     * Where to send it: asked for once the gift is theirs, seen by this brand alone.
+     *
+     * @param  array{name: string, line1: string, line2: string|null, postal_code: string, city: string, country: string}  $address
+     */
+    public function giveAddress(Collaboration $collaboration, User $actor, array $address): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $address) {
+            if ($actor->id !== $c->influencerUserId()) {
+                throw CollaborationException::forbidden('creator_only');
+            }
+            $this->requireState($c, $c->giftBy() === 'post' && $c->gift_sent_at === null ? [Status::Confirmed] : [], 'give an address for');
+            $again = $c->gift_address_at !== null;
+            $c->forceFill(['gift_address' => $address, 'gift_address_at' => now(), 'gift_reminders' => 0])->save();
+            $this->record($c, 'gift_address', $actor, $c->status, $c->status, $again ? ['changed' => true] : []);
+
+            return $c;
+        });
+    }
+
+    /** The brand has posted it, with a tracking link or a word if it likes. */
+    public function giftSent(Collaboration $collaboration, User $actor, ?string $note = null): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $note) {
+            if ($actor->id !== $c->brandUserId()) {
+                throw CollaborationException::forbidden('brand_only');
+            }
+            $this->requireState($c, $c->awaitsPosting() ? [Status::Confirmed] : [], 'send');
+            $c->forceFill(['gift_sent_at' => now(), 'gift_note' => blank($note) ? null : trim((string) $note), 'gift_reminders' => 0])->save();
+            $this->record($c, 'gift_sent', $actor, $c->status, $c->status);
+
+            return $c;
+        });
+    }
+
+    /** The creator has it: that completes it. */
+    public function received(Collaboration $collaboration, User $actor): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor) {
+            if ($actor->id !== $c->influencerUserId()) {
+                throw CollaborationException::forbidden('creator_only');
+            }
+            $this->requireState($c, $c->is_gift && ! $c->awaitsAddress() ? [Status::Confirmed] : [], 'receive');
+
+            return $this->move($c, Status::Completed, 'received', $actor);
+        });
+    }
+
+    /**
+     * The visit happened. Attendance has no delivery step: the check-in is the proof, so it completes at once.
+     *
+     * @param  array<string, mixed>  $payload
+     */
     private function arrive(Collaboration $c, User $actor, string $method, array $payload = []): Collaboration
     {
         $attendance = $c->isAttendance();
 
         return $this->move($c, $attendance ? Status::Completed : Status::CheckedIn, 'checked_in', $actor, [
             'checked_in_at' => now(),
-            ...($attendance
-                ? ['completed_at' => now(), 'rating_closes_at' => now()->addDays((int) config('collaboration.rating_days'))]
-                : ['deliver_by' => now()->addDays((int) ($c->agreed()['deliver_days'] ?? 14))]),
+            ...($attendance ? [] : ['deliver_by' => now()->addDays(Terms::daysFor($c->agreed()))]),
             'arrival_asked_at' => null,
             'arrival_asked_creator_at' => null,
             'no_show_at' => null,
@@ -528,14 +713,14 @@ class CollaborationMachine
     // Delivery
     /**
      * Blind mutual rating: one to five stars and, if they like, a comment, once
-     * each from the delivery on (an event: from the check-in). Neither side sees
-     * the other's until both are in or the 14 days are over (user decisions 2026-12-25).
+     * each, from the completion on. Neither side sees the other's until both are in
+     * or the 7 days are over (user decision 2026-12-30).
      */
     public function rate(Collaboration $collaboration, User $actor, int $stars, ?string $comment = null): Collaboration
     {
         return $this->locked($collaboration, function (Collaboration $c) use ($actor, $stars, $comment) {
             $party = $c->partyOf($actor) ?? throw CollaborationException::forbidden();
-            $this->requireState($c, [Status::Delivered, Status::Completed], 'rate');
+            $this->requireState($c, $c->is_gift ? [] : [Status::Completed], 'rate');
             $by = $party === 'brand' ? 'brand' : 'creator';
             if ($c->{"{$by}_rated_at"} !== null) {
                 throw CollaborationException::alreadyRated();
@@ -584,9 +769,11 @@ class CollaborationMachine
                 if (! $c || ! in_array($c->status, [Status::Requested, Status::Waitlisted, Status::Confirmed, Status::CheckedIn], true)) {
                     return;
                 }
-                // What their status gave them when they asked stays theirs.
-                $standing = Reputation::STATUSES[max((int) $c->influencer->status_rank, Reputation::rank((string) ($c->agreed()['extra']['status'] ?? 'member')))];
-                $new = Terms::of($offer, $standing);
+                $new = Terms::of($offer);
+                // A corrected code or pick-up time is for those who already have the gift too: nothing to agree to.
+                if ($c->is_gift && $c->terms !== null && ($c->terms['gift_details'] ?? null) !== $new['gift_details']) {
+                    $c->forceFill(['terms' => ['gift_details' => $new['gift_details']] + $c->terms])->save();
+                }
                 $changed = Terms::changed($c->agreed(), $new);
                 if (! $changed) {
                     // Changed back to what was agreed: nothing left to ask.
@@ -627,6 +814,10 @@ class CollaborationMachine
                 $set['terms'] = $c->terms_proposed;
                 // The party never grows beyond what is allowed now.
                 $set['party_size'] = min((int) $c->party_size, (int) $c->terms_proposed['guests_allowed'] + 1);
+                if ($c->status === Status::CheckedIn && $c->checked_in_at !== null) {
+                    $set['deliver_by'] = max(now()->addDay(), $c->checked_in_at->copy()->addDays(Terms::daysFor($c->terms_proposed)));
+                    $set['deliver_overdue_at'] = $set['deliver_reminded_at'] = null;
+                }
             }
             $c->forceFill($set)->save();
             $this->record($c, $accept ? 'terms_accepted' : 'terms_kept', $actor, $c->status, $c->status);
@@ -716,10 +907,10 @@ class CollaborationMachine
         }
     }
 
-    /** 72 hours to answer a request, less when the date is closer. */
+    /** Seven days to answer, less when the date is closer (user decision 2026-12-30). */
     private function answerBy(?OfferSlot $slot): CarbonInterface
     {
-        $by = now()->addHours((int) config('collaboration.answer_hours'));
+        $by = now()->addDays((int) config('collaboration.answer_days'));
 
         return $slot && $slot->starts_at->lt($by) ? $slot->starts_at->copy() : $by;
     }
@@ -729,7 +920,7 @@ class CollaborationMachine
     {
         return $this->locked($collaboration, function (Collaboration $c) use ($actor, $slotId) {
             $c->partyOf($actor) ?? throw CollaborationException::forbidden();
-            $this->requireState($c, [Status::Confirmed], 'reschedule');
+            $this->requireState($c, $c->is_gift ? [] : [Status::Confirmed], 'reschedule');
             if ($c->awaitsArrivalAnswer()) {
                 throw CollaborationException::notBookable('visit_over');
             }
@@ -832,8 +1023,6 @@ class CollaborationMachine
                 'deliver_reminded_at' => null,
                 'deliver_overdue_at' => null,
                 'terms_proposed' => null,
-                // Rating opens with the first delivery (user decision 2026-12-25).
-                'rating_closes_at' => $c->rating_closes_at ?? now()->addDays((int) config('collaboration.rating_days')),
             ], $resubmitted ? ['resubmitted' => true] : []);
         });
     }
@@ -878,7 +1067,7 @@ class CollaborationMachine
             }
             $this->requireState($c, [Status::Delivered], 'approve');
 
-            return $this->move($c, Status::Completed, 'completed', $actor, ['completed_at' => now()]);
+            return $this->move($c, Status::Completed, 'completed', $actor);
         });
     }
 
@@ -914,12 +1103,12 @@ class CollaborationMachine
      * and expire; late content is reminded and handed to the brand to decide;
      * delivered work nobody answers is released; ratings close.
      *
-     * @return array{asked_brand: int, asked_creator: int, unresolved: int, reminded: int, expired: int, reschedules_lapsed: int, delivery_reminded: int, delivery_overdue: int, auto_released: int, ratings_closed: int}
+     * @return array{asked_brand: int, asked_creator: int, unresolved: int, reminded: int, expired: int, reschedules_lapsed: int, delivery_reminded: int, delivery_overdue: int, auto_released: int, ratings_closed: int, gift_reminded: int, gifts_lapsed: int, gifts_received: int, addresses_forgotten: int}
      */
     public function sweep(?CarbonInterface $now = null): array
     {
         $now ??= now();
-        $counts = ['asked_brand' => 0, 'asked_creator' => 0, 'unresolved' => 0, 'reminded' => 0, 'expired' => 0, 'reschedules_lapsed' => 0, 'delivery_reminded' => 0, 'delivery_overdue' => 0, 'auto_released' => 0, 'ratings_closed' => 0];
+        $counts = ['asked_brand' => 0, 'asked_creator' => 0, 'unresolved' => 0, 'reminded' => 0, 'expired' => 0, 'reschedules_lapsed' => 0, 'delivery_reminded' => 0, 'delivery_overdue' => 0, 'auto_released' => 0, 'ratings_closed' => 0, 'gift_reminded' => 0, 'gifts_lapsed' => 0, 'gifts_received' => 0, 'addresses_forgotten' => 0];
         $each = function (string $count, Builder $query, callable $do) use (&$counts): void {
             foreach ($query->pluck('id') as $id) {
                 $counts[$count] += (int) DB::transaction(function () use ($id, $do) {
@@ -931,7 +1120,7 @@ class CollaborationMachine
         };
 
         // The day after (user decision 2026-12-25). An any-time date is kept at 23:59 UTC: 14 hours later that day is over everywhere a brand may be.
-        $each('asked_brand', Collaboration::query()->where('status', Status::Confirmed->value)->whereNull('arrival_asked_at')
+        $each('asked_brand', Collaboration::query()->where('status', Status::Confirmed->value)->where('is_gift', false)->whereNull('arrival_asked_at')
             ->whereHas('slot', fn ($q) => $q->whereRaw("COALESCE(ends_at, starts_at) + (CASE WHEN any_time THEN interval '14 hours' ELSE interval '12 hours' END) < ?", [$now])), function (Collaboration $c) use ($now) {
                 if ($c->status !== Status::Confirmed || $c->arrival_asked_at !== null) {
                     return false;
@@ -953,27 +1142,33 @@ class CollaborationMachine
             $counts['unresolved'] += (int) $this->system($id, [Status::Confirmed], Status::Expired, 'unresolved');
         }
 
-        $hours = array_values((array) config('collaboration.answer_reminder_hours'));
-        foreach ($hours as $n => $after) {
-            $each('reminded', Collaboration::query()->where('status', Status::Requested->value)->where('answer_reminders', $n)
-                ->whereNotNull('answer_by')->where('answer_by', '>', $now)
-                ->where('answer_by', '<=', $now->copy()->addHours((int) config('collaboration.answer_hours') - $after)), function (Collaboration $c) use ($n) {
-                    if ($c->status !== Status::Requested || (int) $c->answer_reminders !== $n) {
-                        return false;
-                    }
-                    $c->forceFill(['answer_reminders' => $n + 1])->save();
-                    $this->record($c, 'answer_reminder', null, $c->status, $c->status);
-                });
+        // Whoever has to answer is reminded twice, and once more the day before the date.
+        $undecided = fn () => Collaboration::query()->where('status', Status::Requested->value)->where('walk_in', false)->where(fn ($q) => $q->whereNull('answer_by')->orWhere('answer_by', '>', $now));
+        $remind = fn (int $n) => function (Collaboration $c) use ($n) {
+            if ($c->status !== Status::Requested || (int) $c->answer_reminders >= $n) {
+                return false;
+            }
+            $c->forceFill(['answer_reminders' => $n])->save();
+            $this->record($c, 'answer_reminder', null, $c->status, $c->status);
+        };
+        $steps = array_values((array) config('collaboration.answer_reminder_days'));
+        // The last one first, so that two never go out together.
+        $each('reminded', $undecided()->where('answer_reminders', '<', count($steps) + 1)->where('asked_at', '<=', $now->copy()->subHours(6))
+            ->whereHas('slot', fn ($q) => $q->where('starts_at', '>', $now)->where('starts_at', '<=', $now->copy()->addDay())), $remind(count($steps) + 1));
+        foreach (array_reverse($steps, true) as $n => $days) {
+            $each('reminded', $undecided()->where('answer_reminders', '<', $n + 1)->where('asked_at', '<=', $now->copy()->subDays((int) $days)), $remind($n + 1));
         }
 
         $stale = Collaboration::query()
             ->whereIn('status', [Status::Requested->value, Status::Waitlisted->value])
-            ->where(fn ($q) => $q->whereHas('slot', fn ($s) => $s->where('starts_at', '<', $now))
+            ->where(fn ($q) => $q->whereHas('slot', fn ($s) => $s->where('walk_in', false)->where('starts_at', '<', $now))
                 ->orWhere(fn ($w) => $w->where('status', Status::Requested->value)->where('answer_by', '<=', $now)))
             ->pluck('id');
         foreach ($stale as $id) {
             $counts['expired'] += (int) $this->system($id, [Status::Requested, Status::Waitlisted], Status::Expired, 'expired');
         }
+
+        $this->sweepGifts($now, $each, $counts);
 
         // A proposed date that has started can no longer be accepted: drop the proposal, the booking keeps its date.
         $lapsed = Collaboration::query()
@@ -992,10 +1187,21 @@ class CollaborationMachine
             $counts['reschedules_lapsed']++;
         }
 
-        // Content: a reminder the day before the deadline, then it is the brand's turn.
-        $each('delivery_reminded', Collaboration::query()->where('status', Status::CheckedIn->value)->whereNull('deliver_reminded_at')
-            ->where('deliver_by', '>', $now)->where('deliver_by', '<=', $now->copy()->addDay()), function (Collaboration $c) use ($now) {
+        // Without a deadline one word halfway; the day before the end comes the usual reminder.
+        $each('delivery_reminded', Collaboration::query()->where('status', Status::CheckedIn->value)->whereNull('deliver_reminded_at')->whereRaw("(terms->>'deliver_days')::int = ".Terms::FLEXIBLE)
+            ->where('deliver_by', '>', $now->copy()->addDays(2))->where('deliver_by', '<=', $now->copy()->addDays(intdiv(Terms::FLEXIBLE_DAYS, 2))), function (Collaboration $c) use ($now) {
                 if ($c->status !== Status::CheckedIn || $c->deliver_reminded_at !== null) {
+                    return false;
+                }
+                $c->forceFill(['deliver_reminded_at' => $now])->save();
+                $this->record($c, 'delivery_reminder', null, $c->status, $c->status, ['early' => true]);
+            });
+        // Content: a reminder the day before the deadline, then it is the brand's turn.
+        $soon = fn (Collaboration $c) => $c->deliver_reminded_at === null || $c->deliver_reminded_at->lt($c->deliver_by->copy()->subDays(2));
+        $each('delivery_reminded', Collaboration::query()->where('status', Status::CheckedIn->value)
+            ->where(fn ($q) => $q->whereNull('deliver_reminded_at')->orWhereRaw("deliver_reminded_at < deliver_by - interval '2 days'"))
+            ->where('deliver_by', '>', $now)->where('deliver_by', '<=', $now->copy()->addDay()), function (Collaboration $c) use ($now, $soon) {
+                if ($c->status !== Status::CheckedIn || ! $soon($c)) {
                     return false;
                 }
                 $c->forceFill(['deliver_reminded_at' => $now])->save();
@@ -1015,12 +1221,12 @@ class CollaborationMachine
         foreach ($waiting as $c) {
             $days = (int) config($c->requiresContentApproval() ? 'collaboration.auto_release_days' : 'collaboration.review_release_days');
             if ($c->delivered_at->lte($now->copy()->subDays($days))) {
-                $counts['auto_released'] += (int) $this->system($c->id, [Status::Delivered], Status::Completed, 'auto_released', ['completed_at' => $now]);
+                $counts['auto_released'] += (int) $this->system($c->id, [Status::Delivered], Status::Completed, 'auto_released');
             }
         }
 
-        // After 14 days a rating counts and is shown, also when the other side never gave one.
-        $each('ratings_closed', Collaboration::query()->whereIn('status', [Status::Delivered->value, Status::Completed->value])->whereNull('ratings_closed_at')
+        // After 7 days a rating counts and is shown, also when the other side never gave one.
+        $each('ratings_closed', Collaboration::query()->where('status', Status::Completed->value)->whereNull('ratings_closed_at')
             ->where('rating_closes_at', '<=', $now)->where(fn ($q) => $q->whereNull('brand_rated_at')->orWhereNull('creator_rated_at')), function (Collaboration $c) use ($now) {
                 if ($c->ratings_closed_at !== null) {
                     return false;
@@ -1032,6 +1238,49 @@ class CollaborationMachine
             });
 
         return $counts;
+    }
+
+    /** Gifts that wait for somebody: an address, the parcel, a word that it has arrived. */
+    private function sweepGifts(CarbonInterface $now, callable $each, array &$counts): void
+    {
+        $ago = fn (string $key) => $now->copy()->subDays((int) config("collaboration.{$key}"));
+        $gifts = fn () => Collaboration::query()->where('status', Status::Confirmed->value)->where('is_gift', true);
+        $post = "terms->>'gift_by' = 'post'";
+        $remind = fn (int $n, string $type) => function (Collaboration $c) use ($n, $type) {
+            if ($c->status !== Status::Confirmed || (int) $c->gift_reminders >= $n) {
+                return false;
+            }
+            $c->forceFill(['gift_reminders' => $n])->save();
+            $this->record($c, $type, null, $c->status, $c->status);
+        };
+
+        // No address: reminded twice, then somebody else may have it.
+        $lapsed = $gifts()->whereRaw($post)->whereNull('gift_address_at')->where('confirmed_at', '<=', $ago('gift_address_days'))->get(['id', 'offer_slot_id']);
+        foreach ($lapsed as $gift) {
+            if ($this->system((int) $gift->id, [Status::Confirmed], Status::Expired, 'gift_lapsed')) {
+                $counts['gifts_lapsed']++;
+                $this->promoteWaitlist((int) $gift->offer_slot_id);
+            }
+        }
+        foreach (array_reverse(array_values((array) config('collaboration.gift_address_reminder_days')), true) as $n => $days) {
+            $each('gift_reminded', $gifts()->whereRaw($post)->whereNull('gift_address_at')->where('gift_reminders', '<', $n + 1)
+                ->where('confirmed_at', '<=', $now->copy()->subDays((int) $days)), $remind($n + 1, 'gift_address_reminder'));
+        }
+        // An address, and nothing sent.
+        $each('gift_reminded', $gifts()->whereNotNull('gift_address_at')->whereNull('gift_sent_at')->where('gift_reminders', 0)
+            ->where('gift_address_at', '<=', $ago('gift_send_reminder_days')), $remind(1, 'gift_send_reminder'));
+        // Sent, or ready to be collected or used: has it arrived? After a month it has.
+        $theirs = fn (string $key) => $gifts()->where(fn ($q) => $q->where('gift_sent_at', '<=', $ago($key))
+            ->orWhere(fn ($w) => $w->whereRaw("NOT ({$post})")->where('confirmed_at', '<=', $ago($key))));
+        foreach ($theirs('gift_received_days')->pluck('id') as $id) {
+            $counts['gifts_received'] += (int) $this->system((int) $id, [Status::Confirmed], Status::Completed, 'auto_released');
+        }
+        $each('gift_reminded', $theirs('gift_arrived_reminder_days')->where('gift_reminders', 0), $remind(1, 'gift_arrived_reminder'));
+
+        // The address goes 30 days after it was needed (it is in the privacy policy).
+        $counts['addresses_forgotten'] = Collaboration::query()->whereNotNull('gift_address')->whereNotIn('status', Status::activeValues())
+            ->whereRaw('COALESCE(completed_at, cancelled_at, updated_at) <= ?', [$now->copy()->subDays(\App\Domain\Membership\Retention::GIFT_ADDRESS_DAYS)])
+            ->update(['gift_address' => null]);
     }
 
     // ------------------------------------------------------------------
@@ -1084,6 +1333,10 @@ class CollaborationMachine
     private function move(Collaboration $c, Status $to, string $type, ?User $actor, array $set = [], array $payload = []): Collaboration
     {
         $from = $c->status;
+        // Whatever completes it opens the ratings, for a few days (a gift has none).
+        if ($to === Status::Completed) {
+            $set += ['completed_at' => now(), 'rating_closes_at' => $c->is_gift ? null : now()->addDays((int) config('collaboration.rating_days'))];
+        }
         $c->forceFill(array_merge(['status' => $to], $set))->save();
         $this->record($c, $type, $actor, $from, $to, $payload);
 

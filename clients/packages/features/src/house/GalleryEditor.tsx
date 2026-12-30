@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Cover, Icon, cx } from '@collabhub/ui';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { useReorder } from '../account/useReorder';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useStageCover } from './queries';
 
@@ -13,22 +14,38 @@ export interface GalleryItem {
 const MAX_PHOTOS = 5;
 
 /**
- * An invitation's photos, one to five: the first is the cover. Add (framed
- * 16:9 in the cropper), make any photo the cover, or remove one (never the
- * last). Reports the new order; the screen decides when to save it.
+ * An invitation's photos, one to five: the chosen one large, all of them small
+ * below it, held and dragged into another order; the first is the cover (user
+ * decision 2026-12-30). Reports the new order; the screen decides when to save it.
  */
 export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[]; onChange: (next: GalleryItem[]) => void; busy?: boolean }) {
   const picker = useRef<PhotoPickerHandle>(null);
   const stage = useStageCover();
-  const full = items.length >= MAX_PHOTOS;
+  const [chosen, setChosen] = useState<string | null>(null);
   const working = busy || stage.isPending;
+  const shown = items.find((i) => i.key === chosen) ?? items[0];
+  const n = shown ? items.indexOf(shown) + 1 : 0;
+  const reorder = useReorder(items.map((i) => i.key), (keys) => onChange(keys.map((k) => items.find((i) => i.key === k)!)), !!working);
+  const round = 'glass flex size-10 items-center justify-center rounded-round text-fg outline-focus focus-visible:outline-2 disabled:opacity-50';
 
   return (
     <div className="flex flex-col gap-3">
-      {items[0] ? (
+      {shown ? (
         <div className="relative">
-          <Cover src={items[0].url} alt={t('builder.cover')} />
-          <span className="ch-caps glass pointer-events-none absolute top-3 left-3 rounded-pill px-2.5 py-1 text-2xs text-fg">{t('builder.coverTag')}</span>
+          <Cover src={shown.url} alt={t('builder.photoN', { n })} />
+          {n === 1 ? <span className="ch-photo-tag ch-caps glass pointer-events-none absolute bottom-3 left-3 rounded-pill px-2.5 py-1 text-2xs text-fg">{t('builder.coverTag')}</span> : null}
+          <span className="on-dark absolute top-3 right-3 flex gap-2">
+            {n > 1 ? (
+              <button type="button" disabled={working} aria-label={`${t('builder.makeCover')} (${t('builder.photoN', { n })})`} title={t('builder.makeCover')} onClick={() => onChange([shown, ...items.filter((i) => i !== shown)])} className={round}>
+                <Icon name="star" size="sm" />
+              </button>
+            ) : null}
+            {items.length > 1 ? (
+              <button type="button" disabled={working} aria-label={`${t('builder.removePhoto')} (${t('builder.photoN', { n })})`} title={t('builder.removePhoto')} onClick={() => onChange(items.filter((i) => i !== shown))} className={round}>
+                <Icon name="close" size="sm" />
+              </button>
+            ) : null}
+          </span>
         </div>
       ) : (
         <button
@@ -43,64 +60,35 @@ export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[];
       )}
 
       {items.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2 md:grid-cols-5 md:gap-3">
-          {items.map((item, i) => (
-            <li key={item.key} className={cx('relative overflow-hidden rounded-md ring-1', i === 0 ? 'ring-action' : 'ring-border')}>
-              <img src={item.url} alt={t('builder.photoN', { n: i + 1 })} className="aspect-video w-full object-cover" />
-              <span className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
-                {i > 0 ? (
-                  <button
-                    type="button"
-                    disabled={working}
-                    aria-label={`${t('builder.makeCover')} (${t('builder.photoN', { n: i + 1 })})`}
-                    title={t('builder.makeCover')}
-                    onClick={() => onChange([item, ...items.filter((_, j) => j !== i)])}
-                    className="glass flex size-8 items-center justify-center rounded-round text-fg outline-focus focus-visible:outline-2 disabled:opacity-50"
-                  >
-                    <Icon name="star" size="sm" />
+        <>
+          <ul className="grid grid-cols-5 gap-2 md:gap-3">
+            {items.map((item, i) => {
+              const { className, ...held } = reorder.bind(item.key, i);
+              return (
+                <li key={item.key} {...held} className={cx('ch-holds', className)}>
+                  <button type="button" aria-label={t('builder.photoN', { n: i + 1 })} aria-pressed={item === shown} onClick={() => setChosen(item.key)} className={cx('tap block w-full overflow-hidden rounded-md outline-focus focus-visible:outline-2', item === shown ? 'ring-2 ring-action' : 'ring-1 ring-border')}>
+                    <img src={item.url} alt="" draggable={false} className="aspect-square w-full object-cover" />
                   </button>
-                ) : (
-                  <span />
-                )}
-                {items.length > 1 ? (
-                  <button
-                    type="button"
-                    disabled={working}
-                    aria-label={`${t('builder.removePhoto')} (${t('builder.photoN', { n: i + 1 })})`}
-                    title={t('builder.removePhoto')}
-                    onClick={() => onChange(items.filter((_, j) => j !== i))}
-                    className="glass flex size-8 items-center justify-center rounded-round text-fg outline-focus focus-visible:outline-2 disabled:opacity-50"
-                  >
-                    <Icon name="close" size="sm" />
-                  </button>
-                ) : null}
-              </span>
-            </li>
-          ))}
-          {full ? null : (
-            <li>
-              <button
-                type="button"
-                disabled={working}
-                onClick={() => picker.current?.open()}
-                className="tap flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-md bg-surface text-fg-muted ring-1 ring-border-strong ring-inset outline-focus focus-visible:outline-2 disabled:opacity-50"
-              >
-                <Icon name="plus" size="sm" />
-                <span className="ch-caps text-2xs">{t('builder.addPhoto')}</span>
-              </button>
-            </li>
-          )}
-        </ul>
+                </li>
+              );
+            })}
+            {items.length < MAX_PHOTOS ? (
+              <li>
+                <button type="button" disabled={working} aria-label={t('builder.addPhoto')} onClick={() => picker.current?.open()} className="tap flex aspect-square w-full items-center justify-center rounded-md border border-dashed border-border-strong text-fg outline-focus focus-visible:outline-2 disabled:opacity-50">
+                  <Icon name="plus" size="sm" />
+                </button>
+              </li>
+            ) : null}
+          </ul>
+          {items.length > 1 ? <p className="px-1 text-sm text-fg-muted">{t('builder.photosOrder')}</p> : null}
+        </>
       ) : null}
-      <p className="text-xs text-fg-muted">
-        {t('builder.photosHint')} {items.length > 0 ? `· ${t('builder.photosCount', { count: items.length })}` : ''}
-      </p>
 
       <PhotoPicker
         ref={picker}
         kind="cover"
         busy={working}
-        onPicked={(file) => stage.mutateAsync(file).then((r) => onChange([...items, { key: r.cover, url: r.url }]))}
+        onPicked={(file) => stage.mutateAsync(file).then((r) => { setChosen(r.cover); onChange([...items, { key: r.cover, url: r.url }]); })}
       />
     </div>
   );

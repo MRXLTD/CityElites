@@ -4,19 +4,18 @@ namespace App\Domain\Collaboration;
 
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
-use Illuminate\Support\Carbon;
 
 /**
  * A member's status: Member, Insider, Club or City Elite (user decision
  * 2026-12-18). A rating counts once both sides have rated or the 14 days for it
  * are over; four stars and more are positive (user decision 2026-12-25).
- * Every rule of a status must hold, and the status is worked out afresh each
- * time, so it can go down as well as up. Members never see the percentage;
- * the app words the status. An admin may fix a creator's status
- * (`influencer_profiles.status_override`); it then holds, whatever the rules
- * say, until they set it back to automatic. `earned` keeps what the rules say.
+ * Every rule of a status must hold when it is reached; from then on it stays,
+ * whatever comes after (`status_reached`; user decision 2026-12-30). Members never
+ * see the percentage; the app words the status. An admin may fix a creator's status
+ * (`influencer_profiles.status_override`), also a lower one; it then holds
+ * until they set it back to automatic. `earned` is what was reached.
  *
- * @phpstan-type Rating array{positive: bool, partner: int, at: Carbon|null}
+ * @phpstan-type Rating array{positive: bool, partner: int}
  */
 final class Reputation
 {
@@ -33,33 +32,33 @@ final class Reputation
     /**
      * What each status asks for: counted collaborations, share rated
      * positively (%), different partners (brands for a creator, creators for
-     * a brand), no no-show in the last N months, and a counted collaboration
-     * in the last N months.
+     * a brand), and no no-show in the last N months.
      */
     public const RULES = [
-        'insider' => ['rated' => 5, 'score' => 80, 'partners' => 0, 'no_show_months' => null, 'active_months' => null],
-        'club' => ['rated' => 15, 'score' => 88, 'partners' => 5, 'no_show_months' => null, 'active_months' => null],
-        'city_elite' => ['rated' => 30, 'score' => 95, 'partners' => 10, 'no_show_months' => 12, 'active_months' => 6],
+        'insider' => ['rated' => 5, 'score' => 80, 'partners' => 0, 'no_show_months' => null],
+        'club' => ['rated' => 15, 'score' => 88, 'partners' => 5, 'no_show_months' => null],
+        'city_elite' => ['rated' => 30, 'score' => 95, 'partners' => 10, 'no_show_months' => 12],
     ];
 
     /** @return array{status: string, earned: string, set_by_admin: bool, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null} */
     public static function forCreator(InfluencerProfile $p): array
     {
         $rated = Collaboration::query()->where('influencer_profile_id', $p->id)->ratedBy('brand')
-            ->get(['brand_profile_id', 'brand_rates_creator', 'brand_rated_at', 'creator_rated_at'])
+            ->get(['brand_profile_id', 'brand_rates_creator'])
             ->map(fn (Collaboration $c) => [
                 'positive' => (bool) $c->brand_rates_creator,
                 'partner' => (int) $c->brand_profile_id,
-                'at' => self::later($c->brand_rated_at, $c->creator_rated_at),
             ]);
-        $completed = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)->count();
+        $completed = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)->visits()->count();
         $noShows = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::NoShow->value)
             ->whereHas('slot', fn ($q) => $q->where('starts_at', '>=', now()->subMonths(12)))->count();
         // Three late cancellations within a year weigh as one no-show (user decision 2026-12-25).
         $noShows += intdiv(self::lateCancels('influencer', $p->id), (int) config('collaboration.late_cancels_per_no_show'));
 
-        $standing = self::withOverride(self::standing($rated->values()->all(), $completed, $noShows), $p->status_override);
-        self::remember($p, $standing['status']);
+        $now = self::standing($rated->values()->all(), $completed, $noShows);
+        $reached = max(self::rank($now['status']), (int) $p->status_reached);
+        $standing = self::withOverride(['status' => self::STATUSES[$reached]] + $now, $p->status_override);
+        self::remember($p, $standing['status'], $reached);
 
         return $standing;
     }
@@ -68,14 +67,15 @@ final class Reputation
      * The status as a number on the profile, for what has to sort or filter
      * many creators: the Club, requests, waitlists, who sees an invitation.
      * Whoever works a status out leaves it there; `statuses:refresh` does it
-     * for everybody once a day, because time alone can change it.
+     * for everybody once a day, because time alone can change it. Beside it the
+     * highest one ever earned.
      */
-    private static function remember(InfluencerProfile $p, string $status): void
+    private static function remember(InfluencerProfile $p, string $status, int $reached): void
     {
-        $rank = self::rank($status);
-        if ($p->exists && (int) $p->status_rank !== $rank) {
-            InfluencerProfile::query()->whereKey($p->id)->toBase()->update(['status_rank' => $rank]);
-            $p->forceFill(['status_rank' => $rank])->syncOriginalAttribute('status_rank');
+        $now = ['status_rank' => self::rank($status), 'status_reached' => $reached];
+        if ($p->exists && ((int) $p->status_rank !== $now['status_rank'] || (int) $p->status_reached !== $reached)) {
+            InfluencerProfile::query()->whereKey($p->id)->toBase()->update($now);
+            $p->forceFill($now)->syncOriginalAttributes(['status_rank', 'status_reached']);
         }
     }
 
@@ -109,7 +109,8 @@ final class Reputation
         return InfluencerProfile::query()->findMany($ids)->mapWithKeys(function (InfluencerProfile $p) use ($rated) {
             $elite = in_array($p->status_override, self::STATUSES, true)
                 ? $p->status_override === 'city_elite'
-                : ($rated[$p->id] ?? 0) >= self::RULES['city_elite']['rated'] && self::forCreator($p)['status'] === 'city_elite';
+                : (int) $p->status_reached === self::rank('city_elite')
+                    || (($rated[$p->id] ?? 0) >= self::RULES['city_elite']['rated'] && self::forCreator($p)['status'] === 'city_elite');
 
             return [(int) $p->id => $elite];
         })->all();
@@ -142,13 +143,12 @@ final class Reputation
     public static function forBrand(BrandProfile $p): array
     {
         $rated = Collaboration::query()->where('brand_profile_id', $p->id)->ratedBy('creator')
-            ->get(['influencer_profile_id', 'creator_rates_brand', 'brand_rated_at', 'creator_rated_at'])
+            ->get(['influencer_profile_id', 'creator_rates_brand'])
             ->map(fn (Collaboration $c) => [
                 'positive' => (bool) $c->creator_rates_brand,
                 'partner' => (int) $c->influencer_profile_id,
-                'at' => self::later($c->brand_rated_at, $c->creator_rated_at),
             ]);
-        $completed = Collaboration::query()->where('brand_profile_id', $p->id)->where('status', Status::Completed->value)->count();
+        $completed = Collaboration::query()->where('brand_profile_id', $p->id)->where('status', Status::Completed->value)->visits()->count();
         $figures = self::standing($rated->values()->all(), $completed);
 
         return ['score' => $figures['score'], 'rated' => $figures['rated'], 'partners' => $figures['partners'], 'completed' => $figures['completed']];
@@ -218,23 +218,20 @@ final class Reputation
     }
 
     /**
-     * @param  list<Rating|bool>  $ratings  counted collaborations (a bare bool = positive or not, from one partner, now)
+     * @param  list<Rating|bool>  $ratings  counted collaborations (a bare bool = positive or not, from one partner)
      * @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
      */
-    public static function standing(array $ratings, int $completed, int $recentNoShows = 0, ?Carbon $now = null): array
+    public static function standing(array $ratings, int $completed, int $recentNoShows = 0): array
     {
-        $now ??= now();
-        $ratings = array_map(fn ($r) => is_bool($r) ? ['positive' => $r, 'partner' => 0, 'at' => $now] : $r, $ratings);
+        $ratings = array_map(fn ($r) => is_bool($r) ? ['positive' => $r, 'partner' => 0] : $r, $ratings);
         $rated = count($ratings);
         $score = $rated ? (int) floor(count(array_filter($ratings, fn ($r) => $r['positive'])) / $rated * 100) : null;
         $partners = count(array_unique(array_filter(array_column($ratings, 'partner'))));
-        $latest = collect($ratings)->pluck('at')->filter()->max();
 
         $status = 'member';
         foreach (self::RULES as $name => $rule) {
             $ok = $rated >= $rule['rated'] && $score !== null && $score >= $rule['score'] && $partners >= $rule['partners']
-                && ($rule['no_show_months'] === null || $recentNoShows === 0)
-                && ($rule['active_months'] === null || ($latest !== null && $latest->greaterThanOrEqualTo($now->copy()->subMonths($rule['active_months']))));
+                && ($rule['no_show_months'] === null || $recentNoShows === 0);
             if (! $ok) {
                 break;
             }
@@ -252,17 +249,34 @@ final class Reputation
         ];
     }
 
+    /**
+     * The way from a creator's status to the next one, for a bar without numbers on their own
+     * profile (user decision 2026-12-30): how far they are with whatever is furthest behind,
+     * counted from where their present status begins. Never full before the next one is theirs:
+     * how they were rated and a no-show count as well, and the bar does not say so.
+     *
+     * @return array{from: string, to: string, share: int}|null null: the highest there is
+     */
+    public static function next(InfluencerProfile $p): ?array
+    {
+        $now = self::forCreator($p);
+        $to = self::STATUSES[self::rank($now['status']) + 1] ?? null;
+        if ($to === null) {
+            return null;
+        }
+        $begin = self::RULES[$now['status']] ?? ['rated' => 0, 'partners' => 0];
+        $parts = [];
+        foreach (['rated', 'partners'] as $what) {
+            $way = self::RULES[$to][$what] - $begin[$what];
+            $parts[] = $way > 0 ? ($now[$what] - $begin[$what]) / $way : 1;
+        }
+
+        return ['from' => self::LABELS[$now['status']], 'to' => self::LABELS[$to], 'share' => (int) round(max(0, min(0.95, ...$parts)) * 100)];
+    }
+
     /** True when $status is at least $min. */
     public static function atLeast(string $status, string $min): bool
     {
         return array_search($status, self::STATUSES, true) >= array_search($min, self::STATUSES, true);
-    }
-
-    private static function later(mixed $a, mixed $b): ?Carbon
-    {
-        $a = $a ? Carbon::parse($a) : null;
-        $b = $b ? Carbon::parse($b) : null;
-
-        return $a && $b ? ($a->greaterThan($b) ? $a : $b) : ($a ?? $b);
     }
 }

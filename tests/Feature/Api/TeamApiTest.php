@@ -193,11 +193,11 @@ class TeamApiTest extends TestCase
         $this->assertSame('Ana Reis', $c->events()->whereNotNull('person_name')->sole()->person_name);
         $message = $this->postJson("/api/v1/collaborations/{$c->code}/messages", ['body' => 'See you on Friday!'])->assertSuccessful()->json('id');
 
-        // The brand's other people see who wrote it; Ana herself sees her own.
+        // Everybody else reads the first name of whoever wrote it (user decision 2026-12-30); Ana herself sees her own.
         $this->getJson("/api/v1/collaborations/{$c->code}/thread")->assertOk()->assertJsonPath('messages.0.author', null)->assertJsonPath('messages.0.mine', true)->assertJsonPath('messages.0.changeable', true);
-        $this->as($this->brand->user)->getJson("/api/v1/collaborations/{$c->code}/thread")->assertOk()->assertJsonPath('messages.0.author', 'Ana Reis')->assertJsonPath('messages.0.mine', true)->assertJsonPath('messages.0.changeable', false);
+        $this->as($this->brand->user)->getJson("/api/v1/collaborations/{$c->code}/thread")->assertOk()->assertJsonPath('messages.0.author', 'Ana')->assertJsonPath('messages.0.mine', true)->assertJsonPath('messages.0.changeable', false);
         $this->patchJson("/api/v1/messages/$message", ['body' => 'Changed'])->assertForbidden();
-        $this->as($creator)->getJson("/api/v1/collaborations/{$c->code}/thread")->assertOk()->assertJsonPath('messages.0.author', null)->assertJsonPath('messages.0.mine', false);
+        $this->as($creator)->getJson("/api/v1/collaborations/{$c->code}/thread")->assertOk()->assertJsonPath('messages.0.author', 'Ana')->assertJsonPath('messages.0.mine', false);
         $this->assertStringNotContainsString('Ana', $this->getJson('/api/v1/collaborations/'.$c->code)->getContent());
         $this->assertStringNotContainsString('Ana', $this->getJson('/api/v1/notifications')->getContent());
     }

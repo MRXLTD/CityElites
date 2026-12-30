@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Domain\Identity\LoginCodes;
 use App\Models\User;
+use App\Support\AppLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -42,8 +43,8 @@ class MembershipWelcome extends Mailable
                 'name' => $creator ? (string) ($this->user->influencerProfile?->known_as ?: $this->user->name) : (string) $this->user->name,
                 'url' => match (true) {
                     $creator => self::activationUrl((string) $number),
-                    $here => url('/invitations/new'),
-                    default => url('/login'),
+                    $here => AppLink::to('/invitations/new'),
+                    default => AppLink::to('/'),
                 },
             ],
         );

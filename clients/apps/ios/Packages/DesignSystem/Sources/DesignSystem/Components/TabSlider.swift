@@ -3,8 +3,8 @@ import UIKit
 
 /// The app's segmented "tab slider" (Bookings' lists, a brand's Invitations,
 /// a profile's two tabs, Appearance), 32pt high everywhere (user decision 2026-12-26).
-/// The open one is in the accent on dark, as in the tab bar, never on a solid block
-/// of it (user decision 2026-12-30). `counts` stand in bubbles beside the names.
+/// Neutral, as in Apple's own apps: plain words, a dark thumb (light mode: a white
+/// one), no accent (user decision 2026-12-30). `counts` stand in bubbles beside the names.
 ///
 /// iOS 26 and later: Apple's own segmented control on real Liquid Glass. Its
 /// thumb lifts into a glass lens under the finger and
@@ -97,20 +97,21 @@ private struct SegmentedControl: UIViewRepresentable {
         if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
         control.accessibilityLabel = title
         // Only when it changes: on a page's way up this is called on every frame.
-        let look = Look(size: fontSize, labels: labels, counts: counts, index: index, action: UIColor(theme.action), digits: UIColor(theme.actionFg), chosen: UIColor(theme.accent), thumb: UIColor(theme.thumb))
+        let look = Look(size: fontSize, labels: labels, counts: counts, index: index, words: UIColor(theme.fg), digits: UIColor(theme.bg))
         guard look != context.coordinator.look else { return }
         context.coordinator.look = look
         for (i, label) in labels.enumerated() {
             if counts[i] > 0 {
                 // A name with its bubble is one picture: Apple's control takes a title or a picture.
-                control.setImage(picture(label, count: counts[i], chosen: i == index, look), forSegmentAt: i)
+                control.setImage(picture(label, count: counts[i], look), forSegmentAt: i)
             } else if control.titleForSegment(at: i) != shown(label) {
                 control.setTitle(shown(label), forSegmentAt: i)
             }
         }
-        control.selectedSegmentTintColor = look.thumb
-        control.setTitleTextAttributes(attributes(look.size, theme.fgMuted), for: .normal)
-        control.setTitleTextAttributes(attributes(look.size, theme.accent), for: .selected)
+        // Neutral, as in Apple's own apps: no accent (user decision 2026-12-30).
+        control.selectedSegmentTintColor = UIColor(theme.bg)
+        control.setTitleTextAttributes(attributes(look.size, theme.fg), for: .normal)
+        control.setTitleTextAttributes(attributes(look.size, theme.fg), for: .selected)
     }
 
     struct Look: Equatable {
@@ -118,14 +119,12 @@ private struct SegmentedControl: UIViewRepresentable {
         let labels: [String]
         let counts: [Int]
         let index: Int
-        let action: UIColor
+        let words: UIColor
         let digits: UIColor
-        let chosen: UIColor
-        let thumb: UIColor
     }
 
-    private func picture(_ label: String, count: Int, chosen: Bool, _ look: Look) -> UIImage {
-        let words = NSAttributedString(string: shown(label), attributes: attributes(look.size, chosen ? theme.accent : theme.fgMuted))
+    private func picture(_ label: String, count: Int, _ look: Look) -> UIImage {
+        let words = NSAttributedString(string: shown(label), attributes: attributes(look.size, theme.fg))
         let font = UIFont.systemFont(ofSize: max(9, look.size - 2), weight: .bold)
         let number = NSAttributedString(string: "\(count)", attributes: [.font: font, .foregroundColor: look.digits])
         let text: CGSize = words.size()
@@ -136,7 +135,7 @@ private struct SegmentedControl: UIViewRepresentable {
         let image = UIGraphicsImageRenderer(size: size).image { _ in
             words.draw(at: CGPoint(x: 0, y: (size.height - text.height) / 2))
             let bubble = CGRect(x: size.width - wide, y: (size.height - high) / 2, width: wide, height: high)
-            look.action.setFill()
+            look.words.withAlphaComponent(0.88).setFill()
             UIBezierPath(roundedRect: bubble, cornerRadius: high / 2).fill()
             number.draw(at: CGPoint(x: bubble.midX - digits.width / 2, y: bubble.midY - digits.height / 2))
         }.withRenderingMode(.alwaysOriginal)
@@ -168,26 +167,17 @@ private struct SegmentedControl: UIViewRepresentable {
         func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
     }
 
-    private func shown(_ label: String) -> String { theme.tokens.type.controlUppercase ? label.uppercased() : label }
+    private func shown(_ label: String) -> String { label }
 
     private func attributes(_ size: CGFloat, _ color: Color) -> [NSAttributedString.Key: Any] {
-        [.font: UIFont.systemFont(ofSize: size, weight: weight), .kern: size * theme.tokens.type.controlTrackingEm, .foregroundColor: UIColor(color)]
+        [.font: UIFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: UIColor(color)]
     }
 
-    private var weight: UIFont.Weight {
-        switch theme.tokens.type.controlWeight {
-        case ..<450: return .regular
-        case ..<550: return .medium
-        case ..<650: return .semibold
-        default: return .bold
-        }
-    }
-
-    /// 12pt, or a little smaller when a label ("Requests 12") would be cut off.
+    /// 14pt, or a little smaller when a label ("Requests 12") would be cut off.
     private var fontSize: CGFloat {
-        guard width > 0, !labels.isEmpty else { return 12 }
+        guard width > 0, !labels.isEmpty else { return 14 }
         let room = width / CGFloat(labels.count) - 14
-        for size in stride(from: CGFloat(12), through: 9, by: -0.5) {
+        for size in stride(from: CGFloat(14), through: 9, by: -0.5) {
             let widest = labels.indices.map { i in
                 (shown(labels[i]) as NSString).size(withAttributes: attributes(size, .black)).width + (counts[i] > 9 ? 28 : counts[i] > 0 ? 22 : 0)
             }.max() ?? 0
@@ -218,17 +208,17 @@ private struct FrostedSlider<Value: Hashable>: View {
                 let count: Int = counts[option.value] ?? 0
                 HStack(spacing: 5) {
                     Text(option.label)
-                        .controlLabel(size: 12)
+                        .font(.system(size: 14, weight: .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .foregroundStyle(selected ? theme.accent : theme.fgMuted)
+                        .foregroundStyle(theme.fg)
                     if count > 0 { bubble(count) }
                 }
                     .padding(.horizontal, 6)
                     .frame(maxWidth: .infinity, minHeight: height)
                     .background {
                         if selected {
-                            Capsule().fill(theme.thumb).matchedGeometryEffect(id: "selected", in: namespace)
+                            Capsule().fill(theme.bg.opacity(0.75)).matchedGeometryEffect(id: "selected", in: namespace)
                         }
                     }
                     .contentShape(Rectangle())
@@ -266,9 +256,9 @@ private struct FrostedSlider<Value: Hashable>: View {
         Text("\(count)")
             .font(.system(size: 10, weight: .bold))
             .monospacedDigit()
-            .foregroundStyle(theme.actionFg)
+            .foregroundStyle(theme.bg)
             .padding(.horizontal, 4)
             .frame(minWidth: 17, minHeight: 17)
-            .background(theme.action, in: Capsule())
+            .background(theme.fg.opacity(0.88), in: Capsule())
     }
 }

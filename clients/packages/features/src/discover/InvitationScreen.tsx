@@ -1,25 +1,30 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Column, Columns, Cover, NameLink, PhotoFacts, Pill, QuietLink, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, PersonLine, Pill, QuietLink, Sheet, Stepper, TextArea, useToast, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
-import { mainFacts } from './InvitationCard';
-import { formatSlot, formatTime, reuseLabel, shortCount, statusLabel, statusTone } from '../format';
-import { ExtraCard, RewardsList } from '../rewards';
+import { AddressLink, CreateTile, PlaceCard, ReceiveTile, WhatToShow, rewardFits } from '../facts';
+import { formatDay, formatSlot, slotTime, statusLabel, statusTone } from '../format';
+import { SaveButton } from '../house/SaveButton';
+import { PhotoCardTop } from '../photo/PhotoTop';
+import { RewardsList } from '../rewards';
+import { tagOf } from './InvitationCard';
 import { ReportSheet } from '../trust/ReportSheet';
-import { useInvitation } from './queries';
+import { useInvitation, useSavedBrands } from './queries';
 import { Similar } from './Similar';
 
 /**
  * One invitation and the request form: the drawer that opens over Discover
- * (on a desktop a window with two columns).
+ * (on a desktop a window with two columns). Its photo is a card with the title and
+ * the tag on it, then the same four answers as on a booking (user decisions 2026-12-30).
  */
 export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOther }: { code: string; onBack: () => void; onBooked: (collaborationCode: string) => void; onOpenBrand?: (username: string) => void; /** Another invitation, from "You might also like". */ onOpenOther?: (code: string) => void }) {
   const api = useApi();
   const toast = useToast();
   const qc = useQueryClient();
   const query = useInvitation(code);
+  const saved = useSavedBrands().data;
   const [slotId, setSlotId] = useState<number | null>(null);
   const [party, setParty] = useState(1);
   const [locationId, setLocationId] = useState<number | null>(null);
@@ -35,8 +40,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
       unwrap(
         await api.POST('/invitations/{offer}/requests', {
           params: { path: { offer: code } },
-          // A place for tonight is at one address.
-          body: { slot_id: chosen ?? undefined, party_size: party, note: note || undefined, location_id: slot?.location_id ?? locationId ?? undefined },
+          body: { slot_id: chosen ?? undefined, party_size: party, note: note || undefined, location_id: locationId ?? undefined },
         }),
       ),
     onSuccess: (c) => {
@@ -60,217 +64,222 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   if (query.isError) return wrap(t('app.loading'), <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>);
 
   const inv = query.data;
-  const maxParty = slot?.party_size_max ?? inv.guests_allowed + 1;
-  const needsLocation = inv.locations.length > 1 && !slot?.location_id;
+  const gift = inv.gift;
+  const maxParty = gift ? 1 : (slot?.party_size_max ?? inv.guests_allowed + 1);
+  // By post or as a code it needs no place.
+  const needsLocation = inv.locations.length > 1 && (!gift || gift.by === 'pickup');
+  const place = inv.locations.length === 1 ? inv.locations[0]! : inv.locations.find((l) => l.id === locationId);
   const fits = inv.eligibility?.eligible ?? true;
   const may = !inv.opens_at && (inv.eligibility?.may_request ?? true);
   const canSubmit = (!inv.my_collaboration || inv.may_repeat) && slot !== undefined && (!needsLocation || locationId !== null) && may;
   // A full date has a waitlist; some are booked at once.
   const waits = slot?.remaining === 0;
-  const atOnce = slot?.instant_book === true && !waits;
+  const atOnce = !waits && (gift ? gift.first_come : slot?.instant_book === true);
   const full = inv.slots.length > 0 && inv.slots.every((s) => s.remaining === 0);
   const over = ['declined', 'expired'].includes(inv.my_collaboration?.status ?? '');
+  const answered = !!inv.my_collaboration && !inv.may_repeat;
 
   // Only the brand can ask them: no dates and no button that would lead nowhere.
   const closed = !fits && !inv.eligibility?.may_request;
 
-  const cta = closed || (inv.my_collaboration && !inv.may_repeat) ? undefined : (
+  // The button says for which day.
+  const day = slot && !gift ? formatDay(slot.starts_at, slot.any_time) : null;
+  const words = waits
+    ? t('invitation.waitlist')
+    : gift
+      ? t(atOnce ? 'invitation.getGift' : 'invitation.askGift')
+      : day
+        ? t(atOnce ? 'invitation.bookDay' : 'invitation.requestDay', { date: day })
+        : t('invitation.request');
+  const cta = closed || answered ? undefined : (
     <Button size="lg" disabled={!canSubmit || request.isPending} onClick={() => request.mutate()}>
-      {request.isPending ? t(atOnce ? 'invitation.booking' : 'invitation.requesting') : t(waits ? 'invitation.waitlist' : atOnce ? 'invitation.book' : 'invitation.request')}
+      {request.isPending ? t(atOnce ? 'invitation.booking' : 'invitation.requesting') : words}
     </Button>
   );
 
-  const facts = inv.collaboration_type || inv.locations.length ? (
-      <Card tone="list" padding="none">
-        {inv.collaboration_type ? <Row label={t('invitation.type')} value={t(`builder.${TYPES[inv.collaboration_type as Type]}`)} hint={t(`invitation.typeHint.${inv.collaboration_type as Type}`)} /> : null}
-        {inv.locations.length === 1 ? <Row label={t('invitation.where')} value={inv.locations[0]!.address} href={`https://www.openstreetmap.org/?mlat=${inv.locations[0]!.lat}&mlon=${inv.locations[0]!.lng}#map=17/${inv.locations[0]!.lat}/${inv.locations[0]!.lng}`} /> : null}
-        {inv.collaboration_type !== 'attendance' ? (
-          <>
-            <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
-            <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, false)} />
-          </>
-        ) : null}
-        {/* What the brand asks for is not held against whoever lacks it (user decision 2026-12-30). */}
-        {fits && inv.min_status ? <Row label={t('invitation.openTo')} value={inv.min_status.label} /> : null}
-        {fits && inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
-        {inv.guests_allowed > 0 ? <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} /> : null}
-      </Card>
-    ) : null;
+  const { tag, tagIcon, tagState = 'accent' } = tagOf(inv);
+  const cover = (
+    <PhotoCardTop
+      heading={false}
+      images={inv.images.length ? inv.images : inv.cover_url ? [inv.cover_url] : []}
+      title={inv.title}
+      muted={!fits}
+      tag={tag ? <Pill state={tagState} className="gap-1.5">{tagIcon ? <Icon name={tagIcon} size="xs" /> : null}{tag}</Pill> : null}
+    />
+  );
+  const kept = saved?.some((b) => b.username === inv.brand.username) ?? false;
+  const brand = (
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1">
+        <PersonLine
+          photo={<Avatar size="sm" name={inv.brand.name} src={inv.brand.image_url ?? undefined} />}
+          name={inv.brand.name}
+          onOpen={onOpenBrand ? () => onOpenBrand(inv.brand.username) : undefined}
+          end={inv.brand.rating ? <><Icon name="starFull" size="xs" className="text-accent" />{inv.brand.rating}</> : null}
+        />
+      </div>
+      {saved ? <SaveButton brand username={inv.brand.username} name={inv.brand.name} saved={kept} /> : null}
+    </div>
+  );
 
-  const name = <NameLink name={inv.brand.name} onOpen={onOpenBrand ? () => onOpenBrand(inv.brand.username) : undefined} />;
-  // In the drawer the main things stand on the photo, as on the card that opened it (user decision 2026-12-30).
-  const words = (
+  // The dates still ahead: how many, and from when.
+  const ahead = inv.slots.filter((s) => new Date(s.starts_at).getTime() > Date.now());
+  const one = ahead.length === 1 ? ahead[0]! : undefined;
+  const tiles = (
+    <FactTiles>
+      {gift ? (
+        <FactTile icon="gift" label={t('facts.howItReaches')} value={gift.label} detail={t('facts.until', { date: formatDay(gift.until, true) })} />
+      ) : (
+        <FactTile
+          icon="calendar"
+          label={t('bookings.when')}
+          value={one ? formatDay(one.starts_at, one.any_time) : ahead[0] ? t('invitation.datesCount', { count: ahead.length }) : t('bookings.tbc')}
+          detail={one ? slotTime(one) : ahead[0] ? t('discover.from', { day: formatDay(ahead[0].starts_at, ahead[0].any_time) }) : null}
+        />
+      )}
+      {inv.locations.length && (!gift || gift.by === 'pickup') ? (
+        <FactTile icon="pin" label={t('bookings.where')} value={inv.locations.length > 1 ? t('invitation.placesCount', { count: inv.locations.length }) : <AddressLink address={inv.locations[0]!.address}>{inv.locations[0]!.label}</AddressLink>} detail={inv.locations.length > 1 ? [...new Set(inv.locations.map((l) => l.city).filter(Boolean))].join(', ') : null} />
+      ) : null}
+      <ReceiveTile rewards={inv.rewards} />
+      <CreateTile of={inv} />
+    </FactTiles>
+  );
+
+  const notice = inv.my_collaboration?.by_brand && !over ? (
+    <Banner tone="notice">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
+  ) : inv.eligibility && (!inv.eligibility.eligible || inv.opens_at || inv.early_as) ? (
+    // Being eligible is the rule and says nothing. Quiet grey for whoever does not fit, may they ask or not (user decisions 2026-12-30).
+    <Banner tone={inv.eligibility.eligible ? 'notice' : 'neutral'}>
+      {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.early', { member: inv.early_as ?? '' })) : t(inv.eligibility.may_request ? 'invitation.byRequest' : 'invitation.byInvitation')}
+    </Banner>
+  ) : null;
+
+  const mine = answered && inv.my_collaboration ? (
+    <Card tone="glass" className="flex items-center justify-between gap-3">
+      <div>
+        <p className="ch-caps text-xs text-fg-muted">{t('invitation.yourRequest')}</p>
+        <Pill state={statusTone(inv.my_collaboration.status)} className="mt-2">{statusLabel(inv.my_collaboration.status)}</Pill>
+      </div>
+      <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.code)}>{t('invitation.viewBooking')}</Button>
+    </Card>
+  ) : null;
+
+  const dates = closed || answered || gift ? null : (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-display text-xl ch-head tracking-tight">{t('invitation.chooseDate')}</h3>
+      {inv.slots.length === 0 ? <p className="text-sm text-fg-muted">{t('invitation.noSlots')}</p> : null}
+      {/* Phones: one row to swipe, from edge to edge. */}
+      <div className="tap no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-px lg:mx-0 lg:flex-wrap lg:px-0">
+        {inv.slots.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={chosen === s.id}
+            onClick={() => {
+              setSlotId(s.id);
+              setParty(1);
+            }}
+            className="shrink-0 rounded-md ch-chip px-4 py-3 text-left font-display text-base outline-focus transition-colors transition-base focus-visible:outline-2"
+          >
+            <span className="block">{formatDay(s.starts_at, s.any_time)}</span>
+            <span className="block text-xs font-medium opacity-80">{slotTime(s)}</span>
+            <span className="block text-xs font-medium opacity-80">
+              {[s.remaining > 0 ? t('discover.spotsLeft', { count: s.remaining }) : t('discover.full'), s.instant_book ? t('discover.instantTag') : null].filter(Boolean).join(' · ')}
+            </span>
+          </button>
+        ))}
+      </div>
+      {waits || atOnce ? <p className="text-sm text-fg-muted">{t(waits ? 'invitation.waitlistHint' : 'invitation.bookHint')}</p> : null}
+    </section>
+  );
+
+  const asks = closed || answered ? null : (
     <>
-      <p className="ch-caps text-2xs">{name}</p>
-      <h2 className="font-display text-2xl leading-tight tracking-tight">{inv.title}</h2>
-      <PhotoFacts facts={mainFacts(inv)} />
+      {maxParty > 1 ? (
+        <div className="flex items-center justify-between gap-4 rounded-lg bg-surface px-4 py-3 ring-1 ring-border">
+          <span>{t('invitation.partySize')}</span>
+          <Stepper label={t('invitation.partySize')} value={party - 1} max={maxParty - 1} onChange={(n) => setParty(n + 1)} less={t('invitation.fewer')} more={t('invitation.more')} />
+        </div>
+      ) : null}
+      {needsLocation ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-display text-xl ch-head tracking-tight">{t('invitation.location')}</h3>
+          <div className="flex flex-wrap gap-2">
+            {inv.locations.map((l) => (
+              <button key={l.id} type="button" aria-pressed={locationId === l.id} onClick={() => setLocationId(l.id)} className="ch-caps rounded-control ch-chip px-4 py-2.5 text-xs outline-focus focus-visible:outline-2">
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      <TextArea label={t('invitation.note')} placeholder={t('invitation.notePlaceholder')} maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      {request.isError ? <Banner>{errorMessage(request.error)}</Banner> : null}
     </>
   );
-  const cover = <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false}>{beside ? null : words}</Cover>;
-  const heading = (
+
+  const rows: FoldRow[] = [
+    ...(inv.guests_allowed > 0 && !gift ? [{ key: 'guests', title: t('invitation.guests'), value: inv.guests_allowed === 1 ? t('facts.guestsOne') : t('facts.guestsMany', { count: inv.guests_allowed }) }] : []),
+    // What the brand asks for is not held against whoever lacks it (user decision 2026-12-30).
+    ...(fits && inv.min_status ? [{ key: 'open', title: t('invitation.openTo'), value: inv.min_status.label }] : []),
+  ];
+  const about = (
     <>
-      <p className="ch-caps mb-2 text-xs text-accent">{name}</p>
-      <h2 className="font-display text-3xl ch-head leading-tight tracking-tight">{inv.title}</h2>
+      <WhatToShow of={inv} />
+      {place && (!gift || gift.by === 'pickup') ? <PlaceCard place={place} /> : null}
+      {rewardFits(inv.rewards) ? null : <RewardsList rewards={inv.rewards} brand={inv.brand.name} />}
+    </>
+  );
+  const description = inv.description ? <p className="leading-relaxed text-fg-muted">{inv.description}</p> : null;
+  const beenThere = inv.ask === 'repeat' ? <Banner tone="warning">{t('invitation.beenThere')}</Banner> : null;
+  const end = (
+    <>
+      {(full || over || closed) && onOpenOther ? <Similar code={code} onOpen={onOpenOther} /> : null}
+      <QuietLink onClick={() => setReporting(true)}>{t('report.invitation')}</QuietLink>
     </>
   );
 
   return wrap(
     inv.title,
     <>
-      {beside ? null : (
-        <div className="mb-5 mt-1.5 lg:mt-5">{cover}</div>
+      {beside ? (
+        // On a desktop the answers, the dates and the note stand beside the photo and what it is about (user decision 2026-12-30).
+        <Columns layout="aside" gap="close" className="pt-5">
+          <Column>
+            {cover}
+            {notice}
+            {description}
+            {about}
+          </Column>
+          <Column place="aside">
+            <div className="pr-12">{brand}</div>
+            {mine}
+            {tiles}
+            {beenThere}
+            {dates}
+            {asks}
+            <FoldRows rows={rows} />
+          </Column>
+          <Column place="across">{end}</Column>
+        </Columns>
+      ) : (
+        <div className="mt-1.5 flex flex-col gap-5 lg:mt-5">
+          {cover}
+          {brand}
+          {notice}
+          {mine}
+          {tiles}
+          {description}
+          {beenThere}
+          {dates}
+          {about}
+          {asks}
+          <FoldRows rows={rows} />
+          {end}
+        </div>
       )}
-      {/* On a desktop the facts, the dates and the note stand beside the photo and what it is about (user decision 2026-12-30). */}
-      <Columns layout={beside ? 'aside' : 'stack'} gap="close" className={beside ? 'pt-5' : undefined}>
-        <Column>
-        {beside ? cover : null}
-
-        {/* Being eligible is the rule and says nothing; only the exceptions do (user decision 2026-12-30). */}
-        {/* Order (user decision 2026-12-19): eligibility, description, reach and guests, what you receive. */}
-        {/* Quiet grey for whoever does not fit, may they ask or not (user decision 2026-12-30); whoever the brand invited need not. */}
-        {inv.my_collaboration?.by_brand && !over ? (
-          <Banner tone="notice">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
-        ) : inv.eligibility && (!inv.eligibility.eligible || inv.opens_at || inv.early_as) ? (
-          <Banner tone={inv.eligibility.eligible ? 'notice' : 'neutral'}>
-            {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.early', { member: inv.early_as ?? '' })) : t(inv.eligibility.may_request ? 'invitation.byRequest' : 'invitation.byInvitation')}
-          </Banner>
-        ) : null}
-
-        {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
-
-        {/* All a creator needs to know before asking (user decision 2026-12-25). */}
-        {inv.brief ? (
-          <section className="flex flex-col gap-2">
-            <h2 className="ch-caps text-xs text-fg-muted">{t('invitation.brief')}</h2>
-            <p className="leading-relaxed whitespace-pre-line">{inv.brief}</p>
-          </section>
-        ) : null}
-
-        {beside ? null : facts}
-
-        <RewardsList rewards={inv.rewards} brand={inv.brand.name} />
-        {inv.extra ? <ExtraCard extra={inv.extra} /> : null}
-
-        </Column>
-        <Column place="aside">
-        {beside ? <div className="pr-12">{heading}</div> : null}
-        {beside ? facts : null}
-        {inv.may_repeat ? <Banner tone="notice">{t('invitation.beenThere')}</Banner> : null}
-        {inv.my_collaboration && !inv.may_repeat ? (
-          <Card tone="glass" className="flex items-center justify-between gap-3">
-            <div>
-              <p className="ch-caps text-xs text-fg-muted">{t('invitation.yourRequest')}</p>
-              <Pill state={statusTone(inv.my_collaboration.status)} className="mt-2">
-                {statusLabel(inv.my_collaboration.status)}
-              </Pill>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.code)}>
-              {t('invitation.viewBooking')}
-            </Button>
-          </Card>
-        ) : closed ? null : (
-          <>
-            <section className="flex flex-col gap-3">
-              <h2 className="font-display text-xl ch-head tracking-tight">{t('invitation.chooseDate')}</h2>
-              {inv.slots.length === 0 ? <p className="text-sm text-fg-muted">{t('invitation.noSlots')}</p> : null}
-              <div className="flex flex-wrap gap-2">
-                {inv.slots.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    aria-pressed={chosen === s.id}
-                    onClick={() => {
-                      setSlotId(s.id);
-                      setParty(1);
-                    }}
-                    className="rounded-md ch-chip px-4 py-3 text-left font-display text-sm outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-50"
-                  >
-                    <span className="block">{s.tonight ? `${t('invitation.tonight')} · ${formatTime(s.starts_at)}` : formatSlot(s.starts_at, s.any_time)}</span>
-                    <span className="block text-xs font-medium opacity-80">
-                      {[
-                        s.remaining > 0 ? t('discover.spotsLeft', { count: s.remaining }) : t('discover.full'),
-                        s.instant_book && !s.tonight ? t('discover.instantBook') : null,
-                        s.location_id && inv.locations.length > 1 ? inv.locations.find((l) => l.id === s.location_id)?.label : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {waits || atOnce ? <p className="text-sm text-fg-muted">{t(waits ? 'invitation.waitlistHint' : 'invitation.bookHint')}</p> : null}
-            </section>
-
-            {maxParty > 1 ? (
-              // Additional guests, 0 to the number allowed; the party is you plus them.
-              <section className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-display">{t('invitation.partySize')}</span>
-                {Array.from({ length: maxParty }, (_, i) => i + 1).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={party === n}
-                    onClick={() => setParty(n)}
-                    className="size-10 rounded-round ch-chip font-display text-base outline-focus focus-visible:outline-2"
-                  >
-                    {n - 1}
-                  </button>
-                ))}
-              </section>
-            ) : null}
-
-            {needsLocation ? (
-              <section className="flex flex-col gap-2">
-                <h2 className="text-sm font-display">{t('invitation.location')}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {inv.locations.map((l) => (
-                    <button
-                      key={l.id}
-                      type="button"
-                      aria-pressed={locationId === l.id}
-                      onClick={() => setLocationId(l.id)}
-                      className="ch-caps rounded-control ch-chip px-4 py-2.5 text-xs outline-focus focus-visible:outline-2"
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-
-            <TextArea label={t('invitation.note')} placeholder={t('invitation.notePlaceholder')} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-            {request.isError ? <Banner>{errorMessage(request.error)}</Banner> : null}
-          </>
-        )}
-        </Column>
-        <Column place="across">
-        {(full || over || closed) && onOpenOther ? <Similar code={code} onOpen={onOpenOther} /> : null}
-        <QuietLink onClick={() => setReporting(true)}>{t('report.invitation')}</QuietLink>
-        </Column>
-      </Columns>
       <ReportSheet open={reporting} onOpenChange={setReporting} subject={{ kind: 'invitation', code }} title={t('report.invitation')} name={inv.brand.name} />
     </>,
     cta && beside ? <div className="ml-auto w-2/5">{cta}</div> : cta,
   );
 }
-
-function Row({ label, value, hint, href }: { label: string; value: string; hint?: string; href?: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3.5 text-sm">
-      <span className="shrink-0 text-fg-muted">{label}</span>
-      <span className="text-right">
-        {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" title={t('bookings.openMap')} className="font-display text-base text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-            {value}
-          </a>
-        ) : (
-          <span className="font-display text-base text-fg">{value}</span>
-        )}
-        {hint ? <span className="block text-xs text-fg-muted">{hint}</span> : null}
-      </span>
-    </div>
-  );
-}
-
-type Type = 'review' | 'advertisement' | 'attendance';
-const TYPES = { review: 'typeReview', advertisement: 'typeAd', attendance: 'typeAttendance' } as const;

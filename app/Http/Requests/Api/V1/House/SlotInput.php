@@ -19,6 +19,9 @@ final class SlotInput
             }],
             /** No time of day: the date is shown as "Any time". */
             $prefix.'any_time' => ['nullable', 'boolean'],
+            /** With any_time: between these two ("10:00", "18:00") on the clock of the place; an end before the start is after midnight. Both or neither. */
+            $prefix.'any_from' => ['nullable', 'date_format:H:i', 'required_with:'.$prefix.'any_until', 'different:'.$prefix.'any_until'],
+            $prefix.'any_until' => ['nullable', 'date_format:H:i', 'required_with:'.$prefix.'any_from'],
             $prefix.'capacity' => ['required', 'integer', 'min:1', 'max:200'],
             $prefix.'party_size_max' => ['nullable', 'integer', 'min:1', 'max:10'],
             /** Confirm eligible creators at once, without a decision from you. */

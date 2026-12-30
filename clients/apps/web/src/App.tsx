@@ -1,6 +1,9 @@
 import { t, wordmarkParts } from '@collabhub/i18n';
 import {
   BookingScreen,
+  OpenScreen,
+  PastCollaborationScreen,
+  PastScreen,
   CardScreen,
   CardSettingsScreen,
   BookingsScreen,
@@ -71,6 +74,7 @@ const DeskScreen = lazy(() => import('@collabhub/features/house').then((m) => ({
 const InvitationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.InvitationsScreen })));
 const HouseInvitationScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.HouseInvitationScreen })));
 const BuilderScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.BuilderScreen })));
+const EditInvitationScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.EditInvitationScreen })));
 const ScanScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ScanScreen })));
 const ClubScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ClubScreen })));
 const LocationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.LocationsScreen })));
@@ -104,7 +108,7 @@ const secondary: NavItem[] = [
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
 ];
 
-const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/settings', '/scan', '/me', '/house', '/notifications'];
+const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/settings', '/scan', '/me', '/house', '/notifications', '/past', '/open'];
 
 /** In-app paths navigate in place; anything else (legacy pages) is a full load. */
 function useOpenUrl() {
@@ -314,6 +318,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
     if (location.pathname === '/') return <Landing />;
     // Profiles are public (user decision 2026-12-18): a guest at /{username} sees it.
     if (isProfilePath(location.pathname)) return <GuestProfile />;
+    const past = /^\/past\/([A-Za-z]{5})\/?$/.exec(location.pathname)?.[1];
+    if (past) return <GuestPast code={past.toUpperCase()} />;
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
@@ -334,6 +340,26 @@ function Door({ children }: { children: ReactNode }) {
   if (me.data.setup.length > 0) return <Shut page={SetupScreen} />;
   if (me.data.welcome_back) return <WelcomeBackScreen />;
   return children;
+}
+
+/** A past collaboration is as public as the profiles it stands on. */
+function GuestPast({ code }: { code: string }) {
+  const navigate = useNavigate();
+  const back = useBack();
+  return (
+    <AppShell
+      items={siteNav}
+      current=""
+      onNavigate={(href) => navigate(href)}
+      brand={<Wordmark {...wordmarkParts()} />}
+      brandMark={<Wordmark compact {...wordmarkParts()} />}
+      navLabel={t('site.nav.label')}
+      routeKey={code}
+      action={{ label: t('site.login'), icon: 'user', onClick: () => navigate(loginFrom(`/past/${code}`)) }}
+    >
+      <PastCollaborationScreen code={code} onBack={back('/')} onProfile={(u) => navigate(`/${u}`)} onInvitations={(u) => navigate(`/${u}`)} onMine={() => navigate(loginFrom(`/past/${code}`))} />
+    </AppShell>
+  );
 }
 
 /** A single segment that is no page of the app: a member's profile. */
@@ -373,7 +399,7 @@ function GuestProfile() {
     >
       <ProfileScreen
         username={username}
-        onOpenItem={() => navigate(loginFrom(`/${username}`))}
+        onOpenItem={({ past }) => navigate(past ? `/past/${past}` : loginFrom(`/${username}`))}
         onResolved={(u) => navigate(`/${u}`, { replace: true })}
         guest
       />
@@ -401,6 +427,7 @@ function menuPlace(path: string, mine: string, isBrand: boolean): [side: string,
   if (['/me', '/settings', '/house'].includes(first)) return ['/settings', '/settings'];
   if (first === '/scan' || first === '/card') return ['', ''];
   if (first === '/notifications') return ['/', '/'];
+  if (first === '/past') return isBrand ? ['/club', '/'] : ['/discover', '/discover'];
   if (first === '/bookings' || first === '/requests') return isBrand ? ['/requests', '/requests'] : ['/bookings', '/bookings'];
   // Someone else's profile: a brand meets creators in the Club (on phones it is opened from Home), a creator finds brands in Discover.
   if (isBrand && !brandPhoneNav.some((n) => n.href === first)) return ['/club', '/'];
@@ -575,7 +602,12 @@ function HouseInvitationRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
   const back = useBack();
-  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onRequests={() => navigate('/requests')} onRepeat={() => navigate(`/invitations/new?from=${code}`)} onOpenProfile={(u) => navigate(`/${u}`)} />;
+  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onEdit={() => navigate(`/invitations/${code}/edit`)} onRequests={() => navigate('/requests?scope=requests')} onUpcoming={() => navigate('/requests?scope=upcoming')} onBooking={(c) => navigate(`/requests/${c}`)} onClub={() => navigate('/club')} onRepeat={() => navigate(`/invitations/new?from=${code}`)} />;
+}
+
+function EditInvitationRoute() {
+  const code = codeParam(useParams().code);
+  return <EditInvitationScreen code={code} onBack={useBack()(`/invitations/${code}`, true)} />;
 }
 
 function RequestRoute() {
@@ -675,7 +707,7 @@ function DeskRoute() {
   return (
     <DeskScreen
       onOpenRequest={(code) => navigate(`/requests/${code}`)}
-      onSeeRequests={(scope) => navigate(`/requests?scope=${scope}`)}
+      onSeeRequests={(scope) => navigate(scope === 'past' ? '/requests/past' : `/requests?scope=${scope}`)}
       onScan={() => navigate('/scan')}
       onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
       onClub={() => navigate('/club')}
@@ -699,12 +731,12 @@ function HomeRoute() {
   const showCard = useShowCard();
   return (
     <HomeScreen
-      onAccount={() => navigate('/me/account')}
+      onAccount={(block) => navigate(`/me/account?show=${block}`)}
       onOpenBooking={(code) => navigate(`/bookings/${code}`)}
       onBrowse={() => navigate('/discover')}
       onCard={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
-      onBookings={(scope) => navigate(`/bookings?scope=${scope}`)}
+      onBookings={(scope) => navigate(scope === 'past' ? '/bookings/past' : `/bookings?scope=${scope}`)}
       onProfile={() => navigate('/me')}
       onBell={() => navigate('/notifications')}
     />
@@ -721,7 +753,8 @@ function ProfileRoute() {
   return (
     <ProfileScreen
       username={username}
-      onOpenItem={brand ? (own ? (code) => navigate(`/invitations/${code}`) : undefined) : (code) => navigate(`/discover/${code}`)}
+      // A collaboration of the past has a page for everybody; its two sides are led on to their own.
+      onOpenItem={({ code, past }) => navigate(own && brand ? `/invitations/${code}` : past ? `/past/${past}` : brand ? `/${username}` : `/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
       onWriteAbout={() => navigate('/me/about')}
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
@@ -802,6 +835,30 @@ function PrivacyRoute() {
   return <PrivacyScreen onBack={useBack()('/settings', true)} onPage={(page) => navigate(`/${page}`)} />;
 }
 
+/** What is over: the round button of Bookings. */
+function PastRoute({ side }: { side: 'influencer' | 'brand' }) {
+  const navigate = useNavigate();
+  const list = side === 'brand' ? '/requests' : '/bookings';
+  return <PastScreen side={side} onBack={useBack()(list, true)} onOpen={(code) => navigate(`${list}/${code}`)} />;
+}
+
+function PastCollaborationRoute() {
+  const code = codeParam(useParams().code);
+  const navigate = useNavigate();
+  const me = useMe();
+  const back = useBack();
+  const mine = me.data?.account_type === 'brand' ? `/requests/${code}` : `/bookings/${code}`;
+  return <PastCollaborationScreen code={code} onBack={back('/')} onProfile={(u) => navigate(`/${u}`)} onInvitations={(u) => navigate(`/${u}`)} onMine={() => navigate(mine)} />;
+}
+
+/** The button of an email: `?to=` a page of ours, `&app=` the app's URL scheme. */
+function OpenRoute() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const to = ownPath(params.get('to')) ?? '/';
+  return <OpenScreen to={to} app={params.get('app')} onWeb={useCallback(() => navigate(to, { replace: true }), [navigate, to])} />;
+}
+
 function BookingRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
@@ -827,6 +884,7 @@ export function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/login/link/:token" element={<LoginLink />} />
         <Route path="/emails/off" element={<EmailsOff />} />
+        <Route path="/open" element={<OpenRoute />} />
         <Route path="/activate" element={<Activate />} />
         <Route path="/activate/:number" element={<Activate />} />
         <Route path="/how-it-works" element={<SitePage page="how" />} />
@@ -858,19 +916,23 @@ export function App() {
         >
           <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
           <Route path="discover/:code?" element={<Role creator={<DiscoverRoute />} brand={<Navigate to="/" replace />} />} />
-          <Route path="bookings" element={<Role creator={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} onBrowse={() => navigate('/discover')} />} brand={<Navigate to="/requests" replace />} />} />
+          <Route path="bookings" element={<Role creator={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} onPast={() => navigate('/bookings/past')} onBrowse={() => navigate('/discover')} />} brand={<Navigate to="/requests" replace />} />} />
+          <Route path="bookings/past" element={<Role creator={<PastRoute side="influencer" />} brand={<Navigate to="/requests/past" replace />} />} />
           <Route path="bookings/:code" element={<Role creator={<BookingRoute />} brand={<OtherSide to="/requests" />} />} />
           <Route path="bookings/:code/pass" element={<PassRoute />} />
           <Route path="inbox" element={<InboxRoute />} />
           <Route path="inbox/:code" element={<ConversationRoute />} />
           <Route path="invitations" element={<Role brand={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} onScan={() => navigate('/scan')} />} creator={<Navigate to="/discover" replace />} />} />
           <Route path="invitations/new" element={<Role brand={<BuilderRoute />} creator={<Navigate to="/" replace />} />} />
+          <Route path="invitations/:code/edit" element={<Role brand={<EditInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
           <Route path="invitations/:code" element={<Role brand={<HouseInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
-          <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} actions={<span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span>} />} creator={<Navigate to="/bookings" replace />} />} />
+          <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} onPast={() => navigate('/requests/past')} actions={<span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span>} />} creator={<Navigate to="/bookings" replace />} />} />
+          <Route path="requests/past" element={<Role brand={<PastRoute side="brand" />} creator={<Navigate to="/bookings/past" replace />} />} />
           <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
+          <Route path="past/:code" element={<PastCollaborationRoute />} />
           <Route path="scan" element={<Role brand={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} creator={<Navigate to="/" replace />} />} />
           <Route path="club" element={<Role brand={<ClubRoute />} creator={<Navigate to="/" replace />} />} />
-          <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={back('/')} />} />} />
+          <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={back('/')} onIn={(code) => navigate(`/bookings/${code}`, { replace: true })} />} />} />
           <Route path="house" element={<MeRoute />} />
           <Route path="house/locations" element={<Role brand={<LocationsRoute />} creator={<Navigate to="/settings" replace />} />} />
           <Route path="house/team" element={<Role brand={<TeamRoute />} creator={<Navigate to="/settings" replace />} />} />

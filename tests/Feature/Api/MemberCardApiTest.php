@@ -83,9 +83,12 @@ class MemberCardApiTest extends TestCase
         $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'black'])->assertStatus(422);
         $this->getJson('/api/v1/me/card')->assertJsonPath('finish', 'sapphire')->assertJsonPath('shimmer', 'holo');
 
-        // Dropping back: the card shows Standard and Matte, the pick is kept.
+        // Nobody drops back by themselves (user decision 2026-12-30), but an admin can set a lower one: the card shows Standard and Matte, the pick is kept.
         $creator->user->forceFill(['card_finish' => 'sapphire'])->save();
         Collaboration::query()->where('influencer_profile_id', $creator->id)->update(['brand_rates_creator' => false]);
+        $this->getJson('/api/v1/me/card')->assertJsonPath('tier', 'club')->assertJsonPath('finish', 'sapphire');
+        $creator->refresh()->forceFill(['status_override' => 'member'])->save();
+        Sanctum::actingAs($creator->user->fresh());
         $this->getJson('/api/v1/me/card')->assertJsonPath('tier', 'member')
             ->assertJsonPath('finish', 'standard')->assertJsonPath('shimmer', 'matte');
         $this->assertSame('sapphire', $creator->user->fresh()->card_finish);

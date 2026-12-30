@@ -31,8 +31,9 @@ export default async function ({ as, shot, step, expect }) {
     await shot(brand, 'activity-0-home');
     await brand.goto('/inbox');
     await brand.getByText('See you on Sunday!').first().waitFor();
-    expect((await brand.getByRole('radio').count()) === 0, 'one list, no tabs');
-    await brand.getByRole('button', { name: 'Unread', exact: true }).click();
+    const tabs = (await brand.getByRole('radio').allInnerTexts()).map((w) => w.trim().toLowerCase().replace(/\W?\d+$/, ''));
+    expect(tabs.join('|') === 'all|unread|upcoming|requests', `four tabs to swipe, no Past (${tabs.join('|')})`);
+    await brand.getByRole('radio', { name: /^Unread/ }).click();
     await brand.getByText('See you on Sunday!').first().waitFor();
     await shot(brand, 'activity-1-inbox');
 

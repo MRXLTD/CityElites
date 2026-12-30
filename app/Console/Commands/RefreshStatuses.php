@@ -8,7 +8,7 @@ use App\Models\InfluencerProfile;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Works out again what time alone can change: a status asks for a recent booking, and forgets an old no-show. */
+/** Works out again what time alone can change: a no-show more than a year ago no longer holds City Elite back. */
 class RefreshStatuses extends Command
 {
     protected $signature = 'statuses:refresh';

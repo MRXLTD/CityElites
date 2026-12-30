@@ -34,7 +34,8 @@ export function ProfileScreen({
 }: {
   /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
   username: string;
-  onOpenItem?: (code: string, type: 'influencer' | 'brand') => void;
+  /** A card of theirs: an open invitation, or a collaboration that is over (`past`: its code). */
+  onOpenItem: (item: { code: string; past: string | null; mine: boolean }) => void;
   onEdit?: () => void;
   /** Your own empty About tab leads to writing it. */
   onWriteAbout?: () => void;
@@ -80,7 +81,7 @@ export function ProfileScreen({
   const tabs = p.about !== null || (p.is_me && onWriteAbout);
   const work = (
       <div className="flex flex-col gap-10">
-        <Work key={p.username} username={p.username} title={workTitle} items={p.items} pages={p.pages} onOpen={onOpenItem && p.type === 'brand' ? (code) => onOpenItem(code, p.type) : undefined} />
+        <Work key={p.username} username={p.username} title={workTitle} items={p.items} pages={p.pages} onOpen={(it) => onOpenItem({ code: it.code, past: it.collaboration, mine: p.is_me })} />
         {p.collaborators?.people.length ? <People username={p.username} first={p.collaborators} onOpen={(u) => go(`/${u}`)} /> : null}
       </div>
   );
@@ -211,7 +212,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
     >
       <div className="flex flex-col gap-5">
         {isPlanLimit(invite.error) ? <Problem error={invite.error} /> : null}
-        {list.isSuccess && items.length === 0 ? <Banner tone="notice">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
+        {list.isSuccess && items.length === 0 ? <Banner tone="warning">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
         <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
           <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>
           {items.length ? <p className="px-1 text-sm text-fg-muted">{t('profile.inviteAnyone', { name })}</p> : null}

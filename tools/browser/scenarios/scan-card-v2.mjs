@@ -37,7 +37,9 @@ export default async function ({ as, go, shot, step, expect }) {
     step('scanning the card again finds no booking left to check in today');
     await brand.getByRole('button', { name: 'Scan another' }).click();
     await brand.getByRole('button', { name: 'Start camera' }).click();
-    await brand.getByText('Mia Travels has no booking with you today.').waitFor();
+    // Another day's booking or an invitation without one can still be used (user decision 2026-12-30).
+    await brand.getByText(/^Mia (isn’t booked for today|has no booking with you today)/).waitFor();
+    expect((await brand.getByText('Today with you').count()) === 0, 'nothing left for today');
     await shot(brand, 'scan-3-none-left');
     expect(member.length === 5, `member code read from the card (${member})`);
 }

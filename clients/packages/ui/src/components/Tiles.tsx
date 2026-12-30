@@ -1,11 +1,10 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cardFinishBackground, cardFinishes } from '@collabhub/tokens';
 import { cx } from '../cx';
-import { initials } from './Avatar';
 import { useCardLight } from './cardLight';
 import { CardShimmer } from './CardShimmer';
 import { Icon, type IconProps } from './Icon';
-import { glassTones, type StatusTone } from './Pill';
+import { PhotoCard, type PhotoCardProps } from './PhotoCard';
 
 const press = 'tap outline-focus transition-transform transition-base active:scale-98 focus-visible:outline-2';
 
@@ -17,42 +16,14 @@ export function Tiles({ children }: { children: ReactNode }) {
   return <div className="ch-tiles">{children}</div>;
 }
 
-export interface PhotoTileProps {
-  src?: string | null;
-  /** Without a photo: a person's initials. */
-  person?: string;
-  /** On glass in the corner: why it is here. */
-  tag: string;
-  tagState?: StatusTone;
-  title: string;
-  detail?: ReactNode;
-  /** `hero`: the large one that comes first; `slide`: the same as one of several in a TileRow. */
-  size?: 'hero' | 'slide' | 'photo';
-  /** Two columns, where the row would have a hole otherwise (a number only from tablets up). */
-  wide?: boolean;
-  onClick: () => void;
+export interface PhotoTileProps extends Pick<PhotoCardProps, 'src' | 'initialsOf' | 'tag' | 'tagState' | 'eyebrow' | 'title' | 'facts' | 'onClick'> {
+  /** `hero`: the one that comes first; `slide`: one of several in a TileRow. */
+  size?: 'hero' | 'slide';
 }
 
-/** A photo with what it is about on it; the whole tile opens it. */
-export function PhotoTile({ src, person, tag, tagState, title, detail, size = 'photo', wide, onClick }: PhotoTileProps) {
-  const hero = size !== 'photo';
-  return (
-    <div className={cx('relative', size === 'slide' ? 'ch-tile-slide' : hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'ch-tile-wide')}>
-      <button type="button" onClick={onClick} className={cx(press, 'relative flex size-full items-end overflow-hidden rounded-lg bg-surface-raised text-left ring-1 ring-border')}>
-        {src ? (
-          <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
-        ) : person ? (
-          <span aria-hidden="true" className="ch-head absolute inset-x-0 top-1/4 text-center font-display text-6xl text-fg-subtle">{initials(person)}</span>
-        ) : null}
-        <span aria-hidden="true" className="ch-tile-shade absolute inset-0" />
-        <span className={cx('ch-photo-tag ch-caps absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs md:left-4 md:top-4', tagState ? glassTones[tagState] : 'glass text-fg ring-1 ring-border')}>{tag}</span>
-        <span className={cx('relative flex w-full min-w-0 flex-col text-on-photo', hero ? 'p-4 md:p-5' : 'p-3 md:p-4')}>
-          <span className={cx('line-clamp-2 font-display leading-tight', hero ? 'text-2xl md:text-3xl' : 'text-base md:text-lg')}>{title}</span>
-          {detail ? <span className="mt-1 truncate text-sm opacity-80">{detail}</span> : null}
-        </span>
-      </button>
-    </div>
-  );
+/** What comes next, first on Home: the large card (user decision 2026-12-30), from tablets up as high as the tiles beside it. */
+export function PhotoTile({ size = 'hero', tagState = 'plain', ...card }: PhotoTileProps) {
+  return <PhotoCard {...card} tagState={tagState} className={cx('ch-tile-card', size === 'slide' ? 'ch-tile-slide' : 'ch-tile-hero')} />;
 }
 
 /** Scrolled this far, an edge fades in full. */
@@ -169,12 +140,12 @@ export function WideTile({ children, ...rest }: { children: ReactNode; 'aria-lab
 /** The way to the Club: its name beside a few of its members' faces, scattered in different sizes. On phones the words stand together at its top, on desktops at its top and foot, as on the other tiles (user decisions 2026-12-30). */
 export function ClubTile({ title, detail, faces, onClick }: { title: string; detail: string; faces: readonly string[]; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={cx(press, 'ch-tile-wide ch-club-tile relative flex flex-col justify-start lg:justify-between overflow-hidden rounded-lg bg-surface p-4 text-left ring-1 ring-border md:p-5')}>
+    <button type="button" onClick={onClick} className={cx(press, 'ch-tile-wide ch-club-tile relative flex flex-col justify-between overflow-hidden rounded-lg bg-surface p-4 text-left ring-1 ring-border md:p-5')}>
       <span className="flex items-center gap-2.5 font-display text-2xl leading-tight text-fg">
         <Icon name="logo" size="lg" />
         {title}
       </span>
-      <span className="ch-club-detail mt-1 text-sm text-fg-muted">{detail}</span>
+      <span className="ch-club-detail relative z-1 text-sm text-fg-muted">{detail}</span>
       <span aria-hidden="true" className="ch-faces">
         {faces.slice(0, 6).map((src) => (
           <img key={src} src={src} alt="" loading="lazy" />

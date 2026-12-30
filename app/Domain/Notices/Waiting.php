@@ -26,6 +26,8 @@ final class Waiting
         'overdue' => ['v2_delivery_overdue'],
         'deliver' => ['v2_checked_in', 'v2_delivery_reminder', 'v2_changes_requested', 'v2_delivery_extended'],
         'terms' => ['v2_terms_proposed'],
+        'address' => ['v2_confirmed', 'v2_gift_address_reminder'],
+        'send' => ['v2_gift_address', 'v2_gift_send_reminder'],
     ];
 
     /** @param Collection<int, Collaboration> $bookings */
@@ -96,6 +98,8 @@ final class Waiting
             $c->status === Status::Requested => 'request',
             $c->status === Status::Delivered => 'content',
             $c->status === Status::CheckedIn => $brand ? 'overdue' : 'deliver',
+            $c->awaitsAddress() => 'address',
+            $c->awaitsPosting() => 'send',
             $c->arrival_asked_at !== null && ($brand || $c->arrival_asked_creator_at !== null) => 'visit',
             $c->proposed_slot_id !== null && (int) $c->reschedule_by_user_id !== ($brand ? (int) $c->brand->user_id : (int) $c->influencer->user_id) => 'date',
             default => 'terms',
@@ -107,6 +111,8 @@ final class Waiting
     {
         return match ($kind) {
             'request' => $brand ? ["{$name} requests a spot", 'Look at it'] : ["{$name} invites you", 'Look at it'],
+            'address' => ["{$name} has a gift for you", 'Give your address'],
+            'send' => ["Send {$name} their gift", 'Look at it'],
             'visit' => $brand ? ["Did {$name} come?", 'Answer'] : ["Were you at {$name}?", 'Answer'],
             'date' => ["{$name} proposes another time", 'Look at it'],
             'content' => ["{$name} delivered", 'Review it'],

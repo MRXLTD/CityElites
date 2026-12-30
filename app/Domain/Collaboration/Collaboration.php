@@ -33,7 +33,9 @@ class Collaboration extends Model
     protected static function booted(): void
     {
         static::creating(function (self $c) {
-            $c->terms ??= $c->offer ? Terms::of($c->offer, Reputation::STATUSES[(int) $c->influencer?->status_rank] ?? 'member') : null;
+            $c->terms ??= $c->offer ? Terms::of($c->offer) : null;
+            $c->is_gift = ($c->terms['collaboration_type'] ?? null) === 'gift';
+            $c->asked_at ??= now();
         });
     }
 
@@ -72,6 +74,12 @@ class Collaboration extends Model
             'rating_closes_at' => 'datetime',
             'ratings_closed_at' => 'datetime',
             'late_cancel' => 'boolean',
+            'asked_at' => 'datetime',
+            'walk_in' => 'boolean',
+            'is_gift' => 'boolean',
+            'gift_address' => 'encrypted:array',
+            'gift_address_at' => 'datetime',
+            'gift_sent_at' => 'datetime',
         ];
     }
 
@@ -161,7 +169,7 @@ class Collaboration extends Model
     /** Whether the visit's date is today (or some days ahead) where it takes place. */
     public function isVisitDay(int $daysAhead = 0): bool
     {
-        return $this->slot !== null && $this->slot->isOn(now($this->timezone())->addDays($daysAhead));
+        return ! $this->is_gift && $this->slot !== null && $this->slot->isOn(now($this->timezone())->addDays($daysAhead));
     }
 
     /**
@@ -172,14 +180,13 @@ class Collaboration extends Model
      */
     public function scopeVisitOn(Builder $query, int $daysAhead = 0): void
     {
-        $ids = (clone $query)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->addDays($daysAhead)->subHours(38), now()->addDays($daysAhead)->addHours(38)]))
+        $ids = (clone $query)->where('is_gift', false)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->addDays($daysAhead)->subHours(38), now()->addDays($daysAhead)->addHours(38)]))
             ->with('slot', 'location', 'brand')->get()
             ->filter(fn (self $c) => $c->isVisitDay($daysAhead))->modelKeys();
 
         $query->whereKey($ids);
     }
 
-    /** Attendance (events): showing up is the whole job, so the brand's scan completes the booking. */
     /**
      * What was agreed: the booking's own copy, never the invitation as it is now.
      *
@@ -190,15 +197,40 @@ class Collaboration extends Model
         return $this->terms ?? ($this->offer ? Terms::of($this->offer) : []);
     }
 
+    /** Attendance (events): showing up is the whole job, so the brand's scan completes the booking. */
     public function isAttendance(): bool
     {
         return ($this->agreed()['collaboration_type'] ?? null) === 'attendance';
     }
 
+    /** Where somebody goes somewhere: everything but gifts. */
+    public function scopeVisits(Builder $query): Builder
+    {
+        return $query->where('collaborations.is_gift', false);
+    }
+
+    /** How the gift reaches them: post, pickup or code; null for everything else. */
+    public function giftBy(): ?string
+    {
+        return $this->is_gift ? (string) ($this->agreed()['gift_by'] ?? 'pickup') : null;
+    }
+
+    /** A gift by post, and the creator has yet to say where to. */
+    public function awaitsAddress(): bool
+    {
+        return $this->status === Status::Confirmed && $this->giftBy() === 'post' && $this->gift_address_at === null;
+    }
+
+    /** ... and the brand has yet to send it. */
+    public function awaitsPosting(): bool
+    {
+        return $this->status === Status::Confirmed && $this->giftBy() === 'post' && $this->gift_address_at !== null && $this->gift_sent_at === null;
+    }
+
     /** Cancelling now would count as late: confirmed, and close to the visit. */
     public function wouldCancelLate(): bool
     {
-        return $this->status === Status::Confirmed && $this->slot !== null
+        return $this->status === Status::Confirmed && ! $this->is_gift && $this->slot !== null
             && $this->slot->starts_at->lte(now()->addHours((int) config('collaboration.late_cancel_hours')));
     }
 
@@ -252,6 +284,9 @@ class Collaboration extends Model
         $query->where(fn (Builder $q) => $q
             // A request or an invitation of the other side.
             ->where(fn ($r) => $r->where('status', Status::Requested->value)->where('initiated_by', $brand ? 'influencer' : 'brand'))
+            // A gift by post: first the address, then the parcel.
+            ->orWhere(fn ($r) => $r->where('status', Status::Confirmed->value)->where('is_gift', true)->whereRaw("terms->>'gift_by' = 'post'")
+                ->when($brand, fn ($b) => $b->whereNotNull('gift_address_at')->whereNull('gift_sent_at'), fn ($c) => $c->whereNull('gift_address_at')))
             // Nobody was scanned: did the creator come?
             ->orWhere(fn ($r) => $r->where('status', Status::Confirmed->value)->whereNotNull('arrival_asked_at')->whereNotNull($brand ? 'arrival_asked_at' : 'arrival_asked_creator_at'))
             // The other side proposes another time.
@@ -276,7 +311,7 @@ class Collaboration extends Model
      * What this user can do next. The API sends this list so clients never
      * re-derive business rules (the one place that decides is here).
      *
-     * @return list<string> accept, decline, cancel, start_conversation, pass, check_in, arrived, not_arrived, object, deliver, approve, request_changes, extend_delivery, close_undelivered, accept_terms, keep_terms, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
+     * @return list<string> accept, decline, cancel, start_conversation, pass, check_in, give_address, gift_sent, received, complete, arrived, not_arrived, object, deliver, approve, request_changes, extend_delivery, close_undelivered, accept_terms, keep_terms, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
      */
     public function availableActionsFor(User $user): array
     {
@@ -296,7 +331,8 @@ class Collaboration extends Model
         // The receiver of an undecided request has Decline; Cancel is the requester's way to withdraw.
         $deciding = $user->id === $this->receiverUserId() && in_array($this->status, [Status::Requested, Status::Waitlisted], true);
         $asked = $this->awaitsArrivalAnswer();
-        if (! $asked && ! $deciding && in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
+        $posted = $this->is_gift && $this->gift_sent_at !== null;
+        if (! $asked && ! $deciding && ! $posted && in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
             $actions[] = 'cancel';
         }
         // The brand opens an undecided request's conversation (user decision 2026-12-18).
@@ -309,6 +345,21 @@ class Collaboration extends Model
         if ($party === 'brand' && $this->status === Status::Confirmed && $today) {
             $actions[] = 'check_in';
         }
+        if ($party === 'influencer' && $this->status === Status::Confirmed && $this->is_gift) {
+            if ($this->giftBy() === 'post' && ! $posted) {
+                $actions[] = 'give_address';
+            }
+            if (! $this->awaitsAddress()) {
+                $actions[] = 'received';
+            }
+        }
+        if ($party === 'brand' && $this->awaitsPosting()) {
+            $actions[] = 'gift_sent';
+        }
+        // From the check-in on, before, during or after the delivery (user decision 2026-12-30).
+        if ($party === 'brand' && in_array($this->status, [Status::CheckedIn, Status::Delivered], true)) {
+            $actions[] = 'complete';
+        }
         // Nobody was scanned: the brand says whether the creator came; after some days of silence the creator may too.
         if ($asked && ($party === 'brand' || $this->arrival_asked_creator_at !== null)) {
             array_push($actions, 'arrived', 'not_arrived');
@@ -320,7 +371,7 @@ class Collaboration extends Model
             $actions[] = 'deliver';
         }
         if ($party === 'brand' && $this->status === Status::Delivered) {
-            // A review completes by itself: the brand can only say that something agreed is missing.
+            // For iPhone builds before 0.20.0, which know no `complete`.
             if ($this->requiresContentApproval()) {
                 $actions[] = 'approve';
             }
@@ -332,7 +383,7 @@ class Collaboration extends Model
         if ($party === 'influencer' && $this->terms_proposed !== null && in_array($this->status, [Status::Confirmed, Status::CheckedIn], true)) {
             array_push($actions, 'accept_terms', 'keep_terms');
         }
-        if ($this->status === Status::Confirmed && ! $asked) {
+        if ($this->status === Status::Confirmed && ! $asked && ! $this->is_gift) {
             if ($this->proposed_slot_id === null) {
                 $actions[] = 'reschedule';
             } elseif ((int) $this->reschedule_by_user_id === $user->id) {
@@ -342,8 +393,8 @@ class Collaboration extends Model
             }
         }
         $ratedAt = $party === 'brand' ? $this->brand_rated_at : $this->creator_rated_at;
-        // Once the content is delivered (an event: after check-in), for 14 days.
-        if ($ratedAt === null && ! $this->ratingsShown() && in_array($this->status, [Status::Delivered, Status::Completed], true)) {
+        // Once it is completed, for 7 days (user decision 2026-12-30). A gift is not rated.
+        if ($ratedAt === null && ! $this->ratingsShown() && ! $this->is_gift && $this->status === Status::Completed && ($this->rating_closes_at === null || $this->rating_closes_at->isFuture())) {
             $actions[] = 'rate';
         }
 

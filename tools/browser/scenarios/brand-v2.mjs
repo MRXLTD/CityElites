@@ -5,6 +5,8 @@ const ahead = (n) => new Date(Date.now() + n * 86400000);
 const day = (n) => ahead(n).toISOString().slice(0, 10);
 const label = (n) => ahead(n).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).replaceAll('/', '.');
 
+import { newInvitation } from '../editor.mjs';
+
 export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
 
@@ -33,48 +35,43 @@ export default async function ({ as, go, shot, step, expect }) {
     step('publish a new invitation with the builder');
     await page.getByRole('link', { name: 'Invitations' }).filter({ visible: true }).first().click();
     await page.getByRole('button', { name: 'New invitation' }).click();
-    await page.getByLabel('Name', { exact: true }).fill('Winter tasting menu');
-    await page.getByLabel('What you need from the creator').fill('One reel and three stories, tagged to the restaurant.');
-    await page.getByLabel('Experience', { exact: true }).fill('Dinner for two with the full wine pairing included.');
-    // The usual choices are filled in; these three sit behind More options.
-    await page.getByRole('button', { name: 'More options' }).click();
-    await page.getByLabel('The experience').fill('A seven course tasting menu with wine pairing in our dining room.');
-    await page.getByLabel('Minimum followers').fill('5000');
-    const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
-    await niches.getByRole('button').first().click();
-    await page.getByLabel('Date', { exact: true }).fill(day(14));
-    await page.getByLabel('Time', { exact: true }).fill('19:30');
+    // The way on waits for what is missing, and says so.
+    expect(await page.getByRole('button', { name: 'Next: what they receive' }).isDisabled(), 'a photo and a name first');
+    await page.getByText('Add at least 1 photo.').waitFor();
+    await newInvitation(page, {
+        name: 'Winter tasting menu',
+        description: 'A seven course tasting menu with wine pairing in our dining room.',
+        rewards: { Experience: 'Dinner for two with the full wine pairing included.' },
+        brief: 'The dining room and two of the seven courses, please.',
+        day: day(14),
+        time: '19:30',
+        at: (name) => shot(page, `b-2-${name}`, { full: true }),
+    });
     await page.getByRole('button', { name: 'Publish invitation' }).click();
-    await page.getByText('Add a cover photo before publishing.').waitFor();
+    await page.getByRole('heading', { name: 'Winter tasting menu' }).first().waitFor();
+    await shot(page, 'b-3-invitation', { full: true });
 
-    step('add a cover photo and frame it 16:9');
-    const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: /Add a cover photo/ }).click();
-    await (await chooser).setFiles('public/gfx/images/pictures/10.jpg');
-    const frame = page.getByRole('application', { name: /Cover photo framing/ });
-    await frame.waitFor();
-    await page.getByRole('button', { name: 'Use this photo' }).waitFor();
-    await page.waitForTimeout(600); // let the sheet finish sliding in before a raw mouse drag
-    await page.getByRole('slider', { name: 'Zoom' }).fill('1.6');
-    const box = await frame.boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 + 20, { steps: 6 });
-    await page.mouse.up();
-    await shot(page, 'b-2a-crop');
-    await page.getByRole('button', { name: 'Use this photo' }).click();
-    await page.getByRole('img', { name: 'Cover photo' }).waitFor();
-    await shot(page, 'b-2-builder');
-    await page.getByRole('button', { name: 'Publish invitation' }).click();
-    await page.getByRole('heading', { name: 'Winter tasting menu' }).waitFor();
-    await shot(page, 'b-3-invitation');
-
-    step('add a second date without a time ("Any time"), then remove it');
-    await page.getByLabel('Date', { exact: true }).fill(day(21));
-    await page.getByRole('button', { name: 'Add a date' }).click();
-    await page.getByText(new RegExp(`${label(21)} · Any time`)).first().waitFor();
-    await page.getByRole('button', { name: 'Remove' }).last().click();
-    await page.getByText(new RegExp(`${label(21)} · Any time`)).first().waitFor({ state: 'detached' });
+    step('add a second date, any time that day, then remove it');
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    await page.getByRole('heading', { name: 'Edit invitation', level: 1 }).waitFor();
+    await shot(page, 'b-3b-edit', { full: true });
+    await page.getByRole('button', { name: /^Dates and places/ }).click();
+    const dates = page.getByRole('dialog').first();
+    await dates.getByRole('button', { name: 'Add a date' }).click();
+    const one = page.getByRole('dialog').last();
+    await one.getByLabel('Date', { exact: true }).fill(day(21));
+    await one.getByLabel('From').fill('12:00');
+    await one.getByLabel('Until').fill('16:00');
+    await page.waitForTimeout(400);
+    await shot(page, 'b-3c-date');
+    await one.getByRole('button', { name: 'Add a date' }).click();
+    const added = page.getByRole('dialog').getByRole('button', { name: new RegExp(`${label(21)}.*12:00.*16:00`) });
+    await added.click();
+    await page.getByRole('dialog').last().getByRole('button', { name: 'Remove', exact: true }).click();
+    await added.waitFor({ state: 'detached' });
+    await page.waitForFunction(() => document.querySelectorAll('[role=dialog]').length === 1);
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
 
     step('the creator’s card number, and today’s booking');
     const creator = await as('influencer');
@@ -116,8 +113,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('button', { name: 'Scan another' }).click();
     await page.getByRole('button', { name: 'Back' }).click().catch(() => {});
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
-    await page.getByRole('radio', { name: /^Past/ }).click();
-    await page.getByText('Mia Travels').first().click();
+    await page.getByRole('button', { name: /^Past/ }).click();
+    await page.getByRole('button', { name: /^Mia Travels/ }).first().click();
     await page.getByRole('link', { name: /instagram\.com\/reel\/xyz/ }).waitFor();
     await page.getByText('Marked as an ad, says Mia Travels.').waitFor();
     await page.getByText('A review is the creator’s own opinion.').waitFor();

@@ -2,6 +2,7 @@ export { DeskScreen } from './DeskScreen';
 export { InvitationsScreen } from './InvitationsScreen';
 export { HouseInvitationScreen } from './HouseInvitationScreen';
 export { BuilderScreen } from './BuilderScreen';
+export { EditInvitationScreen } from './EditInvitationScreen';
 export { ScanScreen } from './ScanScreen';
 export { LocationsScreen } from './LocationsScreen';
 export { TeamScreen } from './TeamScreen';

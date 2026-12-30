@@ -2,7 +2,6 @@
 
 namespace App\Domain\Collaboration;
 
-use App\Models\BrandLocation;
 use App\Models\Offer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,14 +21,8 @@ class OfferSlot extends Model
             'any_time' => 'boolean',
             'instant_book' => 'boolean',
             'is_blackout' => 'boolean',
-            'tonight' => 'boolean',
+            'walk_in' => 'boolean',
         ];
-    }
-
-    /** A place for tonight is at one location; every other date is at whichever the invitation has. */
-    public function location(): BelongsTo
-    {
-        return $this->belongsTo(BrandLocation::class, 'brand_location_id');
     }
 
     public function offer(): BelongsTo
@@ -48,6 +41,12 @@ class OfferSlot extends Model
         $day = $this->any_time ? $this->starts_at->toDateString() : $this->starts_at->copy()->setTimezone($localNow->getTimezone())->toDateString();
 
         return $day === $localNow->toDateString();
+    }
+
+    /** "any time between 10:00 and 18:00", or "any time". */
+    public function anyTimeWords(): string
+    {
+        return $this->any_from === null ? 'any time' : "any time between {$this->any_from} and {$this->any_until}";
     }
 
     /** Places currently taken (confirmed and beyond). */
@@ -85,6 +84,9 @@ class OfferSlot extends Model
                 ? \Illuminate\Support\Carbon::parse(substr((string) $slot['starts_at'], 0, 10), 'UTC')->setTime(23, 59)
                 : \Illuminate\Support\Carbon::parse($slot['starts_at'])->utc(),
             'any_time' => (bool) ($slot['any_time'] ?? false),
+            // Between these hours, read on the clock of the place.
+            'any_from' => ! empty($slot['any_time']) && ! empty($slot['any_until']) ? ($slot['any_from'] ?? null) : null,
+            'any_until' => ! empty($slot['any_time']) && ! empty($slot['any_from']) ? ($slot['any_until'] ?? null) : null,
             'capacity' => (int) $slot['capacity'],
             'party_size_max' => (int) ($slot['party_size_max'] ?? 1),
             'instant_book' => (bool) ($slot['instant_book'] ?? false),

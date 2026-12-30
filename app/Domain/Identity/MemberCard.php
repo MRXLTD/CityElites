@@ -9,7 +9,7 @@ use App\Models\InfluencerProfile;
 /** A member as a large photo with their name on it: Collaborators on a profile, a creator's saved brands. */
 final class MemberCard
 {
-    /** @return array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, elite: bool} */
+    /** @return array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, rating: float|null, elite: bool} */
     public static function creator(InfluencerProfile $p): array
     {
         $standing = Reputation::forCreator($p);
@@ -24,10 +24,11 @@ final class MemberCard
             /** What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
             'status' => (string) ($standing['badge']['label'] ?? 'Member'),
             'elite' => (string) $standing['status'] === 'city_elite',
+            'rating' => null,
         ];
     }
 
-    /** @return array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, elite: bool} */
+    /** @return array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, rating: float|null, elite: bool} */
     public static function brand(BrandProfile $p): array
     {
         $city = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->implode(' · ');
@@ -38,7 +39,8 @@ final class MemberCard
             'image_url' => $p->profileImageUrl(),
             'city' => $city === '' ? null : $city,
             'audience' => null,
-            'status' => Reputation::brandRating($p)['label'] ?? 'New',
+            'status' => ($rating = Reputation::brandRating($p))['label'] ?? 'New',
+            'rating' => $rating['average'],
             'elite' => false,
         ];
     }

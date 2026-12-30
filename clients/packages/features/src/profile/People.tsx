@@ -24,6 +24,7 @@ export function People({ username, first, onOpen }: { username: string; first: C
               name={m.name}
               src={m.image_url}
               status={m.status}
+              rating={m.rating?.toString()}
               elite={m.elite}
               detail={
                 m.audience === null ? m.city : (

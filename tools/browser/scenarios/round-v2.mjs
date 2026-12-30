@@ -24,17 +24,15 @@ export default async function ({ as, shot, step, expect }) {
     }
     await shot(mia, 'round-1-discover-all');
 
-    step('the card swipes through its photos');
-    const card = mia.locator('[aria-roledescription=carousel]').filter({ has: mia.locator('img') }).first();
+    step('a large card shows its next photos beside the cover: nothing to swipe on it (user decision 2026-12-30)');
+    const card = mia.locator('.ch-card-photo').filter({ has: mia.getByText('Tasting menu for two') }).first();
     await card.waitFor();
-    const track = card.locator('div').first();
-    await track.evaluate((el) => el.scrollTo({ left: el.clientWidth * 2 }));
-    await mia.waitForTimeout(400);
-    expect((await track.evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))) === 2, 'card moved to photo three');
+    if (width < 768) expect((await card.locator('img').filter({ visible: true }).count()) === 3, 'the cover and two more');
+    expect((await card.locator('[aria-roledescription=carousel]').count()) === 0, 'nothing to swipe');
     await card.scrollIntoViewIfNeeded();
-    await shot(mia, 'round-2-card-swiped');
+    await shot(mia, 'round-2-card');
 
-    step('the drawer swipes too');
+    step('opened, they can all be swiped');
     await mia.locator('button').filter({ hasText: 'Tasting menu for two' }).first().click();
     const drawer = mia.getByRole('dialog');
     await drawer.waitFor();
@@ -58,13 +56,13 @@ export default async function ({ as, shot, step, expect }) {
 
     step('booking has Conversation; Back returns to the thread');
     await mia.getByRole('button', { name: 'Open booking' }).filter({ visible: true }).first().click();
-    await mia.getByRole('button', { name: 'Conversation' }).waitFor();
+    await mia.getByRole('button', { name: /^Conversation/ }).waitFor();
     await shot(mia, 'round-5-booking');
     await mia.getByRole('button', { name: 'Back' }).first().click();
     await mia.getByLabel('Write a message').waitFor();
     expect(mia.url() === threadUrl, `Back went to ${mia.url()}`);
     await mia.getByRole('button', { name: 'Open booking' }).filter({ visible: true }).first().click();
-    await mia.getByRole('button', { name: 'Conversation' }).click();
+    await mia.getByRole('button', { name: /^Conversation/ }).click();
     await mia.getByLabel('Write a message').waitFor();
 
     step('profile: name and niches beside the photo on a blurred backdrop');
@@ -101,10 +99,14 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/invitations');
     await brand.locator('button').filter({ hasText: 'Tasting menu for two' }).first().click();
+    await brand.getByRole('button', { name: 'Edit', exact: true }).first().click();
     await brand.getByRole('button', { name: /Remove this photo/ }).first().waitFor();
-    expect((await brand.getByRole('img', { name: /^Photo \d$/ }).count()) === 4, 'four photos listed');
-    await brand.getByRole('button', { name: /Make this the cover \(Photo 3\)/ }).click();
-    await brand.getByText('Invitation updated').first().waitFor();
+    expect((await brand.getByRole('button', { name: /^Photo \d$/ }).count()) === 4, 'four photos listed');
+    const chosen = brand.getByRole('button', { name: 'Photo 3', exact: true });
+    const third = await chosen.locator('img').getAttribute('src');
+    await chosen.click();
+    await brand.getByRole('button', { name: 'Make this the cover' }).click();
+    await brand.waitForFunction((src) => document.querySelector('button[aria-label="Photo 1"] img')?.getAttribute('src') === src, third);
     await brand.waitForTimeout(400);
     await shot(brand, 'round-8-house-gallery');
     await brand.goto('/invitations/new');

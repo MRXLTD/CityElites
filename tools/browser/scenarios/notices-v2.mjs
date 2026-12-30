@@ -15,7 +15,7 @@ const offLink = (email, kind) =>
     }).trim().replace(/^https?:\/\/[^/]+/, '');
 
 export default async function ({ as, go, shot, step, expect, allow }) {
-    for (const [who, kinds] of [['influencer', 7], ['brand', 5]]) {
+    for (const [who, kinds] of [['influencer', 6], ['brand', 5]]) {
         step(`${who}: every kind has its two ticks`);
         const page = await as(who);
         await go(page, '/settings/app');

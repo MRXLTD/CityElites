@@ -6,17 +6,20 @@ use App\Domain\Billing\Feature;
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\Near;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Collaboration\Reach;
 use App\Domain\Collaboration\SuggestedCreators;
+use App\Domain\Collaboration\Terms;
 use App\Domain\Membership\Setup;
-use App\Domain\Notices\TonightAlert;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\House\ListInvitationsRequest;
 use App\Http\Requests\Api\V1\House\SlotRequest;
 use App\Http\Requests\Api\V1\House\StoreInvitationRequest;
 use App\Http\Requests\Api\V1\House\UpdateInvitationRequest;
 use App\Http\Resources\Api\V1\House\BrandInvitationResource;
+use App\Models\BrandLocation;
 use App\Models\BrandProfile;
 use App\Models\InfluencerSocial;
 use App\Models\Offer;
@@ -33,8 +36,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-
-use function Illuminate\Support\defer;
 
 class InvitationController extends Controller
 {
@@ -75,9 +76,10 @@ class InvitationController extends Controller
      * Publish an invitation
      *
      * Creates the invitation together with its bookable slots, in one step. It
-     * is live at once.
+     * is live at once, and those in `invite` are invited with it: for the first
+     * date with a place, at the location nearest to them. They may propose another date.
      */
-    public function store(StoreInvitationRequest $request): JsonResponse
+    public function store(StoreInvitationRequest $request, CollaborationMachine $machine): JsonResponse
     {
         $brand = $this->brand($request);
         Setup::require($request->user());
@@ -86,10 +88,22 @@ class InvitationController extends Controller
             Plans::require($brand, Feature::InstantBook);
         }
 
-        $data = $request->validated() + ['collaboration_type' => 'review', 'min_followers' => (int) config('app.min_followers_threshold'), 'platforms' => array_keys(InfluencerSocial::PLATFORM_LABELS), 'niche_ids' => [], 'location_mode' => 'all'];
+        if ($request->filled('invite')) {
+            Plans::require($brand, Feature::Invites);
+        }
+
+        $data = $request->validated() + ['collaboration_type' => 'review', 'niche_ids' => [], 'location_mode' => 'all'];
+        $gift = $data['collaboration_type'] === 'gift';
+        if ($gift) {
+            // One date, the last day to ask for it; whoever has it needs no place at a table.
+            $data['slots'] = [['any_time' => true, 'instant_book' => false, 'party_size_max' => 1] + $data['slots'][0]];
+            $data['guests_allowed'] = 0;
+        }
+        $own = $this->ownAddress($data['place_id'] ?? null, $brand);
+        $data['location_mode'] = $own === null ? $data['location_mode'] : 'specific';
         $data['description'] = trim((string) ($data['description'] ?? ''));
         $locationIds = collect($data['location_ids'] ?? []);
-        if ($data['location_mode'] === 'specific'
+        if ($data['location_mode'] === 'specific' && $own === null
             && $locationIds->diff($brand->locations()->pluck('id'))->isNotEmpty()) {
             throw CollaborationException::notBookable('location');
         }
@@ -99,7 +113,7 @@ class InvitationController extends Controller
         $cover = ['path' => $paths[0]];
         $gallery = array_slice($paths, 1);
 
-        $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover, $gallery) {
+        $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover, $gallery, $gift, $own) {
             $slots = collect($data['slots']);
             $offer = Offer::query()->create([
                 'brand_profile_id' => $brand->id,
@@ -109,16 +123,17 @@ class InvitationController extends Controller
                 'feature_image' => $cover['path'],
                 'gallery' => $gallery ?: null,
                 'collaboration_type' => $data['collaboration_type'],
-                'brand_brief' => $data['brief'],
+                'brand_brief' => (string) ($data['brief'] ?? ''),
                 'rewards' => Offer::rewardsFrom($data['rewards']),
-                'min_followers' => $data['min_followers'],
                 'allow_ineligible_to_apply' => $data['allow_ineligible_to_apply'] ?? false,
                 'guests_allowed' => $data['guests_allowed'] ?? 0,
-                'deliver_days' => $data['deliver_days'] ?? 14,
-                'content_reuse' => $data['content_reuse'] ?? 'none',
+                'deliver_days' => $data['deliver_days'] ?? Terms::DELIVER_DAYS,
                 'repeat_allowed' => $data['repeat_allowed'] ?? false,
                 'min_status' => $data['min_status'] ?? null,
-                ...Offer::extraFrom($data['extra'] ?? null),
+                'languages' => ($data['languages'] ?? []) ?: null,
+                'gift_by' => $gift ? $data['gift_by'] : null,
+                'gift_first_come' => $gift && ($data['gift_first_come'] ?? false),
+                'gift_details' => $gift ? ($data['gift_details'] ?? null) : null,
                 'location_mode' => $data['location_mode'],
                 'slots' => $slots->sum('capacity'),
                 'visit_window_start' => $slots->min(fn ($s) => substr($s['starts_at'], 0, 10)),
@@ -128,8 +143,16 @@ class InvitationController extends Controller
             foreach ($data['niche_ids'] as $nicheId) {
                 $offer->niches()->create(['content_niche_id' => $nicheId]);
             }
-            foreach ($data['platforms'] as $platform) {
-                $offer->platforms()->create(['platform' => $platform]);
+            // Apps before 0.20.0 name platforms alone, all five of them for "whichever".
+            if (! array_key_exists('content', $data) && isset($data['platforms'])) {
+                foreach (count(array_unique($data['platforms'])) < count(InfluencerSocial::PLATFORM_LABELS) ? array_unique($data['platforms']) : [] as $platform) {
+                    $offer->platforms()->create(['platform' => $platform]);
+                }
+            } else {
+                $offer->setContent($data['content'] ?? []);
+            }
+            if ($own !== null) {
+                $locationIds = collect([$brand->hasMany(BrandLocation::class)->create($own)->id]);
             }
             if ($data['location_mode'] === 'specific') {
                 foreach ($locationIds as $id) {
@@ -144,8 +167,42 @@ class InvitationController extends Controller
 
             return $offer;
         });
+        $this->inviteAll($offer->fresh(), $data['invite'] ?? [], $request->user(), $machine);
 
         return $this->present($offer)->response()->setStatusCode(201);
+    }
+
+    /** @return array<string, mixed>|null the address picked from the search a moment ago, for one invitation alone */
+    private function ownAddress(?string $placeId, BrandProfile $brand): ?array
+    {
+        if ($placeId === null || $placeId === '') {
+            return null;
+        }
+        $found = Cache::get(BrandLocation::searchKey($brand, $placeId));
+        if (! is_array($found)) {
+            throw ValidationException::withMessages(['place_id' => 'Search for the address again, then pick it from the list.']);
+        }
+
+        return BrandLocation::attributesFrom($found) + ['one_off' => true];
+    }
+
+    /** Whoever cannot be invited (paused a minute ago, say) is left out: the invitation is online all the same. @param list<string> $usernames */
+    private function inviteAll(Offer $offer, array $usernames, User $brandUser, CollaborationMachine $machine): void
+    {
+        foreach ($usernames as $username) {
+            $creator = User::query()->where('username', strtolower($username))->where('account_type', 'influencer')->first()?->influencerProfile;
+            $slot = $offer->bookingSlots()->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')->get()->first(fn (OfferSlot $s) => ! $s->isFull());
+            if ($creator === null || $slot === null) {
+                continue;
+            }
+            $home = $creator->locations()->with('location')->orderBy('sort_order')->first()?->location;
+            $place = $offer->eligibleLocations()->sortBy(fn (BrandLocation $l) => $home?->latitude === null ? 0 : Near::km((float) $l->latitude, (float) $l->longitude, (float) $home->latitude, (float) $home->longitude))->first();
+            try {
+                $machine->invite($brandUser, $creator, $offer, $slot, null, $place?->id);
+            } catch (CollaborationException) {
+                continue;
+            }
+        }
     }
 
     /**
@@ -158,37 +215,63 @@ class InvitationController extends Controller
     {
         $this->owned($request, $offer);
         $data = $request->validated();
+        $brand = $this->brand($request);
+        $own = $this->ownAddress($data['place_id'] ?? null, $brand);
+        if ($own !== null) {
+            $data['location_mode'] = 'specific';
+        }
         $places = isset($data['location_mode']) ? $this->placesFor($offer, $data) : null;
         if (($data['status'] ?? null) === 'active' && $offer->status !== 'active' && $offer->isBookable()) {
             Plans::require($this->brand($request), Feature::LiveInvitations);
         }
 
-        DB::transaction(function () use ($data, $offer, $places) {
+        DB::transaction(function () use ($data, $offer, $places, $own, $brand) {
             if ($places !== null) {
+                $before = $offer->location_mode === 'specific' ? $offer->locations()->pluck('brand_location_id') : collect();
                 $offer->forceFill(['location_mode' => $data['location_mode']])->save();
                 $offer->locations()->delete();
+                if ($own !== null) {
+                    $places = [$brand->hasMany(BrandLocation::class)->create($own)->id];
+                }
                 foreach ($data['location_mode'] === 'specific' ? $places : [] as $id) {
                     $offer->locations()->create(['brand_location_id' => $id]);
                 }
+                // An address for this one alone goes with it.
+                BrandLocation::query()->where('one_off', true)->whereIn('id', $before->diff($places))->get()->each->delete();
             }
             $map = ['title' => 'name', 'brief' => 'brand_brief'];
             $attrs = [];
             if (isset($data['rewards'])) {
                 $attrs['rewards'] = Offer::rewardsFrom($data['rewards']);
             }
-            foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed', 'deliver_days', 'content_reuse', 'repeat_allowed', 'min_status'] as $key) {
+            foreach (['title', 'brief', 'allow_ineligible_to_apply', 'guests_allowed', 'deliver_days', 'repeat_allowed', 'min_status', 'languages', 'gift_first_come', 'gift_details'] as $key) {
                 if (array_key_exists($key, $data)) {
                     $attrs[$map[$key] ?? $key] = $data[$key];
                 }
             }
-            if (array_key_exists('extra', $data)) {
-                $attrs += Offer::extraFrom($data['extra']);
+            if (array_key_exists('brand_brief', $attrs)) {
+                $attrs['brand_brief'] = trim((string) $attrs['brand_brief']);
+            }
+            if (array_key_exists('languages', $attrs)) {
+                $attrs['languages'] = $attrs['languages'] ?: null;
+            }
+            if ($offer->isGift()) {
+                unset($attrs['guests_allowed']);
             }
             if ($attrs) {
                 $offer->forceFill($attrs)->save();
             }
             if (array_key_exists('guests_allowed', $attrs)) {
                 $offer->syncPartySize();
+            }
+            if (array_key_exists('content', $data)) {
+                $offer->setContent($data['content']);
+            }
+            if (isset($data['niche_ids'])) {
+                $offer->niches()->delete();
+                foreach ($data['niche_ids'] as $id) {
+                    $offer->niches()->create(['content_niche_id' => $id]);
+                }
             }
             if (isset($data['status'])) {
                 $offer->forceFill(['status' => $data['status']])->save();
@@ -212,10 +295,14 @@ class InvitationController extends Controller
     private function placesFor(Offer $offer, array $data): array
     {
         $own = $offer->brandProfile->locations()->pluck('id')->map(fn ($id) => (int) $id);
+        // Its own address may stay among the chosen ones.
+        if ($place = $offer->ownPlace()) {
+            $own->push((int) $place->id);
+        }
         if ($data['location_mode'] === 'all') {
             return $own->values()->all();
         }
-        $chosen = collect($data['location_ids'])->map(fn ($id) => (int) $id);
+        $chosen = collect($data['location_ids'] ?? [])->map(fn ($id) => (int) $id);
         if ($chosen->diff($own)->isNotEmpty()) {
             throw CollaborationException::notBookable('location');
         }
@@ -363,6 +450,7 @@ class InvitationController extends Controller
     public function addSlot(SlotRequest $request, Offer $offer): JsonResponse
     {
         $this->owned($request, $offer);
+        abort_if($offer->isGift(), 422, 'A gift has one date: until when it can be asked for.');
         // A new date brings an ended invitation back: one more that is live.
         if (! $offer->isBookable() && $offer->status === 'active') {
             Plans::require($this->brand($request), Feature::LiveInvitations);
@@ -374,57 +462,6 @@ class InvitationController extends Controller
         $offer->syncWindowFromSlots();
 
         return $this->present($offer)->response()->setStatusCode(201);
-    }
-
-    /**
-     * Offer a place for tonight
-     *
-     * On an invitation that is online: a time later today at one of its
-     * locations. Creators who fit it and are nearby hear about it at once, and
-     * whoever takes it is booked without an answer from you. `told` is how many
-     * hear about it.
-     *
-     * @response array{invitation: BrandInvitationResource, told: int}
-     */
-    public function tonight(Request $request, Offer $offer, TonightAlert $alert): JsonResponse
-    {
-        $this->owned($request, $offer);
-        $data = $request->validate([
-            /** An ISO 8601 moment with its offset. */
-            'starts_at' => ['required', 'date'],
-            'capacity' => ['required', 'integer', 'min:1', 'max:20'],
-            /** Left out: the invitation's only location. */
-            'location_id' => ['nullable', 'integer'],
-        ]);
-        Setup::require($request->user());
-        Plans::require($this->brand($request), Feature::Tonight);
-        if ($offer->status !== 'active') {
-            throw CollaborationException::notBookable('invitation_inactive');
-        }
-        if (! $offer->isBookable()) {
-            Plans::require($this->brand($request), Feature::LiveInvitations);
-        }
-        $places = $offer->eligibleLocations();
-        $place = isset($data['location_id']) ? $places->firstWhere('id', (int) $data['location_id']) : ($places->count() === 1 ? $places->first() : null);
-        if ($place === null) {
-            throw isset($data['location_id']) ? CollaborationException::notBookable('location') : CollaborationException::missing('location');
-        }
-        $at = Carbon::parse($data['starts_at']);
-        $zone = $place->timezone ?: 'UTC';
-        if ($at->isPast() || ! $at->copy()->setTimezone($zone)->isSameDay(now($zone))) {
-            throw CollaborationException::notToday();
-        }
-
-        $slot = $offer->bookingSlots()->create([
-            'tonight' => true,
-            'brand_location_id' => $place->id,
-        ] + OfferSlot::attributesFrom(['starts_at' => $data['starts_at'], 'capacity' => $data['capacity'], 'party_size_max' => (int) $offer->guests_allowed + 1, 'instant_book' => true]));
-        $offer->syncWindowFromSlots();
-        $slot->load('location')->setRelation('offer', $offer);
-        $creators = $alert->audience($slot);
-        defer(fn () => $alert->send($slot, $creators));
-
-        return response()->json(['invitation' => $this->present($offer)->resolve(), 'told' => $creators->count()], 201);
     }
 
     /** Change a date. Not possible once it has bookings, except for capacity above what is taken. */
@@ -449,12 +486,8 @@ class InvitationController extends Controller
 
         $added = (int) $data['capacity'] - (int) $slot->capacity;
         $changes = OfferSlot::attributesFrom($data);
-        if ($slot->tonight) {
-            // Still later today: a place for tonight, booked at once. Moved to another day it is a date like any other.
-            $zone = $slot->location?->timezone ?: 'UTC';
-            $changes = $changes['starts_at']->copy()->setTimezone($zone)->isSameDay(now($zone)) && ! $changes['any_time']
-                ? ['instant_book' => true, 'instant_min_tier' => null] + $changes
-                : ['tonight' => false] + $changes;
+        if ($offer->isGift()) {
+            $changes = ['any_time' => true, 'instant_book' => false, 'party_size_max' => 1] + $changes;
         }
         $slot->forceFill($changes)->save();
         $offer->syncWindowFromSlots();
@@ -482,7 +515,7 @@ class InvitationController extends Controller
     /**
      * Suggested creators
      *
-     * Up to ten who fit this invitation: niche, platform and followers as it
+     * Up to ten who fit this invitation: status, niche, language and platforms as it
      * asks, near one of its locations first, higher statuses first. Not those already asked, booked or been.
      *
      * @return array{data: list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}>}
@@ -530,8 +563,10 @@ class InvitationController extends Controller
     private function relations(): array
     {
         return [
-            'niches',
+            'niches.contentNiche',
             'platforms',
+            'locations.brandLocation',
+            'brandProfile.locations',
             'bookingSlots' => fn ($q) => $q->withCount([
                 'collaborations as held_count' => fn ($c) => $c->whereIn('status', Status::holdingValues()),
                 'collaborations as pending_count' => fn ($c) => $c->whereIn('status', [Status::Requested->value, Status::Waitlisted->value]),
@@ -556,6 +591,7 @@ class InvitationController extends Controller
     {
         $offer = Offer::query()->with($this->relations())->findOrFail($offer->id);
         request()->attributes->set('offer_counts', $this->counts(collect([$offer->id])));
+        request()->attributes->set('offer_reach', [$offer->id => ['eligible' => Reach::of($offer)->count(), 'seen' => $offer->views()->count()]]);
 
         return new BrandInvitationResource($offer);
     }

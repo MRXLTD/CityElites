@@ -62,9 +62,10 @@ class InvitationAlertsTest extends TestCase
     {
         $near = $this->creator();
         $small = $this->creator(500);
+        $small->forceFill(['languages' => ['lv']])->save();
         $far = $this->creator(50000, 3);
         $homeless = $this->makeInfluencer();
-        $offer = $this->invitation(['min_followers' => 10000]);
+        $offer = $this->invitation(['languages' => ['pt']]);
 
         $this->artisan('invitations:announce')->assertSuccessful();
         $this->assertSame([], $this->told($near), 'the brand has ten minutes to correct it');

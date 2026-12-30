@@ -18,9 +18,9 @@ export function CalendarButton({ calendar }: { calendar: Calendar }) {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="secondary" className="gap-2" onClick={() => setOpen(true)}>
         <Icon name="calendar" size="sm" />
-        {t('bookings.calendar')}
+        {t('bookings.calendarShort')}
       </Button>
       <Sheet open={open} onOpenChange={setOpen} title={t('bookings.calendar')} description={t('bookings.calendarHint')} closeLabel={t('common.close')}>
         <Card tone="list" padding="none">

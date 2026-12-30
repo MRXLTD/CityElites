@@ -52,8 +52,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await go(mia, '/bookings');
     await longer(mia);
     await to(mia, 300);
-    await mia.getByRole('radio', { name: /^Past/ }).click();
-    await mia.getByRole('heading', { name: 'Past bookings', level: 1 }).waitFor();
+    await mia.getByRole('radio', { name: /^Requests/ }).click();
+    await mia.getByRole('heading', { name: 'Requests', level: 1 }).waitFor();
     await mia.waitForTimeout(250);
     expect(await mia.evaluate(() => window.scrollY) < 160, 'the other list starts at its top');
 

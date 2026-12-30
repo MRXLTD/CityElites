@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Domain\Collaboration\Status;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ListCollaborationsRequest extends FormRequest
 {
@@ -11,6 +13,8 @@ class ListCollaborationsRequest extends FormRequest
         return [
             /** `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
             'scope' => ['nullable', 'in:requests,sent,upcoming,delivery,past,today'],
+            /** Only those that stand like this: `delivered`, `completed`, `cancelled`… */
+            'status' => ['nullable', Rule::enum(Status::class)],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];

@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Api\V1\House;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\Content;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
+use App\Domain\Membership\Setup;
 use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
+use App\Models\Offer;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +39,12 @@ class ScanController extends Controller
      * and their bookings with you that can be checked in today. Nothing changes
      * until you confirm with POST /house/scan.
      *
-     * @response array{member: array{code: string, name: string, username: string, image_url: string, badge: array{tier: string, label: string}|null}, bookings: CollaborationResource[]}
+     * `others`: what they have with you on another day, or have asked for: send
+     * it to POST /house/scan with `today` true and they are in at once (an
+     * invitation of yours they never answered: they agree to it on their phone).
+     * `invitations`: your live ones, for a walk-in (POST /house/scan/walk-in).
+     *
+     * @response array{member: array{code: string, name: string, username: string, image_url: string, badge: array{tier: string, label: string}|null}, bookings: CollaborationResource[], others: CollaborationResource[], invitations: list<array{code: string, title: string, cover_url: string|null, content_summary: string|null}>}
      */
     public function card(Request $request, string $member): JsonResponse
     {
@@ -61,6 +69,13 @@ class ScanController extends Controller
 
         $bookings = $this->today($brand->id)->where('influencer_profile_id', $user->influencerProfile->id)->with(self::WITH)->get();
 
+        $others = Collaboration::query()->where('brand_profile_id', $brand->id)->where('influencer_profile_id', $user->influencerProfile->id)->visits()
+            ->whereIn('status', [Status::Confirmed->value, Status::Requested->value, Status::Waitlisted->value])->whereNotIn('id', $bookings->pluck('id'))
+            ->with(self::WITH)->orderBy('id')->get();
+        $live = Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->where('collaboration_type', '!=', 'gift')
+            // Not what they are in the middle of, their content included.
+            ->whereNotIn('id', Collaboration::query()->where('influencer_profile_id', $user->influencerProfile->id)->whereIn('status', Status::activeValues())->select('offer_id'))->latest('id')->limit(50)->get();
+
         return response()->json([
             'member' => [
                 'code' => (string) $user->code,
@@ -71,14 +86,17 @@ class ScanController extends Controller
                 'badge' => Reputation::forCreator($user->influencerProfile)['badge'],
             ],
             'bookings' => CollaborationResource::collection($bookings)->resolve(),
+            'others' => CollaborationResource::collection($others)->resolve(),
+            'invitations' => $live->map(fn (Offer $o) => ['code' => (string) $o->code, 'title' => (string) $o->displayName(), 'cover_url' => $o->featureImageUrl(), 'content_summary' => Content::summary($o->content)])->values()->all(),
         ]);
     }
 
     /**
      * Check in a visitor
      *
-     * Send the booking (`collaboration_id`, one of today's) with the scanned
-     * card's member code (`card`), after comparing the photo. Throttled.
+     * Send the booking (`collaboration_id`, one of today's, or with `today` any
+     * other of theirs) with the scanned card's member code (`card`), after
+     * comparing the photo. Throttled.
      */
     public function __invoke(Request $request): CollaborationResource
     {
@@ -88,20 +106,27 @@ class ScanController extends Controller
             'card' => ['required', 'string', 'max:16'],
             /** true when staff typed the card number instead of scanning. */
             'typed' => ['nullable', 'boolean'],
+            /** Their booking is for another day, or not answered yet: move it to today. */
+            'today' => ['nullable', 'boolean'],
         ]);
         $user = $request->user();
         $brand = $user->brandProfile;
         abort_unless($brand, 403);
 
         $this->throttle($request);
-        $collaboration = Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Confirmed->value)->find($data['collaboration_id']);
+        $collaboration = Collaboration::query()->where('brand_profile_id', $brand->id)->whereIn('status', ! empty($data['today']) ? [Status::Confirmed->value, Status::Requested->value, Status::Waitlisted->value] : [Status::Confirmed->value])->find($data['collaboration_id']);
         if (! $collaboration) {
             RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
             throw CollaborationException::pass('invalid');
         }
 
         try {
-            $checkedIn = $this->machine->checkInByCard($collaboration, $user, $data['card'], ! empty($data['typed']) ? 'card_number' : 'card');
+            $method = ! empty($data['typed']) ? 'card_number' : 'card';
+            $checkedIn = match (true) {
+                empty($data['today']) => $this->machine->checkInByCard($collaboration, $user, $data['card'], $method),
+                $collaboration->status === Status::Confirmed => $this->machine->checkInToday($collaboration, $user, $data['card'], $method),
+                default => $this->machine->walkIn($user, $collaboration->influencer, $collaboration->offer, $data['card']),
+            };
         } catch (CollaborationException $e) {
             RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
             throw $e;
@@ -109,6 +134,38 @@ class ScanController extends Controller
         $checkedIn->load([...self::WITH, 'events']);
 
         return new CollaborationResource($checkedIn);
+    }
+
+    /**
+     * Let in a walk-in
+     *
+     * Somebody nobody expected, for one of your live invitations (`invitation`,
+     * its code). They agree to it on their own phone and are checked in with
+     * that; the answer is `requested` until then. Good for two hours.
+     */
+    public function walkIn(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'invitation' => ['required', 'string', 'max:5'],
+            /** The member code from the scanned card (MXXXX). */
+            'card' => ['required', 'string', 'max:16'],
+            /** Where they are, if the invitation has several places. */
+            'location_id' => ['nullable', 'integer'],
+        ]);
+        $brand = $request->user()->brandProfile;
+        abort_unless($brand, 403);
+        $this->throttle($request);
+        Setup::require($request->user());
+        $offer = Offer::query()->where('brand_profile_id', $brand->id)->where('code', strtoupper($data['invitation']))->first();
+        $creator = User::query()->where('code', strtoupper($data['card']))->where('account_type', 'influencer')->whereNull('suspended_at')->first()?->influencerProfile;
+        if (! $offer || ! $creator) {
+            RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
+            throw CollaborationException::pass('invalid');
+        }
+        $c = $this->machine->walkIn($request->user(), $creator, $offer, $data['card'], isset($data['location_id']) ? (int) $data['location_id'] : null);
+        $c->load([...self::WITH, 'events']);
+
+        return (new CollaborationResource($c))->response()->setStatusCode(201);
     }
 
     /** @return Builder<Collaboration> Confirmed bookings with this brand whose date is today. */

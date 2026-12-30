@@ -5,18 +5,17 @@ namespace Tests\Feature;
 use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
 use App\Models\User;
-use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /** Creators' statuses (Member, Insider, Club, City Elite), the card styles they unlock and card numbers. */
 class StatusRulesTest extends TestCase
 {
-    /** @return list<array{positive: bool, partner: int, at: Carbon}> */
-    private function ratings(int $positive, int $negative, int $brands, ?Carbon $at = null): array
+    /** @return list<array{positive: bool, partner: int}> */
+    private function ratings(int $positive, int $negative, int $brands): array
     {
         $out = [];
         for ($i = 0; $i < $positive + $negative; $i++) {
-            $out[] = ['positive' => $i < $positive, 'partner' => $i % $brands + 1, 'at' => $at ?? now()->subWeek()];
+            $out[] = ['positive' => $i < $positive, 'partner' => $i % $brands + 1];
         }
 
         return $out;
@@ -37,7 +36,6 @@ class StatusRulesTest extends TestCase
         $this->assertSame('club', Reputation::standing($this->ratings(29, 1, 9), 30)['status']);    // nine brands
         $this->assertSame('club', Reputation::standing($this->ratings(28, 2, 10), 30)['status']);   // 93%
         $this->assertSame('club', Reputation::standing($this->ratings(30, 0, 10), 30, 1)['status']); // a no-show
-        $this->assertSame('club', Reputation::standing($this->ratings(30, 0, 10, now()->subMonths(7)), 30)['status']); // not active
 
         $elite = Reputation::standing($this->ratings(30, 0, 10), 30);
         $this->assertSame(['tier' => 'city_elite', 'label' => 'City Elite'], $elite['badge']);

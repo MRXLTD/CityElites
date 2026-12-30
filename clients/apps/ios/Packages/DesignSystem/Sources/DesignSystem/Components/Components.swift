@@ -468,7 +468,7 @@ public struct MenuLabel: View {
 }
 
 /// A line at the end of a page that leads away from it (Log out, Leave, Report):
-/// small, in the middle, with a little arrow (user decision 2026-12-30). A button's label.
+/// small, in the middle, without an arrow (user decision 2026-12-30). A button's label.
 public struct QuietLabel: View {
     @Environment(\.theme) private var theme
     private let title: String
@@ -478,10 +478,7 @@ public struct QuietLabel: View {
     }
 
     public var body: some View {
-        HStack(spacing: 6) {
-            Text(title)
-            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
-        }
+        Text(title)
         .font(.footnote)
         .foregroundStyle(theme.fgMuted)
         .frame(maxWidth: .infinity, minHeight: 44)

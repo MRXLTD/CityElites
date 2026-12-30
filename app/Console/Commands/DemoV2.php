@@ -70,7 +70,7 @@ class DemoV2 extends Command
             'brand_profile_id' => $brand->id, 'status' => 'active', 'name' => 'Demo · Tasting menu for two', 'description' => 'An intimate evening showcasing our seasonal menu, paired with local wines.', 'collaboration_type' => 'review',
             'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
             'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
-            'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 6, 'guests_allowed' => 1,
+            'allow_ineligible_to_apply' => false, 'slots' => 6, 'guests_allowed' => 1,
             'location_mode' => 'all', 'feature_image' => $cover(1),
             'visit_window_start' => now()->toDateString(), 'visit_window_end' => now()->addDays(30)->toDateString(),
         ]);

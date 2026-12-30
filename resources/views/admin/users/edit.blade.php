@@ -134,7 +134,9 @@
                             <tbody>
                                 @forelse ($editedUser->brandProfile?->locations ?? [] as $location)
                                     <tr>
-                                        <td>{{ $location->displayLabel() }}</td>
+                                        <td>{{ $location->displayLabel() }}
+                                            @foreach (\App\Domain\Identity\About::hours($location->hours ?? []) as $h)<div class="text-secondary small">{{ $h['days'] }} {{ $h['time'] }}</div>@endforeach
+                                        </td>
                                         <td class="w-1">
                                             <form method="POST" action="{{ route('admin.users.brand-locations.destroy', [$editedUser, $location]) }}"
                                                   onsubmit="return confirm('Remove this location?');">

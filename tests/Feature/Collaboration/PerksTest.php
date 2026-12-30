@@ -158,48 +158,6 @@ class PerksTest extends TestCase
         $this->postJson("/api/v1/invitations/{$offer->code}/requests", ['slot_id' => $slot->id])->assertCreated();
     }
 
-    public function test_something_on_top_from_a_status_up(): void
-    {
-        [$offer, $slot] = $this->invitation(['guests_allowed' => 1, 'extra_status' => 'club', 'extra_guests' => 1, 'extra_details' => 'A bottle of wine.']);
-        $member = $this->creator();
-        $club = $this->creator('club');
-
-        Sanctum::actingAs($member->user);
-        $this->getJson("/api/v1/invitations/{$offer->code}")->assertOk()->assertJsonPath('guests_allowed', 1)->assertJsonPath('slots.0.party_size_max', 2)
-            ->assertJsonPath('extra', ['status' => 'club', 'label' => 'Club and up', 'guests' => 1, 'details' => 'A bottle of wine.', 'yours' => false]);
-        $this->postJson("/api/v1/invitations/{$offer->code}/requests", ['slot_id' => $slot->id, 'party_size' => 3])->assertStatus(422);
-        $plain = $this->postJson("/api/v1/invitations/{$offer->code}/requests", ['slot_id' => $slot->id, 'party_size' => 2])->assertCreated()->assertJsonPath('offer.extra', null)->json('code');
-
-        Sanctum::actingAs($club->user);
-        $this->getJson("/api/v1/invitations/{$offer->code}")->assertOk()->assertJsonPath('guests_allowed', 2)->assertJsonPath('slots.0.party_size_max', 3)->assertJsonPath('extra.yours', true);
-        $code = $this->postJson("/api/v1/invitations/{$offer->code}/requests", ['slot_id' => $slot->id, 'party_size' => 3])->assertCreated()
-            ->assertJsonPath('party_size', 3)->assertJsonPath('offer.extra.details', 'A bottle of wine.')->json('code');
-
-        // Agreed is agreed: the brand takes the extra away, and whoever is booked with it is asked.
-        foreach ([$plain, $code] as $c) {
-            $this->machine->accept(Collaboration::query()->where('code', $c)->sole(), $this->brand->user);
-        }
-        Sanctum::actingAs($this->brand->user);
-        $this->patchJson("/api/v1/house/invitations/{$offer->code}", ['extra' => null])->assertOk()->assertJsonPath('extra', null);
-        $this->assertNull(Collaboration::query()->where('code', $plain)->value('terms_proposed'), 'they never had it');
-        Sanctum::actingAs($club->user);
-        $this->getJson("/api/v1/collaborations/{$code}")->assertOk()->assertJsonPath('terms_change.extra', null)->assertJsonPath('terms_change.guests_allowed', 1)
-            ->assertJsonPath('offer.extra.label', 'Club and up')->assertJsonPath('party_size', 3);
-    }
-
-    public function test_a_status_that_drops_later_keeps_what_it_was_promised(): void
-    {
-        [$offer, $slot] = $this->invitation(['extra_status' => 'club', 'extra_guests' => 1]);
-        $club = $this->creator('club');
-        $c = $this->machine->request($club, $offer, $slot);
-        $club->forceFill(['status_override' => null])->save();
-        Reputation::forCreator($club);
-        Sanctum::actingAs($this->brand->user);
-        $this->patchJson("/api/v1/house/invitations/{$offer->code}", ['brief' => str_repeat('Two reels and a story. ', 3)])->assertOk();
-        $this->assertSame(1, $c->fresh()->agreed()['extra']['guests']);
-        $this->assertSame(2, $c->fresh()->agreed()['guests_allowed']);
-    }
-
     public function test_booked_at_once_from_a_status_up(): void
     {
         [$offer, $slot] = $this->invitation([], ['instant_book' => true, 'instant_min_tier' => 'club']);
@@ -232,19 +190,17 @@ class PerksTest extends TestCase
         $niche = ContentNiche::query()->first();
         Cache::put('house-cover:test-cover', ['brand' => $this->brand->id, 'path' => 'storage/campaigns/test-cover.webp'], now()->addDay());
         Sanctum::actingAs($this->brand->user);
-        $this->getJson('/api/v1/house/options')->assertOk()->assertJsonPath('statuses.0', ['status' => 'insider', 'label' => 'Insider and up'])->assertJsonPath('statuses.2.label', 'City Elite only')->assertJsonPath('plan.tonight', true);
+        $this->getJson('/api/v1/house/options')->assertOk()->assertJsonPath('statuses.0', ['status' => 'insider', 'label' => 'Insider and up'])->assertJsonPath('statuses.2.label', 'City Elite only');
         $payload = [
             'cover' => 'test-cover', 'title' => 'Chef tasting menu', 'description' => str_repeat('A seven course tasting menu. ', 3), 'brief' => str_repeat('One reel and three stories please. ', 2),
-            'collaboration_type' => 'review', 'rewards' => [['type' => 'experience', 'details' => str_repeat('Dinner for two with wine. ', 3)]], 'min_followers' => 5000, 'platforms' => ['instagram'], 'niche_ids' => [$niche->id],
-            'location_mode' => 'all', 'min_status' => 'insider', 'extra' => ['status' => 'club', 'guests' => 2, 'details' => ' '],
+            'collaboration_type' => 'review', 'rewards' => [['type' => 'experience', 'details' => str_repeat('Dinner for two with wine. ', 3)]], 'niche_ids' => [$niche->id],
+            'location_mode' => 'all', 'min_status' => 'insider',
             'slots' => [['starts_at' => now()->addDays(4)->toIso8601String(), 'capacity' => 2, 'instant_book' => true, 'instant_status' => 'city_elite']],
         ];
         $made = $this->postJson('/api/v1/house/invitations', $payload)->assertCreated()
             ->assertJsonPath('min_status', 'insider')->assertJsonPath('min_status_label', 'Insider and up')
-            ->assertJsonPath('extra', ['status' => 'club', 'label' => 'Club and up', 'guests' => 2, 'details' => null])
             ->assertJsonPath('slots.0.instant_status', 'city_elite')->json();
-        $this->patchJson("/api/v1/house/invitations/{$made['code']}", ['min_status' => null, 'extra' => ['status' => 'insider', 'guests' => 0, 'details' => 'Dessert']])->assertOk()
-            ->assertJsonPath('min_status', null)->assertJsonPath('extra.details', 'Dessert')->assertJsonPath('extra.guests', 0);
+        $this->patchJson("/api/v1/house/invitations/{$made['code']}", ['min_status' => null])->assertOk()->assertJsonPath('min_status', null);
         $this->patchJson("/api/v1/house/invitations/{$made['code']}", ['min_status' => 'member'])->assertStatus(422);
         $this->putJson("/api/v1/house/slots/{$made['slots'][0]['id']}", ['starts_at' => now()->addDays(4)->toIso8601String(), 'capacity' => 2, 'instant_book' => false, 'instant_status' => 'club'])->assertOk()->assertJsonPath('slots.0.instant_status', null);
     }

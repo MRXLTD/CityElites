@@ -87,7 +87,7 @@ class CollaborationApiTest extends TestCase
 
     public function test_invitations_list_shows_slots_remaining_and_eligibility_reasons(): void
     {
-        $this->offer->forceFill(['min_followers' => 999999])->save();
+        $this->offer->forceFill(['min_status' => 'city_elite'])->save();
         $this->slot(['capacity' => 3]);
 
         $this->asCreator()->getJson('/api/v1/invitations')
@@ -95,13 +95,13 @@ class CollaborationApiTest extends TestCase
             ->assertJsonPath('data.0.id', $this->offer->id)
             ->assertJsonPath('data.0.slots.0.remaining', 3)
             ->assertJsonPath('data.0.eligibility.eligible', false)
-            ->assertJsonPath('data.0.eligibility.reasons.followers.need', 999999)
+            ->assertJsonPath('data.0.eligibility.reasons.status.ok', false)
             ->assertJsonPath('data.0.my_collaboration', null);
     }
 
     public function test_the_eligible_filter_hides_invitations_the_creator_does_not_qualify_for(): void
     {
-        $this->offer->forceFill(['min_followers' => 999999])->save();
+        $this->offer->forceFill(['min_status' => 'city_elite'])->save();
         $this->slot();
         $this->asCreator()->getJson('/api/v1/invitations')->assertOk()->assertJsonCount(1, 'data');
         $this->asCreator()->getJson('/api/v1/invitations?eligible=1')->assertOk()->assertJsonCount(0, 'data');
@@ -273,6 +273,10 @@ class CollaborationApiTest extends TestCase
         $past = $this->asBrand()->getJson('/api/v1/collaborations?scope=past')->json('data');
         $this->assertSame(['disputed', 'completed', 'completed', 'no_show', 'not_delivered', 'cancelled', 'declined', 'expired'], array_column($past, 'status'));
         $this->assertGreaterThan($past[2]['id'], $past[1]['id'], 'The newest first within a kind.');
+
+        // The pills on the page of what is over.
+        $this->asBrand()->getJson('/api/v1/collaborations?scope=past&status=completed')->assertJsonCount(2, 'data')->assertJsonPath('data.0.status', 'completed');
+        $this->asBrand()->getJson('/api/v1/collaborations?scope=past&status=confirmed')->assertJsonCount(0, 'data');
     }
 
     public function test_upcoming_lists_the_soonest_visit_first(): void

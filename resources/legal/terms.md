@@ -54,12 +54,12 @@ A brand that publishes an invitation promises that
 
 ## 6. Bookings
 
-- When a request or an invitation is accepted, the brand and the creator are bound to it: to the reward, the brief, the number of guests and how the content may be used, as they stood at that moment.
+- When a request or an invitation is accepted, the brand and the creator are bound to it: to the reward, the brief and the number of guests, as they stood at that moment.
 - If the brand changes the invitation later, those who are already booked are asked. Without their yes, what was agreed still counts.
 - Either side can cancel. Please do it early. A cancellation less than 24 hours before the visit counts as late, and repeated late cancellations affect a member’s status like a visit missed without a word.
 - On the day, the creator shows their member card and the brand scans it. If a brand reports that a creator didn’t come, the creator can object within 7 days, and our team decides.
 - Content is due by the date shown on the booking. For an advertisement the brand approves the content first. If it says nothing for 7 days, the content counts as approved.
-- After that, both sides rate each other. Ratings have to be honest. Neither side sees the other’s rating before both have rated or 14 days are over.
+- After that, both sides rate each other. Ratings have to be honest. Neither side sees the other’s rating before both have rated or 7 days are over.
 
 If a brand and a creator disagree, they first try to settle it between themselves. We help where we can, but we don’t decide on compensation.
 
@@ -74,7 +74,7 @@ Rewards can also count as income. Each member is responsible for their own taxes
 What you create and upload stays yours.
 
 - You allow us to store, show and resize it on {app}, for as long as it’s there, so that the service works.
-- Creators allow the brand of a booking to use the delivered content in the way the invitation says: not at all, on the brand’s own channels, or also in its paid advertising.
+- A booking gives the brand no right to use the creator’s content anywhere else. A brand that would like to asks the creator first.
 - You confirm that you hold the rights to what you upload, and that people who can be recognised in it agree.
 
 The name {app}, the crown, the design and the software are ours. You may use them to use the service, nothing more.

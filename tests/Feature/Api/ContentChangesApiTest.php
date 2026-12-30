@@ -51,7 +51,7 @@ class ContentChangesApiTest extends TestCase
         $this->getJson("/api/v1/collaborations/{$c->code}")->assertOk()
             ->assertJsonPath('content_approval', true)
             ->assertJsonPath('delivery.note', 'Posted the reel')
-            ->assertJsonPath('available_actions', ['approve', 'request_changes', 'rate']);
+            ->assertJsonPath('available_actions', ['complete', 'approve', 'request_changes']);
         $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => ''])->assertStatus(422);
         $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => '  Please tag our account.  '])->assertOk()
             ->assertJsonPath('status', 'checked_in')
@@ -90,7 +90,7 @@ class ContentChangesApiTest extends TestCase
         Sanctum::actingAs($this->brand->user);
         $this->getJson("/api/v1/collaborations/{$c->code}")
             ->assertJsonPath('content_approval', false)
-            ->assertJsonPath('available_actions', ['request_changes', 'rate']);
+            ->assertJsonPath('available_actions', ['complete', 'request_changes']);
         $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => 'The second link is missing'])
             ->assertOk()->assertJsonPath('status', 'checked_in');
         $this->assertTrue(AppNotification::query()->where('user_id', $this->creator->user_id)->where('title', 'like', '%something is missing')->exists());

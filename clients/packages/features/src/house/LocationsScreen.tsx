@@ -1,9 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Column, Columns, Icon, ListRow, MapView, PageHeader, Skeleton, useToast, SkeletonRows } from '@collabhub/ui';
-import { useMemo } from 'react';
+import { Banner, Button, Card, Column, Columns, Icon, ListRow, MapView, PageHeader, QuietLink, SegmentedControl, Sheet, Skeleton, useToast, SkeletonRows } from '@collabhub/ui';
+import { useMemo, useState } from 'react';
+import { HoursFields, fullWeek, weekReady, type Day } from '../account/HoursFields';
 import { errorMessage } from '../errors';
 import { LocationSearch } from './LocationSearch';
-import { useLocations, useRemoveLocation } from './queries';
+import { useLocationHours, useLocations, useRemoveLocation } from './queries';
 
 /**
  * The brand's business locations (1 to 10): where creators visit. Search an
@@ -12,11 +13,11 @@ import { useLocations, useRemoveLocation } from './queries';
  */
 export function LocationsScreen({ onBack }: { onBack: () => void }) {
   const list = useLocations();
-  const remove = useRemoveLocation();
-  const toast = useToast();
+  const [open, setOpen] = useState<number | null>(null);
 
   const locations = useMemo(() => list.data?.data ?? [], [list.data]);
   const pins = useMemo(() => locations.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: l.label })), [locations]);
+  const shown = locations.find((l) => l.id === open);
   const full = list.data ? locations.length >= list.data.max : false;
 
   return (
@@ -36,29 +37,16 @@ export function LocationsScreen({ onBack }: { onBack: () => void }) {
               {t('locations.yours')}
             </h2>
             <Card tone="list" padding="none">
-              {locations.map((l) => {
-                const blocked = l.in_use || locations.length <= 1;
-                return (
-                  <ListRow
-                    key={l.id}
-                    title={l.label}
-                    subtitle={l.in_use ? t('locations.inUse') : l.address === l.label ? undefined : l.address}
-                    leading={<Icon name="pin" size="sm" className="text-accent" />}
-                    trailing={
-                      <Button
-                        size="sm"
-                        variant="quiet"
-                        disabled={blocked || remove.isPending}
-                        aria-label={t('locations.removeOne', { address: l.label })}
-                        title={l.in_use ? t('locations.inUse') : locations.length <= 1 ? t('locations.lastOne') : undefined}
-                        onClick={() => remove.mutate(l.id, { onSuccess: () => toast.show(t('locations.removed')), onError: (e) => toast.show(errorMessage(e), 'error') })}
-                      >
-                        {t('locations.remove')}
-                      </Button>
-                    }
-                  />
-                );
-              })}
+              {locations.map((l) => (
+                <ListRow
+                  key={l.id}
+                  title={l.label}
+                  subtitle={t(l.hours ? 'locations.ownHours' : 'locations.usualHours')}
+                  leading={<Icon name="pin" size="sm" className="text-accent" />}
+                  trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />}
+                  onClick={() => setOpen(l.id)}
+                />
+              ))}
             </Card>
           </section>
         ) : null}
@@ -75,6 +63,37 @@ export function LocationsScreen({ onBack }: { onBack: () => void }) {
         ) : null}
         </Column>
       </Columns>
+      <Sheet open={shown !== undefined} onOpenChange={(on) => !on && setOpen(null)} title={shown?.label ?? ''} description={shown && shown.address !== shown.label ? shown.address : undefined} closeLabel={t('common.close')}>
+        {shown ? <OnePlace key={shown.id} place={shown} usual={list.data?.hours ?? null} last={locations.length <= 1} onDone={() => setOpen(null)} /> : null}
+      </Sheet>
+    </div>
+  );
+}
+
+type Place = NonNullable<ReturnType<typeof useLocations>['data']>['data'][number];
+
+/** One location: when it is open (as the brand, or hours of its own: user decision 2026-12-30), and taking it away. */
+function OnePlace({ place, usual, last, onDone }: { place: Place; usual: Day[] | null; last: boolean; onDone: () => void }) {
+  const save = useLocationHours();
+  const remove = useRemoveLocation();
+  const toast = useToast();
+  const [own, setOwn] = useState(place.hours !== null);
+  const [week, setWeek] = useState(() => fullWeek(place.hours ?? usual));
+  const dirty = own !== (place.hours !== null) || (own && JSON.stringify(week) !== JSON.stringify(fullWeek(place.hours)));
+  const failed = (e: unknown) => toast.show(errorMessage(e), 'error');
+  return (
+    <div className="flex flex-col gap-5">
+      <h3 className="font-display text-lg">{t('locations.hours')}</h3>
+      <SegmentedControl block label={t('locations.hours')} value={own ? 'own' : 'usual'} onValueChange={(v) => setOwn(v === 'own')} options={[{ value: 'usual', label: t('locations.sameHours') }, { value: 'own', label: t('locations.ownHours') }]} />
+      {own ? <HoursFields week={week} onChange={setWeek} /> : usual ? null : <p className="text-sm text-fg-muted">{t('locations.noHours')}</p>}
+      <Button size="lg" disabled={!dirty || (own && !weekReady(week)) || save.isPending} onClick={() => save.mutate({ id: place.id, hours: own ? week : null }, { onSuccess: () => { toast.show(t('account.saved')); onDone(); }, onError: failed })}>
+        {t('account.save')}
+      </Button>
+      {place.in_use || last ? (
+        <p className="text-center text-sm text-fg-muted">{t(place.in_use ? 'locations.inUse' : 'locations.lastOne')}</p>
+      ) : (
+        <QuietLink disabled={remove.isPending} onClick={() => remove.mutate(place.id, { onSuccess: () => { toast.show(t('locations.removed')); onDone(); }, onError: failed })}>{t('locations.removeThis')}</QuietLink>
+      )}
     </div>
   );
 }

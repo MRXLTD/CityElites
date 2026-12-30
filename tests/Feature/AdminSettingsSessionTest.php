@@ -84,7 +84,7 @@ class AdminSettingsSessionTest extends TestCase
         $this->assertStringNotContainsString('EARLY_ACCESS_INSIDER', file_get_contents($env));
 
         $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['DESCRIPTION_MIN_LENGTH' => '400']])->assertSessionHasErrors('env.DESCRIPTION_MIN_LENGTH');
-        $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['MIN_FOLLOWER_THRESHOLD' => 'lots']])->assertSessionHasErrors('env.MIN_FOLLOWER_THRESHOLD');
+        $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['COLLAB_AUTO_RELEASE_DAYS' => 'lots']])->assertSessionHasErrors('env.COLLAB_AUTO_RELEASE_DAYS');
         $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['APP_NAME' => "Club\nAPP_DEBUG=true"]])->assertSessionHasErrors('env.APP_NAME');
         $this->assertStringNotContainsString('APP_DEBUG', file_get_contents($env));
     }

@@ -236,7 +236,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                   <Icon name={it.icon} />
                   {mark(it.badge)}
                 </span>
-                <span className="ch-tabs-label max-w-full truncate">{it.label}</span>
+                <span className="ch-tabs-label whitespace-nowrap">{it.label}</span>
               </a>
             );
           })}

@@ -19,7 +19,7 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** The page's tabs (a SegmentedControl): they stay below the title. A new title (they change it) shows the list from its start. */
   tabs?: ReactNode;
-  /** Replaces the large title with the page's own top block (it should show the title, marked `data-page-title` when it stands lower down); the bar still takes over on scroll. */
+  /** Replaces the large title with the page's own top block (it should show the title, marked `data-page-title` when it stands lower down); the bar still takes over on scroll. An empty one when the title stands on the page's photo. */
   hero?: ReactNode;
   /** The title and its buttons are the page's first line and scroll away with it (Home, the Desk; user decision 2026-12-25). */
   scrolls?: boolean;
@@ -123,7 +123,8 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
       const stays = !!below.current && !!strip.current && strip.current.getBoundingClientRect().top - below.current.getBoundingClientRect().top > 4;
       el.style.setProperty('--ch-stuck', stays ? '1' : '0');
       setStuck(stays);
-      const own = name.current?.parentElement?.querySelector('[data-page-title]') ?? name.current;
+      // Its own title may stand anywhere on the page (on the photo of a booking).
+      const own = el.parentElement?.querySelector('[data-page-title]') ?? name.current;
       setScrolled(!!own && own.getBoundingClientRect().bottom < nav.getBoundingClientRect().bottom - 8);
     };
     follow();

@@ -13,6 +13,8 @@ export interface ListRowProps {
   /** Makes the whole row a button. */
   onClick?: () => void;
   className?: string;
+  /** A notice rather than a list's entry: every word shows, on as many lines as it takes. */
+  whole?: boolean;
 }
 
 /**
@@ -30,16 +32,16 @@ export function RowLines({ subtitle, detail }: Pick<ListRowProps, 'subtitle' | '
   );
 }
 
-export function ListRow({ title, subtitle, detail, tag, leading, trailing, onClick, className }: ListRowProps) {
+export function ListRow({ title, subtitle, detail, tag, leading, trailing, onClick, className, whole }: ListRowProps) {
   const body = (
     <>
       {leading}
       <span className="min-w-0 flex-1 text-left">
         <span className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate font-display text-base text-fg">{title}</span>
+          <span className={cx('min-w-0 flex-1 font-display text-base text-fg', whole ? 'leading-snug' : 'truncate')}>{title}</span>
           {tag}
         </span>
-        <RowLines subtitle={subtitle} detail={detail} />
+        {whole ? <span className="mt-1 block text-sm leading-snug text-fg-muted">{subtitle}</span> : <RowLines subtitle={subtitle} detail={detail} />}
       </span>
       {trailing}
     </>

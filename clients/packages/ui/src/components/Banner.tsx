@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 import { cx } from '../cx';
 
 export interface BannerProps {
-  /** `notice`: good news and whatever is no problem, in our own lime whatever the accent. */
+  /**
+   * A card in the colour of what it says (user decision 2026-12-30). `notice`: good news, in our
+   * own lime whatever the accent. `warning`, orange: something to answer or to know before going
+   * on. `neutral`, grey: how it is. `negative`, red: an error.
+   */
   tone?: 'negative' | 'warning' | 'notice' | 'neutral';
   children: ReactNode;
   className?: string;
@@ -14,9 +18,9 @@ export function Banner({ tone = 'negative', children, className }: BannerProps) 
     <div
       role={tone === 'negative' ? 'alert' : 'status'}
       className={cx(
-        'rounded-md px-4 py-3 text-sm font-medium',
-        tone === 'negative' && 'bg-surface-raised text-negative',
-        tone === 'warning' && 'bg-surface-raised text-warning',
+        'rounded-lg px-4 py-3.5 text-sm font-medium',
+        tone === 'negative' && 'ch-tint text-negative',
+        tone === 'warning' && 'ch-tint text-warning',
         tone === 'neutral' && 'bg-surface-raised text-fg-muted',
         tone === 'notice' && 'ch-notice',
         className,

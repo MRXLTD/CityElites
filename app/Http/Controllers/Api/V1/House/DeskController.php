@@ -51,7 +51,7 @@ class DeskController extends Controller
 
         // Who comes next: those of today, then the visits ahead.
         $coming = $arrivals->concat($mine()->where('status', Status::Confirmed->value)->whereNotIn('id', $arrivals->pluck('id'))
-            ->whereHas('slot', fn ($q) => $q->where('starts_at', '>', now()))
+            ->visits()->whereHas('slot', fn ($q) => $q->where('starts_at', '>', now()))
             ->orderBy(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'))
             ->with($with)->limit(self::COMING)->get())->take(self::COMING);
         $next = $coming->first();
@@ -66,7 +66,7 @@ class DeskController extends Controller
             'counts' => [
                 'requests' => $toAnswer()->count(),
                 'today' => $mine()->where('status', Status::Confirmed->value)->visitOn()->count(),
-                'upcoming' => $mine()->where('status', Status::Confirmed->value)->count(),
+                'upcoming' => $mine()->where('status', Status::Confirmed->value)->visits()->count(),
                 'to_approve' => $mine()->where('status', Status::Delivered->value)->count(),
                 'live_invitations' => Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->count(),
             ],
@@ -117,7 +117,7 @@ class DeskController extends Controller
             'approval_rate' => $approvalRate,
             'response_minutes' => ($m = $brand->averageReplyMinutes()) === null ? null : (int) round($m),
             'requests_this_week' => $mine()->where('initiated_by', 'influencer')->where('created_at', '>=', now()->subDays(7))->count(),
-            'completed' => $mine()->where('status', Status::Completed->value)->count(),
+            'completed' => $mine()->where('status', Status::Completed->value)->visits()->count(),
             'top_invitations' => $top,
         ];
     }

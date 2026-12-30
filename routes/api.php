@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PageController;
+use App\Http\Controllers\Api\V1\PastController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfileController;
@@ -46,6 +47,7 @@ Route::get('health', HealthController::class)->name('api.v1.health');
 Route::get('session', SessionController::class)->name('api.v1.session');
 // Profiles are public (user decision 2026-12-18): guests see them on the web.
 Route::get('profiles/{username}', [ProfileController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.profiles.show');
+Route::get('past/{collaboration:code}', PastController::class)->middleware('throttle:60,1')->name('api.v1.past');
 Route::get('profiles/{username}/collaborators', [ProfileController::class, 'more'])->middleware('throttle:60,1')->name('api.v1.profiles.collaborators');
 Route::get('join/options', [JoinController::class, 'options'])->name('api.v1.join.options');
 Route::get('join/cities', [JoinController::class, 'cities'])->middleware('throttle:120,1')->name('api.v1.join.cities');
@@ -97,6 +99,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active'])->group(function () {
 Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(function () {
     Route::post('me/setup', SetupController::class)->name('api.v1.me.setup');
     Route::get('me/card', CardController::class)->name('api.v1.me.card');
+    Route::get('me/card/walk-in', [CardController::class, 'walkIn'])->name('api.v1.me.card.walk-in');
     Route::post('support', [SupportController::class, 'legacy'])->middleware('throttle:10,60')->name('api.v1.support.legacy');
     Route::get('support/tickets', [SupportController::class, 'index'])->name('api.v1.support.index');
     Route::post('support/tickets', [SupportController::class, 'store'])->middleware('throttle:10,60')->name('api.v1.support.store');
@@ -151,6 +154,10 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::post('collaborations/{collaboration:code}/pictures', [CollaborationController::class, 'addPicture'])->middleware('throttle:60,1')->name('api.v1.collaborations.pictures.store');
     Route::get('collaborations/{collaboration:code}/pictures/{picture}', [CollaborationController::class, 'picture'])->whereNumber('picture')->name('api.v1.collaborations.pictures.show');
     Route::delete('collaborations/{collaboration:code}/pictures/{picture}', [CollaborationController::class, 'removePicture'])->whereNumber('picture')->name('api.v1.collaborations.pictures.destroy');
+    Route::post('collaborations/{collaboration:code}/complete', [CollaborationController::class, 'complete'])->name('api.v1.collaborations.complete');
+    Route::put('collaborations/{collaboration:code}/gift/address', [CollaborationController::class, 'giftAddress'])->middleware('throttle:20,1')->name('api.v1.collaborations.gift.address');
+    Route::post('collaborations/{collaboration:code}/gift/sent', [CollaborationController::class, 'giftSent'])->name('api.v1.collaborations.gift.sent');
+    Route::post('collaborations/{collaboration:code}/gift/received', [CollaborationController::class, 'received'])->name('api.v1.collaborations.gift.received');
     Route::post('collaborations/{collaboration:code}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
     Route::post('collaborations/{collaboration:code}/changes', [CollaborationController::class, 'requestChanges'])->name('api.v1.collaborations.changes');
     Route::post('collaborations/{collaboration:code}/arrival', [CollaborationController::class, 'arrival'])->name('api.v1.collaborations.arrival');
@@ -183,6 +190,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::get('locations', [House\LocationController::class, 'index'])->name('api.v1.house.locations.index');
         Route::get('locations/search', [House\LocationController::class, 'search'])->middleware('throttle:geocode')->name('api.v1.house.locations.search');
         Route::post('locations', [House\LocationController::class, 'store'])->name('api.v1.house.locations.store');
+        Route::put('locations/{location}/hours', [House\LocationController::class, 'hours'])->name('api.v1.house.locations.hours');
         Route::delete('locations/{location}', [House\LocationController::class, 'destroy'])->name('api.v1.house.locations.destroy');
         Route::get('team', [House\TeamController::class, 'index'])->name('api.v1.house.team.index');
         Route::post('team/invites', [House\TeamController::class, 'invite'])->middleware('throttle:30,60')->name('api.v1.house.team.invite');
@@ -200,6 +208,10 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::get('scan/{member}', [House\ScanController::class, 'card'])->name('api.v1.house.scan.card');
         Route::post('scan', House\ScanController::class)->name('api.v1.house.scan');
 
+        Route::post('scan/walk-in', [House\ScanController::class, 'walkIn'])->name('api.v1.house.scan.walk-in');
+        Route::post('reach', [House\ReachController::class, 'show'])->middleware('throttle:120,1')->name('api.v1.house.reach');
+        Route::post('reach/creators', [House\ReachController::class, 'creators'])->middleware('throttle:60,1')->name('api.v1.house.reach.creators');
+
         Route::get('invitations', [House\InvitationController::class, 'index'])->name('api.v1.house.invitations.index');
         Route::post('covers', [House\InvitationController::class, 'stageCover'])->middleware('throttle:30,1')->name('api.v1.house.covers.store');
         Route::post('invitations', [House\InvitationController::class, 'store'])->name('api.v1.house.invitations.store');
@@ -210,7 +222,6 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::post('invitations/{offer:code}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
         Route::put('invitations/{offer:code}/images', [House\InvitationController::class, 'images'])->name('api.v1.house.invitations.images');
         Route::post('invitations/{offer:code}/invite', [House\InvitationController::class, 'invite'])->name('api.v1.house.invitations.invite');
-        Route::post('invitations/{offer:code}/tonight', [House\InvitationController::class, 'tonight'])->middleware('throttle:10,60')->name('api.v1.house.invitations.tonight');
         Route::post('invitations/{offer:code}/slots', [House\InvitationController::class, 'addSlot'])->name('api.v1.house.slots.store');
         Route::put('slots/{slot}', [House\InvitationController::class, 'updateSlot'])->name('api.v1.house.slots.update');
         Route::delete('slots/{slot}', [House\InvitationController::class, 'removeSlot'])->name('api.v1.house.slots.destroy');

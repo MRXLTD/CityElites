@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Mail\Concerns\CanBeSwitchedOff;
 use App\Models\User;
+use App\Support\AppLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -42,7 +43,7 @@ class UnreadMessagesMail extends Mailable
         return new Content(html: 'emails.unread', text: 'emails.unread-text', with: [
             'heading' => $this->heading(),
             'conversations' => $this->conversations,
-            'action' => ['label' => $one ? 'Answer' : 'Open the Inbox', 'url' => url($one ? '/inbox/'.$this->conversations[0]['code'] : '/inbox')],
+            'action' => ['label' => $one ? 'Answer' : 'Open the Inbox', 'url' => AppLink::to($one ? '/inbox/'.$this->conversations[0]['code'] : '/inbox')],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

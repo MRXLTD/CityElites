@@ -32,9 +32,12 @@ final class Near
         ));
     }
 
-    /** Whether an invitation is near one of a creator's own cities. */
+    /** Whether an invitation is near one of a creator's own cities; a gift that is sent comes to them. */
     public static function reaches(InfluencerProfile $creator, Offer $offer): bool
     {
+        if ($offer->isSent()) {
+            return true;
+        }
         $creator->loadMissing('locations.location');
 
         return self::any($creator->locations->pluck('location'), $offer->eligibleLocations(), (int) config('notices.near_km'));

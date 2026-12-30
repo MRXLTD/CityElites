@@ -66,6 +66,7 @@ final class About
         'brand' => [
             'filming' => ['Filming', 'Tripods welcome, no flash'],
             'dress' => ['Dress code', 'Smart casual'],
+            // Chosen from the list, for service and team alike (user decision 2026-12-30); kept in words.
             'languages' => ['Languages', 'English, Portuguese'],
             'way' => ['Getting here', '5 minutes from the station'],
             'parking' => ['Parking', 'Free after 18:00, in our street'],
@@ -117,16 +118,14 @@ final class About
             // Always in the order of the list.
             $set['details'] = collect(self::details($user))->intersectByKeys($given)->map(fn ($x, string $key) => $given[$key])->all() ?: null;
         }
+        if (array_key_exists('languages', $data)) {
+            $given = $set['details'] ?? (array_key_exists('details', $set) ? [] : self::of($user)->details ?? []);
+            $given['languages'] = Languages::named($data['languages'] ?? []);
+            $given = array_filter($given, fn ($v) => $v !== null);
+            $set['details'] = collect(self::details($user))->intersectByKeys($given)->map(fn ($x, string $key) => $given[$key])->all() ?: null;
+        }
         if (array_key_exists('hours', $data)) {
-            $set['hours'] = collect($data['hours'] ?? [])->sortBy('day')->map(fn (array $h) => [
-                'day' => (int) $h['day'],
-                'opens' => empty($h['opens']) || empty($h['closes']) ? null : $h['opens'],
-                'closes' => empty($h['opens']) || empty($h['closes']) ? null : $h['closes'],
-            ])->values()->all() ?: null;
-            // Closed every day is no opening hours.
-            if ($set['hours'] && collect($set['hours'])->every(fn (array $h) => $h['opens'] === null)) {
-                $set['hours'] = null;
-            }
+            $set['hours'] = OpeningHours::from($data['hours']);
         }
         if (array_key_exists('links', $data)) {
             $set['links'] = array_values(array_map(fn (array $l) => ['name' => $text($l['name'] ?? ''), 'url' => $l['url']], $data['links'] ?? [])) ?: null;
@@ -235,7 +234,7 @@ final class About
      * @param  list<array{day: int, opens: string|null, closes: string|null}>  $week
      * @return list<array{days: string, time: string}>
      */
-    private static function hours(array $week): array
+    public static function hours(array $week): array
     {
         $rows = [];
         foreach ($week as $h) {

@@ -151,14 +151,20 @@
 @media (min-width: 72rem) { .ch-sheet-wide { max-width: 68rem; } }
 /* A tag on glass in the accent: lime words are black in light mode, so its edge carries the colour. */
 [data-scheme='light'] .glass-tone-accent { --ch-tone-edge: var(--ch-color-action); }
-/* Something to choose, as a pill or a small card; the chosen one, the open tab and the page one is on
+/* Something to choose, as a pill or a small card; the chosen one and the page one is on
    are a solid block of the accent, at every size (user decision 2026-12-30: glass is the iPhone app's look). */
 .ch-chip { background: var(--ch-color-surface); color: var(--ch-color-fg); box-shadow: inset 0 0 0 1px var(--ch-color-border-strong); }
 .ch-chip-menu { background: var(--ch-color-fg); color: var(--ch-color-bg); box-shadow: none; }
-.ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']), .ch-thumb[data-state='on'], .ch-menu-on {
+.ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']), .ch-menu-on {
   background: var(--ch-gradient-action); color: var(--ch-color-action-fg); box-shadow: none;
 }
-.ch-thumb[data-state='on'] .ch-count { background: var(--ch-color-action-fg); color: var(--ch-color-action); }
+/* The tabs one slides between: a grey track with a darker thumb (light mode: a white one), as Apple's (user decision 2026-12-30). */
+.ch-slider { background: color-mix(in srgb, var(--ch-color-fg) 13%, var(--ch-color-bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-fg) 12%, transparent); }
+.ch-thumb[data-state='on'] { background: var(--ch-color-bg); box-shadow: 0 1px 4px rgb(0 0 0 / 0.18); }
+/* How far it is to the next status: it always begins, however little there is. */
+.ch-way { height: 0.375rem; overflow: hidden; background: color-mix(in srgb, var(--ch-color-fg) 14%, transparent); }
+.ch-way > span { display: block; height: 100%; min-width: 0.375rem; width: var(--ch-way); }
+.ch-count { background: color-mix(in srgb, var(--ch-color-fg) 88%, transparent); color: var(--ch-color-bg); }
 /* A name inside a line that leads somewhere of its own: easier to hit than its letters are high. */
 .ch-name-link { position: relative; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; }
 .ch-photo-words button { pointer-events: auto; }
@@ -177,6 +183,9 @@
 .ch-fields { display: grid; gap: 0.75rem; }
 @media (min-width: 48rem) { .ch-fields { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } }
 /* Cards two by two where there is room, an odd last one over both. */
+/* An invitation's four answers: two in a row at every width; a last one alone takes both places. */
+.ch-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.ch-facts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ch-pairs { display: grid; gap: 0.75rem; }
 @container (min-width: 56rem) {
   .ch-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -212,6 +221,8 @@
 @utility bottom-safe-strip { bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
 @utility max-h-sheet { max-height: calc(100dvh - 3rem - env(safe-area-inset-top)); }
 @utility h-map { height: 42dvh; }
+/* Drawn down, the map has nearly the whole screen; the page's title still looks in at the foot (user decision 2026-12-30). */
+@utility h-map-open { height: calc(100dvh - 15rem - env(safe-area-inset-bottom)); }
 @utility tap {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -308,21 +319,20 @@
 .ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
 /* Home's and the Desk's mosaic. A row is one number high and grows with what is in it. */
 .ch-tiles { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7rem, auto); gap: 0.75rem; }
-.ch-tile-hero { grid-column: span 2; grid-row: span 2; }
-.ch-tile-tall, .ch-tile-photo { grid-row: span 2; }
+.ch-tile-hero { grid-column: span 2; }
+.ch-tile-tall { grid-row: span 2; }
 .ch-tile-wide { grid-column: span 2; }
-/* Dark enough under the words on any photo, also where a button stands below them. */
-.ch-tile-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 80%, transparent) 40%, transparent 78%); }
 @media (min-width: 48rem) {
   .ch-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(9.5rem, auto); gap: 1rem; }
-  .ch-tile-photo { grid-row: span 1; }
+  .ch-tile-hero { grid-row: span 2; }
+  /* The large card, as high as the tiles beside it. */
+  .ch-tile-card, .ch-tile-card > .ch-card-photo { height: 100%; aspect-ratio: auto; }
 }
 /* Several large tiles in the place of one: on phones up to the screen's own edges. */
 .ch-tile-row { display: flex; flex: 1; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; border-radius: var(--ch-radius-lg); }
 .ch-tile-slide { flex: 0 0 91%; scroll-snap-align: start; }
 @media (width < 48rem) {
   .ch-tile-row { margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; border-radius: 0; }
-  .ch-tile-slide { min-height: 15rem; }
 }
 /* Beside the menu: a good part of the next one shows, and it fades into the page on the side
    where there is more, never cut off (user decision 2026-12-30). TileRow says how far it is scrolled. */
@@ -337,8 +347,8 @@
 .ch-tile-icon { position: absolute; right: -1rem; bottom: -1.5rem; z-index: -1; color: color-mix(in srgb, var(--ch-color-fg) 9%, transparent); }
 /* The Club's tile: six faces, whole, scattered over its right half. */
 .ch-club-tile { min-height: 9.5rem; }
-.ch-club-detail { max-width: 9rem; }
-@media (min-width: 64rem) { .ch-club-detail { max-width: none; white-space: nowrap; } }
+/* One line at the foot, over the faces if it has to be (user decision 2026-12-30). */
+.ch-club-detail { white-space: nowrap; }
 .ch-faces { position: absolute; inset: 0 0 0 auto; width: 11.5rem; }
 .ch-faces > img { position: absolute; translate: -50% -50%; border-radius: 9999px; object-fit: cover; box-shadow: 0 0 0 1px var(--ch-color-border); }
 .ch-faces > :nth-child(1) { left: 49%; top: 34%; width: 4.25rem; height: 4.25rem; }
@@ -363,14 +373,21 @@
 @media (min-width: 48rem) { .ch-booking-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ch-booking-group[data-count='1'] { grid-column: span 1; } }
 @media (min-width: 64rem) { .ch-booking-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ch-booking-group[data-count='2'] { grid-column: span 2; } }
 @media (min-width: 80rem) { .ch-booking-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); --ch-card-ratio: 8 / 5; } .ch-booking-group[data-count='3'] { grid-column: span 3; } }
-.ch-card-title { font-size: max(min(8.6cqi, 1rem), min(6.5cqi, 1.5rem)); line-height: 1.2; }
+/* The next photos beside the cover, where a card is wide enough for them; the words keep to the cover. */
+.ch-card-side { display: none; }
+@container (min-width: 18.5rem) {
+  .ch-card-beside { display: grid; grid-template-columns: minmax(0, 1fr) 24%; gap: 0.25rem; background: var(--ch-color-bg); }
+  .ch-card-side { display: flex; flex-direction: column; gap: 0.25rem; min-height: 0; }
+  .ch-card-words { right: 24%; }
+}
+.ch-card-title { font-size: 1.0625rem; line-height: 1.25; }
 .ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
-/* Past work: two, three, and on a desktop four in a row (useWide.ts). */
-.ch-work { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-@media (min-width: 48rem) { .ch-work { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
-@media (min-width: 72rem) { .ch-work { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* The row after the first ones: it fades out, a button stands on its end. */
-.ch-peek { max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black, transparent 90%); mask-image: linear-gradient(to bottom, black, transparent 90%); }
+/* Past work in one or two rows to swipe, like the collaborators (user decision 2026-12-30):
+   the next one peeks in on phones, four on a desktop. */
+.ch-work { --ch-card-ratio: 16 / 9; display: grid; grid-auto-flow: column; grid-auto-columns: 17rem; gap: 0.75rem; }
+.ch-work-two { grid-template-rows: repeat(2, auto); }
+@media (min-width: 48rem) { .ch-work { grid-auto-columns: 18rem; gap: 1rem; } }
+@media (min-width: 72rem) { .ch-work { --ch-card-ratio: 8 / 5; grid-auto-columns: calc((100% - 3rem) / 4); } }
 /* The Club's photos, and the City Elites' own row above them: one after another
    on phones and tablets, three side by side on a desktop (the fourth peeks in). */
 .ch-portrait, .ch-portrait-feature { aspect-ratio: 1; }
@@ -490,6 +507,8 @@
 .ch-cover-dim { opacity: var(--ch-cover-dim, 0); }
 /* What the name leaves of it, below the bar; tapping it opens the photo. */
 @media (width < 48rem) { .ch-cover-room { height: calc(min(100cqw, 34rem) * 0.56 - var(--ch-cover-bar, 4rem)); } }
+/* An invitation has only a title and a line on its photo, a profile much more: they begin lower. */
+@media (width < 48rem) { .ch-cover-room-large { height: calc(min(100cqw, 34rem) * 0.7 - var(--ch-cover-bar, 4rem)); } }
 .ch-cover-guest { --ch-cover-bar: 1.5rem; }
 /* The small round photos: halfway between the buttons and the name, which begins below the
    status (user decision 2026-12-26). */
@@ -525,7 +544,7 @@
 }
 /* Two times on one line with their day. */
 @media (max-width: 47.99rem) {
-  .ch-times input { width: 4.5rem; flex: none; font-size: 0.875rem; }
+  .ch-times input { width: min(6rem, 25vw); flex: none; font-size: 0.875rem; }
   .ch-times input::-webkit-calendar-picker-indicator { display: none; }
 }
 .ch-tabs { container-type: inline-size; }
@@ -602,6 +621,18 @@
 /* Good news and plain notices are our own lime too: in pink or red they read as errors
    (user decision 2026-12-30). */
 .ch-notice { color: var(--ch-color-brand); background: color-mix(in srgb, var(--ch-color-brand) 14%, transparent); }
+/* A card in the colour of its own words: orange, red. */
+.ch-tint { background: color-mix(in srgb, currentColor 14%, transparent); }
+
+/* The map drawn open or closed with the page (Discover). */
+.ch-map-grows { transition: height var(--ch-motion-base) var(--ch-motion-ease); }
+.ch-map-grows[data-drawn] { transition: none; }
+@media (min-width: 64rem) { .ch-map-grows { transition: none; } }
+.ch-warn { background: color-mix(in srgb, var(--ch-color-warning) 14%, transparent); }
+/* Home sent them to this very block: it lights up twice (user decision 2026-12-30). */
+.ch-blink { position: relative; }
+.ch-blink::after { content: ''; position: absolute; inset: -0.25rem; border-radius: calc(var(--ch-radius-lg) + 0.25rem); pointer-events: none; background: color-mix(in srgb, var(--ch-color-action) 22%, transparent); box-shadow: 0 0 0 2px var(--ch-color-action); opacity: 0; animation: ch-blink 0.7s ease-in-out 0.45s 2; }
+@keyframes ch-blink { 50% { opacity: 1; } }
 [data-scheme='light'] .ch-notice { color: var(--ch-color-fg); background: color-mix(in srgb, var(--ch-color-brand) 42%, transparent); }
 .ch-elite-bubble { background: var(--ch-color-brand); color: black; }
 /* The logo mark (2026-12-19): a crown in the accent over a bar in the text

@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, Card } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { errorMessage } from '../errors';
+import { blockId } from './useBlink';
 
 type State = { dirty: boolean; state: 'idle' | 'saving' | 'saved'; error: unknown; submit: () => void };
 
@@ -12,7 +13,7 @@ export function SaveButton({ block, ready = true }: { block: State; ready?: bool
 }
 
 /** A block of Your profile: its fields on a raised surface, and its own Save. */
-export function Block({ title, hint, block, ready, shown, children }: { title: string; hint?: string; block?: State; /** Everything it needs is there. */ ready?: boolean; /** What went wrong stands at a field already. */ shown?: boolean; children: ReactNode }) {
+export function Block({ title, name, hint, block, ready, shown, children }: { title: string; /** What Home's notices call it (`?show=`). */ name?: string; hint?: string; block?: State; /** Everything it needs is there. */ ready?: boolean; /** What went wrong stands at a field already. */ shown?: boolean; children: ReactNode }) {
   const inside = (
     <Card className="flex flex-col gap-4">
       {children}
@@ -21,7 +22,7 @@ export function Block({ title, hint, block, ready, shown, children }: { title: s
     </Card>
   );
   return (
-    <section className="flex flex-col gap-2">
+    <section id={name ? blockId(name) : undefined} className="flex flex-col gap-2">
       <h2 className="ch-caps px-4 text-2xs text-fg-muted">{title}</h2>
       {block ? <form onSubmit={(e) => { e.preventDefault(); if (ready !== false) block.submit(); }}>{inside}</form> : inside}
       {hint ? <p className="px-4 text-xs text-fg-muted">{hint}</p> : null}

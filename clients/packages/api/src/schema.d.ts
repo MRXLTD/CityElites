@@ -22,7 +22,8 @@ export interface paths {
          * Change my About page
          * @description Every part is optional and replaces that part as a whole: `intro`,
          *     `answers`, `details`, `hours`, `links`, `more`. Empty ones go. A link may
-         *     leave out https://.
+         *     leave out https://. `languages` (brands) are codes of the list, for service
+         *     and team alike; they become the fact "Languages" of Good to know.
          */
         put: operations["v1.account.about.update"];
         post?: never;
@@ -755,6 +756,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/card/walk-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Asked at the door
+         * @description While the card is on the screen: the brand that has just scanned it may
+         *     offer one of its invitations (a walk-in). `booking` is what to agree to,
+         *     with POST /collaborations/{code}/accept or /decline; null: nothing.
+         */
+        get: operations["v1.me.card.walk-in"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/club": {
         parameters: {
             query?: never;
@@ -1006,6 +1029,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collaborations/{collaboration}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a collaboration
+         * @description Brands, whenever they are content: from the check-in on, also before the
+         *     content is handed in. It opens the ratings.
+         */
+        post: operations["v1.collaborations.complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/gift/address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give the address for a gift
+         * @description Creators, once a gift that comes by post is theirs. Only this brand sees
+         *     it, and we delete it 30 days after the gift has arrived. Sending it again
+         *     corrects it, until the brand has posted the gift.
+         */
+        put: operations["v1.collaborations.gift.address"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/gift/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that a gift is on its way (brands), with a tracking link or a word if you like */
+        post: operations["v1.collaborations.gift.sent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/gift/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that the gift has arrived (creators): that completes it */
+        post: operations["v1.collaborations.gift.received"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collaborations/{collaboration}/approve": {
         parameters: {
             query?: never;
@@ -1160,7 +1260,7 @@ export interface paths {
         /**
          * Rate the other side
          * @description Blind mutual rating: `stars` 1 to 5 and an optional `comment`, once each,
-         *     from the delivery on (an event: from the check-in) and for 14 days. Each
+         *     for 7 days from the completion on. A gift is not rated. Each
          *     side sees the other's when both have rated or the time is over.
          */
         post: operations["v1.collaborations.rate"];
@@ -1450,7 +1550,8 @@ export interface paths {
         /**
          * Publish an invitation
          * @description Creates the invitation together with its bookable slots, in one step. It
-         *     is live at once.
+         *     is live at once, and those in `invite` are invited with it: for the first
+         *     date with a place, at the location nearest to them. They may propose another date.
          */
         post: operations["v1.house.invitations.store"];
         delete?: never;
@@ -1513,7 +1614,7 @@ export interface paths {
         };
         /**
          * Suggested creators
-         * @description Up to ten who fit this invitation: niche, platform and followers as it
+         * @description Up to ten who fit this invitation: status, niche, language and platforms as it
          *     asks, near one of its locations first, higher statuses first. Not those already asked, booked or been.
          */
         get: operations["v1.house.invitations.suggestions"];
@@ -1606,29 +1707,6 @@ export interface paths {
          *     requires is for requests only (user decision 2026-12-26).
          */
         post: operations["v1.house.invitations.invite"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/house/invitations/{offer}/tonight": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Offer a place for tonight
-         * @description On an invitation that is online: a time later today at one of its
-         *     locations. Creators who fit it and are nearby hear about it at once, and
-         *     whoever takes it is booked without an answer from you. `told` is how many
-         *     hear about it.
-         */
-        post: operations["v1.house.invitations.tonight"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1817,6 +1895,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/locations/{location}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Opening hours of a location
+         * @description The seven days, 1 = Monday, both times empty = closed; null: the same as
+         *     the brand's own, in its About.
+         */
+        put: operations["v1.house.locations.hours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/locations/{location}": {
         parameters: {
             query?: never;
@@ -1849,8 +1948,11 @@ export interface paths {
          * @description Niches, the brand's own locations and the limits the builder must obey.
          *     `plan` says before anything is filled in whether the brand's plan has room
          *     for another live invitation (`full` is the reason when it hasn't), and
-         *     whether dates can have Instant Book and places can be offered for tonight.
-         *     `statuses` are those a brand can keep something for.
+         *     whether dates can have Instant Book. `content` is what a creator can be asked
+         *     to make, `languages` those it can be in, `gift_by` how a gift can reach them.
+         *     `statuses` are those a brand can keep something for. `hours` are the opening
+         *     hours (seven days, 1 = Monday, `opens` null = closed): a location's own or
+         *     the brand's; a date for any time starts with them.
          */
         get: operations["v1.house.options"];
         put?: never;
@@ -2123,6 +2225,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/past/{collaboration}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A past collaboration
+         * @description What everybody may read about one that took place, guests too: the
+         *     invitation as it was, who hosted it and who made the content. Its two
+         *     sides see more on their own page (`mine`).
+         */
+        get: operations["v1.past"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plans": {
         parameters: {
             query?: never;
@@ -2383,6 +2507,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count who fits
+         * @description For an invitation as it is being written. `best` is the one change that
+         *     would add the most members (null: none would).
+         */
+        post: operations["v1.house.reach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/reach/creators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest creators for a draft
+         * @description Up to ten who fit, near one of its places first, higher statuses first.
+         */
+        post: operations["v1.house.reach.creators"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -2484,6 +2649,11 @@ export interface paths {
          *     that fails the check is `pass_invalid_number`). Returns who it belongs to
          *     and their bookings with you that can be checked in today. Nothing changes
          *     until you confirm with POST /house/scan.
+         *
+         *     `others`: what they have with you on another day, or have asked for: send
+         *     it to POST /house/scan with `today` true and they are in at once (an
+         *     invitation of yours they never answered: they agree to it on their phone).
+         *     `invitations`: your live ones, for a walk-in (POST /house/scan/walk-in).
          */
         get: operations["v1.house.scan.card"];
         put?: never;
@@ -2505,10 +2675,33 @@ export interface paths {
         put?: never;
         /**
          * Check in a visitor
-         * @description Send the booking (`collaboration_id`, one of today's) with the scanned
-         *     card's member code (`card`), after comparing the photo. Throttled.
+         * @description Send the booking (`collaboration_id`, one of today's, or with `today` any
+         *     other of theirs) with the scanned card's member code (`card`), after
+         *     comparing the photo. Throttled.
          */
         post: operations["v1.house.scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/scan/walk-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let in a walk-in
+         * @description Somebody nobody expected, for one of your live invitations (`invitation`,
+         *     its code). They agree to it on their own phone and are checked in with
+         *     that; the answer is `requested` until then. Good for two hours.
+         */
+        post: operations["v1.house.scan.walk-in"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2978,24 +3171,43 @@ export interface components {
                 type: string;
                 details: string;
             }[];
-            min_followers: number | null;
             platforms: string[];
+            /** @description What the creator makes, piece by piece (null: an invitation from before 0.20.0, where the brief says it), and in short: "1 Reel, 3 Stories". */
+            content: {
+                kind: string;
+                platform: string | null;
+                platform_label: string | null;
+                format: string;
+                count: number;
+                label: string;
+            }[] | null;
+            content_summary: string | null;
+            /** @description What the content may be in; empty: any language. */
+            languages: {
+                code: string;
+                name: string;
+            }[];
+            /** @description A gift: how it reaches the creator, whether the first to ask gets it, and what only its owner sees. */
+            gift: {
+                by: string;
+                label: string;
+                first_come: boolean;
+                details: string | null;
+            } | null;
+            niches: string[];
             niche_ids: number[];
             allow_ineligible_to_apply: boolean;
             guests_allowed: number;
             deliver_days: number;
-            content_reuse: string;
+            /**
+             * @description For iPhone builds before 0.20.0, which cannot read the answer without it.
+             * @constant
+             */
+            content_reuse: "none";
             repeat_allowed: boolean;
             /** @description Only this status and above can ask (null: everyone), and "Club and up" for it. */
             min_status: string | null;
             min_status_label: string | null;
-            /** @description Something on top from a status up. */
-            extra: {
-                status: string;
-                label: string;
-                guests: number;
-                details: string | null;
-            } | null;
             location_mode: string;
             /** @description Where it can take place: the brand's locations this invitation uses. */
             locations: {
@@ -3003,6 +3215,8 @@ export interface components {
                 label: string;
                 address: string;
                 city: string | null;
+                /** @description An address for this invitation alone. */
+                own: boolean;
             }[];
             window_start: string | null;
             window_end: string | null;
@@ -3011,6 +3225,9 @@ export interface components {
                 id: number;
                 starts_at: string;
                 any_time: boolean;
+                /** @description Any time between these hours, on the clock of the place (null: the whole day). */
+                any_from: string | null;
+                any_until: string | null;
                 capacity: number;
                 held: number;
                 pending: number;
@@ -3018,9 +3235,6 @@ export interface components {
                 instant_book: boolean;
                 /** @description With instant_book: only for this status and above (null: everyone eligible). */
                 instant_status: string | null;
-                /** @description Offered for today, at this one location. */
-                tonight: boolean;
-                location_id: number | null;
                 /** @description Takes no new requests; its bookings stay. */
                 closed: boolean;
             }[];
@@ -3028,7 +3242,16 @@ export interface components {
                 requests: number;
                 upcoming: number;
                 completed: number;
+                /** @description Creators who are asked when the terms change: booked, or with content to deliver. */
+                asked: number;
+                /** @description Everybody who has or had a place. */
+                booked: number;
             };
+            /** @description On its own page: how many members fit it now, and how many creators have opened it. */
+            reach: {
+                eligible: number;
+                seen: number;
+            } | null;
         };
         /** CollaborationResource */
         CollaborationResource: {
@@ -3059,46 +3282,92 @@ export interface components {
                     type: string;
                     details: string;
                 }[];
-                /** @description Days after the visit to deliver the content. */
-                deliver_days: number;
-                /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
-                content_reuse: string;
-                /** @description What the brand adds for the creator's status: "Club and up", guests (counted in the party already), words. */
-                extra: {
-                    status: string;
+                /** @description What the creator makes, piece by piece, and in short: "1 Reel, 3 Stories" (null: the brief says it). */
+                content: {
+                    kind: string;
+                    platform: string | null;
+                    platform_label: string | null;
+                    format: string;
+                    count: number;
                     label: string;
-                    guests: number;
-                    details: string | null;
-                } | null;
+                }[];
+                content_summary: string | null;
+                /** @description What the content may be in; empty: any language. */
+                languages: {
+                    code: string;
+                    name: string;
+                }[];
+                /** @description Days after the visit to deliver the content; 0: flexible, no deadline. */
+                deliver_days: number;
             };
             /** @description The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
             terms_change: {
-                changed: unknown[];
+                changed: string[];
                 brief: string;
                 rewards: {
                     type: string;
                     details: string;
                 }[];
                 guests_allowed: number;
-                content_reuse: string;
-                extra: {
-                    status: string;
+                /**
+                 * @description For iPhone builds before 0.20.0, which cannot read the answer without it.
+                 * @constant
+                 */
+                content_reuse: "none";
+                content: {
+                    kind: string;
+                    platform: string | null;
+                    platform_label: string | null;
+                    format: string;
+                    count: number;
                     label: string;
-                    guests: number;
-                    details: string | null;
-                } | null;
+                }[];
+                content_summary: string | null;
+                languages: {
+                    code: string;
+                    name: string;
+                }[];
+                deliver_days: number;
             } | null;
             /** @description Brands: a change this creator has not answered yet. */
             terms_waiting: boolean;
+            /** @description A gift: nobody visits. What only its owner sees (the code, when to collect it) comes with the confirmation. */
+            gift: {
+                by: string;
+                label: string;
+                details: string | null;
+                /** @description Where to send it; gone 30 days after the gift arrived. */
+                address: {
+                    name: string;
+                    line1: string;
+                    line2: string | null;
+                    postal_code: string;
+                    city: string;
+                    country: string;
+                } | null;
+                address_at: string | null;
+                sent_at: string | null;
+                /** @description The brand's word with the parcel, such as a tracking link. */
+                note: string | null;
+            } | null;
+            /** @description The brand let them in at the door; until they agree, they are asked on their phone. */
+            walk_in: boolean;
             /** @description Until when the request can be answered. */
             answer_by: string | null;
             /** @description Until when the content is due, and whether that has passed. */
             deliver_by: string | null;
+            /** @description No deadline was agreed: `deliver_by` is only when the brand is asked what to do. */
+            deliver_flexible: boolean;
             delivery_overdue: boolean;
             /** @description Cancelling now counts as late: say so before it happens. */
             cancels_late: boolean;
             /** @description Brands: this creator has been here on the same invitation before. */
             been_before: boolean;
+            /**
+             * @description Brands, for a request: what went wrong the last time this creator asked for the same invitation (declined, late_cancel or no_show), else null.
+             * @enum {string|null}
+             */
+            asked_before: "no_show" | "late_cancel" | "declined" | null;
             /** @description What the creator wrote when objecting to a no-show. */
             objection: string | null;
             brand: {
@@ -3106,11 +3375,15 @@ export interface components {
                 name: string;
                 username: string;
                 image_url: string | null;
+                /** @description On the booking's own page, for the creator: its stars, "4.9/5" (null: new, or a list). */
+                rating: string | null;
             };
             creator: {
                 id: number;
                 name: string | null;
                 handle: string | null;
+                /** @description On the booking's own page. */
+                city: string | null;
                 image_url: string | null;
                 /** @description Their audience: followers on every platform together. */
                 followers: number;
@@ -3125,7 +3398,9 @@ export interface components {
                 id: number;
                 starts_at: string;
                 any_time: boolean;
-                tonight: boolean;
+                /** @description Any time between these hours, on the clock of the place (null: the whole day). */
+                any_from: string | null;
+                any_until: string | null;
             } | null;
             /** @description On its own page, while it is confirmed: the visit for a calendar. `file` is a calendar file (Apple, Outlook and others), `google` and `outlook` open theirs in the browser. */
             calendar: {
@@ -3184,6 +3459,8 @@ export interface components {
                 at: string;
                 open: boolean;
             } | null;
+            /** @description A completed booking: until when its conversation stays open. */
+            conversation_until: string | null;
             rating: {
                 mine: boolean | null;
                 theirs: boolean | null;
@@ -3198,6 +3475,8 @@ export interface components {
                 slot_id: number;
                 starts_at: string;
                 any_time: boolean;
+                any_from: string | null;
+                any_until: string | null;
                 by_me: boolean;
             } | null;
             /** @description Other open dates of the invitation, for "propose another date". */
@@ -3205,9 +3484,11 @@ export interface components {
                 id: number;
                 starts_at: string;
                 any_time: boolean;
+                any_from: string | null;
+                any_until: string | null;
             }[];
             /** @description What the signed-in user can do next. Clients must not re-derive this. */
-            available_actions: unknown[];
+            available_actions: string[];
             events?: {
                 type: string;
                 at: string;
@@ -3253,30 +3534,45 @@ export interface components {
                 name: string;
                 username: string;
                 image_url: string | null;
+                /** @description On the invitation's own page: its stars, "4.9/5" (null: new, or a list). */
+                rating: string | null;
             };
             /** @description What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
             rewards: {
                 type: string;
                 details: string;
             }[];
-            min_followers: number | null;
-            platforms: unknown[];
+            /** @description What the creator makes, piece by piece (null: the brief says it), and in short: "1 Reel, 3 Stories". */
+            content: {
+                kind: string;
+                platform: string | null;
+                platform_label: string | null;
+                format: string;
+                count: number;
+                label: string;
+            }[] | null;
+            content_summary: string | null;
+            /** @description What the content may be in; empty: any language. */
+            languages: {
+                code: string;
+                name: string;
+            }[];
+            /** @description A gift: how it reaches the creator, whether it is theirs at once, and until when it can be asked for. */
+            gift: {
+                by: string;
+                label: string;
+                first_come: boolean;
+                until: string;
+                left: number;
+            } | null;
+            platforms: string[];
             window_start: string | null;
             window_end: string | null;
-            /** @description With what the creator's status adds. */
             guests_allowed: number;
             /** @description Kept for a status and above: its key and "Club and up" (null: for everyone). */
             min_status: {
                 status: string;
                 label: string;
-            } | null;
-            /** @description Something on top from a status up: guests, words or both. `yours`: this creator gets it. */
-            extra: {
-                status: string;
-                label: string;
-                guests: number;
-                details: string | null;
-                yours: boolean;
             } | null;
             /** @description Higher statuses see new invitations first: when this one opens to them (null: it is open). */
             opens_at: string | null;
@@ -3284,13 +3580,10 @@ export interface components {
             early: boolean;
             /** @description ... and who they are then: "an Insider Member", "a Club Member", "an Elite Member". */
             early_as: string | null;
-            /** @description Days after the visit to deliver the content. */
+            /** @description Days after the visit to deliver the content; 0: flexible. */
             deliver_days: number;
-            /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
-            content_reuse: string;
             locations: {
                 id: number;
-                /** @description Street and city, for choosing and listing. */
                 label: string;
                 address: string;
                 city: string | null;
@@ -3303,14 +3596,14 @@ export interface components {
                 id: number;
                 starts_at: string;
                 any_time: boolean;
+                /** @description Any time between these hours, on the clock of the place (null: the whole day). */
+                any_from: string | null;
+                any_until: string | null;
                 capacity: number;
                 remaining: number;
                 party_size_max: number;
                 /** @description Booked at once, without waiting for an answer (for this creator: a brand may keep that for a status). */
                 instant_book: boolean;
-                /** @description Offered for today, at this one location. */
-                tonight: boolean;
-                location_id: number | null;
             }[];
             eligibility: {
                 eligible: boolean;
@@ -3324,6 +3617,9 @@ export interface components {
                     niche: {
                         ok: boolean;
                     };
+                    language: {
+                        ok: boolean;
+                    };
                     platform: {
                         ok: boolean;
                         need: unknown[];
@@ -3333,7 +3629,9 @@ export interface components {
                     };
                 };
             } | null;
-            /** @description You have been there, and the brand lets you come again on another date. */
+            /** @description Whether they may ask: `fresh`, `repeat` (they have been there: another date), `by_request` (the brand answers first, never at once), `over` or `open` (one is under way). */
+            ask: string | null;
+            /** @description The same in short, for iPhone builds before 0.20.0. */
             may_repeat: boolean;
             /** @description `by_brand`: the brand invited them, whatever the invitation asks for. */
             my_collaboration: {
@@ -3417,6 +3715,9 @@ export interface components {
             starts_at: string;
             /** @description No time of day: the date is shown as "Any time". */
             any_time?: boolean | null;
+            /** @description With any_time: between these two ("10:00", "18:00") on the clock of the place; an end before the start is after midnight. Both or neither. */
+            any_from?: string | null;
+            any_until?: string | null;
             capacity: number;
             party_size_max?: number | null;
             /** @description Confirm eligible creators at once, without a decision from you. */
@@ -3427,6 +3728,25 @@ export interface components {
              */
             instant_status?: "insider" | "club" | "city_elite" | null;
         };
+        /**
+         * Status
+         * @description | |
+         *     |---|
+         *     | `requested` <br/>  |
+         *     | `waitlisted` <br/>  |
+         *     | `confirmed` <br/>  |
+         *     | `checked_in` <br/>  |
+         *     | `delivered` <br/>  |
+         *     | `completed` <br/>  |
+         *     | `declined` <br/>  |
+         *     | `expired` <br/>  |
+         *     | `cancelled` <br/>  |
+         *     | `no_show` <br/>  |
+         *     | `not_delivered` <br/> The brand closed a visit whose content never came. |
+         *     | `disputed` <br/>  |
+         * @enum {string}
+         */
+        Status: "requested" | "waitlisted" | "confirmed" | "checked_in" | "delivered" | "completed" | "declined" | "expired" | "cancelled" | "no_show" | "not_delivered" | "disputed";
         /** StoreInvitationRequest */
         StoreInvitationRequest: {
             /** @description Token from POST /house/covers (the cropped cover photo). Send `images` instead for a gallery. */
@@ -3437,45 +3757,26 @@ export interface components {
             title: string;
             /** @description More about the experience. */
             description?: string | null;
-            /** @description What you need from the creator. */
-            brief: string;
-            /** @enum {string} */
-            collaboration_type?: "advertisement" | "review" | "attendance";
-            /** @description Left out: the least the platform allows. */
-            min_followers?: number;
-            /** @description Left out: every platform. */
-            platforms?: ("instagram" | "tiktok" | "youtube" | "facebook" | "x")[];
-            /** @description Left out or empty: creators of every niche. */
-            niche_ids?: number[];
-            allow_ineligible_to_apply?: boolean | null;
-            guests_allowed?: number | null;
+            /** @description What to show, in your words. A review or an advertisement needs it, unless `content` says what you would like. */
+            brief?: string | null;
             /**
-             * @description Days after the visit to deliver the content: 3, 7, 14 (standard) or 30.
-             * @enum {integer}
-             */
-            deliver_days?: "3" | "7" | "14" | "30";
-            /**
-             * @description What you may do with the content: none, own (your own channels) or ads (also paid ads).
+             * @description A gift is sent or collected: nobody visits, and nothing has to be posted.
              * @enum {string}
              */
-            content_reuse?: "none" | "own" | "ads";
-            /** @description Creators who have been there may ask again for another date. */
-            repeat_allowed?: boolean;
+            collaboration_type?: "review" | "advertisement" | "attendance" | "gift";
+            /** @description From apps before 0.20.0, which send no `content`: one of these is enough. */
+            platforms?: ("instagram" | "tiktok" | "youtube" | "facebook" | "x")[];
             /**
-             * @description Only this status and above can ask (insider, club, city_elite); null or left out: everyone.
+             * @description Gifts: how it reaches the creator. By post: they give their address once the gift is theirs.
              * @enum {string|null}
              */
-            min_status?: "insider" | "club" | "city_elite" | null;
-            /** @description Something on top from a status up: more guests, your own words, or both. Null: nothing. */
-            extra?: {
-                /** @enum {string} */
-                status?: "insider" | "club" | "city_elite";
-                guests?: number | null;
-                details?: string | null;
-            } | null;
+            gift_by?: "post" | "pickup" | "code" | null;
+            /** @description Creators to invite as soon as it is online, by username. */
+            invite?: string[];
             /** @enum {string} */
             location_mode?: "all" | "specific";
             location_ids?: number[] | null;
+            /** @description A gift has one: the last day to ask for it, and how many there are. */
             slots: {
                 /**
                  * Format: date-time
@@ -3484,6 +3785,9 @@ export interface components {
                 starts_at: string;
                 /** @description No time of day: the date is shown as "Any time". */
                 any_time?: boolean | null;
+                /** @description With any_time: between these two ("10:00", "18:00") on the clock of the place; an end before the start is after midnight. Both or neither. */
+                any_from?: string | null;
+                any_until?: string | null;
                 capacity: number;
                 party_size_max?: number | null;
                 /** @description Confirm eligible creators at once, without a decision from you. */
@@ -3494,6 +3798,34 @@ export interface components {
                  */
                 instant_status?: "insider" | "club" | "city_elite" | null;
             }[];
+            /** @description What the creator makes, piece by piece (`content` in the options lists what there is); `platform` null: on whichever they like. Whoever asks has to be on every platform named here. */
+            content?: {
+                /** @enum {string|null} */
+                platform?: "instagram" | "tiktok" | "youtube" | "facebook" | "x" | null;
+                format: string;
+                count: number;
+            }[] | null;
+            /** @description Languages the content may be in, by their codes; empty: any. Creators who have not said theirs count for every one. */
+            languages?: ("ar" | "hy" | "az" | "eu" | "be" | "bn" | "bs" | "bg" | "ca" | "zh" | "hr" | "cs" | "da" | "nl" | "en" | "et" | "fi" | "fr" | "gl" | "ka" | "de" | "el" | "he" | "hi" | "hu" | "is" | "id" | "ga" | "it" | "ja" | "kk" | "ko" | "lv" | "lt" | "lb" | "mk" | "ms" | "mt" | "no" | "fa" | "pl" | "pt" | "ro" | "ru" | "sr" | "sk" | "sl" | "es" | "sw" | "sv" | "tl" | "ta" | "th" | "tr" | "uk" | "ur" | "uz" | "vi" | "cy")[] | null;
+            /** @description Left out or empty: creators of every niche. */
+            niche_ids?: number[];
+            /**
+             * @description Only this status and above can ask (insider, club, city_elite); null or left out: everyone.
+             * @enum {string|null}
+             */
+            min_status?: "insider" | "club" | "city_elite" | null;
+            /** @description Those who miss something else than the status may still ask. */
+            allow_ineligible_to_apply?: boolean;
+            guests_allowed?: number;
+            /** @description Days after the visit for the content: 7 (standard), 14 or any number from 3 to 90; 0: flexible, no deadline. */
+            deliver_days?: number;
+            /** @description Creators who have been there may ask again for another date. */
+            repeat_allowed?: boolean;
+            /** @description Gifts: whoever asks first gets it, without an answer from you. */
+            gift_first_come?: boolean;
+            gift_details?: string | null;
+            /** @description An address for this invitation alone: the `place_id` of a result of the address search. It takes the place of your locations. */
+            place_id?: string | null;
             /** @description One to four rewards: experience, product, gift_card or custom, each once, each with your own words. Cash is not offered. */
             rewards: {
                 /** @enum {string} */
@@ -3542,7 +3874,7 @@ export interface components {
         ThreadMessageResource: {
             id: number;
             mine: boolean;
-            /** @description Who of the brand's team wrote it, for the team only; null for your own and in a team of one. */
+            /** @description The first name of whoever wrote it: the creator, or the person of the brand's team; null for your own. */
             author: string | null;
             body: string | null;
             photo_url: string | null;
@@ -3569,36 +3901,38 @@ export interface components {
                 /** @description What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly. */
                 details: string;
             }[];
-            title?: string;
-            brief?: string;
-            description?: string | null;
-            min_followers?: number;
-            allow_ineligible_to_apply?: boolean;
-            guests_allowed?: number;
-            /**
-             * @description Days after the visit to deliver the content: 3, 7, 14 (standard) or 30.
-             * @enum {integer}
-             */
-            deliver_days?: "3" | "7" | "14" | "30";
-            /**
-             * @description What you may do with the content: none, own (your own channels) or ads (also paid ads).
-             * @enum {string}
-             */
-            content_reuse?: "none" | "own" | "ads";
-            /** @description Creators who have been there may ask again for another date. */
-            repeat_allowed?: boolean;
+            /** @description What the creator makes, piece by piece (`content` in the options lists what there is); `platform` null: on whichever they like. Whoever asks has to be on every platform named here. */
+            content?: {
+                /** @enum {string|null} */
+                platform?: "instagram" | "tiktok" | "youtube" | "facebook" | "x" | null;
+                format: string;
+                count: number;
+            }[] | null;
+            /** @description Languages the content may be in, by their codes; empty: any. Creators who have not said theirs count for every one. */
+            languages?: ("ar" | "hy" | "az" | "eu" | "be" | "bn" | "bs" | "bg" | "ca" | "zh" | "hr" | "cs" | "da" | "nl" | "en" | "et" | "fi" | "fr" | "gl" | "ka" | "de" | "el" | "he" | "hi" | "hu" | "is" | "id" | "ga" | "it" | "ja" | "kk" | "ko" | "lv" | "lt" | "lb" | "mk" | "ms" | "mt" | "no" | "fa" | "pl" | "pt" | "ro" | "ru" | "sr" | "sk" | "sl" | "es" | "sw" | "sv" | "tl" | "ta" | "th" | "tr" | "uk" | "ur" | "uz" | "vi" | "cy")[] | null;
+            /** @description Left out or empty: creators of every niche. */
+            niche_ids?: number[];
             /**
              * @description Only this status and above can ask (insider, club, city_elite); null or left out: everyone.
              * @enum {string|null}
              */
             min_status?: "insider" | "club" | "city_elite" | null;
-            /** @description Something on top from a status up: more guests, your own words, or both. Null: nothing. */
-            extra?: {
-                /** @enum {string} */
-                status?: "insider" | "club" | "city_elite";
-                guests?: number | null;
-                details?: string | null;
-            } | null;
+            /** @description Those who miss something else than the status may still ask. */
+            allow_ineligible_to_apply?: boolean;
+            guests_allowed?: number;
+            /** @description Days after the visit for the content: 7 (standard), 14 or any number from 3 to 90; 0: flexible, no deadline. */
+            deliver_days?: number;
+            /** @description Creators who have been there may ask again for another date. */
+            repeat_allowed?: boolean;
+            /** @description Gifts: whoever asks first gets it, without an answer from you. */
+            gift_first_come?: boolean;
+            /** @description Gifts: the code or the link, or when to collect it. Only those who have the gift see it. */
+            gift_details?: string | null;
+            /** @description An address for this invitation alone: the `place_id` of a result of the address search. It takes the place of your locations. */
+            place_id?: string | null;
+            title?: string;
+            brief?: string | null;
+            description?: string | null;
             /**
              * @description Every location of the brand, also later ones, or only the ones in `location_ids`.
              * @enum {string}
@@ -3763,6 +4097,15 @@ export interface operations {
                             label: string;
                             value: string;
                         }[];
+                        /** @description A brand's, as codes. */
+                        languages: string[];
+                        /** @description What a brand may choose from. */
+                        language_choices: {
+                            code: string;
+                            name: string;
+                        }[];
+                        /** @constant */
+                        max_languages: 8;
                         hours: {
                             day: number;
                             opens: string | null;
@@ -3821,6 +4164,7 @@ export interface operations {
                         key: string;
                         value?: string | null;
                     }[] | null;
+                    languages?: ("ar" | "hy" | "az" | "eu" | "be" | "bn" | "bs" | "bg" | "ca" | "zh" | "hr" | "cs" | "da" | "nl" | "en" | "et" | "fi" | "fr" | "gl" | "ka" | "de" | "el" | "he" | "hi" | "hu" | "is" | "id" | "ga" | "it" | "ja" | "kk" | "ko" | "lv" | "lt" | "lb" | "mk" | "ms" | "mt" | "no" | "fa" | "pl" | "pt" | "ro" | "ru" | "sr" | "sk" | "sl" | "es" | "sw" | "sv" | "tl" | "ta" | "th" | "tr" | "uk" | "ur" | "uz" | "vi" | "cy")[] | null;
                     hours?: {
                         day: number;
                         opens?: string | null;
@@ -3852,6 +4196,15 @@ export interface operations {
                             label: string;
                             value: string;
                         }[];
+                        /** @description A brand's, as codes. */
+                        languages: string[];
+                        /** @description What a brand may choose from. */
+                        language_choices: {
+                            code: string;
+                            name: string;
+                        }[];
+                        /** @constant */
+                        max_languages: 8;
                         hours: {
                             day: number;
                             opens: string | null;
@@ -6455,6 +6808,50 @@ export interface operations {
             };
         };
     };
+    "v1.me.card.walk-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        booking: {
+                            code: string;
+                            brand: string;
+                            title: string;
+                            cover_url: string | null;
+                            content_summary: string | null;
+                            reward: string | null;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.house.club": {
         parameters: {
             query?: {
@@ -6626,6 +7023,24 @@ export interface operations {
             query?: {
                 /** @description `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
                 scope?: "requests" | "sent" | "upcoming" | "delivery" | "past" | "today" | null;
+                /**
+                 * @description Only those that stand like this: `delivered`, `completed`, `cancelled`…
+                 *     | |
+                 *     |---|
+                 *     | `requested` <br/>  |
+                 *     | `waitlisted` <br/>  |
+                 *     | `confirmed` <br/>  |
+                 *     | `checked_in` <br/>  |
+                 *     | `delivered` <br/>  |
+                 *     | `completed` <br/>  |
+                 *     | `declined` <br/>  |
+                 *     | `expired` <br/>  |
+                 *     | `cancelled` <br/>  |
+                 *     | `no_show` <br/>  |
+                 *     | `not_delivered` <br/> The brand closed a visit whose content never came. |
+                 *     | `disputed` <br/>  |
+                 */
+                status?: components["schemas"]["Status"] | null;
                 page?: number | null;
                 per_page?: number | null;
             };
@@ -6956,6 +7371,137 @@ export interface operations {
                 /** @description The collaboration code */
                 collaboration: string;
                 picture: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.gift.address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    line1: string;
+                    line2?: string | null;
+                    postal_code: string;
+                    city: string;
+                    country: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.collaborations.gift.sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.gift.received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -8006,59 +8552,6 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.house.invitations.tonight": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The offer code */
-                offer: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * Format: date-time
-                     * @description An ISO 8601 moment with its offset.
-                     */
-                    starts_at: string;
-                    capacity: number;
-                    /** @description Left out: the invitation's only location. */
-                    location_id?: number | null;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        invitation: components["schemas"]["BrandInvitationResource"];
-                        told: number;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-            422: components["responses"]["ValidationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "v1.house.slots.store": {
         parameters: {
             query?: never;
@@ -8357,9 +8850,18 @@ export interface operations {
                             lat: number;
                             lng: number;
                             in_use: boolean;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
                         }[];
-                        /** @constant */
-                        max: 20;
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        max: number;
                         profile_complete: boolean;
                     };
                 };
@@ -8390,15 +8892,23 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
-                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
                             lng: number;
                             in_use: boolean;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
                         }[];
-                        /** @constant */
-                        max: 20;
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        max: number;
                         profile_complete: boolean;
                     };
                 };
@@ -8448,6 +8958,63 @@ export interface operations {
             };
         };
     };
+    "v1.house.locations.hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The location ID */
+                location: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hours: {
+                        day: number;
+                        /** @description Both, or closed that day. */
+                        opens?: string | null;
+                        closes?: string | null;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            address: string;
+                            city: string | null;
+                            lat: number;
+                            lng: number;
+                            in_use: boolean;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
+                        }[];
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        max: number;
+                        profile_complete: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.house.locations.destroy": {
         parameters: {
             query?: never;
@@ -8468,15 +9035,23 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
-                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
                             lng: number;
                             in_use: boolean;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
                         }[];
-                        /** @constant */
-                        max: 20;
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        max: number;
                         profile_complete: boolean;
                     };
                 };
@@ -8510,12 +9085,48 @@ export interface operations {
                             label: string;
                             address: string;
                             city: string | null;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
                         }[];
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
                         limits: {
                             min_followers: number;
                             description_min: number;
                             description_max: number;
                             max_niches: number;
+                        };
+                        content: {
+                            kind: string;
+                            label: string;
+                            hint: string;
+                            choices: {
+                                platform: string | null;
+                                label: string;
+                                formats: {
+                                    format: string;
+                                    label: string;
+                                }[];
+                            }[];
+                        }[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        gift_by: {
+                            by: string;
+                            label: string;
+                        }[];
+                        deliver_days: {
+                            standard: number;
+                            min: number;
+                            max: number;
                         };
                         statuses: {
                             status: string;
@@ -8525,7 +9136,7 @@ export interface operations {
                             name: string;
                             full: string | null;
                             instant_book: boolean;
-                            tonight: boolean;
+                            invites: boolean;
                         };
                     };
                 };
@@ -8929,13 +9540,13 @@ export interface operations {
                         waiting: {
                             code: string;
                             /** @enum {string} */
-                            kind: "request" | "content" | "overdue" | "deliver" | "visit" | "date" | "terms";
+                            kind: "request" | "content" | "overdue" | "deliver" | "address" | "send" | "visit" | "date" | "terms";
                             title: string;
                             invitation: string;
                             starts_at: string | null;
                             any_time: boolean;
                             /** @enum {string} */
-                            button: "Look at it" | "Answer" | "Review it" | "Decide" | "Deliver";
+                            button: "Look at it" | "Give your address" | "Answer" | "Review it" | "Decide" | "Deliver";
                             url: string;
                             name: string;
                             image_url: string | null;
@@ -9031,6 +9642,75 @@ export interface operations {
                             text: string;
                             items: string[];
                         })[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        title: string;
+                        description: string | null;
+                        images: string[];
+                        niches: string[];
+                        date: string | null;
+                        /** @description Street and city. */
+                        place: string | null;
+                        brand: {
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            city: string | null;
+                            audience: number | null;
+                            status: string;
+                            rating: number | null;
+                            elite: boolean;
+                        };
+                        creator: {
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            city: string | null;
+                            audience: number | null;
+                            status: string;
+                            rating: number | null;
+                            elite: boolean;
+                        };
+                        /** @description How many invitations of this brand are open now, and this one's code while it is one of them. */
+                        open_invitations: number;
+                        invitation: string | null;
+                        /** @description One of its two sides is looking: they have a page of their own for it. */
+                        mine: boolean;
                     };
                 };
             };
@@ -9508,7 +10188,7 @@ export interface operations {
                     card_shimmer?: "matte" | "sheen" | "holo" | "glitter";
                     notifications?: {
                         /** @enum {string} */
-                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations" | "tonight" | "news";
+                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations" | "news";
                         email?: boolean;
                         push?: boolean;
                     }[];
@@ -9601,6 +10281,8 @@ export interface operations {
                                 address: string;
                                 lat: number;
                                 lng: number;
+                                /** @description Only where they differ from the brand's own, which stand in About: "Mon to Fri 10:00 – 18:00", a line for each. */
+                                hours: unknown[];
                             }[];
                         };
                         open_invitations: number;
@@ -9613,6 +10295,7 @@ export interface operations {
                             completed: number;
                             badge: null;
                         };
+                        next_status: null;
                         /** @description What creators gave, on average, from three ratings on ("4.9/5"); before that `label` is null: the brand is new. */
                         rating: {
                             average: number | null;
@@ -9633,6 +10316,7 @@ export interface operations {
                             /** @description The next date ahead, never one that has passed. */
                             date: string;
                             any_time: boolean;
+                            collaboration: string | null;
                         }[];
                         /** @description Whom they have worked with, the last ones first (user decisions 2026-12-26): creators on a brand's profile, brands on a creator's. */
                         collaborators: {
@@ -9646,6 +10330,7 @@ export interface operations {
                                 city: string | null;
                                 audience: null;
                                 status: string | "New";
+                                rating: number | null;
                                 elite: boolean;
                             } | {
                                 username: string;
@@ -9657,6 +10342,7 @@ export interface operations {
                                 /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
                                 status: string;
                                 elite: boolean;
+                                rating: null;
                             })[];
                         };
                         is_me: boolean;
@@ -9727,6 +10413,12 @@ export interface operations {
                             } | null;
                             label: string;
                         };
+                        /** @description Their own profile only: the way to the next status, for a bar without numbers (`share` 0 to 100; null for City Elite and everybody else). */
+                        next_status: {
+                            from: string;
+                            to: string;
+                            share: number;
+                        } | null;
                         rating: null;
                         reply_time: string;
                         /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */
@@ -9742,6 +10434,8 @@ export interface operations {
                             cover_url: string | null;
                             date: string;
                             any_time: boolean;
+                            /** @description The collaboration itself, for its own page (GET /past/{code}). */
+                            collaboration: string | null;
                         }[];
                         collaborators: {
                             total: number;
@@ -9754,6 +10448,7 @@ export interface operations {
                                 city: string | null;
                                 audience: null;
                                 status: string | "New";
+                                rating: number | null;
                                 elite: boolean;
                             } | {
                                 username: string;
@@ -9765,6 +10460,7 @@ export interface operations {
                                 /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
                                 status: string;
                                 elite: boolean;
+                                rating: null;
                             })[];
                         };
                         is_me: boolean;
@@ -9817,6 +10513,7 @@ export interface operations {
                                 city: string | null;
                                 audience: null;
                                 status: string | "New";
+                                rating: number | null;
                                 elite: boolean;
                             } | {
                                 username: string;
@@ -9828,8 +10525,123 @@ export interface operations {
                                 /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
                                 status: string;
                                 elite: boolean;
+                                rating: null;
                             })[];
                         };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        faces: {
+                            name: string;
+                            image_url: string | null;
+                            elite: boolean;
+                        }[];
+                        best: {
+                            change: string;
+                            value: string | null;
+                            count: number;
+                            words: string;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.reach.creators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Left out: near any of your locations. Empty: nearness does not matter. */
+                    location_ids?: number[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            city: string | null;
+                            niches: string[];
+                            audience: number;
+                            badge: {
+                                tier: string;
+                                label: string;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
                     };
                 };
             };
@@ -9998,6 +10810,7 @@ export interface operations {
                             city: string | null;
                             audience: null;
                             status: string | "New";
+                            rating: number | null;
                             elite: boolean;
                         }[];
                     };
@@ -10095,6 +10908,13 @@ export interface operations {
                             } | null;
                         };
                         bookings: components["schemas"]["CollaborationResource"][];
+                        others: components["schemas"]["CollaborationResource"][];
+                        invitations: {
+                            code: string;
+                            title: string;
+                            cover_url: string | null;
+                            content_summary: string | null;
+                        }[];
                     };
                 };
             };
@@ -10131,12 +10951,61 @@ export interface operations {
                     card: string;
                     /** @description true when staff typed the card number instead of scanning. */
                     typed?: boolean | null;
+                    /** @description Their booking is for another day, or not answered yet: move it to today. */
+                    today?: boolean | null;
                 };
             };
         };
         responses: {
             /** @description `CollaborationResource` */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.scan.walk-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    invitation: string;
+                    /** @description The member code from the scanned card (MXXXX). */
+                    card: string;
+                    /** @description Where they are, if the invitation has several places. */
+                    location_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

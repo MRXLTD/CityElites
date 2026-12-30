@@ -8,18 +8,29 @@ const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digi
 // An "any time" slot is a calendar day the server keeps at 23:59 UTC: read its day in UTC, never shifted into the viewer's zone.
 const utcDate = dotted('UTC');
 
+/** A date of an invitation; any time that day may lie between two hours on the clock of the place (user decision 2026-12-30). */
+export interface SlotTime {
+  starts_at: string;
+  any_time?: boolean;
+  any_from?: string | null;
+  any_until?: string | null;
+}
+
+/** "19:30", "Any time" or "Any time, 10:00 – 18:00". */
+export const slotTime = (s: SlotTime): string => (!s.any_time ? time.format(new Date(s.starts_at)) : s.any_from && s.any_until ? t('common.anyTimeBetween', { from: s.any_from, until: s.any_until }) : t('common.anyTime'));
+
 /** "05.12.2026 · 19:30", or "05.12.2026 · Any time" when the date has no time of day. */
-export const formatSlot = (iso: string, anyTime?: boolean): string => {
-  const d = new Date(iso);
-  return anyTime ? `${utcDate.format(d)} · ${t('common.anyTime')}` : `${date.format(d)} · ${time.format(d)}`;
-};
+export const formatSlot = (iso: string, anyTime?: boolean): string => slotLine({ starts_at: iso, any_time: anyTime });
+
+/** The same with the hours of an any-time date. */
+export const slotLine = (s: SlotTime): string => `${formatDay(s.starts_at, s.any_time)} · ${slotTime(s)}`;
 
 /**
  * A date field plus an optional time field → the slot's API fields. A time is the
  * brand's local time, sent with its offset; no time sends the bare calendar day.
  */
-export const slotFields = (day: string, at: string): { starts_at: string; any_time: boolean } =>
-  at ? { starts_at: new Date(`${day}T${at}`).toISOString(), any_time: false } : { starts_at: day, any_time: true };
+export const slotFields = (day: string, at: string, from?: string, until?: string): { starts_at: string; any_time: boolean; any_from: string | null; any_until: string | null } =>
+  at ? { starts_at: new Date(`${day}T${at}`).toISOString(), any_time: false, any_from: null, any_until: null } : { starts_at: day, any_time: true, any_from: from && until ? from : null, any_until: from && until ? until : null };
 
 /** "19:30": a time of today. */
 export const formatTime = (iso: string): string => time.format(new Date(iso));
@@ -54,31 +65,28 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
   return next ? formatDay(next.starts_at, next.any_time) : null;
 };
 
-/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05.01.2027" (on a narrow card "From 05.01.2027"). */
+/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05.01.2027" (on a narrow card its next one). */
 export const datesLine = (slots: readonly { starts_at: string; any_time?: boolean }[], short = false, now = Date.now()): string | null => {
   const ahead = slots.filter((s) => new Date(s.starts_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const first = ahead[0];
   if (!first) return null;
   const day = formatDay(first.starts_at, first.any_time);
-  if (ahead.length > 1) return short ? t('discover.from', { day }) : t('discover.datesFrom', { count: ahead.length, day });
+  if (ahead.length > 1 && !short) return t('discover.datesFrom', { count: ahead.length, day });
   return short || first.any_time ? day : formatSlot(first.starts_at);
 };
 
 import type { StatusTone } from '@collabhub/ui';
 import { t, type MessageKey } from '@collabhub/i18n';
 
-/** The colour of a booking's status, always on glass (user decision 2026-12-30): requested orange, confirmed green, delivered in the accent, completed bright white, declined and no-show red, expired and cancelled faded. */
+/** The colour of a booking's status, always on glass (user decision 2026-12-30): requested orange, confirmed green, delivered in the accent, declined and no-show red; completed, expired and cancelled dim white. */
 export function statusTone(status: string): StatusTone {
   if (['requested', 'waitlisted', 'disputed'].includes(status)) return 'warning';
   if (['checked_in', 'delivered'].includes(status)) return 'accent';
   if (status === 'confirmed') return 'positive';
-  if (status === 'completed') return 'bright';
-  return ['expired', 'cancelled'].includes(status) ? 'neutral' : 'negative';
+  return ['completed', 'expired', 'cancelled'].includes(status) ? 'neutral' : 'negative';
 }
 
 export const statusLabel = (status: string): string => t(`bookings.status.${status}` as MessageKey);
-/** What the brand may do with the content, as each side reads it. */
-export const reuseLabel = (reuse: string, brand: boolean): string => t(`reuse.${reuse}${brand ? 'Brand' : ''}` as MessageKey);
 export const eventLabel = (type: string): string => {
   const key = `bookings.event.${type}` as MessageKey;
   const label = t(key);

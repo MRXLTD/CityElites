@@ -6,7 +6,7 @@ import { DeskLoading } from '../shell/DeskLoading';
 import { HomeActions } from '../shell/HomeActions';
 import { errorMessage } from '../errors';
 import { folds } from '../folds';
-import { audienceLine, collaborationsLine, figure, formatDay, formatTime, replyLine, welcomeLine } from '../format';
+import { audienceLine, collaborationsLine, figure, formatDay, replyLine, slotTime, welcomeLine } from '../format';
 import { isTop } from '../standing';
 import { useDesk } from './queries';
 
@@ -47,10 +47,11 @@ export function DeskScreen({
       key={c.id}
       size={size}
       src={photo_url}
-      person={c.creator.name ?? ''}
+      initialsOf={c.creator.name ?? ''}
       tag={today.has(c.id) ? t('house.arrivalsToday') : c.slot ? formatDay(c.slot.starts_at, c.slot.any_time) : t('house.nextArrival')}
+      eyebrow={c.offer.title}
       title={c.creator.name ?? ''}
-      detail={[c.offer.title, c.slot ? (c.slot.any_time ? t('common.anyTime') : formatTime(c.slot.starts_at)) : null].filter(Boolean).join(' · ')}
+      facts={c.slot ? [{ icon: 'time', text: slotTime(c.slot) }] : []}
       onClick={() => onOpenRequest(c.code)}
     />
   );
@@ -61,7 +62,7 @@ export function DeskScreen({
       <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} actions={<HomeActions onBell={onBell} onProfile={onProfile} />} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
         {me.data?.brand_waiting ? (
-          <Banner tone="notice">
+          <Banner tone="warning">
             <span className="block font-display">{t('setup.waitingTitle')}</span>
             <span className="block">{t('setup.waitingBody')}</span>
           </Banner>
@@ -75,7 +76,7 @@ export function DeskScreen({
           ) : d.coming[0] ? (
             arrival(d.coming[0], 'hero')
           ) : top && onOpenInvitation ? (
-            <PhotoTile size="hero" src={top.cover_url} tag={t('house.topInvitation')} title={top.title} detail={t('house.noArrivals')} onClick={() => onOpenInvitation(top.code)} />
+            <PhotoTile size="hero" src={top.cover_url} tag={t('house.topInvitation')} title={top.title} facts={[{ icon: 'calendar', text: t('house.noArrivals') }]} onClick={() => onOpenInvitation(top.code)} />
           ) : (
             <Card padding="none" className="ch-tile-hero">
               <EmptyState icon="calendar" title={t('house.noArrivals')} body="" />

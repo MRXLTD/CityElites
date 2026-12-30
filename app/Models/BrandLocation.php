@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Domain\Collaboration\Collaboration;
-use App\Domain\Collaboration\OfferSlot;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,13 +35,42 @@ class BrandLocation extends Model
         'longitude',
         'provider',
         'external_id',
+        'one_off',
+        'hours',
     ];
+
+    /** What a search result (LocationIQ) becomes. @param array<string, mixed> $found @return array<string, mixed> */
+    public static function attributesFrom(array $found): array
+    {
+        return [
+            'formatted_address' => mb_substr((string) $found['display_name'], 0, 500),
+            'address_line1' => $found['address_line1'] ?: null,
+            'city' => $found['city'],
+            'admin_area' => $found['admin_area'],
+            'country' => $found['country'],
+            'country_code' => $found['country_code'],
+            'postal_code' => $found['postal_code'],
+            'latitude' => (float) $found['latitude'],
+            'longitude' => (float) $found['longitude'],
+            'provider' => 'locationiq',
+            'external_id' => (string) $found['place_id'],
+        ];
+    }
+
+    /** Where a brand's search results wait until it picks one. */
+    public static function searchKey(BrandProfile $brand, string $placeId): string
+    {
+        return "locationiq:{$brand->id}:".sha1($placeId);
+    }
 
     protected function casts(): array
     {
         return [
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'one_off' => 'boolean',
+            /** A week of its own (Identity\OpeningHours); null: the brand's. */
+            'hours' => 'array',
         ];
     }
 
@@ -103,8 +131,6 @@ class BrandLocation extends Model
     public function isInUse(): bool
     {
         return $this->offerLocations()->exists()
-            // A place offered here for tonight.
-            || OfferSlot::query()->where('brand_location_id', $this->id)->where('is_blackout', false)->where('starts_at', '>', now())->exists()
             // An open booking at this address (finished ones keep history via nullOnDelete).
             || Collaboration::query()->where('brand_location_id', $this->id)
                 ->whereNotIn('status', ['completed', 'declined', 'expired', 'cancelled', 'no_show', 'not_delivered'])->exists();

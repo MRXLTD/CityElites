@@ -1,11 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Button, Card, CardTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, SkeletonTiles, Tiles } from '@collabhub/ui';
+import { Button, Card, CardTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, SkeletonTiles, SwipeCards, TileRow, Tiles } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
 import { useCard } from '../card/queries';
-import { InvitationCard } from '../discover/InvitationCard';
+import { InvitationCard, mainFacts } from '../discover/InvitationCard';
 import { useInvitations } from '../discover/queries';
 import { folds } from '../folds';
-import { formatSlot, nextDay } from '../format';
+import { formatDay, slotLine, slotTime } from '../format';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { HomeActions } from './HomeActions';
@@ -37,7 +37,8 @@ export function HomeScreen({
   onBookings: (scope: 'upcoming' | 'requests' | 'past') => void;
   onProfile: () => void;
   onBell: () => void;
-  onAccount: () => void;
+  /** Your profile, at the block a notice is about. */
+  onAccount: (block: string) => void;
 }) {
   const me = useMe();
   const card = useCard();
@@ -45,11 +46,13 @@ export function HomeScreen({
   const requests = useCollaborations('requests');
   const past = useCollaborations('past');
   const invitations = useInvitations({});
-  const next = upcoming.data?.data[0];
+  // The next ones, to swipe, as a brand's arrivals (user decision 2026-12-30).
+  const coming = (upcoming.data?.data ?? []).slice(0, 5);
+  const next = coming[0];
   const first = (me.data?.name ?? '').split(' ')[0] ?? '';
   const isNew = (i: { created_at?: string | null }) => Boolean(i.created_at && Date.now() - new Date(i.created_at).getTime() < WEEK);
-  // The one that is booked next has the large tile already.
-  const all = (invitations.data?.data ?? []).filter((i) => i.code !== next?.offer.code);
+  // What is booked next has the large tiles already.
+  const all = (invitations.data?.data ?? []).filter((i) => !coming.some((c) => c.offer.code === i.code));
   const eligible = all.filter((i) => i.eligibility?.eligible);
   // This week's first; what does not fit them only when there is nothing else.
   const offered = (eligible.length ? [...eligible.filter(isNew), ...eligible.filter((i) => !isNew(i))] : all).slice(0, 5);
@@ -57,7 +60,19 @@ export function HomeScreen({
   const lead = upcoming.isSuccess && !next ? offered[0] : undefined;
   const others = lead ? offered.slice(1) : offered;
   const count = (q: { data?: { data: unknown[]; meta?: { total?: number } } }) => q.data?.meta?.total ?? q.data?.data.length ?? '–';
-  const dates = (inv: (typeof all)[number]) => [inv.brand.name, nextDay(inv.slots)].filter(Boolean).join(' · ');
+
+  const booking = (c: (typeof coming)[number], size: 'hero' | 'slide', first: boolean) => (
+    <PhotoTile
+      key={c.id}
+      size={size}
+      src={c.offer.cover_url}
+      tag={first ? t('home.nextBooking') : c.slot ? formatDay(c.slot.starts_at, c.slot.any_time) : t('home.nextBooking')}
+      eyebrow={c.brand.name ?? undefined}
+      title={c.offer.title}
+      facts={c.slot ? [first ? { icon: 'calendar', text: slotLine(c.slot) } : { icon: 'time', text: slotTime(c.slot) }] : []}
+      onClick={() => onOpenBooking(c.code)}
+    />
+  );
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -72,23 +87,20 @@ export function HomeScreen({
         {/* Until it is filled in: brands look for the languages of the content (user decision 2026-12-30). */}
         {me.data?.languages_missing ? (
           <Card tone="list" padding="none">
-            <ListRow title={t('home.languages')} subtitle={t('home.languagesBody')} leading={<Icon name="globe" className="text-accent" />} trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />} onClick={onAccount} />
+            <ListRow whole title={t('home.languages')} subtitle={t('home.languagesBody')} leading={<Icon name="globe" className="text-accent" />} trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />} onClick={() => onAccount('languages')} />
           </Card>
         ) : null}
         {upcoming.isPending ? <SkeletonTiles /> : (
         <Tiles>
           {!next && invitations.isPending ? <Skeleton className="ch-tile-hero rounded-lg" /> : null}
-          {next ? (
-            <PhotoTile
-              size="hero"
-              src={next.offer.cover_url}
-              tag={t('home.nextBooking')}
-              title={next.offer.title}
-              detail={[next.brand.name, next.slot ? formatSlot(next.slot.starts_at, next.slot.any_time) : null].filter(Boolean).join(' · ')}
-              onClick={() => onOpenBooking(next.code)}
-            />
+          {coming.length > 1 ? (
+            <TileRow label={t('home.coming')} dotLabel={(n) => t('home.comingN', { n })}>
+              {coming.map((c, i) => booking(c, 'slide', i === 0))}
+            </TileRow>
+          ) : next ? (
+            booking(next, 'hero', true)
           ) : lead ? (
-            <PhotoTile size="hero" src={lead.cover_url} tag={isNew(lead) ? t('home.newTag') : t('home.forYou')} tagState={isNew(lead) ? 'brand' : undefined} title={lead.title} detail={dates(lead)} onClick={() => onOpenInvitation(lead.code)} />
+            <PhotoTile size="hero" src={lead.cover_url} tag={isNew(lead) ? t('home.newTag') : t('home.forYou')} tagState={isNew(lead) ? 'brand' : undefined} eyebrow={lead.brand.name ?? undefined} title={lead.title} facts={mainFacts(lead).slice(0, 1)} onClick={() => onOpenInvitation(lead.code)} />
           ) : upcoming.isSuccess && invitations.isSuccess ? (
             <Card padding="none" className="ch-tile-hero">
               <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
@@ -119,11 +131,11 @@ export function HomeScreen({
                 {t('home.seeAll')}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-              {others.slice(0, 4).map((inv, i) => (
-                <InvitationCard key={inv.id} inv={inv} className={i > 1 ? 'max-md:hidden' : undefined} onOpen={() => onOpenInvitation(inv.code)} />
+            <SwipeCards>
+              {others.slice(0, 4).map((inv) => (
+                <li key={inv.id} className="min-w-0 snap-start"><InvitationCard shape="swipe" inv={inv} onOpen={() => onOpenInvitation(inv.code)} /></li>
               ))}
-            </div>
+            </SwipeCards>
           </section>
         ) : null}
       </div>

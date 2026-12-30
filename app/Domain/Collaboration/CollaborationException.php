@@ -52,10 +52,10 @@ class CollaborationException extends RuntimeException
         return new self('too_many_pictures', 'You can hand in up to '.DeliveryItem::MAX.' pictures.');
     }
 
-    /** A place for tonight is for later today, where the place is. */
-    public static function notToday(): self
+    /** Three times late with the content: no new requests until some of it is in (user decision 2026-12-30). */
+    public static function tooMuchOverdue(): self
     {
-        return new self('not_today', 'Choose a time later today.');
+        return new self('too_much_overdue', 'Hand in the content you still owe first. After that you can request new invitations again.');
     }
 
     /** @param array<string, mixed> $reasons */

@@ -1,39 +1,30 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Column, Columns, DateField, ListRow, PageHeader, Pill, Switch, TextField, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, Icon, ListRow, NumberTile, PageHeader, Pill, QuietLink, Sheet, SkeletonDetail, Switch, useToast, usePhone } from '@collabhub/ui';
 import { useState } from 'react';
-import { EditInvitationSheet } from './EditInvitationSheet';
-import { EditSlotSheet } from './EditSlotSheet';
+import { useCollaborations } from '../bookings/queries';
 import { errorMessage } from '../errors';
-import { audienceLine, countLine, formatSlot, formatTime, reuseLabel, shortCount, slotFields } from '../format';
-import { StandingSeal, isTop } from '../standing';
-import { ExtraCard, RewardsList, rewardsLine } from '../rewards';
-import { useMe } from '../session';
+import { slotLine, statusLabel, statusTone } from '../format';
+import { PhotoCardTop } from '../photo/PhotoTop';
 import { Problem } from '../Problem';
-import { GalleryEditor } from './GalleryEditor';
-import { InstantBook, InstantFor } from './InstantBook';
-import { TonightCard } from './TonightSheet';
-import { useAddSlot, useCloseSlot, useHouseInvitation, useHouseOptions, useRemoveSlot, useSetStatus, useSetImages, useSuggestions, type HouseInvitation, type InstantStatus } from './queries';
+import { isTop } from '../standing';
+import { useInvite } from '../profile/queries';
+import { PeopleToInvite } from './BuilderScreen';
+import { useHouseInvitation, useSetStatus, useSuggestions } from './queries';
 
-export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOpenProfile }: { code: string; onBack: () => void; onRequests: () => void; onRepeat: () => void; onOpenProfile: (username: string) => void }) {
+/** Who is coming, on this page: the rest is under Bookings. */
+const COMING = 5;
+
+/**
+ * The invitation as its brand sees it (user decision 2026-12-30, picture 3B): what has
+ * come of it first; what it says is behind Edit.
+ */
+export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpcoming, onBooking, onClub, onRepeat }: { code: string; onBack: () => void; onEdit: () => void; onRequests: () => void; onUpcoming: () => void; onBooking: (code: string) => void; onClub: () => void; onRepeat: () => void }) {
   const query = useHouseInvitation(code);
   const status = useSetStatus(code);
-  const add = useAddSlot(code);
-  const remove = useRemoveSlot();
-  const close = useCloseSlot();
-  const [when, setWhen] = useState('');
-  const [at, setAt] = useState('');
-  const [capacity, setCapacity] = useState('2');
-  const [instant, setInstant] = useState(false);
-  const [instantFor, setInstantFor] = useState<string | null>(null);
-  const statuses = useHouseOptions().data?.statuses ?? [];
-  const [editing, setEditing] = useState(false);
-  const [slot, setSlot] = useState<HouseInvitation['slots'][number] | null>(null);
-  const images = useSetImages(code);
-  const me = useMe();
-  const toast = useToast();
-  const suggested = useSuggestions(code, query.data?.is_live === true);
-
-  const beside = useWide();
+  const upcoming = useCollaborations('upcoming').data?.data ?? [];
+  const phone = usePhone();
+  const [more, setMore] = useState(false);
+  const [inviting, setInviting] = useState(false);
 
   if (query.isPending) return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -43,176 +34,119 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
   );
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
   const inv = query.data;
-  const failure = status.error ?? add.error ?? remove.error ?? close.error;
   const live = inv.status === 'active';
-
-  const rewards = <RewardsList rewards={inv.rewards} brand={me.data?.display_name ?? ''} title={t('builder.rewards')} />;
-  const facts = (
-    <Card tone="list" padding="none" className="text-sm">
-      {inv.min_status_label ? <Row label={t('invitation.openTo')} value={inv.min_status_label} /> : null}
-      {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
-      <Row label={t('builder.guests')} value={inv.guests_allowed > 0 ? String(inv.guests_allowed) : t('invitations.noGuests')} />
-      {inv.collaboration_type !== 'attendance' ? (
-        <>
-          <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
-          <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, true)} />
-        </>
-      ) : null}
-    </Card>
-  );
+  const coming = upcoming.filter((c) => c.offer.code === code);
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader eyebrow={t('invitations.eyebrow')} title={inv.title} subtitle={rewardsLine(inv.rewards)} onBack={onBack} backLabel={t('common.back')} actions={
+      <PageHeader
+        eyebrow={t('invitations.eyebrow')}
+        title={inv.title}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        actions={
           <>
-            <Pill size="bar" tone="status">{live ? t('invitations.open') : t('invitations.paused')}</Pill>
-            <BarButton icon="pencil" label={t('builder.edit')} onClick={() => setEditing(true)} />
+            <Button size="bar" variant="secondary" onClick={onEdit}>{t('builder.edit')}</Button>
+            <BarButton icon="more" label={t('report.more')} onClick={() => setMore(true)} />
           </>
         }
       />
       <Columns layout="aside" gap="close" className="px-5 md:px-8">
         <Column>
-        <GalleryEditor
-          items={inv.images}
-          busy={images.isPending}
-          onChange={(next) =>
-            images.mutate(
-              next.map((p) => p.key),
-              { onSuccess: () => toast.show(t('builder.saved')), onError: (e) => toast.show(errorMessage(e), 'error') },
-            )
-          }
-        />
-        {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
+          <PhotoCardTop
+            heading={false}
+            images={inv.images.map((i) => i.url)}
+            title={phone ? '' : inv.title}
+            tag={<Pill state={!live ? 'warning' : inv.is_live ? 'positive' : 'neutral'}>{t(!live ? 'invitations.paused' : inv.is_live ? 'invitations.open' : 'invitations.ended')}</Pill>}
+          />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <NumberTile icon="chat" value={inv.counts.requests} label={t('house.requestsTitle')} onClick={onRequests} />
+            <NumberTile icon="calendar" value={inv.counts.booked} label={t('editor.booked')} onClick={onUpcoming} />
+            <NumberTile icon="eye" value={inv.reach?.seen ?? 0} label={t('editor.seenBy')} />
+            <NumberTile icon="users" value={inv.reach?.eligible ?? 0} label={t('editor.eligible')} onClick={onEdit} />
+          </div>
         </Column>
 
         <Column place="aside">
-        <Card className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-display">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount', 'invitations.requestsNone')}</p>
-            <p className="text-xs text-fg-muted">{countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone')}</p>
-          </div>
-          <Button size="sm" variant="secondary" onClick={onRequests}>
-            {t('house.requestsTitle')}
-          </Button>
-        </Card>
-
-        <div className="flex items-center gap-3 text-sm font-display">
-          <Switch id="live-switch" checked={live} onCheckedChange={(v) => status.mutate(v ? 'active' : 'inactive')} label={t('invitations.open')} />
-          <label htmlFor="live-switch">{live ? t('invitations.open') : t('invitations.paused')}</label>
-        </div>
-        {failure ? <Problem error={failure} /> : null}
-
-        {live ? <TonightCard inv={inv} /> : null}
-        {beside ? facts : null}
-        {beside ? rewards : null}
-        </Column>
-
-        <Column place="rest">
-
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg ch-head">{t('invitations.dates')}</h2>
-          <Card tone="list" padding="none">
-            {inv.slots.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
-                <div>
-                  <p className="font-display">{isTonight(s) ? `${t('invitations.tonight')} · ${formatTime(s.starts_at)}` : formatSlot(s.starts_at, s.any_time)}</p>
-                  <p className="text-xs text-fg-muted">
-                    {[
-                      t('invitations.taken', { held: s.held, capacity: s.capacity }),
-                      s.pending > 0 ? t('invitations.waiting', { count: s.pending }) : null,
-                      s.instant_book && !s.tonight ? (s.instant_status ? t('invitations.instantFrom', { status: statuses.find((x) => x.status === s.instant_status)?.label ?? '' }) : t('invitations.instant')) : null,
-                      s.location_id && inv.locations.length > 1 ? inv.locations.find((l) => l.id === s.location_id)?.label : null,
-                      s.closed ? t('invitations.dateClosed') : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <span className="flex shrink-0 items-center gap-1">
-                  {new Date(s.starts_at).getTime() > Date.now() ? (
-                    <Button size="sm" variant="quiet" aria-label={t('invitations.editDateOf', { date: formatSlot(s.starts_at, s.any_time) })} onClick={() => setSlot(s)}>{t('invitations.edit')}</Button>
-                  ) : null}
-                  {new Date(s.starts_at).getTime() > Date.now() ? (
-                    <Button size="sm" variant="quiet" aria-label={t(s.closed ? 'invitations.openDateOf' : 'invitations.closeDateOf', { date: formatSlot(s.starts_at, s.any_time) })} disabled={close.isPending} onClick={() => close.mutate({ id: s.id, closed: !s.closed })}>
-                      {t(s.closed ? 'invitations.openDate' : 'invitations.closeDate')}
-                    </Button>
-                  ) : null}
-                  {s.held + s.pending === 0 && inv.slots.length > 1 ? (
-                    <Button size="sm" variant="quiet" aria-label={t('invitations.removeDateOf', { date: formatSlot(s.starts_at, s.any_time) })} disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>
-                      {t('invitations.removeDate')}
-                    </Button>
-                  ) : null}
-                </span>
-              </div>
-            ))}
+          {status.error ? <Problem error={status.error} /> : null}
+          <Card padding="none" className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <label htmlFor="live-switch">{t('editor.openForRequests')}</label>
+            <Switch id="live-switch" checked={live} onCheckedChange={(v) => status.mutate(v ? 'active' : 'inactive')} label={t('editor.openForRequests')} />
           </Card>
-          <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-            <div className="ch-fields">
-              <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={when} onChange={setWhen} />
-              <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
-              <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-            </div>
-            <div className="text-sm font-display">
-              <InstantBook id="instant-new" checked={instant} onChange={setInstant} />
-            </div>
-            <InstantFor on={instant} value={instantFor} onChange={setInstantFor} />
-            <Button
-              disabled={!when || add.isPending}
-              onClick={() =>
-                add.mutate(
-                  { ...slotFields(when, at), capacity: Number(capacity) || 1, party_size_max: inv.guests_allowed + 1, instant_book: instant, instant_status: instant ? (instantFor as InstantStatus) : null },
-                  { onSuccess: () => { setWhen(''); setAt(''); } },
-                )
-              }
-            >
-              {t('invitations.addDate')}
+          {inv.is_live ? (
+            <Button variant="secondary" onClick={() => setInviting(true)}>
+              <Icon name="plus" size="sm" />
+              {t('editor.inviteCreators')}
             </Button>
-          </div>
-        </section>
-
-        {suggested.data?.length ? (
+          ) : null}
           <section className="flex flex-col gap-3">
-            <div>
-              <h2 className="font-display text-lg ch-head">{t('invitations.suggested')}</h2>
-              <p className="text-sm text-fg-muted">{t('invitations.suggestedHint')}</p>
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-display text-2xl ch-head tracking-tight">{t('editor.whoComes')}</h2>
+              {coming.length > COMING ? <button type="button" onClick={onUpcoming} className="tap -my-2 py-2 text-sm text-fg-muted outline-focus hover:text-fg focus-visible:outline-2">{t('home.seeAll')}</button> : null}
             </div>
-            <Card tone="list" padding="none">
-              {suggested.data.map((m) => (
-                <ListRow key={m.code} title={m.name} subtitle={[m.city, m.niches[0]].filter(Boolean).join(' · ')} detail={audienceLine(m.audience)} leading={<Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.badge)} />} trailing={<StandingSeal badge={m.badge} />} onClick={() => onOpenProfile(m.username)} />
-              ))}
-            </Card>
+            {coming.length ? (
+              <Card tone="list" padding="none">
+                {coming.slice(0, COMING).map((c) => (
+                  <ListRow
+                    key={c.code}
+                    title={c.creator.name ?? ''}
+                    subtitle={c.slot ? slotLine(c.slot) : undefined}
+                    leading={<Avatar size="sm" name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />}
+                    tag={<Pill state={statusTone(c.status)}>{statusLabel(c.status)}</Pill>}
+                    onClick={() => onBooking(c.code)}
+                  />
+                ))}
+              </Card>
+            ) : <p className="text-sm text-fg-muted">{t('editor.nobodyYet')}</p>}
           </section>
-        ) : null}
-
-        {/* What creators read, in their order: reach and guests, what they receive, the brief. */}
-        {beside ? null : facts}
-        {beside ? null : rewards}
-        {inv.extra ? <ExtraCard extra={inv.extra} /> : null}
-        {inv.brief ? (
-          <section className="flex flex-col gap-2">
-            <h2 className="ch-caps text-xs text-fg-muted">{t('builder.brief')}</h2>
-            <p className="whitespace-pre-line leading-relaxed">{inv.brief}</p>
-          </section>
-        ) : null}
-        <Button size="lg" variant="secondary" onClick={onRepeat}>
-          {t('builder.repeat')}
-        </Button>
         </Column>
+        <Column place="rest"><QuietLink onClick={onRepeat}>{t('editor.publishAgain')}</QuietLink></Column>
       </Columns>
-      <EditSlotSheet slot={slot} onClose={() => setSlot(null)} />
-      <EditInvitationSheet inv={inv} open={editing} onOpenChange={setEditing} />
+
+      <Sheet open={more} onOpenChange={setMore} title={inv.title} closeLabel={t('common.close')}>
+        <Card tone="list" padding="none">
+          <ListRow title={t('builder.edit')} leading={<Icon name="pencil" size="sm" className="text-accent" />} onClick={onEdit} />
+          <ListRow title={t('editor.publishAgain')} leading={<Icon name="copy" size="sm" className="text-accent" />} onClick={onRepeat} />
+        </Card>
+      </Sheet>
+      <InviteSheet code={code} open={inviting} onOpenChange={setInviting} onClub={onClub} />
     </div>
   );
 }
 
-/** A place for tonight, as long as it is that day. */
-const isTonight = (s: HouseInvitation['slots'][number]) => s.tonight && new Date(s.starts_at).toDateString() === new Date().toDateString();
-
-function Row({ label, value }: { label: string; value: string }) {
+/** Creators who fit, to tick and invite; everybody else is in The Club. */
+function InviteSheet({ code, open, onOpenChange, onClub }: { code: string; open: boolean; onOpenChange: (open: boolean) => void; onClub: () => void }) {
+  const suggested = useSuggestions(code, open);
+  const invite = useInvite(code);
+  const toast = useToast();
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      for (const username of chosen) await invite.mutateAsync({ username });
+      toast.show(t('profile.invited'));
+      setChosen([]);
+      onOpenChange(false);
+    } catch (e) {
+      toast.show(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
-      <span className="text-fg-muted">{label}</span>
-      <span className="text-right font-display">{value}</span>
-    </div>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('editor.inviteCreators')}
+      description={t('editor.inviteFirstDate')}
+      closeLabel={t('common.close')}
+      footer={suggested.data?.length ? <Button size="lg" className="w-full" disabled={!chosen.length || busy} onClick={() => void send()}>{chosen.length ? t('editor.inviteCount', { count: chosen.length }) : t('profile.invite')}</Button> : undefined}
+    >
+      <div className="flex flex-col gap-5">
+        {suggested.data?.length ? <PeopleToInvite people={suggested.data} chosen={chosen} onChange={setChosen} /> : suggested.isSuccess ? <p className="text-sm text-fg-muted">{t('editor.nobodyFits')}</p> : null}
+        <QuietLink onClick={onClub}>{t('editor.moreInClub')}</QuietLink>
+      </div>
+    </Sheet>
   );
 }

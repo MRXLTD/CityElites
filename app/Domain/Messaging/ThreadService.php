@@ -22,7 +22,7 @@ class ThreadService
 {
     public const EDIT_WINDOW_MINUTES = 15;
 
-    public const AFTER_COMPLETION_DAYS = 14;
+    public const AFTER_COMPLETION_DAYS = 90;
 
     /** How many messages a conversation shows at first, and adds for each scroll up. */
     public const PAGE = 50;
@@ -47,6 +47,14 @@ class ThreadService
             Status::Completed => ($c->completed_at && $c->completed_at->lt(now()->subDays(self::AFTER_COMPLETION_DAYS))) ? 'closed' : null,
             default => 'closed',
         };
+    }
+
+    /** Until when a completed booking's conversation stays open; null while there is no end, or once it has passed. */
+    public static function openUntil(Collaboration $c): ?\Carbon\CarbonInterface
+    {
+        $end = $c->status === Status::Completed ? $c->completed_at?->copy()->addDays(self::AFTER_COMPLETION_DAYS) : null;
+
+        return $end?->isFuture() ? $end : null;
     }
 
     /**
@@ -225,7 +233,7 @@ class ThreadService
     {
         $messages = $after > 0
             ? $this->newer($c, $after, $since)->orderBy('id')->limit(200)->get()
-            : CollabMessage::query()->where('collaboration_id', $c->id)->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
+            : CollabMessage::query()->with(['sender.brandProfile', 'sender.influencerProfile', 'author.brandProfile'])->where('collaboration_id', $c->id)->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
         $marker = $messages->max(fn (CollabMessage $m) => $m->updated_at?->format('Y-m-d H:i:s.u'));
 
         return ['messages' => $messages, 'marker' => max((string) $marker, (string) $since)];
@@ -256,7 +264,7 @@ class ThreadService
     /** @return Builder<CollabMessage> */
     private function newer(Collaboration $c, int $after, ?string $since): Builder
     {
-        return CollabMessage::query()->where('collaboration_id', $c->id)
+        return CollabMessage::query()->with(['sender.brandProfile', 'sender.influencerProfile', 'author.brandProfile'])->where('collaboration_id', $c->id)
             ->where(fn (Builder $w) => $w->where('id', '>', $after)->when($since, fn (Builder $w) => $w->orWhere('updated_at', '>', $since)));
     }
 
@@ -267,7 +275,7 @@ class ThreadService
      */
     public function older(Collaboration $c, int $before): Collection
     {
-        return CollabMessage::query()->where('collaboration_id', $c->id)->where('id', '<', $before)
+        return CollabMessage::query()->with(['sender.brandProfile', 'sender.influencerProfile', 'author.brandProfile'])->where('collaboration_id', $c->id)->where('id', '<', $before)
             ->whereNull('deleted_at')->whereNull('removed_by_admin_at')
             ->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
     }

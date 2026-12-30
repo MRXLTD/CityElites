@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Content;
 use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
+use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -62,5 +66,31 @@ class CardController extends Controller
             'early_access' => EarlyAccess::ladder(),
             'url' => url('/'.$user->code),
         ]);
+    }
+
+    /**
+     * Asked at the door
+     *
+     * While the card is on the screen: the brand that has just scanned it may
+     * offer one of its invitations (a walk-in). `booking` is what to agree to,
+     * with POST /collaborations/{code}/accept or /decline; null: nothing.
+     *
+     * @return array{booking: array{code: string, brand: string, title: string, cover_url: string|null, content_summary: string|null, reward: string|null}|null}
+     */
+    public function walkIn(Request $request): array
+    {
+        $p = $request->user()->influencerProfile;
+        abort_unless($p, 403);
+        $c = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Requested->value)->where('walk_in', true)->where('initiated_by', 'brand')
+            ->where('answer_by', '>', now())->with('offer', 'brand')->latest('id')->first();
+
+        return ['booking' => $c === null ? null : [
+            'code' => (string) $c->code,
+            'brand' => (string) $c->brand->business_name,
+            'title' => (string) $c->offer->displayName(),
+            'cover_url' => $c->offer->featureImageUrl(),
+            'content_summary' => Content::summary($c->agreed()['content'] ?? []) ?? ($c->offer->collaboration_type === 'attendance' ? null : Offer::COLLABORATION_TYPES[$c->offer->collaboration_type]),
+            'reward' => ($words = $c->agreed()['rewards'][0]['details'] ?? null) === null ? null : (string) $words,
+        ]];
     }
 }

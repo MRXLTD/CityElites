@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Identity\About;
+use App\Domain\Identity\Languages;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,8 @@ class AboutController extends Controller
      *
      * Every part is optional and replaces that part as a whole: `intro`,
      * `answers`, `details`, `hours`, `links`, `more`. Empty ones go. A link may
-     * leave out https://.
+     * leave out https://. `languages` (brands) are codes of the list, for service
+     * and team alike; they become the fact "Languages" of Good to know.
      */
     public function update(Request $request): JsonResponse
     {
@@ -44,6 +46,8 @@ class AboutController extends Controller
             'details' => ['sometimes', 'nullable', 'array', 'max:20'],
             'details.*.key' => ['required', 'string', 'distinct', Rule::in(array_keys(About::details($user)))],
             'details.*.value' => ['nullable', 'string', 'max:'.About::DETAIL],
+            'languages' => [Rule::excludeIf($user->account_type !== 'brand'), 'sometimes', 'nullable', 'array', 'max:'.Languages::MAX],
+            'languages.*' => ['string', 'distinct', Rule::in(array_keys(Languages::NAMES))],
             'hours' => [Rule::excludeIf($user->account_type !== 'brand'), 'sometimes', 'nullable', 'array', 'max:7'],
             'hours.*.day' => ['required', 'integer', 'between:1,7', 'distinct'],
             'hours.*.opens' => ['nullable', 'date_format:H:i'],
@@ -70,6 +74,11 @@ class AboutController extends Controller
             'intro' => $about->intro === null ? null : (string) $about->intro,
             'answers' => About::answers($user, $about),
             'details' => About::facts($user, $about),
+            /** @var list<string> A brand's, as codes. */
+            'languages' => $user->account_type === 'brand' ? Languages::read((string) ($about->details['languages'] ?? '')) : [],
+            /** @var list<array{code: string, name: string}> What a brand may choose from. */
+            'language_choices' => $user->account_type === 'brand' ? Languages::choices() : [],
+            'max_languages' => Languages::MAX,
             'hours' => About::week($about),
             'links' => About::links($about),
             'more' => $about->more === null ? null : (string) $about->more,

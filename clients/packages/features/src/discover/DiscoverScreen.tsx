@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, SkeletonCard, useGlide, ViewSwitch, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, SkeletonCard, useGlide, ViewSwitch, cx, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm } from '../format';
@@ -8,13 +8,10 @@ import { useJoinOptions } from '../join/queries';
 import { InvitationCard } from './InvitationCard';
 import { SaveButton } from '../house/SaveButton';
 import { useSavePreferences } from '../settings/queries';
-import { useInvitations, useSavedBrands, type Invitation } from './queries';
+import { useInvitations, useSavedBrands } from './queries';
 
-type Sort = 'near' | 'soonest' | 'newest' | 'oldest';
+type Sort = 'near' | 'latest' | 'earliest';
 
-/** The next date that still has a place; what has none comes last. */
-const nextOpen = (inv: Invitation) =>
-  Math.min(...inv.slots.filter((s) => s.remaining > 0).map((s) => new Date(s.starts_at).getTime()).filter((at) => at > Date.now()), Number.MAX_SAFE_INTEGER);
 type View = 'grid' | 'list';
 type Show = 'eligible' | 'all' | 'saved';
 type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
@@ -22,7 +19,7 @@ type Located = 'asking' | 'device' | 'home' | 'none';
 
 /**
  * Discover, as in the original app: a map of every brand location, then
- * two rows of pills: the order (near me / soonest date / newest / oldest) and what to show (for
+ * two rows of pills: the order (near you / latest / earliest, by when it was published) and what to show (for
  * me first and by default / all / those of the brands one has saved, with the brands above); then the niches, one's own under For you, every one under All. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in
  * on the way up); desktop splits the list and a sticky map side by side.
@@ -50,6 +47,9 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const list = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
   useMapFade(mapBox, list, clock);
+  // Phones and tablets: the page drawn down opens the map nearly over the whole screen (user decision 2026-12-30).
+  const [opened, setOpened] = useState(false);
+  useDrawMap(mapBox, list, opened, setOpened);
   const cards = useRef<HTMLDivElement>(null);
   useGlide(cards);
   const query = useInvitations({});
@@ -109,8 +109,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
     });
     const time = (s?: string) => (s ? new Date(s).getTime() : 0);
     if (sort === 'near' && where) shown.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
-    else if (sort === 'soonest') shown.sort((a, b) => nextOpen(a.inv) - nextOpen(b.inv) || time(b.inv.created_at) - time(a.inv.created_at));
-    else if (sort === 'oldest') shown.sort((a, b) => time(a.inv.created_at) - time(b.inv.created_at));
+    else if (sort === 'earliest') shown.sort((a, b) => time(a.inv.created_at) - time(b.inv.created_at));
     else shown.sort((a, b) => time(b.inv.created_at) - time(a.inv.created_at));
     return shown;
   }, [all, where, niche, show, sort, saved.data]);
@@ -124,12 +123,10 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   // and 2026-12-24). Nothing to say while the device is still being located: its
   // line is kept all the same.
   const locationLine =
-    sort === 'soonest'
-      ? t('discover.showingSoonest')
-      : sort === 'oldest'
-      ? t('discover.showingOldest')
-      : sort === 'newest' || located === 'none'
-        ? t('discover.showingNewest')
+    sort === 'earliest'
+      ? t('discover.showingEarliest')
+      : sort === 'latest' || located === 'none'
+        ? t('discover.showingLatest')
         : located === 'device'
           ? t('discover.nearYou')
           : located === 'home' && home
@@ -154,7 +151,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
       <ClockGlass ref={clock} />
       <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
         {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
-        <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:mt-12 lg:mb-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
+        <div ref={mapBox} className={cx(opened ? 'max-lg:h-map-open' : 'max-lg:h-map', 'ch-map-grows sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:mt-12 lg:mb-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch')}>
           {map}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
             <div className="pointer-events-auto mt-2">
@@ -165,6 +162,10 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
 
         <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
           <div aria-hidden="true" className="h-12 max-lg:hidden" />
+          {/* What is drawn down to see more of the map, and up again. */}
+          <button type="button" aria-expanded={opened} aria-label={t(opened ? 'discover.mapClose' : 'discover.mapOpen')} onClick={() => setOpened(!opened)} className="tap absolute inset-x-0 top-0 flex h-6 items-center justify-center outline-focus focus-visible:outline-2 lg:hidden">
+            <span className="h-1 w-10 rounded-pill bg-border" />
+          </button>
           <p aria-hidden={!locationLine} className="ch-caps truncate px-5 pb-2 text-xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
           {/* Scrolls away with the list (user decision 2026-12-25). */}
           <div className="flex items-center justify-between gap-4 px-5 md:px-8 lg:px-0 lg:pr-1">
@@ -181,8 +182,8 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
           </div>
           <div className="flex flex-col gap-4 px-5 pb-6 pt-4 md:px-8 lg:px-0">
             {/* In every sort: a notice that came and went would move the list. */}
-            {located === 'home' ? <Banner tone="notice">{t('discover.locationDenied')}</Banner> : null}
-            {located === 'none' ? <Banner tone="notice">{t('discover.locationUnavailable')}</Banner> : null}
+            {located === 'home' ? <Banner tone="neutral">{t('discover.locationDenied')}</Banner> : null}
+            {located === 'none' ? <Banner tone="neutral">{t('discover.locationUnavailable')}</Banner> : null}
 
             {/* Two rows (user decision 2026-12-30): the order and what to show, then the niches. */}
             <div className="flex flex-col gap-3">
@@ -203,9 +204,8 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
                     onValueChange={setSort}
                     options={[
                       { value: 'near', label: t('discover.sortNear') },
-                      { value: 'soonest', label: t('discover.sortSoonest') },
-                      { value: 'newest', label: t('discover.sortNewest') },
-                      { value: 'oldest', label: t('discover.sortOldest') },
+                      { value: 'latest', label: t('discover.sortLatest') },
+                      { value: 'earliest', label: t('discover.sortEarliest') },
                     ]}
                   />
                 }
@@ -222,7 +222,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-2 xl:grid-cols-3">
                 {saved.data.map((b) => (
                   <li key={b.username}>
-                    <PortraitCard name={b.name} src={b.image_url} status={b.status} detail={b.city} corner={<SaveButton brand username={b.username} name={b.name} saved size="photo" />} onClick={() => onBrand(b.username)} />
+                    <PortraitCard name={b.name} src={b.image_url} status={b.status} rating={b.rating?.toString()} detail={b.city} corner={<SaveButton brand username={b.username} name={b.name} saved size="photo" />} onClick={() => onBrand(b.username)} />
                   </li>
                 ))}
               </ul>
@@ -280,4 +280,60 @@ function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
       desktop.removeEventListener('change', onScroll);
     };
   }, [map, list, clock]);
+}
+
+/**
+ * At the top of the page a finger that draws the list down draws the map open with it;
+ * let go, it goes all the way or back. Drawn up (or tapped) it closes again.
+ */
+function useDrawMap(map: React.RefObject<HTMLDivElement | null>, list: React.RefObject<HTMLDivElement | null>, opened: boolean, setOpened: (open: boolean) => void) {
+  useEffect(() => {
+    const el = map.current;
+    const sheet = list.current;
+    if (!el || !sheet) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    let from: { x: number; y: number; high: number } | null = null;
+    let drawing = false;
+    const start = (e: TouchEvent) => {
+      const at = e.touches[0];
+      from = at && e.touches.length === 1 && !desktop.matches && window.scrollY <= 0 ? { x: at.clientX, y: at.clientY, high: el.offsetHeight } : null;
+      drawing = false;
+    };
+    const move = (e: TouchEvent) => {
+      const at = e.touches[0];
+      if (!from || !at) return;
+      const dy = at.clientY - from.y;
+      if (!drawing) {
+        const dx = at.clientX - from.x;
+        if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+        // Sideways it is a row of pills; up from the closed map the page scrolls as always.
+        if (Math.abs(dx) > Math.abs(dy) || (opened ? dy > 0 : dy < 0)) return void (from = null);
+        drawing = true;
+        el.dataset.drawn = '';
+      }
+      e.preventDefault();
+      el.style.height = `${Math.max(120, Math.min(window.innerHeight - 160, from.high + dy))}px`;
+    };
+    const end = () => {
+      if (!drawing || !from) return;
+      const moved = el.offsetHeight - from.high;
+      from = null;
+      drawing = false;
+      delete el.dataset.drawn;
+      // From where the finger left it to where it belongs, in one movement.
+      void el.offsetHeight;
+      el.style.height = '';
+      if (opened ? moved < -60 : moved > 60) setOpened(!opened);
+    };
+    sheet.addEventListener('touchstart', start, { passive: true });
+    sheet.addEventListener('touchmove', move, { passive: false });
+    sheet.addEventListener('touchend', end);
+    sheet.addEventListener('touchcancel', end);
+    return () => {
+      sheet.removeEventListener('touchstart', start);
+      sheet.removeEventListener('touchmove', move);
+      sheet.removeEventListener('touchend', end);
+      sheet.removeEventListener('touchcancel', end);
+    };
+  }, [map, list, opened, setOpened]);
 }

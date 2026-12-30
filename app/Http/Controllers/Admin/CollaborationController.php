@@ -69,7 +69,7 @@ class CollaborationController extends Controller
         $messages = CollabMessage::query()->where('collaboration_id', $collaboration->id)->with('sender', 'author')->orderBy('id')->get();
 
         // Dates it can move to: the invitation's other future dates (a full one only if it holds no place yet).
-        $moveTo = $collaboration->status->isActive() && in_array($collaboration->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)
+        $moveTo = ! $collaboration->is_gift && $collaboration->status->isActive() && in_array($collaboration->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)
             ? $collaboration->offer->bookingSlots()->where('is_blackout', false)->where('starts_at', '>', now())->where('id', '!=', (int) $collaboration->offer_slot_id)->orderBy('starts_at')->get()
                 ->reject(fn ($s) => $collaboration->status->holdsCapacity() && $s->isFull($collaboration->id))->values()
             : collect();

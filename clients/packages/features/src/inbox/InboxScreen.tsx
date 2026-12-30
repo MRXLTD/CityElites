@@ -1,20 +1,23 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, EmptyState, FilterChips, PageHeader, RedCount, cx, SkeletonConversations } from '@collabhub/ui';
+import { Banner, Card, EmptyState, PageHeader, PhotoPair, RedCount, SegmentedControl, cx, SkeletonConversations } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatWhen } from '../format';
+import { useMe } from '../session';
 import { useInbox } from './queries';
 
-type Filter = 'all' | 'unread' | 'upcoming' | 'requests' | 'past';
-const FILTERS: Filter[] = ['all', 'unread', 'upcoming', 'requests', 'past'];
+type Filter = 'all' | 'unread' | 'upcoming' | 'requests';
+const FILTERS: Filter[] = ['all', 'unread', 'upcoming', 'requests'];
 
 type Conversation = NonNullable<ReturnType<typeof useInbox>['data']>[number];
 
 /** Whatever somebody has written: only people (user decision 2026-12-30). What happened is behind the bell on Home, our own team under Settings → Support. */
 export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const query = useInbox();
+  const brand = useMe().data?.account_type === 'brand';
   const [filter, setFilter] = useState<Filter>('all');
-  const all = query.data ?? [];
+  // What is over is opened from its booking; here it stands only while something in it is unread (user decision 2026-12-30).
+  const all = (query.data ?? []).filter((r) => r.group !== 'past' || r.unread > 0);
   const rows = all.filter((r) => filter === 'all' || (filter === 'unread' ? r.unread > 0 : r.group === filter));
 
   return (
@@ -22,19 +25,22 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
       <PageHeader
         eyebrow={t('inbox.caption')}
         title={t('inbox.title')}
-        tabs={all.length ? <FilterChips label={t('inbox.filter')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`inbox.filters.${f}`) }))} /> : undefined}
+        tabs={<SegmentedControl block label={t('inbox.filter')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`inbox.filters.${f}`) }))} />}
       />
       <div className="flex flex-col gap-3 px-5 pt-4 md:px-8">
         {query.isPending ? <SkeletonConversations /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {rows.length ? (
-          <ul className="grid gap-3 lg:grid-cols-2 lg:gap-4">
-            {rows.map((r) => (
-              <li key={r.code} className="min-w-0">
-                <ConversationCard row={r} onOpen={() => onOpen(r.code)} />
-              </li>
-            ))}
-          </ul>
+          // One list on one surface (user decision 2026-12-30).
+          <Card tone="list" padding="none">
+            <ul className="divide-y divide-border">
+              {rows.map((r) => (
+                <li key={r.code} className="min-w-0">
+                  <ConversationRow row={r} brand={brand} onOpen={() => onOpen(r.code)} />
+                </li>
+              ))}
+            </ul>
+          </Card>
         ) : query.isSuccess ? (
           <EmptyState icon="chat" title={t(all.length ? 'inbox.noneHere' : 'inbox.emptyTitle')} body={t(all.length ? 'inbox.noneHereBody' : 'inbox.emptyBody')} />
         ) : null}
@@ -43,17 +49,14 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
   );
 }
 
-/** The invitation's photo with the other side on it, then who, what it is about and what was written last. */
-function ConversationCard({ row: r, onOpen }: { row: Conversation; onOpen: () => void }) {
+/** A brand sees the creator with the invitation's photo at the corner, a creator the invitation with the brand's (user decision 2026-12-30); then who, what it is about and what was written last. */
+function ConversationRow({ row: r, brand, onOpen }: { row: Conversation; brand: boolean; onOpen: () => void }) {
   const last = r.last_message ?? t('inbox.noMessages');
+  const them = { name: r.other.name, src: r.other.image_url, elite: r.other.elite };
+  const about = { name: r.title, src: r.image_url };
   return (
-    <button type="button" onClick={onOpen} className="tap flex w-full items-center gap-5 rounded-lg bg-surface p-3 pr-4 text-left ring-1 ring-border outline-focus transition-transform transition-base active:scale-98 focus-visible:outline-2">
-      <span className="relative size-20 shrink-0">
-        {r.image_url ? <img src={r.image_url} alt="" loading="lazy" className="size-full rounded-md object-cover" /> : <span className="block size-full rounded-md bg-surface-raised" />}
-        <span className="absolute -bottom-1.5 -right-2.5 flex rounded-round bg-surface p-0.5">
-          <Avatar size="chat" name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />
-        </span>
-      </span>
+    <button type="button" onClick={onOpen} className="tap flex w-full items-center gap-5 p-3 pr-4 text-left outline-focus -outline-offset-2 transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2">
+      <PhotoPair large={brand ? them : about} small={brand ? about : them} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-baseline gap-3">
           <span className="min-w-0 flex-1 truncate font-display text-base text-fg">{r.other.name}</span>

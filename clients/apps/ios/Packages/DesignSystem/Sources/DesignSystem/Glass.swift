@@ -130,6 +130,7 @@ private final class BlurSheets: UIView {
         isUserInteractionEnabled = false
         sheets.forEach(addSubview)
         NotificationCenter.default.addObserver(self, selector: #selector(again), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     @available(*, unavailable)
@@ -145,6 +146,10 @@ private final class BlurSheets: UIView {
     }
 
     @objc private func again() { sheets.forEach { $0.hold() } }
+
+    /// In the background iOS ends every change that is held on its way: the blur was whole in the
+    /// picture it takes of the app, and seen for a moment when the app came back (until 0.20.0).
+    @objc private func rest() { sheets.forEach { $0.letGo() } }
 
     /// A page that slides in is laid out in the middle of that slide: its blur is
     /// held once more when the slide is over.
@@ -200,7 +205,7 @@ private final class BlurSheet: UIVisualEffectView {
         let same = style == self.style
         self.style = style
         self.depth = depth
-        if same, let held { held.fractionComplete = part } else { hold() }
+        if same, depth > 0, let held { held.fractionComplete = part } else if depth > 0 || held != nil || !same { hold() }
     }
 
     /// Size, mask, blur, in this order: a mask given to a blur that is already
@@ -211,8 +216,9 @@ private final class BlurSheet: UIVisualEffectView {
     /// ends in a hard line (App settings, until 0.11.0). So they are on in here.
     func hold() {
         letGo()
-        guard window != nil, let style, bounds.width > 0, bounds.height > 0 else { return }
         heldSize = bounds.size
+        // At the top of a page there is nothing to blur, so there is nothing to hold either.
+        guard window != nil, let style, depth > 0, bounds.width > 0, bounds.height > 0 else { return }
         let animates = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(true)
         defer { UIView.setAnimationsEnabled(animates) }
@@ -227,7 +233,7 @@ private final class BlurSheet: UIVisualEffectView {
         held = change
     }
 
-    private func letGo() {
+    func letGo() {
         held?.stopAnimation(true)
         held = nil
         effect = nil

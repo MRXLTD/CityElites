@@ -7,7 +7,7 @@ import { useMarkAllRead, useNotifications } from './queries';
 
 /** What a notification about nobody is about. */
 const iconOf = (type: string): IconName =>
-  /rated|rating/.test(type) ? 'star' : /deliver/.test(type) ? 'camera' : /support/.test(type) ? 'chat' : /remind|today|date|schedul/.test(type) ? 'calendar' : /invitation|tonight/.test(type) ? 'gift' : /plan/.test(type) ? 'gem' : 'bell';
+  /rated|rating/.test(type) ? 'star' : /deliver/.test(type) ? 'camera' : /support/.test(type) ? 'chat' : /remind|today|date|schedul/.test(type) ? 'calendar' : /invitation/.test(type) ? 'gift' : /plan/.test(type) ? 'card' : 'bell';
 
 /**
  * Behind the bell on Home (user decision 2026-12-30): what waits for an answer

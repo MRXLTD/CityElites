@@ -146,7 +146,9 @@ export default async function ({ as, go, shot, step, expect }) {
     await go(mia, '/bookings');
     await settled(mia);
     await shot(mia, 'ab-17-bookings');
-    await mia.getByRole('radio', { name: /Past/ }).click();
+    await mia.getByRole('button', { name: /^Past/ }).click();
+    await mia.waitForURL('**/bookings/past');
+    await mia.getByRole('heading', { name: 'Past', level: 1 }).waitFor();
     await settled(mia);
     await shot(mia, 'ab-18-past');
 }

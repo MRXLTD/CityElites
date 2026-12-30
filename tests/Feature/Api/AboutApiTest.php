@@ -118,6 +118,17 @@ class AboutApiTest extends TestCase
         $this->putJson('/api/v1/account/about', ['hours' => [$day(1, '25:00', '26:00')]])->assertStatus(422);
     }
 
+    public function test_a_brand_chooses_its_languages_from_the_list(): void
+    {
+        $brand = $this->makeBrand()->user;
+        Sanctum::actingAs($brand);
+        $this->putJson('/api/v1/account/about', ['details' => [['key' => 'dress', 'value' => 'Smart casual']]])->assertOk()->assertJsonPath('languages', []);
+        $this->putJson('/api/v1/account/about', ['languages' => ['en', 'pt']])->assertOk()->assertJsonPath('languages', ['en', 'pt'])->assertJsonPath('details.1.value', 'English, Portuguese')->assertJsonCount(2, 'details');
+        $this->putJson('/api/v1/account/about', ['languages' => ['xx']])->assertStatus(422);
+        $this->assertContains('English, Portuguese', array_column($this->getJson("/api/v1/profiles/{$brand->username}")->json('about.details'), 'value'));
+        $this->putJson('/api/v1/account/about', ['languages' => []])->assertOk()->assertJsonCount(1, 'details');
+    }
+
     public function test_our_team_sees_all_of_it_and_takes_away_what_must_go(): void
     {
         $creator = $this->makeInfluencer();

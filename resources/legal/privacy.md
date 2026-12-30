@@ -18,7 +18,9 @@ Our representative in the European Union will be named here before {app} opens t
 
 **Your social media profiles.** We read the public page of each profile you add, usually once a day: only the number of followers. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
 
-**Bookings.** Requests, dates, places, guests, check-ins, what was delivered (links, pictures and a note), cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status.
+**Bookings.** Requests, dates, places, guests, check-ins, what was delivered (links, pictures and a note), cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status. When you open an invitation, its brand learns that one more creator has looked at it, never who.
+
+**Your address for a gift.** Only if a brand sends you a gift by post: your name and postal address. Only that brand and our team see it.
 
 **Messages.** What you write to other members and to us, with photos, files and places you attach. We store messages so that both sides can read them. Our team reads a conversation only when someone reports it, when a booking is disputed, or when you ask us for help.
 
@@ -43,12 +45,12 @@ Our representative in the European Union will be named here before {app} opens t
 - **Your consent**: notifications and your location. You can take it back in the settings of the app or your device.
 - **The law**, where it obliges us to keep or hand over something.
 
-Whom you see and what you can ask for depends in part on figures: an invitation can ask for a minimum audience, and statuses follow from bookings and ratings. Decisions about memberships, reports and disputes are always made by a person.
+Whom you see and what you can ask for depends in part on figures: an invitation can ask for a status, niches, languages or social media platforms, and statuses follow from bookings and ratings. Decisions about memberships, reports and disputes are always made by a person.
 
 ## 4. Who sees what
 
 - **Everyone**: your profile at {url}/your-name.
-- **Members**: your profile, and with whom you have a booking also its details, your messages to them and, once both have rated or 14 days are over, the rating you gave them.
+- **Members**: your profile, and with whom you have a booking also its details, your messages to them and, once both have rated or 7 days are over, the rating you gave them. If they send you a gift by post, also the address you gave for it.
 - **Our team**: what they need for their work.
 - **Nobody else** gets your email address, phone number or date of birth from us, and we never sell data or show advertising.
 
@@ -75,6 +77,7 @@ On our server in Germany. Because our company is in the United Kingdom, our team
 - **Applications we decline**: two years, so that we can look at a new one fairly.
 - **Messages from the contact form**: two years. **Decided reports**: three years.
 - **Invoices**: six years after the end of the financial year they belong to, because tax law asks for it. When a brand has left, only Stripe keeps them for us.
+- **Your address for a gift**: 30 days after the gift arrived or was called off.
 - **Pictures you uploaded for a delivery but never handed in**: 60 days. **The days on which you opened {app}**: 13 months.
 - **Error reports**: up to 90 days. **Backups**: 30 days, then they’re overwritten.
 

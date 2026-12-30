@@ -63,7 +63,6 @@ class AdminBookingsTest extends TestCase
             'collaboration_type' => 'review',
             'brand_brief' => str_repeat('Brief text here. ', 4),
             'reward_details' => ['experience' => str_repeat('Dinner for two. ', 4)],
-            'min_followers' => max(5000, (int) config('app.min_followers_threshold')),
             'location_mode' => 'all',
             'platforms' => ['instagram'],
             'guests_allowed' => 1,
@@ -233,6 +232,7 @@ class AdminBookingsTest extends TestCase
 
         $this->machine->adminCheckIn($c, $this->admin, 'Came');
         $this->machine->deliver($c->refresh(), $this->creator->user, ['https://instagram.com/p/one']);
+        $this->machine->complete($c->refresh(), $this->brand->user);
         $this->machine->rate($c->refresh(), $this->brand->user, 2, 'Came late');
         $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('Save ratings')->assertSee('Came late');
 
@@ -296,24 +296,24 @@ class AdminBookingsTest extends TestCase
         $this->assertSame(5, (int) $slot->refresh()->party_size_max);
     }
 
-    public function test_admin_sets_what_a_status_brings_and_whoever_is_booked_is_asked(): void
+    public function test_admin_sets_what_is_wanted_and_whoever_is_booked_is_asked(): void
     {
-        $booked = $this->confirmed($slot = $this->slot(['instant_book' => true]));
+        $booked = $this->confirmed($slot = $this->slot());
         $url = route('admin.invitations.update', $this->offer);
         $terms = ['brand_brief' => $this->offer->brand_brief ?? str_repeat('Brief text here. ', 4)];
-        $this->actingAs($this->admin)->patch($url, $this->form($terms + ['min_status' => 'insider', 'extra' => ['status' => 'club', 'guests' => 1, 'details' => 'A bottle of wine']]))->assertSessionHasNoErrors()->assertSessionHas('admin_success');
+        $this->actingAs($this->admin)->patch($url, $this->form($terms + ['min_status' => 'insider', 'languages' => ['pt', 'en'], 'content_counts' => ['instagram:reel' => '2', 'any:photo' => '0', 'instagram:story' => '1']]))->assertSessionHasNoErrors()->assertSessionHas('admin_success');
         $offer = $this->offer->fresh();
-        $this->assertSame(['insider', ['status' => 'club', 'guests' => 1, 'details' => 'A bottle of wine']], [$offer->min_status, $offer->extra()]);
-        $this->assertContains('brief', Terms::changed($booked->fresh()->agreed(), $booked->fresh()->terms_proposed));
+        $this->assertSame(['insider', ['pt', 'en'], '2 Reels, 1 Story', ['instagram']], [$offer->min_status, $offer->languages, \App\Domain\Collaboration\Content::summary($offer->content), $offer->platforms->pluck('platform')->all()]);
+        $this->assertContains('content', Terms::changed($booked->fresh()->agreed(), $booked->fresh()->terms_proposed));
         $this->patch($url, $this->form(['min_status' => 'member']))->assertSessionHasErrors('min_status');
-        $this->patch($url, $this->form(['min_status' => '', 'extra' => ['status' => '', 'guests' => 2, 'details' => 'Nothing']]))->assertSessionHasNoErrors();
-        $this->assertSame([null, null], [$this->offer->fresh()->min_status, $this->offer->fresh()->extra()]);
+        $this->patch($url, $this->form(['min_status' => '']))->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$this->offer->fresh()->min_status, $this->offer->fresh()->languages]);
 
         $this->patch(route('admin.offer-slots.update', $slot), ['capacity' => 2, 'instant_book' => 1, 'instant_status' => 'club'])->assertSessionHas('admin_success');
         $this->assertSame('club', $slot->fresh()->instant_min_tier);
         $this->patch(route('admin.offer-slots.update', $slot), ['capacity' => 2, 'instant_status' => 'club'])->assertSessionHas('admin_success');
         $this->assertNull($slot->fresh()->instant_min_tier);
-        $this->get(route('admin.invitations.edit', $this->offer))->assertOk()->assertSee('City Elite only')->assertSee('Something on top for a status');
+        $this->get(route('admin.invitations.edit', $this->offer))->assertOk()->assertSee('City Elite only')->assertSee('Members who fit');
     }
 
     public function test_admin_sees_what_was_handed_in(): void

@@ -1,5 +1,6 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components, paths } from '@collabhub/api';
+import { useEffect, useState } from 'react';
 import { unwrap, useApi } from '../api';
 
 export type BuilderBody = components['schemas']['StoreInvitationRequest'];
@@ -7,7 +8,10 @@ export type HouseInvitation = components['schemas']['BrandInvitationResource'];
 /** Who is booked at once on a date: a status and above, or everyone (null). */
 export type InstantStatus = NonNullable<BuilderBody['slots']>[number]['instant_status'];
 export type MinStatus = BuilderBody['min_status'];
-export type ExtraBody = BuilderBody['extra'];
+/** Who an invitation is for, as far as it is written: how many members fit it. */
+export type ReachDraft = Pick<BuilderBody, 'content' | 'languages' | 'niche_ids' | 'min_status'>;
+export type Options = NonNullable<ReturnType<typeof useHouseOptions>['data']>;
+type SlotBody = { starts_at: string; any_time?: boolean; any_from?: string | null; any_until?: string | null; capacity: number; party_size_max?: number; instant_book?: boolean; instant_status?: InstantStatus };
 
 export function useDesk() {
   const api = useApi();
@@ -68,7 +72,7 @@ export function useAddSlot(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: { starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean; instant_status?: InstantStatus }) =>
+    mutationFn: async (body: SlotBody) =>
       unwrap(await api.POST('/house/invitations/{offer}/slots', { params: { path: { offer: code } }, body })),
     onSuccess: refresh,
   });
@@ -87,7 +91,7 @@ export function useUpdateSlot() {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async ({ id, ...body }: { id: number; starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean; instant_status?: InstantStatus }) =>
+    mutationFn: async ({ id, ...body }: SlotBody & { id: number }) =>
       unwrap(await api.PUT('/house/slots/{slot}', { params: { path: { slot: id } }, body })),
     onSuccess: refresh,
   });
@@ -107,7 +111,7 @@ export function useScan() {
   const qc = useQueryClient();
   return useMutation({
     /** One of today's bookings, with the member code of the scanned card (or of the typed card number). */
-    mutationFn: async (body: { collaboration_id: number; card: string; typed?: boolean }) => unwrap(await api.POST('/house/scan', { body })),
+    mutationFn: async (body: { collaboration_id: number; card: string; typed?: boolean; /** Booked for another day: it moves to today. */ today?: boolean }) => unwrap(await api.POST('/house/scan', { body })),
     onSuccess: () => {
       refresh();
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
@@ -115,12 +119,12 @@ export function useScan() {
   });
 }
 
-/** Edit any invitation field (title, texts, rewards, reach, guests, rules). */
+/** Edit anything the invitation says (name, texts, rewards, content, who it is for, guests, rules). */
 export function useUpdateInvitation(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: Record<string, string | number | boolean | null | number[] | ExtraBody | { type: string; details: string }[]>) =>
+    mutationFn: async (body: Partial<BuilderBody>) =>
       unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: body as never })),
     onSuccess: refresh,
   });
@@ -221,14 +225,61 @@ export function useSave(brand: boolean) {
   });
 }
 
-/** Places for later today, booked at once; creators nearby are told. */
-export function useOfferTonight(code: string) {
+/** How many members fit a draft; what was counted before stays until the new count is there. */
+export function useReach(draft: ReachDraft) {
+  const api = useApi();
+  const key = useSettled(JSON.stringify(draft));
+  return useQuery({
+    queryKey: ['house', 'reach', key],
+    queryFn: async () => unwrap(await api.POST('/house/reach', { body: JSON.parse(key) as never })),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+/** Creators who fit a draft, to invite as soon as it is live. */
+export function useDraftCreators(draft: ReachDraft & { location_ids?: number[] }, enabled: boolean) {
+  const api = useApi();
+  const key = JSON.stringify(draft);
+  return useQuery({
+    queryKey: ['house', 'reach', 'creators', key],
+    queryFn: async () => unwrap(await api.POST('/house/reach/creators', { body: JSON.parse(key) as never })).data,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** A value once it has stood still for a moment. */
+function useSettled(value: string): string {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(value), 300);
+    return () => clearTimeout(id);
+  }, [value]);
+  return settled;
+}
+
+/** Somebody who is not booked, let in at the door: they agree on their own phone. */
+export function useWalkIn() {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: { starts_at: string; capacity: number; location_id?: number }) =>
-      unwrap(await api.POST('/house/invitations/{offer}/tonight', { params: { path: { offer: code } }, body })),
+    mutationFn: async (body: { invitation: string; card: string; location_id?: number }) => unwrap(await api.POST('/house/scan/walk-in', { body })),
     onSuccess: refresh,
+  });
+}
+
+/** Opening hours of one location; null = the brand's own again. */
+export function useLocationHours() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, hours }: { id: number; hours: { day: number; opens: string | null; closes: string | null }[] | null }) => unwrap(await api.PUT('/house/locations/{location}/hours', { params: { path: { location: id } }, body: { hours } })),
+    onSuccess: (data) => {
+      qc.setQueryData(['house', 'locations'], data);
+      void qc.invalidateQueries({ queryKey: ['house', 'options'] });
+      void qc.invalidateQueries({ queryKey: ['profile'] });
+    },
   });
 }
 

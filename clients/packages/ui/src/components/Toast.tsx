@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { cx } from '../cx';
 import { Icon } from './Icon';
 
-type Tone = 'success' | 'error' | 'info';
+/** `waiting`: sent, the other side has to answer. */
+type Tone = 'success' | 'error' | 'info' | 'waiting';
 interface Item {
   id: number;
   tone: Tone;
@@ -39,10 +40,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <span
               className={cx(
                 'flex size-7 shrink-0 items-center justify-center rounded-round',
-                t.tone === 'error' ? 'bg-surface-raised text-negative' : t.tone === 'info' ? 'bg-surface-raised text-fg' : 'ch-elite-bubble',
+                t.tone === 'error' ? 'ch-tint text-negative' : t.tone === 'info' ? 'bg-surface-raised text-fg' : t.tone === 'waiting' ? 'ch-tint text-warning' : 'ch-elite-bubble',
               )}
             >
-              <Icon name={t.tone === 'error' ? 'close' : t.tone === 'info' ? 'bell' : 'check'} size="sm" />
+              <Icon name={t.tone === 'error' ? 'close' : t.tone === 'info' ? 'bell' : t.tone === 'waiting' ? 'time' : 'check'} size="sm" />
             </span>
             <span className="min-w-0 flex-1">{t.text}</span>
           </div>

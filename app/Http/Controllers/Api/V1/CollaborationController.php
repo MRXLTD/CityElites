@@ -49,6 +49,9 @@ class CollaborationController extends Controller
         $query = $this->mine($request)->with(['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         $scope = $request->string('scope')->toString();
         $this->scoped($query, $scope);
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
         // Together by how they ended, as the apps put a heading over each (user decision 2026-12-30).
         if ($scope === 'past') {
             $order = array_map(fn (Status $s) => $s->value, self::PAST);
@@ -287,6 +290,54 @@ class CollaborationController extends Controller
         ]);
     }
 
+    /**
+     * Complete a collaboration
+     *
+     * Brands, whenever they are content: from the check-in on, also before the
+     * content is handed in. It opens the ratings.
+     */
+    public function complete(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        return $this->present($request, $this->machine->complete($this->owned($request, $collaboration), $request->user()));
+    }
+
+    /**
+     * Give the address for a gift
+     *
+     * Creators, once a gift that comes by post is theirs. Only this brand sees
+     * it, and we delete it 30 days after the gift has arrived. Sending it again
+     * corrects it, until the brand has posted the gift.
+     */
+    public function giftAddress(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'line1' => ['required', 'string', 'max:200'],
+            'line2' => ['nullable', 'string', 'max:200'],
+            'postal_code' => ['required', 'string', 'max:20'],
+            'city' => ['required', 'string', 'max:120'],
+            'country' => ['required', 'string', 'max:80'],
+        ]);
+
+        return $this->present($request, $this->machine->giveAddress($this->owned($request, $collaboration), $request->user(), [
+            'name' => $data['name'], 'line1' => $data['line1'], 'line2' => $data['line2'] ?? null, 'postal_code' => $data['postal_code'], 'city' => $data['city'], 'country' => $data['country'],
+        ]));
+    }
+
+    /** Say that a gift is on its way (brands), with a tracking link or a word if you like */
+    public function giftSent(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:300']]);
+
+        return $this->present($request, $this->machine->giftSent($this->owned($request, $collaboration), $request->user(), $data['note'] ?? null));
+    }
+
+    /** Say that the gift has arrived (creators): that completes it */
+    public function received(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        return $this->present($request, $this->machine->received($this->owned($request, $collaboration), $request->user()));
+    }
+
     /** Approve delivery and complete the collaboration */
     public function approve(Request $request, Collaboration $collaboration): CollaborationResource
     {
@@ -311,7 +362,7 @@ class CollaborationController extends Controller
      * Rate the other side
      *
      * Blind mutual rating: `stars` 1 to 5 and an optional `comment`, once each,
-     * from the delivery on (an event: from the check-in) and for 14 days. Each
+     * for 7 days from the completion on. A gift is not rated. Each
      * side sees the other's when both have rated or the time is over.
      */
     public function rate(Request $request, Collaboration $collaboration): CollaborationResource

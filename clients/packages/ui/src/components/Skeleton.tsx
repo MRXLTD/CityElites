@@ -26,11 +26,21 @@ const line = (className: string) => <span className={cx('block max-w-full rounde
 
 /** An invitation or a booking to come (`PhotoCard`). */
 export function SkeletonCard({ small }: { small?: boolean }) {
+  if (small) {
+    return (
+      <div className="flex min-w-0 flex-col gap-2">
+        <Slab className="ch-card-photo mb-0.5">{null}</Slab>
+        {line('h-3.5 w-3/4')}
+        {line('h-2.5 w-1/2')}
+        {line('h-2.5 w-2/3')}
+      </div>
+    );
+  }
   return (
-    <Slab className={cx('ch-card-photo flex flex-col justify-end', small ? 'gap-2 p-3' : 'ch-card-wide gap-2.5 p-4')}>
-      {small ? null : line('h-2.5 w-24')}
-      {line(small ? 'h-3.5 w-2/3' : 'h-5 w-1/2')}
-      {line(small ? 'h-2.5 w-1/2' : 'h-3 w-1/3')}
+    <Slab className="ch-card-photo ch-card-wide flex flex-col justify-end gap-2.5 p-4">
+      {line('h-2.5 w-24')}
+      {line('h-5 w-1/2')}
+      {line('h-3 w-1/3')}
     </Slab>
   );
 }
@@ -58,18 +68,18 @@ export function SkeletonRows({ count = 3, lead, title }: { count?: number; lead?
 /** Conversations to come: a card each, two in a row on desktops. */
 export function SkeletonConversations({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+    <Slab className="divide-y divide-border">
       {Array.from({ length: count }, (_, i) => (
-        <Slab key={i} className="flex items-center gap-5 p-3">
-          <span className="block size-20 shrink-0 rounded-md bg-surface-raised" />
+        <div key={i} className="flex items-center gap-5 p-3">
+          <span className="block size-18 shrink-0 rounded-md bg-surface-raised" />
           <span className="flex min-w-0 flex-1 flex-col gap-2.5">
             {line(cx('h-4', i % 2 ? 'w-1/3' : 'w-1/2'))}
             {line(cx('h-3', i % 3 ? 'w-3/5' : 'w-2/5'))}
             {line(cx('h-3', i % 2 ? 'w-1/2' : 'w-3/4'))}
           </span>
-        </Slab>
+        </div>
       ))}
-    </div>
+    </Slab>
   );
 }
 

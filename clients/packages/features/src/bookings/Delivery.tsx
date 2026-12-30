@@ -157,7 +157,7 @@ export function DeliverSheet({ c, open, onOpenChange }: { c: C; open: boolean; o
       }
     >
       <div className="flex flex-col gap-6">
-        {c.changes?.open ? <Banner tone="notice">{c.changes.note}</Banner> : null}
+        {c.changes?.open ? <Banner tone="warning">{c.changes.note}</Banner> : null}
         {c.offer.brief ? <Agreed brief={c.offer.brief} /> : null}
 
         <section className="flex flex-col gap-3">

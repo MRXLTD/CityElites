@@ -74,7 +74,7 @@ export function MeScreen({
     brand && row('pin', t('me.locationsRow'), onLocations),
     me.data?.account_type === 'influencer' && row('card', t('me.cardRow'), onCardSettings),
     row('gear', t('me.settings'), onSettings),
-    brand && row('gem', t('plan.title'), onPlan),
+    brand && row('card', t('plan.title'), onPlan),
     row('shield', t('me.privacyRow'), onPrivacy),
     row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport, unread?.support),
   ].filter((r) => !!r);
@@ -128,7 +128,7 @@ export function MeScreen({
           <Card tone="list" padding="none">{rows}</Card>
         )}
         {/* A small link, like "Leave"; from desktop up it sits under the sidebar's account (user decision 2026-12-19). */}
-        <QuietLink className="self-center lg:hidden" onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })} disabled={logout.isPending}>{t('auth.logout')}</QuietLink>
+        <QuietLink className="-mt-4 self-center lg:hidden" onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })} disabled={logout.isPending}>{t('auth.logout')}</QuietLink>
       </div>
       {several ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={onBrand} /> : null}
     </div>

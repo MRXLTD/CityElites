@@ -30,10 +30,10 @@ export default async function ({ as, go, shot, step, expect }) {
     step('a request: Accept, Decline, Start conversation, in this order');
     const asked = (await get(brand, '/collaborations?scope=requests')).data[0];
     await go(brand, `/requests/${asked.code}`);
-    await brand.getByRole('button', { name: 'Start conversation' }).waitFor();
+    await brand.getByRole('button', { name: /^Write to / }).waitFor();
     const words = await brand.getByRole('button').allInnerTexts();
     const at = (w) => words.findIndex((x) => x.trim().toLowerCase() === w.toLowerCase());
-    expect(at('Accept') >= 0 && at('Accept') < at('Decline') && at('Decline') < at('Start conversation'), `order: ${words.join(' | ')}`);
+    expect(at('Accept') >= 0 && at('Accept') < at('Decline') && at('Decline') < words.findIndex((x) => /^write to /i.test(x.trim())), `order: ${words.join(' | ')}`);
     await brand.getByText('A note from Leo Eats').waitFor();
 
     step('an invitation the brand sends: in Sent, and the creator reads its note');
@@ -43,8 +43,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const invited = await post(brand, `/house/invitations/${offer.code}/invite`, { username: 'mia-travels', slot_id: slot.id, location_id: offer.locations[0].id, note: 'We would love to host you.\nBring a friend.' });
     expect(invited.status === 201, `invited (${invited.status} ${JSON.stringify(invited.body)?.slice(0, 160)})`);
     await go(brand, '/requests');
-    await brand.getByRole('radio', { name: /^Sent/ }).click();
-    await brand.getByRole('heading', { name: 'Sent invitations', level: 1 }).waitFor();
+    await brand.getByRole('radio', { name: /^Requests/ }).click();
+    await brand.getByRole('button', { name: /^Sent/ }).click();
     await brand.getByRole('button', { name: /Mia Travels/ }).first().waitFor();
     await shot(brand, 'restored-sent');
     await go(mia, `/bookings/${invited.body.code}`);

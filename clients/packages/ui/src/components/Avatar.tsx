@@ -70,6 +70,22 @@ function Crown({ className, mark }: { className: string; mark: string }) {
 }
 
 /**
+ * Two photos as one: a large rounded square and a small round one at its corner
+ * (a conversation: the creator and the invitation, or the invitation and the brand).
+ */
+export function PhotoPair({ large, small }: { large: { name: string; src?: string | null; elite?: boolean }; small: { name: string; src?: string | null } }) {
+  return (
+    <span data-elite={large.elite ? '' : undefined} className="relative size-18 shrink-0">
+      {large.src ? <img src={large.src} alt="" loading="lazy" className="size-full rounded-md object-cover" /> : <span aria-hidden="true" className="flex size-full items-center justify-center rounded-md bg-surface-raised font-display text-xl text-fg-muted">{initials(large.name)}</span>}
+      {large.elite ? <Crown className="-right-1.5 -top-1.5 size-6" mark="size-3.5" /> : null}
+      <span aria-hidden="true" className="absolute -bottom-1.5 -right-2.5 flex rounded-round bg-surface p-0.5">
+        <Photo name={small.name} src={small.src ?? undefined} className={sizes.chat} />
+      </span>
+    </span>
+  );
+}
+
+/**
  * The photo at the top of a profile on tablets and desktops: a rounded square,
  * the only photo of a person that is not a circle (user decision 2026-12-26).
  * Without photos it has the initials. `previews` lie on its foot. It grows with

@@ -28,7 +28,8 @@ export default async function ({ as, shot, step, expect }) {
     await shot(page, 'loc-2-search');
     await result.click();
     await page.getByText('Location added').waitFor();
-    const added = page.getByRole('button', { name: /^Remove Rua Augusta 100/ });
+    // The marker on the map has its name too.
+    const added = page.getByRole('main').locator('button').filter({ hasText: 'Rua Augusta 100' });
     await added.waitFor();
     expect(await page.getByLabel('Search an address').inputValue() === '', 'the search clears after adding');
     await page.waitForTimeout(600);
@@ -36,6 +37,12 @@ export default async function ({ as, shot, step, expect }) {
 
     step('remove it again');
     await added.click();
+    const sheet = page.getByRole('dialog');
+    // The brand's hours, or its own (user decision 2026-12-30).
+    await sheet.getByRole('radio', { name: 'Its own hours' }).click();
+    await page.waitForTimeout(400);
+    await shot(page, 'loc-3b-hours');
+    await sheet.getByRole('button', { name: 'Remove this location' }).click();
     await page.getByText('Location removed').waitFor();
     await added.waitFor({ state: 'detached' });
     await shot(page, 'loc-4-removed');

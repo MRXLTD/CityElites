@@ -12,6 +12,7 @@ import { useAbout, useSaveAbout, type About } from './aboutQueries';
 import { CountedText } from './CountedText';
 import { PhotosSection } from './PhotosSection';
 import { useAccount, useRequestEmail, useUpdateAccount, useUpdateCities, useUpdateLanguages, useUpdateNiches, useUpdateSocials, useVerifyEmail } from './queries';
+import { useBlink } from './useBlink';
 import { useBlock } from './useBlock';
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
@@ -26,6 +27,7 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
   const q = useAccount();
   const about = useAbout();
   const a = q.data;
+  useBlink(!!a && !!about.data);
   if (q.isPending) return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('account.eyebrow')} title={t('account.title')} onBack={onBack} backLabel={t('common.back')} />
@@ -69,7 +71,7 @@ function Intro({ about, onAbout }: { about: About; onAbout: () => void }) {
   const save = useSaveAbout();
   const block = useBlock({ intro: about.intro ?? '' }, ({ intro }) => save.mutateAsync({ intro: intro.trim() || null }));
   return (
-    <Block title={t('profile.about')} block={block}>
+    <Block name="intro" title={t('profile.about')} block={block}>
       <CountedText oneLine label={t('about.intro')} hint={t('about.introHint')} value={block.draft.intro} onChange={(intro) => block.set({ intro })} max={about.max_intro} rows={2} />
       <Button variant="secondary" className="self-start" onClick={onAbout}><Icon name="pencil" size="sm" />{t('about.edit')}</Button>
     </Block>
@@ -88,7 +90,7 @@ function Details({ account: a }: { account: Account }) {
   const phone = (name: string) => ({ ...field(name), onChange: (v: string) => block.set({ [name]: v }) });
   const names = Object.keys(saved);
   return (
-    <Block title={t('account.details')} block={block} ready={names.every((n) => n === 'known_as' || (block.draft[n] ?? '').trim() !== '')} shown={names.some((n) => fieldError(block.error, n))}>
+    <Block name="details" title={t('account.details')} block={block} ready={names.every((n) => n === 'known_as' || (block.draft[n] ?? '').trim() !== '')} shown={names.some((n) => fieldError(block.error, n))}>
       {brand ? (
         <>
           <TextField label={t('account.businessName')} {...text('business_name')} />
@@ -160,8 +162,8 @@ function CityBlock({ account: a }: { account: Account }) {
   const save = useUpdateCities();
   const block = useBlock({ city: a.cities[0] ?? null }, ({ city }) => save.mutateAsync(city ? [city.id] : []));
   return (
-    <Block title={t('account.city')} hint={t('account.cityHint')} block={block}>
-      <CityPicker city={block.draft.city} onChange={(city) => block.set({ city })} />
+    <Block name="city" title={t('account.city')} hint={t('account.cityHint')} block={block}>
+      <CityPicker hideLabel city={block.draft.city} onChange={(city) => block.set({ city })} />
     </Block>
   );
 }
@@ -170,7 +172,7 @@ function Languages({ account: a }: { account: Account }) {
   const save = useUpdateLanguages();
   const block = useBlock({ codes: a.language_codes }, ({ codes }) => save.mutateAsync(codes));
   return (
-    <Block title={t('account.languages')} hint={t('account.languagesHint', { max: a.max_languages })} block={block} ready={block.draft.codes.length > 0}>
+    <Block name="languages" title={t('account.languages')} hint={t('account.languagesHint', { max: a.max_languages })} block={block} ready={block.draft.codes.length > 0}>
       <LanguagePicker languages={a.languages} chosen={block.draft.codes} max={a.max_languages} onChange={(codes) => block.set({ codes })} />
     </Block>
   );
@@ -181,7 +183,7 @@ function Niches({ account: a }: { account: Account }) {
   const brand = a.user.account_type === 'brand';
   const block = useBlock({ ids: a.niche_ids }, ({ ids }) => save.mutateAsync(ids));
   return (
-    <Block title={t('account.niches')} hint={t(brand ? 'account.nichesHintBrand' : 'account.nichesHint', { max: a.max_niches })} block={block} ready={brand || block.draft.ids.length > 0}>
+    <Block name="niches" title={t('account.niches')} hint={t(brand ? 'account.nichesHintBrand' : 'account.nichesHint', { max: a.max_niches })} block={block} ready={brand || block.draft.ids.length > 0}>
       <NichePicker niches={a.niches} chosen={block.draft.ids} max={a.max_niches} onChange={(ids) => block.set({ ids })} />
     </Block>
   );
@@ -192,7 +194,7 @@ function Socials({ account: a }: { account: Account }) {
   const brand = a.user.account_type === 'brand';
   const block = useBlock({ handles: toHandles(a.platforms, a.socials) }, ({ handles }) => save.mutateAsync(toSocials(a.platforms, handles)));
   return (
-    <Block title={t('account.socials')} hint={t(brand ? 'account.socialsHintBrand' : 'account.socialsHint')} block={block}>
+    <Block name="socials" title={t('account.socials')} hint={t(brand ? 'account.socialsHintBrand' : 'account.socialsHint')} block={block}>
       <SocialFields platforms={a.platforms} handles={block.draft.handles} onChange={(handles) => block.set({ handles })} />
     </Block>
   );

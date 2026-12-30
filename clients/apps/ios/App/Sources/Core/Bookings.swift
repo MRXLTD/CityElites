@@ -331,8 +331,7 @@ enum BookingText {
         case "requested", "waitlisted", "disputed": return .warning
         case "checked_in", "delivered": return .accent
         case "confirmed": return .positive
-        case "completed": return .bright
-        case "expired", "cancelled": return .neutral
+        case "completed", "expired", "cancelled": return .neutral
         default: return .negative
         }
     }

@@ -109,15 +109,14 @@ class CollaborationMachineTest extends TestCase
 
     public function test_ineligible_creators_are_blocked_with_reasons_unless_the_offer_allows_it(): void
     {
-        $this->offer->forceFill(['allow_ineligible_to_apply' => false, 'min_followers' => 999999])->save();
+        $this->offer->forceFill(['allow_ineligible_to_apply' => false, 'min_status' => 'club'])->save();
 
         try {
             $this->request();
             $this->fail('Expected NotEligible');
         } catch (CollaborationException $e) {
             $this->assertSame('not_eligible', $e->reason);
-            $this->assertFalse($e->context['reasons']['followers']['ok']);
-            $this->assertSame(999999, $e->context['reasons']['followers']['need']);
+            $this->assertFalse($e->context['reasons']['status']['ok']);
         }
     }
 
@@ -207,6 +206,8 @@ class CollaborationMachineTest extends TestCase
     public function test_instant_book_is_not_given_to_ineligible_creators(): void
     {
         $slot = $this->slot(['instant_book' => true, 'capacity' => 2]);
+        $this->offer->forceFill(['languages' => ['lv']])->save();
+        $this->creator->forceFill(['languages' => ['pt']])->save();
 
         $this->assertSame(Status::Requested, $this->request($slot)->status);
     }

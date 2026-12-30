@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Near;
 use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\OfferView;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Domain\Trust\Blocks;
@@ -83,7 +84,11 @@ class InvitationController extends Controller
         abort_unless($offer->isBookable() && $offer->isActive() && $offer->brandProfile->user?->suspended_at === null, 404);
 
         $offer->load($this->relations());
+        // The brand sees how many have looked, never who.
+        OfferView::seen((int) $offer->id, (int) $request->user()->id);
         request()->attributes->set('collaborations_by_offer', $this->mineByOffer($creator, collect([$offer->id])));
+
+        request()->attributes->set('brand_rating', Reputation::brandRating($offer->brandProfile)['label']);
 
         return new InvitationResource($offer);
     }
@@ -161,11 +166,13 @@ class InvitationController extends Controller
 
     private function mineByOffer(InfluencerProfile $creator, $offerIds)
     {
-        return Collaboration::query()
+        $all = Collaboration::query()
             ->where('influencer_profile_id', $creator->id)
             ->whereIn('offer_id', $offerIds)
             ->orderBy('id')
-            ->get()
-            ->keyBy('offer_id');
+            ->get();
+        request()->attributes->set('all_collaborations_by_offer', $all->groupBy('offer_id'));
+
+        return $all->keyBy('offer_id');
     }
 }

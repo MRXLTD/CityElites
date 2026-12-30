@@ -100,9 +100,10 @@ class BrandProfile extends Model
         return $this->hasMany(BrandNiche::class);
     }
 
+    /** Its places; an address typed for one invitation alone is not one of them. */
     public function locations(): HasMany
     {
-        return $this->hasMany(BrandLocation::class);
+        return $this->hasMany(BrandLocation::class)->where('brand_locations.one_off', false);
     }
 
     public function offers(): HasMany

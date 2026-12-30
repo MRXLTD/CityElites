@@ -1,6 +1,6 @@
 // The v2 inbox and live chat: creator writes, the brand sees the unread badge,
 // opens the thread and replies, and the reply appears for the creator without a reload.
-export default async function ({ as, shot, step, expect }) {
+export default async function ({ as, shot, step, expect, args }) {
     const mia = await as('guest');
     await mia.goto('/login');
     await mia.getByLabel('Email').fill('influencer@sandbox.test');
@@ -18,7 +18,15 @@ export default async function ({ as, shot, step, expect }) {
 
     step('creator sends a message');
     await mia.getByLabel('Write a message').fill('Hi! Is a table by the window possible?');
-    await mia.getByRole('button', { name: 'Send', exact: true }).click();
+    // A computer sends with Enter; Shift+Enter begins a line. A phone's Return is always a line.
+    if (args.width === 'desktop') {
+        await mia.getByLabel('Write a message').press('Shift+Enter');
+        await mia.keyboard.type('Thanks!');
+        await mia.keyboard.press('Control+Enter');
+        await mia.keyboard.type('Mia');
+        expect((await mia.getByLabel('Write a message').inputValue()).endsWith('possible?\nThanks!\nMia'), 'both begin a new line');
+        await mia.keyboard.press('Enter');
+    } else await mia.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('Is a table by the window possible?').waitFor();
     await shot(mia, 'chat-2-sent');
 

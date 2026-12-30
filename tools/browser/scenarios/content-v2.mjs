@@ -9,8 +9,8 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await nav(brand, 'Bookings').click();
-    await brand.getByRole('radio', { name: /^Past/ }).click();
-    await brand.getByText('Leo Eats').first().click();
+    await brand.getByRole('button', { name: /^Past/ }).click();
+    await brand.getByRole('button', { name: /^Leo Eats/ }).first().click();
     await brand.getByText('https://instagram.com/p/winepairing').waitFor();
     await brand.getByText(/needs your sign-off/).waitFor();
     await shot(brand, 'c-1-brand-review');
@@ -53,10 +53,10 @@ export default async function ({ as, shot, step, expect }) {
     // php -S cannot serve SPA deep links: navigate inside the app.
     await brand.goto('/');
     await nav(brand, 'Bookings').click();
-    await brand.getByRole('radio', { name: /^Past/ }).click();
-    await brand.getByText('Leo Eats').first().click();
+    await brand.getByRole('button', { name: /^Past/ }).click();
+    await brand.getByRole('button', { name: /^Leo Eats/ }).first().click();
     await brand.getByText('https://instagram.com/p/winepairing-v2').waitFor();
-    await brand.getByRole('button', { name: 'Approve delivery' }).click();
+    await brand.getByRole('button', { name: 'Approve and complete' }).click();
     await brand.getByText('Completed', { exact: true }).first().waitFor();
     expect((await brand.getByText('Request sent').count()) === 0, 'no timeline (user decision 2026-12-26)');
     await shot(brand, 'c-7-approved');

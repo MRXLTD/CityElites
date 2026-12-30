@@ -29,7 +29,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('button', { name: /20:00/ }).click();
     await page.getByRole('button', { name: /Rua do Porto/ }).click();
     await shot(page, 'v2-4-invitation');
-    await page.getByRole('button', { name: 'Request a spot' }).click();
+    await page.getByRole('button', { name: /^Request \d\d\./ }).click();
     await page.getByText('Requested', { exact: true }).first().waitFor();
     await shot(page, 'v2-5-requested');
 
@@ -95,7 +95,7 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(approved.status === 200 && approved.body.status === 'completed', 'approval completed the collaboration');
     await page.goto('/');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
-    await page.getByRole('radio', { name: 'Past' }).click();
+    await page.getByRole('button', { name: /^Past/ }).click();
     await page.getByText('Completed', { exact: true }).first().waitFor();
     await shot(page, 'v2-9-completed');
 }

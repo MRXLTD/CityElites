@@ -7,6 +7,7 @@ use App\Domain\Messaging\ThreadService;
 use App\Domain\Team\Acting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * @mixin CollabMessage
@@ -26,7 +27,7 @@ class ThreadMessageResource extends JsonResource
         return [
             'id' => (int) $m->id,
             'mine' => $m->sender_user_id === $request->user()->id,
-            /** Who of the brand's team wrote it, for the team only; null for your own and in a team of one. */
+            /** The first name of whoever wrote it: the creator, or the person of the brand's team; null for your own. */
             'author' => $this->author($m, $request),
             'body' => $m->body,
             'photo_url' => $m->attachment_path && $m->attachment_name === null ? route('api.v1.messages.attachment', $m->id, false) : null,
@@ -45,13 +46,20 @@ class ThreadMessageResource extends JsonResource
         ];
     }
 
+    /** The first name of whoever wrote it, above every message but one's own (user decision 2026-12-30). A brand's is that of the person of its team. */
     private function author(CollabMessage $m, Request $request): ?string
     {
-        $login = Acting::login($request);
-        if ($m->sender_user_id !== $request->user()->id || $m->author_user_id === null || $m->author_user_id === $login?->id) {
+        $mine = $m->sender_user_id === $request->user()->id;
+        if ($mine && ($m->author_user_id === null || $m->author_user_id === Acting::login($request)?->id)) {
             return null;
         }
+        $writer = $m->author ?? $m->sender;
+        if ($writer === null) {
+            return null;
+        }
+        $brand = $m->sender?->brandProfile;
+        $name = $writer->account_type === 'brand' ? ($writer->brandProfile?->contact_name ?: $brand?->business_name) : $writer->displayName();
 
-        return $m->author === null ? null : (string) $m->author->name;
+        return $name === null || trim($name) === '' ? null : ($name === $brand?->business_name ? $name : Str::before(trim($name), ' '));
     }
 }

@@ -71,6 +71,8 @@ export default async function ({ as, go, shot, step, expect }) {
     }, number);
     await member.getByRole('heading', { name: 'Activate your card' }).waitFor();
     await member.getByRole('button', { name: 'Activate', exact: true }).click();
+    // Welcomed first (user decision 2026-12-30).
+    await member.getByRole('button', { name: 'Finish setting up my profile' }).click();
     await member.getByRole('heading', { name: 'Create a password' }).waitFor();
     await shot(member, 'j-6-creator-in');
 }
