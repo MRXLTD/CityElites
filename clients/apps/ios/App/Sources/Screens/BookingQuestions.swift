@@ -126,7 +126,7 @@ struct RatingCard: View {
     @State private var comment = ""
 
     private var name: String { booking.otherName }
-    private var closes: String? { booking.rating.closesAt.map(BookingText.day) }
+    private var closes: String? { booking.rating.closesAt.map { BookingText.day($0) } }
 
     var body: some View {
         Card {
