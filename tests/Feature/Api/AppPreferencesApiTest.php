@@ -42,6 +42,9 @@ class AppPreferencesApiTest extends TestCase
         $this->patchJson('/api/v1/me/preferences', ['theme_mode' => 'light', 'notification_sound_enabled' => false])
             ->assertOk()->assertJsonPath('theme_mode', 'light')->assertJsonPath('accent_color', 'pink')->assertJsonPath('notification_sound_enabled', false);
         $this->patchJson('/api/v1/me/preferences', ['accent_color' => 'chartreuse'])->assertStatus(422);
+        $this->getJson('/api/v1/me')->assertJsonPath('discover_view', 'list');
+        $this->patchJson('/api/v1/me/preferences', ['discover_view' => 'grid'])->assertOk()->assertJsonPath('discover_view', 'grid')->assertJsonPath('accent_color', 'pink');
+        $this->patchJson('/api/v1/me/preferences', ['discover_view' => 'table'])->assertStatus(422);
         $this->patchJson('/api/v1/me/preferences', ['theme_mode' => 'sepia'])->assertStatus(422);
     }
 

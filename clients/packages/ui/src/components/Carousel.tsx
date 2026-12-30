@@ -35,7 +35,7 @@ export function Carousel({ images, label, photoLabel, muted, dots = 'bottom', cl
   };
 
   return (
-    <div className={cx('relative size-full', className)} role="group" aria-roledescription="carousel" aria-label={label}>
+    <div className={cx('relative size-full', className)} {...(many ? { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': label } : {})}>
       <div
         ref={track}
         onScroll={(e) => {
@@ -49,7 +49,7 @@ export function Carousel({ images, label, photoLabel, muted, dots = 'bottom', cl
             key={`${src}-${i}`}
             src={src}
             alt=""
-            loading={i === 0 || warm ? 'eager' : 'lazy'}
+            loading={many && (i === 0 || warm) ? 'eager' : 'lazy'}
             onLoad={i === 0 && many ? () => setWarm(true) : undefined}
             draggable={false}
             className={cx('size-full shrink-0 snap-center object-cover transition-[filter] transition-base', muted && 'grayscale')}

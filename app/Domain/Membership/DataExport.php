@@ -104,6 +104,7 @@ final class DataExport
                 'Works for' => Acting::seats($login)->map(fn (TeamMember $s) => $s->brand->business_name)->all() ?: null,
                 'Terms accepted' => $user->terms_accepted_at ? 'Version '.$user->terms_version.', '.$when($user->terms_accepted_at) : null,
                 'Appearance' => trim(($login->theme_mode ?: 'dark').', '.($login->accent_color ?: 'lime')),
+                'Discover' => $creator ? ($login->discover_view === 'grid' ? 'Grid' : 'List') : null,
                 'Notification settings' => $login->notification_settings,
             ],
             'Profile' => $creator ? [

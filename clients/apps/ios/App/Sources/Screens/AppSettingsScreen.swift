@@ -55,7 +55,7 @@ struct AppSettingsScreen: View {
         }
     }
 
-    private func swatch(_ accent: AccentToken) -> some View {
+    private func swatch(_ accent: AccentTokens) -> some View {
         let isOn: Bool = appearance.accentName == accent.name
         return Button { appearance.accentName = accent.name } label: {
             Circle()

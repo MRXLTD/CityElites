@@ -55,7 +55,8 @@ export interface PhotoCardProps {
  */
 export function PhotoCard({ src, images, shape = 'wide', eyebrow, title, label, facts = [], tag, tagIcon, tagTone = 'accent', tagState, person, corner, muted, photoLabel, onClick, className }: PhotoCardProps) {
   const tall = shape === 'tall';
-  const photos = (images?.length ? images : src ? [src] : []).slice(0, tall ? 1 : undefined);
+  const all = images?.length ? images : src ? [src] : [];
+  const photos = tall ? all.slice(0, 1) : all;
   const name = cx('block w-full text-left font-display leading-tight tracking-tight text-on-photo', tall ? 'line-clamp-3 text-lg md:text-xl' : 'line-clamp-2 text-2xl');
   return (
     // The title button below is the keyboard path; this only widens the pointer target.
@@ -69,7 +70,8 @@ export function PhotoCard({ src, images, shape = 'wide', eyebrow, title, label, 
         className,
       )}
     >
-      {photos.length > 1 ? (
+      {/* The same element, tall or wide: a card that changes its shape keeps its photo. */}
+      {all.length > 1 ? (
         <Carousel images={photos} label={title} muted={muted} photoLabel={photoLabel} dots="top" className="absolute inset-0" />
       ) : photos[0] ? (
         <img src={photos[0]} alt="" loading="lazy" className={cx('absolute inset-0 size-full object-cover', muted && 'grayscale')} />

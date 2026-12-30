@@ -2328,7 +2328,8 @@ export interface paths {
         head?: never;
         /**
          * Update preferences
-         * @description Appearance (auto/light/dark), accent colour, the message chime and the
+         * @description Appearance (auto/light/dark), accent colour, the message chime, Discover's
+         *     cards (`discover_view`: large ones as a list, or a grid of tall ones) and the
          *     member card's finish and shimmer (a creator's status must have unlocked
          *     them: GET /me/card `unlocked`), and which emails and push notifications
          *     they want (`notifications`, the kinds of GET /me).
@@ -3653,6 +3654,8 @@ export interface components {
             theme_mode: string;
             accent_color: string;
             notification_sound_enabled: boolean;
+            /** @description Discover's invitations: `list` (large cards) or `grid` (tall ones side by side). */
+            discover_view: string;
             /** @description The member's pick; the card shows it while their status allows (GET /me/card). */
             card_finish: string;
             card_shimmer: string;
@@ -9494,6 +9497,8 @@ export interface operations {
                     /** @enum {string} */
                     accent_color?: "lime" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "indigo" | "gray";
                     notification_sound_enabled?: boolean;
+                    /** @enum {string} */
+                    discover_view?: "list" | "grid";
                     /** @enum {string} */
                     card_finish?: "standard" | "rose" | "desert" | "glacier" | "emerald" | "bordeaux" | "sapphire" | "black" | "gold" | "platinum";
                     /** @enum {string} */

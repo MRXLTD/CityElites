@@ -18,7 +18,8 @@ class PreferencesController extends Controller
     /**
      * Update preferences
      *
-     * Appearance (auto/light/dark), accent colour, the message chime and the
+     * Appearance (auto/light/dark), accent colour, the message chime, Discover's
+     * cards (`discover_view`: large ones as a list, or a grid of tall ones) and the
      * member card's finish and shimmer (a creator's status must have unlocked
      * them: GET /me/card `unlocked`), and which emails and push notifications
      * they want (`notifications`, the kinds of GET /me).
@@ -30,6 +31,7 @@ class PreferencesController extends Controller
             'theme_mode' => ['sometimes', 'string', Rule::in(['auto', 'light', 'dark'])],
             'accent_color' => ['sometimes', 'string', Rule::in(User::ACCENT_COLORS)],
             'notification_sound_enabled' => ['sometimes', 'boolean'],
+            'discover_view' => ['sometimes', 'string', Rule::in(['list', 'grid'])],
             'card_finish' => ['sometimes', 'string', Rule::in(User::CARD_FINISHES)],
             'card_shimmer' => ['sometimes', 'string', Rule::in(User::CARD_SHIMMERS)],
             'notifications' => ['sometimes', 'array', 'max:10'],

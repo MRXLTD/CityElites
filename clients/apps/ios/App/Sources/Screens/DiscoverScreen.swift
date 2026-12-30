@@ -54,6 +54,8 @@ struct DiscoverScreen: View {
 
     @State private var show: Show = Show(rawValue: LaunchOptions.discoverShow) ?? .eligible
     @State private var sort: Sort = .near
+    /// Picked here: two tall cards in a row, or one large one (user decision 2026-12-30). Nil: as the account has it.
+    @State private var pickedGrid: Bool? = LaunchOptions.showsGrid ? true : nil
     /// Empty: all of them.
     @State private var niche = ""
     /// Every niche of the club (the All tab's pills), from join/options.
@@ -161,8 +163,11 @@ struct DiscoverScreen: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .accessibilityHidden(locationLine == nil)
-                title
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 12) {
+                    title.accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    ViewSwitch("Show invitations as", selection: view, options: Self.views)
+                }
             }
             if let note = locationBanner {
                 Label(note, systemImage: "location")
@@ -197,9 +202,9 @@ struct DiscoverScreen: View {
                         message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche."
                     )
                 }
-                // One large card in a row (user decision 2026-12-30).
-                LazyVStack(spacing: 14) {
-                    ForEach(shown) { entry in InvitationLink(invitation: entry.item, km: entry.km, shape: .wide) }
+                // The same cards in both views, so they glide to their new places.
+                LazyVGrid(columns: columns, spacing: isGrid ? 12 : 14) {
+                    ForEach(shown) { entry in InvitationLink(invitation: entry.item, km: entry.km, shape: isGrid ? .tall : .wide) }
                 }
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
@@ -208,6 +213,25 @@ struct DiscoverScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, overlap)
         .padding(.bottom, 32)
+    }
+
+    private static let views: [ViewSwitch<Bool>.Option] = [
+        .init(true, "Grid", systemImage: "square.grid.2x2"),
+        .init(false, "List", systemImage: "rectangle.grid.1x2"),
+    ]
+
+    private var isGrid: Bool { pickedGrid ?? (session.me?.discoverView == "grid") }
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: isGrid ? 2 : 1)
+    }
+
+    /// Seen at once, then kept with the account.
+    private var view: Binding<Bool> {
+        Binding(get: { isGrid }, set: { grid in
+            withAnimation(Self.glide) { pickedGrid = grid }
+            Task { await session.saveDiscoverView(grid ? "grid" : "list") }
+        })
     }
 
     /// The brands themselves, as large cards, above what they offer.

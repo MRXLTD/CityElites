@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, Skeleton, useGlide, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, Skeleton, useGlide, ViewSwitch, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm } from '../format';
@@ -7,9 +7,11 @@ import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
 import { InvitationCard } from './InvitationCard';
 import { SaveButton } from '../house/SaveButton';
+import { useSavePreferences } from '../settings/queries';
 import { useInvitations, useSavedBrands } from './queries';
 
 type Sort = 'near' | 'newest' | 'oldest';
+type View = 'grid' | 'list';
 type Show = 'eligible' | 'all' | 'saved';
 type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
 type Located = 'asking' | 'device' | 'home' | 'none';
@@ -27,6 +29,15 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const [sort, setSort] = useState<Sort>('near');
   const [show, setShow] = useState<Show>('eligible');
   const [niche, setNiche] = useState<string | null>(null);
+  // Large cards or two tall ones in a row: seen at once, kept with the account (user decision 2026-12-30).
+  const [picked, setPicked] = useState<View | null>(null);
+  const view: View = picked ?? (me.data?.discover_view === 'grid' ? 'grid' : 'list');
+  const grid = view === 'grid';
+  const keep = useSavePreferences();
+  const pickView = (v: View) => {
+    setPicked(v);
+    keep.mutate({ discover_view: v });
+  };
   const [where, setWhere] = useState<Where>(null);
   const [located, setLocated] = useState<Located>('asking');
   /** The button was tapped: the map goes to where they are. */
@@ -149,7 +160,18 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
           <div aria-hidden="true" className="h-12 max-lg:hidden" />
           <p aria-hidden={!locationLine} className="ch-caps truncate px-5 pb-2 text-xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
           {/* Scrolls away with the list (user decision 2026-12-25). */}
-          <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
+          <div className="flex items-center justify-between gap-4 px-5 md:px-8 lg:px-0 lg:pr-1">
+            <h1 className="font-display text-4xl ch-head leading-tight tracking-tight md:text-5xl">{t('discover.title')}</h1>
+            <ViewSwitch
+              label={t('discover.viewLabel')}
+              value={view}
+              onValueChange={pickView}
+              options={[
+                { value: 'grid', label: t('discover.viewGrid'), icon: 'grid' },
+                { value: 'list', label: t('discover.viewList'), icon: 'rows' },
+              ]}
+            />
+          </div>
           <div className="flex flex-col gap-4 px-5 pb-6 pt-4 md:px-8 lg:px-0">
             {/* In every sort: a notice that came and went would move the list. */}
             {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
@@ -200,10 +222,10 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
               {query.isSuccess && items.length === 0 ? <p className="text-sm text-fg-muted">{t('discover.savedQuiet')}</p> : null}
             </section>
           ) : null}
-          <div ref={cards} className="relative grid gap-4 px-5 md:grid-cols-2 md:px-8 lg:px-0">
-            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="ch-card-wide rounded-lg" />) : null}
+          <div ref={cards} className={`relative grid px-5 md:px-8 lg:px-0 ${grid ? 'grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-2 xl:grid-cols-3' : 'gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'}`}>
+            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className={`rounded-lg ${grid ? 'ch-card-tall' : 'ch-card-wide'}`} />) : null}
             {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
-            {items.map(({ inv, km }) => <InvitationCard key={inv.id} shape="wide" inv={inv} km={km} onOpen={() => onOpen(inv.code)} />)}
+            {items.map(({ inv, km }) => <InvitationCard key={inv.id} shape={grid ? 'tall' : 'wide'} inv={inv} km={km} onOpen={() => onOpen(inv.code)} />)}
           </div>
           {show === 'saved' && saved.isError ? <Banner className="mx-5 md:mx-8 lg:mx-0">{errorMessage(saved.error)}</Banner> : null}
           {show === 'saved' && saved.data?.length === 0 ? <EmptyState icon="heart" title={t('discover.savedNoneTitle')} body={t('discover.savedNoneBody')} /> : null}

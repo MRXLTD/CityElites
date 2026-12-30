@@ -443,7 +443,7 @@
                             @if ($savedBrands)<dt class="col-6">Saved brands</dt><dd class="col-6">{{ $savedBrands }}</dd>@endif
                             @if ($savedBy)<dt class="col-6">Saved by</dt><dd class="col-6">{{ $savedBy }} {{ \Illuminate\Support\Str::plural('creator', $savedBy) }}</dd>@endif
                             <dt class="col-6">Last opened</dt><dd class="col-6">{{ $lastDay ? \Illuminate\Support\Carbon::parse($lastDay)->format('d.m.Y') : 'Not since 0.16.0' }}</dd>
-                            <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
+                            <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}@if ($editedUser->account_type === 'influencer') · Discover as a {{ $editedUser->discover_view === 'grid' ? 'grid' : 'list' }}@endif</dd>
                             <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
                         </dl>
                         @if ($editedUser->account_type === 'influencer')

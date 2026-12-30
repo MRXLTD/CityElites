@@ -75,7 +75,9 @@ struct InvitationCard: View {
     /// "Harbour Baths · 1.2 km"
     private var eyebrow: String {
         guard let km else { return invitation.brand.name }
-        return "\(invitation.brand.name) · " + (km < 10 ? String(format: "%.1f km", km) : "\(Int(km.rounded())) km")
+        let far: String = km < 10 ? String(format: "%.1f km", km) : "\(Int(km.rounded())) km"
+        // On a narrow card a long name is cut off, never the distance.
+        return shape == .tall ? "\(far) · \(invitation.brand.name)" : "\(invitation.brand.name) · \(far)"
     }
 
     private var facts: [PhotoCard.Fact] {

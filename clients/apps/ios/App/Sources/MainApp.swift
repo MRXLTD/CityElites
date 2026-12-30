@@ -204,6 +204,8 @@ enum LaunchOptions {
     static var showsWork: Bool { UserDefaults.standard.bool(forKey: "screenshot.work") }
     /// `-screenshot.show saved`: Discover on that choice.
     static var discoverShow: String { UserDefaults.standard.string(forKey: "screenshot.show") ?? "" }
+    /// `-screenshot.grid YES`: Discover with two tall cards in a row.
+    static var showsGrid: Bool { UserDefaults.standard.bool(forKey: "screenshot.grid") }
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }

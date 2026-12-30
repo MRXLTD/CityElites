@@ -16,7 +16,7 @@ use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer'])]
+#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer', 'discover_view'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {

@@ -310,6 +310,12 @@ final class Session {
         }
     }
 
+    /// Discover's cards, kept with the account; seen at once, so nothing is said when it can't be saved.
+    func saveDiscoverView(_ view: String) async {
+        guard let api, me != nil else { return }
+        if let me = try? await api.patch("me/preferences", PreferencesPatch(discoverView: view), as: Me.self) { update(me) }
+    }
+
     /// After an account change: the server's copy of the account, without
     /// touching this device's appearance. Another brand has pages of its own.
     func update(_ me: Me) {

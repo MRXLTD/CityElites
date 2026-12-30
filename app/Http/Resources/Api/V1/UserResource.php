@@ -94,6 +94,8 @@ class UserResource extends JsonResource
             'theme_mode' => (string) ($login->theme_mode ?: 'dark'),
             'accent_color' => (string) ($login->accent_color ?: 'lime'),
             'notification_sound_enabled' => (bool) $login->notification_sound_enabled,
+            /** Discover's invitations: `list` (large cards) or `grid` (tall ones side by side). */
+            'discover_view' => (string) ($login->discover_view ?: 'list'),
             // The member's pick; the card shows it while their status allows (GET /me/card).
             'card_finish' => (string) ($login->card_finish ?: CardStyle::DEFAULT_FINISH),
             'card_shimmer' => (string) ($login->card_shimmer ?: CardStyle::DEFAULT_SHIMMER),

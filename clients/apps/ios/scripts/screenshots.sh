@@ -66,6 +66,7 @@ for mode in dark light; do
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
   # What passes behind a header.
   shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled 420
+  shot "$mode-discover-grid" -appearance.mode "$mode" -screenshot.tab discover -screenshot.grid YES -screenshot.scrolled 420
   shot "$mode-discover-saved" -appearance.mode "$mode" -screenshot.tab discover -screenshot.show saved -screenshot.scrolled 420
   shot "$mode-invitation-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST -screenshot.scrolled 420
   shot "$mode-my-profile-scrolled" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.scrolled 420

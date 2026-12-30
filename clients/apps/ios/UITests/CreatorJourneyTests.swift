@@ -75,6 +75,17 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             shot("04a-discover-sorted")
             app.swipeDown(velocity: .slow)
+            // Two tall cards in a row, and back to one large one.
+            film("discover-grid") {
+                thumbTap(button("Grid"))
+                sleep(1)
+                if let dinner = card("Tasting menu for two"), let brunch = card("Sunday Brunch Club") {
+                    XCTAssertEqual(dinner.frame.minY, brunch.frame.minY, accuracy: 2, "The grid puts two cards side by side")
+                }
+                shot("04d-discover-grid")
+                thumbTap(button("List"))
+                sleep(1)
+            }
             // Saved: no brand yet, then the way to keep one; the heart itself is on a brand's profile.
             thumbTap(chip("Saved"))
             XCTAssertTrue(text(containing: "No brand saved yet").waitForExistence(timeout: 15), "Saved says how to keep a brand")

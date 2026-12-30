@@ -15312,7 +15312,7 @@
         "/me/preferences": {
             "patch": {
                 "operationId": "v1.me.preferences",
-                "description": "Appearance (auto/light/dark), accent colour, the message chime and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`), and which emails and push notifications\nthey want (`notifications`, the kinds of GET /me).\nSend only the fields that change.",
+                "description": "Appearance (auto/light/dark), accent colour, the message chime, Discover's\ncards (`discover_view`: large ones as a list, or a grid of tall ones) and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`), and which emails and push notifications\nthey want (`notifications`, the kinds of GET /me).\nSend only the fields that change.",
                 "summary": "Update preferences",
                 "tags": [
                     "Preferences"
@@ -15349,6 +15349,13 @@
                                     },
                                     "notification_sound_enabled": {
                                         "type": "boolean"
+                                    },
+                                    "discover_view": {
+                                        "type": "string",
+                                        "enum": [
+                                            "list",
+                                            "grid"
+                                        ]
                                     },
                                     "card_finish": {
                                         "type": "string",
@@ -22396,6 +22403,10 @@
                     "notification_sound_enabled": {
                         "type": "boolean"
                     },
+                    "discover_view": {
+                        "type": "string",
+                        "description": "Discover's invitations: `list` (large cards) or `grid` (tall ones side by side)."
+                    },
                     "card_finish": {
                         "type": "string",
                         "description": "The member's pick; the card shows it while their status allows (GET /me/card)."
@@ -22510,6 +22521,7 @@
                     "theme_mode",
                     "accent_color",
                     "notification_sound_enabled",
+                    "discover_view",
                     "card_finish",
                     "card_shimmer",
                     "image_url",

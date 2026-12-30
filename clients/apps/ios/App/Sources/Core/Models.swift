@@ -51,6 +51,8 @@ struct Me: Codable, Sendable, Equatable {
     var main: Bool? = nil
     /// A creator who has not said yet which languages they create in.
     var languagesMissing: Bool? = nil
+    /// Discover's invitations: `list` (large cards) or `grid` (two tall ones in a row).
+    var discoverView: String? = nil
 
     struct Brand: Codable, Sendable, Equatable, Identifiable {
         let code: String
@@ -152,6 +154,7 @@ struct PreferencesPatch: Encodable, Sendable {
     var cardFinish: String?
     var cardShimmer: String?
     var notificationSoundEnabled: Bool?
+    var discoverView: String?
     var notifications: [Notice]?
 
     /// One kind of notice; a channel left out stays as it is.

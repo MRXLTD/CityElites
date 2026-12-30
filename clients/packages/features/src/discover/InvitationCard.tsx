@@ -32,6 +32,8 @@ export function InvitationCard({ inv, onOpen, shape = 'tall', km, className }: {
     ...(tall || !inv.slots.length || left > 3 ? [] : [{ icon: 'users' as const, text: left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full') }]),
   ];
   const { username, name } = inv.brand;
+  // On a narrow card a long name is cut off, never the distance.
+  const far = km === undefined || km === null ? null : t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) });
   return (
     <PhotoCard
       className={className}
@@ -43,7 +45,7 @@ export function InvitationCard({ inv, onOpen, shape = 'tall', km, className }: {
       photoLabel={(n) => t('discover.photoN', { n })}
       title={inv.title}
       label={[inv.title, name, dates].filter(Boolean).join(', ')}
-      eyebrow={[name, km === undefined || km === null ? null : t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) })].filter(Boolean).join(' · ')}
+      eyebrow={(tall ? [far, name] : [name, far]).filter(Boolean).join(' · ')}
       facts={facts}
       corner={username ? <SaveButton brand username={username} name={name ?? ''} saved={!!saved?.some((b) => b.username === username)} size="photo" /> : undefined}
       onClick={onOpen}

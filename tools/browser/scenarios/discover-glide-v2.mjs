@@ -78,6 +78,39 @@ export default async function ({ as, shot, step, expect }) {
     }
     await shot(mia, 'glide-1-sorted');
 
+    step('Grid and list: two round buttons, the list first; the cards change size on their way');
+    const [gridButton, listButton] = ['Grid', 'List'].map((name) => mia.getByRole('radio', { name, exact: true }));
+    expect((await listButton.getAttribute('data-state')) === 'on', 'large cards are the default');
+    const roundOnes = await Promise.all([gridButton, listButton].map((b) => b.evaluate((e) => ({ w: e.offsetWidth, h: e.offsetHeight, words: e.textContent.trim() }))));
+    expect(roundOnes.every((b) => b.w === b.h && b.words === ''), `round, with only an icon (${JSON.stringify(roundOnes)})`);
+    const sizes = (button) => {
+        const seen = mia.evaluate((which) => new Promise((done) => {
+            const frames = [];
+            const until = performance.now() + 900;
+            const look = () => {
+                const list = document.querySelector(which).parentElement;
+                const [one, two] = [...document.querySelectorAll(which)].map((c) => c.getBoundingClientRect());
+                frames.push({ w: Math.round(one.width), h: Math.round(one.height), beside: Math.abs(one.top - two.top) < 2, list: list.offsetHeight });
+                if (performance.now() < until) requestAnimationFrame(look);
+                else done(frames);
+            };
+            look();
+        }), CARDS);
+        return button.click().then(() => seen);
+    };
+    for (const [button, name] of [[gridButton, 'grid'], [listButton, 'list']]) {
+        const kept = mia.waitForResponse((r) => r.url().includes('/me/preferences'));
+        const way = await sizes(button);
+        const [first, last] = [way[0], way.at(-1)];
+        expect(new Set(way.map((f) => f.w)).size > 4, `${name}: a card is seen at sizes between ${first.w} and ${last.w} (${new Set(way.map((f) => f.w)).size})`);
+        // A pixel of rounding aside.
+        const after = way.map((f) => f.list).filter((h) => Math.abs(h - first.list) > 3);
+        expect(Math.max(...after) - Math.min(...after) <= 3, `${name}: the list takes its new height at once (${[...new Set(way.map((f) => f.list))]})`);
+        expect(name === 'grid' ? last.h > last.w && last.beside : last.w > first.w || last.w === last.h, `${name}: ${JSON.stringify(last)}`);
+        expect((await kept).ok(), 'the account keeps it');
+        await shot(mia, `glide-3-${name}`);
+    }
+
     step('For you: those that stay close up, the others leave; All: they fade back in');
     await watch('For you');
     expect((await titles()).length === 4, 'four are for them');

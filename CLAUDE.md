@@ -608,7 +608,7 @@ spec is not in the repo: ask the user.
 
 ## Brand and creator pages
 
-- **Discover**: cards glide to their places in a new order, never jump (U; web
+- **Discover** has a grid and a list button beside its title (U 2026-12-30): tall cards side by side or large ones, `discover_view`, kept with the account. Cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small

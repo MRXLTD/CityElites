@@ -21,6 +21,7 @@ New
 - Creators choose the languages they create in from a list. They stand under Good to know on the profile.
 - Brands can choose their niches.
 - Photos on your profile change places when you hold and drag them; the first is the main one.
+- Discover: two round buttons beside the title show the invitations as a list of large cards, as before, or as a grid of two tall cards in a row. The cards glide and change their size on the way, and your choice is remembered on every device.
 - A brand's "3 locations" opens the list of them.
 
 Better

@@ -351,6 +351,9 @@ export const en = {
     /** On the card: what is for today, and what a status sees before everyone else. */
     tonightTag: 'Tonight',
     earlyTag: 'Early access',
+    viewLabel: 'Show invitations as',
+    viewGrid: 'Grid',
+    viewList: 'List',
     sortLabel: 'Sort by',
     sortNear: 'Near you',
     sortNewest: 'Latest',
