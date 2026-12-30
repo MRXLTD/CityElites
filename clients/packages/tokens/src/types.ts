@@ -21,6 +21,7 @@ export const COLOR_KEYS = [
   'positive',
   'negative',
   'warning',
+  'brand', // our own lime, whatever accent a member chose (the New tag)
   'badge', // how many wait, on a menu item; its digits are `onPhoto`
   'switchOn', // a switch that is on: the system's green, never the accent
   'focus', // keyboard focus ring

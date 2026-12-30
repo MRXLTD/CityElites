@@ -93,7 +93,7 @@ struct HomeScreen: View {
             .buttonStyle(.plain)
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
-                PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", title: lead.title, detail: [lead.brand.name, lead.nextDay].compactMap { $0 }.joined(separator: " · "), hero: true)
+                PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", tone: lead.isNew ? .brand : nil, title: lead.title, detail: [lead.brand.name, lead.nextDay].compactMap { $0 }.joined(separator: " · "), hero: true)
             }
             .buttonStyle(.plain)
         } else if loaded {

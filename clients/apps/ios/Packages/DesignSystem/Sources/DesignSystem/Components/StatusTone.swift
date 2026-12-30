@@ -5,6 +5,8 @@ import SwiftUI
 /// accent, done green, off red; over is faded.
 public enum StatusTone: Sendable {
     case warning, bright, accent, positive, negative, neutral
+    /// Our own lime, whatever accent the member chose.
+    case brand
 
     func color(_ theme: Theme) -> Color {
         switch self {
@@ -14,6 +16,7 @@ public enum StatusTone: Sendable {
         case .negative: return theme.negative
         case .bright: return theme.fg
         case .neutral: return theme.fg.opacity(0.65)
+        case .brand: return theme.brand
         }
     }
 }

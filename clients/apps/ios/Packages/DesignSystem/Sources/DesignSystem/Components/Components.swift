@@ -260,7 +260,7 @@ public struct PhotoTag: View {
     private var label: some View {
         HStack(spacing: 5) {
             if let systemImage { Image(systemName: systemImage).font(.system(size: 10, weight: .bold)) }
-            Text(text).controlLabel(size: 11).lineLimit(1)
+            Text(text).controlLabel(size: 11).lineLimit(1).minimumScaleFactor(0.75)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

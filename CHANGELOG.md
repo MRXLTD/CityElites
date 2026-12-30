@@ -14,6 +14,7 @@ between two builds: those lines stand first and move under the next build's numb
 ## On the website since 0.19.0
 
 - Discover: the list button stands before the grid button, as the list is what everybody starts with. On the iPhone with the next build.
+- Discover's tags: New is in our own lime whatever accent you chose, Instant is green, and "Not eligible" is now "By invitation", in a quiet white instead of red. Tags on photos are dark glass in light mode too. On the iPhone with the next build.
 
 ## 0.19.0
 

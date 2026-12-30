@@ -81,8 +81,9 @@ export function PhotoCard({ src, images, shape = 'wide', eyebrow, title, label, 
       {tag ? (
         <span
           className={cx(
-            'ch-caps pointer-events-none absolute flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-2xs',
-            tall ? 'top-3 md:top-4' : 'top-4 md:top-5',
+            'ch-photo-tag ch-caps pointer-events-none absolute flex items-center gap-1.5 rounded-pill py-1 text-2xs',
+            // Tighter on a narrow card: its longest words stand beside the heart.
+            tall ? 'ch-caps-tight top-3 px-2 md:top-4' : 'top-4 px-2.5 md:top-5',
             person ? (tall ? 'right-3 md:right-4' : 'right-4 md:right-5') : tall ? 'left-3 md:left-4' : 'left-4 md:left-5',
             tagState ? glassTones[tagState] : tagTones[tagTone],
           )}

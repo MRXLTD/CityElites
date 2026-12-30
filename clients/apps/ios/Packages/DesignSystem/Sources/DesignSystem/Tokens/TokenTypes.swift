@@ -77,6 +77,7 @@ public struct ThemeColors: Sendable, Hashable {
     public var positive: RGBA
     public var negative: RGBA
     public var warning: RGBA
+    public var brand: RGBA
     public var badge: RGBA
     public var switchOn: RGBA
     public var focus: RGBA
@@ -92,7 +93,7 @@ public struct ThemeColors: Sendable, Hashable {
         bg: RGBA, surface: RGBA, surfaceRaised: RGBA, surfaceGlass: RGBA, surfaceBar: RGBA,
         border: RGBA, borderStrong: RGBA, fg: RGBA, fgMuted: RGBA, fgSubtle: RGBA,
         action: RGBA, actionFg: RGBA, accent: RGBA, accentSoft: RGBA,
-        positive: RGBA, negative: RGBA, warning: RGBA, badge: RGBA, switchOn: RGBA, focus: RGBA,
+        positive: RGBA, negative: RGBA, warning: RGBA, brand: RGBA, badge: RGBA, switchOn: RGBA, focus: RGBA,
         overlay: RGBA, scrim: RGBA, onPhoto: RGBA, onMemberCard: RGBA, memberCardEdge: RGBA,
         qrInk: RGBA, qrPaper: RGBA
     ) {
@@ -113,6 +114,7 @@ public struct ThemeColors: Sendable, Hashable {
         self.positive = positive
         self.negative = negative
         self.warning = warning
+        self.brand = brand
         self.badge = badge
         self.switchOn = switchOn
         self.focus = focus

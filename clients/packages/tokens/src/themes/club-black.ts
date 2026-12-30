@@ -23,6 +23,7 @@ export const clubBlack: Theme = {
     positive: '#8ec5ff',
     negative: '#ef8070',
     warning: '#e8a850',
+    brand: '#e7f400',
     badge: '#d9202e',
     switchOn: '#30d158',
     focus: '#ecd29b',

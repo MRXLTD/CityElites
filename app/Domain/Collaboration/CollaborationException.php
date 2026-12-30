@@ -61,7 +61,7 @@ class CollaborationException extends RuntimeException
     /** @param array<string, mixed> $reasons */
     public static function notEligible(array $reasons): self
     {
-        return new self('not_eligible', 'You do not meet the requirements for this invitation.', ['reasons' => $reasons]);
+        return new self('not_eligible', 'This one is by invitation of the brand.', ['reasons' => $reasons]);
     }
 
     public static function pass(string $why): self

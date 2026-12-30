@@ -60,7 +60,7 @@ export const en = {
     howCta: 'See every step',
     howTitle: 'How it works',
     step1Title: 'Request an invitation',
-    step1Body: 'Browse invitations that match your reach and niche. If you are not eligible, you will know before you ask.',
+    step1Body: 'Browse invitations that match your reach and niche. You will know where you stand before you ask.',
     step2Title: 'Pick a date',
     step2Body: 'Choose one of the dates on offer. The brand confirms it, or it is yours at once with Instant Book, and the conversation opens.',
     step3Title: 'Visit and create',
@@ -150,7 +150,7 @@ export const en = {
       c1Title: 'Apply to join',
       c1Body: 'Tell us your handles, city and niches. We count your followers ourselves and review every application by hand. Once approved, you activate your Member card with its number.',
       c2Title: 'Find your invitations',
-      c2Body: 'Discover shows the invitations for you first, on a map and in a list, near you or in your home city. Some are open by request even when you are not yet eligible.',
+      c2Body: 'Discover shows the invitations for you first, on a map and in a list, near you or in your home city. Others are open by request, or by invitation of the brand.',
       c3Title: 'Pick a date',
       c3Body: 'Request one of the dates on offer, with any extra guests the brand allows. Once the brand confirms, or at once with Instant Book, it is a booking and the conversation opens.',
       c4Title: 'Show your card',
@@ -338,9 +338,10 @@ export const en = {
   },
   discover: {
     title: 'Discover',
-    /** Not eligible, but the brand takes requests all the same. */
+    /** Outside what the brand asks for, but it takes requests all the same. */
     byRequest: 'By request',
-    ineligible: 'Not eligible',
+    /** ... and where only the brand can ask them (never "not eligible", user decision 2026-12-30). */
+    byInvitation: 'By invitation',
     photoN: 'Photo {n}',
     emptyTitle: 'Nothing here yet',
     emptyBody: 'New invitations appear as brands publish them.',
@@ -818,7 +819,7 @@ export const en = {
     minFollowers: 'Minimum followers',
     minFollowersHint: '{count} or more.',
     niches: 'Niches',
-    nichesHint: 'Up to {max}. Creators in other niches see the invitation as ineligible.',
+    nichesHint: 'Up to {max}. For creators in other niches it is by request or by invitation only.',
     guests: 'Guests allowed',
     locations: 'Locations',
     allLocations: 'All locations',
@@ -1573,7 +1574,7 @@ export const en = {
     brand_not_approved: 'We’re still looking at your brand. You can publish and invite once it’s approved.',
     already_requested: 'You already have an active request for this invitation.',
     slot_full: 'That date has no places left.',
-    not_eligible: 'You do not meet the requirements for this invitation.',
+    not_eligible: 'This one is by invitation of the brand.',
     not_bookable: 'This invitation cannot be booked any more.',
     invalid_transition: 'That is no longer possible. Refresh and try again.',
     missing_location: 'Choose a location.',

@@ -28,6 +28,7 @@ export const studio: Theme = {
     positive: '#6fd3a8',
     negative: '#ff8a8a',
     warning: '#f0b45a',
+    brand: '#e7f400',
     badge: '#d9202e',
     switchOn: '#30d158',
     focus: '#9dbaff',

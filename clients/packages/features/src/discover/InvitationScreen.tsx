@@ -106,7 +106,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
         {inv.my_collaboration?.by_brand && !over ? (
           <Banner tone="accent">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
         ) : inv.eligibility && (!inv.eligibility.eligible || inv.opens_at || inv.early_as) ? (
-          <Banner tone={inv.eligibility.eligible ? 'accent' : inv.eligibility.may_request ? 'warning' : 'negative'}>
+          <Banner tone={inv.eligibility.eligible ? 'accent' : inv.eligibility.may_request ? 'warning' : 'neutral'}>
             {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.early', { member: inv.early_as ?? '' })) : reasons.join(' ')}
             {!inv.eligibility.eligible && inv.eligibility.may_request ? ` ${t('invitation.mayRequest')}` : ''}
           </Banner>

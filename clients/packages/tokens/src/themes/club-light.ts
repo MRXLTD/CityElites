@@ -23,6 +23,7 @@ export const clubLight: Theme = {
     positive: '#1f5fbf',
     negative: '#a8321f',
     warning: '#8a5610',
+    brand: '#e7f400',
     badge: '#d9202e',
     switchOn: '#34c759',
     focus: '#80601f',

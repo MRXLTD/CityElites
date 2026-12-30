@@ -5,6 +5,7 @@ import { initials } from './Avatar';
 import { useCardLight } from './cardLight';
 import { CardShimmer } from './CardShimmer';
 import { Icon, type IconProps } from './Icon';
+import { glassTones, type StatusTone } from './Pill';
 
 const press = 'tap outline-focus transition-transform transition-base active:scale-98 focus-visible:outline-2';
 
@@ -22,6 +23,7 @@ export interface PhotoTileProps {
   person?: string;
   /** On glass in the corner: why it is here. */
   tag: string;
+  tagState?: StatusTone;
   title: string;
   detail?: ReactNode;
   /** `hero`: the large one that comes first; `slide`: the same as one of several in a TileRow. */
@@ -32,7 +34,7 @@ export interface PhotoTileProps {
 }
 
 /** A photo with what it is about on it; the whole tile opens it. */
-export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wide, onClick }: PhotoTileProps) {
+export function PhotoTile({ src, person, tag, tagState, title, detail, size = 'photo', wide, onClick }: PhotoTileProps) {
   const hero = size !== 'photo';
   return (
     <div className={cx('relative', size === 'slide' ? 'ch-tile-slide' : hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'ch-tile-wide')}>
@@ -43,7 +45,7 @@ export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wid
           <span aria-hidden="true" className="ch-head absolute inset-x-0 top-1/4 text-center font-display text-6xl text-fg-subtle">{initials(person)}</span>
         ) : null}
         <span aria-hidden="true" className="ch-tile-shade absolute inset-0" />
-        <span className="ch-caps glass absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs text-fg ring-1 ring-border md:left-4 md:top-4">{tag}</span>
+        <span className={cx('ch-photo-tag ch-caps absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs md:left-4 md:top-4', tagState ? glassTones[tagState] : 'glass text-fg ring-1 ring-border')}>{tag}</span>
         <span className={cx('relative flex w-full min-w-0 flex-col text-on-photo', hero ? 'p-4 md:p-5' : 'p-3 md:p-4')}>
           <span className={cx('line-clamp-2 font-display leading-tight', hero ? 'text-2xl md:text-3xl' : 'text-base md:text-lg')}>{title}</span>
           {detail ? <span className="mt-1 truncate text-sm opacity-80">{detail}</span> : null}

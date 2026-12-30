@@ -178,12 +178,12 @@ struct Invitation: Decodable, Sendable, Identifiable {
     var photoTag: PhotoTag? {
         // Not a match, but the brand takes requests all the same.
         if let eligibility, !eligibility.eligible {
-            return eligibility.mayRequest ? PhotoTag("By request", tone: .warning) : PhotoTag("Not eligible", tone: .negative)
+            return eligibility.mayRequest ? PhotoTag("By request", tone: .warning) : PhotoTag("By invitation", tone: .neutral)
         }
         if isTonight { return PhotoTag("Tonight", accent: true) }
         if early == true { return PhotoTag("Early access", accent: true) }
-        if isInstant { return PhotoTag("Instant", systemImage: "clock") }
-        return isNew ? PhotoTag("New") : nil
+        if isInstant { return PhotoTag("Instant", systemImage: "clock", tone: .positive) }
+        return isNew ? PhotoTag("New", tone: .brand) : nil
     }
 
     /// The reasons a creator is not eligible, in the web's words.

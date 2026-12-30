@@ -133,6 +133,8 @@
   letter-spacing: var(--ch-type-control-tracking);
   font-weight: var(--ch-type-control-weight);
 }
+/* With `ch-caps`, where there is hardly room. */
+@utility ch-caps-tight { --ch-type-control-tracking: 0.03em; }
 @utility text-2xs { font-size: 0.6875rem; line-height: 1rem; }
 /* The phone tab bar's labels (Apple's 10pt). */
 @utility text-3xs { font-size: 0.625rem; line-height: 0.875rem; }

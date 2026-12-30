@@ -71,9 +71,10 @@ public struct PhotoCard: View {
             .accessibilityElement(children: .combine)
     }
 
+    /// On a narrow card a long tag gets smaller before it reaches the heart.
     @ViewBuilder
     private var corner: some View {
-        if let person { person.padding(edge) } else if let tag { tag.padding(edge) }
+        if let person { person.padding(edge) } else if let tag { tag.padding(edge).padding(.trailing, isTall ? 40 : 0) }
     }
 
     /// Dark enough under the words on any photo.

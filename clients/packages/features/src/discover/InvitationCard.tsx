@@ -12,11 +12,11 @@ export const isTonight = (inv: Invitation) => inv.slots.some((s) => s.tonight &&
 
 /** One word on the photo: what matters most about it. */
 function tagOf(inv: Invitation): Pick<PhotoCardProps, 'tag' | 'tagIcon' | 'tagTone' | 'tagState'> {
-  if (inv.eligibility && !inv.eligibility.eligible) return inv.eligibility.may_request ? { tag: t('discover.byRequest'), tagState: 'warning' } : { tag: t('discover.ineligible'), tagState: 'negative' };
+  if (inv.eligibility && !inv.eligibility.eligible) return inv.eligibility.may_request ? { tag: t('discover.byRequest'), tagState: 'warning' } : { tag: t('discover.byInvitation'), tagState: 'neutral' };
   if (isTonight(inv)) return { tag: t('discover.tonightTag') };
   if (inv.early) return { tag: t('discover.earlyTag') };
-  if (inv.slots.some((s) => s.instant_book && s.remaining > 0)) return { tag: t('discover.instantTag'), tagIcon: 'time', tagTone: 'neutral' };
-  return inv.created_at && Date.now() - new Date(inv.created_at).getTime() < WEEK ? { tag: t('discover.newBadge'), tagTone: 'neutral' } : {};
+  if (inv.slots.some((s) => s.instant_book && s.remaining > 0)) return { tag: t('discover.instantTag'), tagIcon: 'time', tagState: 'positive' };
+  return inv.created_at && Date.now() - new Date(inv.created_at).getTime() < WEEK ? { tag: t('discover.newBadge'), tagState: 'brand' } : {};
 }
 
 /** An invitation as a creator meets it: large in Discover, tall on Home and wherever several stand in a row. The heart keeps its brand. */

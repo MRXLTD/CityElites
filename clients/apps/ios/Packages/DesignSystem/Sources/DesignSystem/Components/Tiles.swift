@@ -73,15 +73,17 @@ public struct PhotoTile: View {
     private let image: URL?
     private let person: String?
     private let tag: String
+    private let tone: StatusTone?
     private let title: String
     private let detail: String
     private let hero: Bool
 
     /// `person`: whose initials stand there without a photo.
-    public init(image: URL?, person: String? = nil, tag: String, title: String, detail: String = "", hero: Bool = false) {
+    public init(image: URL?, person: String? = nil, tag: String, tone: StatusTone? = nil, title: String, detail: String = "", hero: Bool = false) {
         self.image = image
         self.person = person
         self.tag = tag
+        self.tone = tone
         self.title = title
         self.detail = detail
         self.hero = hero
@@ -90,7 +92,7 @@ public struct PhotoTile: View {
     public var body: some View {
         photo
             .overlay { shade }
-            .overlay(alignment: .topLeading) { PhotoTag(tag).padding(12) }
+            .overlay(alignment: .topLeading) { PhotoTag(tag, tone: tone).padding(12) }
             .overlay(alignment: .bottomLeading) { words }
             .modifier(TileFrame(height: .tall))
             .modifier(TileEdge())

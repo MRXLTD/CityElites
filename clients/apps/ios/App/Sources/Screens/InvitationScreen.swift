@@ -204,10 +204,10 @@ struct InvitationScreen: View {
             // Whoever the brand invited need not fit what it asks for.
             note("\(inv.brand.name) invited you.", symbol: "checkmark.seal", color: theme.accent)
         } else if let e = inv.eligibility {
-            // Red only when they cannot even ask (user decision 2026-12-26).
+            // Quiet when only the brand can ask them, never red (user decision 2026-12-30).
             // Being eligible is the usual thing and says nothing (user decision 2026-12-30).
             if let words = eligibilityWords(inv, e) {
-                let color: Color = e.eligible ? theme.accent : e.mayRequest ? theme.warning : theme.negative
+                let color: Color = e.eligible ? theme.accent : e.mayRequest ? theme.warning : theme.fgMuted
                 note(words, symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color)
             }
         }

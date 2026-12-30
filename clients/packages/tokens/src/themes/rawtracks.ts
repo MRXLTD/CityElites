@@ -28,6 +28,7 @@ export const rawtracks: Theme = {
     positive: '#7ee8a4',
     negative: '#ff5d73',
     warning: '#ffb23f',
+    brand: '#e7f400',
     badge: '#d9202e',
     switchOn: '#30d158',
     focus: '#e7f400',
