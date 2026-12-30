@@ -13,13 +13,17 @@ class BrandLocation extends Model
     protected static function booted(): void
     {
         // Whoever worked only here hears about every place from now on, not about none.
-        static::deleted(fn (self $location) => \App\Domain\Team\TeamMember::query()->where('brand_profile_id', $location->brand_profile_id)
-            ->where('all_locations', false)->whereDoesntHave('locations')->update(['all_locations' => true]));
+        static::deleted(fn (self $location) => self::nobodyWithoutPlaces((int) $location->brand_profile_id));
         static::saving(function (self $l) {
             if ($l->timezone === null || $l->isDirty(['latitude', 'longitude', 'country_code'])) {
                 $l->timezone = \App\Support\Timezones::near((float) $l->latitude, (float) $l->longitude, $l->country_code);
             }
         });
+    }
+
+    public static function nobodyWithoutPlaces(int $brandId): void
+    {
+        \App\Domain\Team\TeamMember::query()->where('brand_profile_id', $brandId)->where('all_locations', false)->whereDoesntHave('locations')->update(['all_locations' => true]);
     }
 
     protected $fillable = [
@@ -37,6 +41,8 @@ class BrandLocation extends Model
         'external_id',
         'one_off',
         'hours',
+        'remote',
+        'radius_km',
     ];
 
     /** What a search result (LocationIQ) becomes. @param array<string, mixed> $found @return array<string, mixed> */
@@ -69,6 +75,9 @@ class BrandLocation extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'one_off' => 'boolean',
+            /** No address: a city a brand without a place of its own works in, and how far around it. */
+            'remote' => 'boolean',
+            'radius_km' => 'integer',
             /** A week of its own (Identity\OpeningHours); null: the brand's. */
             'hours' => 'array',
         ];
@@ -109,6 +118,9 @@ class BrandLocation extends Model
      */
     public function label(): string
     {
+        if ($this->remote) {
+            return trim('Remote · '.$this->city, ' ·');
+        }
         $parts = array_values(array_filter(array_map('trim', explode(',', (string) $this->formatted_address)), fn ($p) => $p !== ''));
         $street = trim((string) $this->address_line1);
         if ($street === '') {

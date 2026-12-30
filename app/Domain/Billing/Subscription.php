@@ -21,7 +21,7 @@ class Subscription extends Model
 
     protected function casts(): array
     {
-        return ['live' => 'boolean', 'price_cents' => 'integer', 'sale_cents' => 'integer', 'sale_until' => 'datetime', 'renews_at' => 'datetime', 'ends_at' => 'datetime', 'past_due_since' => 'datetime', 'synced_at' => 'datetime'];
+        return ['live' => 'boolean', 'price_cents' => 'integer', 'sale_cents' => 'integer', 'sale_until' => 'datetime', 'free_months' => 'integer', 'renews_at' => 'datetime', 'ends_at' => 'datetime', 'past_due_since' => 'datetime', 'synced_at' => 'datetime'];
     }
 
     public function brand(): BelongsTo
@@ -37,6 +37,18 @@ class Subscription extends Model
     public function discount(): BelongsTo
     {
         return $this->belongsTo(Discount::class);
+    }
+
+    /** What it goes on with when the paid year is over, by the month. */
+    public function next(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'next_plan_id');
+    }
+
+    /** Paid by the month or by the year. */
+    public function by(): Period
+    {
+        return Period::tryFrom((string) $this->period) ?? Period::Month;
     }
 
     /** What they pay in, for good. */

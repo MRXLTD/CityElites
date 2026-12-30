@@ -18,18 +18,20 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
     private let counts: [Value: Int]
+    private let alerts: Set<Value>
     private let title: String
     private let trailing: Trailing
     private let page: (Value) -> Page
 
     /// `label` names the slider for VoiceOver; `title` is the open list's own;
-    /// `counts` stand in bubbles beside the tabs' names.
+    /// `counts` stand in bubbles beside the tabs' names, those of `alerts` red.
     public init(
         _ label: String,
         title: String,
         selection: Binding<Value>,
         options: [(value: Value, label: String)],
         counts: [Value: Int] = [:],
+        alerts: Set<Value> = [],
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder page: @escaping (Value) -> Page
     ) {
@@ -38,6 +40,7 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
         _selection = selection
         self.options = options
         self.counts = counts
+        self.alerts = alerts
         self.trailing = trailing()
         self.page = page
     }
@@ -75,7 +78,8 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
                     label,
                     selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
                     options: options,
-                    counts: counts
+                    counts: counts,
+                    alerts: alerts
                 )
                 .scaleEffect(1 - 0.06 * small, anchor: .top)
                 .padding(.horizontal, 20)
@@ -93,9 +97,10 @@ public extension TabPages where Trailing == EmptyView {
         selection: Binding<Value>,
         options: [(value: Value, label: String)],
         counts: [Value: Int] = [:],
+        alerts: Set<Value> = [],
         @ViewBuilder page: @escaping (Value) -> Page
     ) {
-        self.init(label, title: title, selection: selection, options: options, counts: counts, trailing: { EmptyView() }, page: page)
+        self.init(label, title: title, selection: selection, options: options, counts: counts, alerts: alerts, trailing: { EmptyView() }, page: page)
     }
 }
 

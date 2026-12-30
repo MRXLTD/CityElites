@@ -26,9 +26,9 @@
     <tr><td style="padding:36px 28px 32px;font-family:'Plus Jakarta Sans',-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="padding-right:9px;vertical-align:middle;"><img src="{{ url('/gfx/images/brand/mark-email.png') }}" width="30" height="20" alt="" style="display:block;border:0;"></td>
-        <td style="vertical-align:middle;font-size:22px;line-height:26px;font-weight:700;letter-spacing:-0.8px;color:#ffffff;">{{ $markLead }}@if ($markAccent) <span style="color:#e7f400;">{{ $markAccent }}</span>@endif</td>
+        <td style="vertical-align:middle;font-size:22px;line-height:26px;font-weight:800;letter-spacing:-0.4px;color:#ffffff;">{{ $markLead }}@if ($markAccent) <span style="color:#e7f400;">{{ $markAccent }}</span>@endif</td>
       </tr></table>
-      <h1 style="margin:32px 0 14px;font-size:30px;line-height:1.15;font-weight:500;letter-spacing:-0.6px;color:#ffffff;">@yield('heading')</h1>
+      <h1 style="margin:32px 0 14px;font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-0.3px;color:#ffffff;">@yield('heading')</h1>
       @yield('body')
       @hasSection('note')
       <p style="margin:30px 0 0;padding-top:20px;border-top:1px solid #1f1f1f;font-size:13px;line-height:1.6;color:#8a8a8a;">@yield('note')</p>

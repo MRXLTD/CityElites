@@ -13,7 +13,7 @@ import { useInvitations, useSavedBrands } from './queries';
 type Sort = 'near' | 'latest' | 'earliest';
 
 type View = 'grid' | 'list';
-type Show = 'eligible' | 'all' | 'saved';
+type Show = 'eligible' | 'all' | 'saved' | 'remote';
 type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
 type Located = 'asking' | 'device' | 'home' | 'none';
 
@@ -103,11 +103,12 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const items = useMemo(() => {
     const withDistance = all.map((inv) => ({
       inv,
-      km: where && inv.locations.length ? Math.min(...inv.locations.map((l) => distanceKm(where, { lat: l.lat, lng: l.lng }))) : null,
+      km: where && inv.locations.length ? Math.min(...inv.locations.map((l) => Math.max(0, distanceKm(where, { lat: l.lat, lng: l.lng }) - (inv.remote ? (l.radius_km ?? 0) : 0)))) : null,
     }));
     const shown = withDistance.filter(({ inv }) => {
       if (niche && !(inv.niches ?? []).includes(niche)) return false;
       if (show === 'eligible') return inv.eligibility?.eligible ?? true;
+      if (show === 'remote') return inv.remote;
       if (show === 'saved') return !!saved.data?.some((b) => b.username === inv.brand.username);
       return true;
     });
@@ -119,7 +120,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   }, [all, where, niche, show, sort, saved.data]);
 
   const pins: MapPin[] = useMemo(
-    () => items.flatMap(({ inv }) => inv.locations.map((l) => ({ id: inv.id, lat: l.lat, lng: l.lng, label: `${inv.title}, ${inv.brand.name}`, muted: inv.eligibility ? !inv.eligibility.eligible : false }))),
+    () => items.flatMap(({ inv }) => inv.remote ? [] : inv.locations.map((l) => ({ id: inv.id, lat: l.lat, lng: l.lng, label: `${inv.title}, ${inv.brand.name}`, muted: inv.eligibility ? !inv.eligibility.eligible : false }))),
     [items],
   );
 
@@ -200,6 +201,8 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
                   { value: 'eligible', label: t('discover.showEligible') },
                   { value: 'all', label: t('discover.showAll') },
                   { value: 'saved', label: t('discover.showSaved') },
+                  // Only where there are any (user decision 2026-12-30).
+                  ...(show === 'remote' || all.some((i) => i.remote) ? [{ value: 'remote' as const, label: t('locations.remote') }] : []),
                 ]}
                 before={
                   <ChipSelect

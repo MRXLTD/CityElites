@@ -73,15 +73,20 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const inClub = () => brand.getByRole('main').getByRole('button').filter({ hasText: 'Leo Eats' });
     await go(brand, '/club');
     await inClub().first().waitFor();
-    // Leo comes in two days: that visit is called off first.
+    // Leo comes in two days, and a gift is on its way to them: both are called off first.
     const off = await brand.evaluate(async () => {
-        const list = await fetch('/api/v1/collaborations?scope=upcoming', { headers: { Accept: 'application/json' } }).then((r) => r.json());
-        const code = list.data.find((c) => /Leo/.test(JSON.stringify(c.creator ?? c)) && c.offer.title === 'Sunday Brunch Club').code;
         await fetch('/sanctum/csrf-cookie');
         const xsrf = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1]);
-        return (await fetch(`/api/v1/collaborations/${code}/cancel`, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } })).status;
+        const answers = [];
+        for (const scope of ['now', 'upcoming']) {
+            const list = await fetch(`/api/v1/collaborations?scope=${scope}`, { headers: { Accept: 'application/json' } }).then((r) => r.json());
+            for (const c of list.data.filter((c) => /Leo/.test(c.creator.name) && c.status === 'confirmed')) {
+                answers.push((await fetch(`/api/v1/collaborations/${c.code}/cancel`, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } })).status);
+            }
+        }
+        return answers.join();
     });
-    expect(off === 200, `called off (${off})`);
+    expect(off === '200,200', `called off (${off})`);
     await go(brand, '/leo-eats');
     await more(brand);
     await brand.getByRole('button', { name: 'Block Leo Eats' }).click();

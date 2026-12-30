@@ -47,14 +47,14 @@ export function useRefreshPlan() {
 /** The page where they pay. */
 export function useCheckout() {
   const api = useApi();
-  return useMutation({ mutationFn: async ({ plan, currency }: { plan: string; currency: string }) => unwrap(await api.POST('/house/plan/checkout', { body: { plan, currency: currency === 'gbp' ? 'gbp' : 'eur' } })).url });
+  return useMutation({ mutationFn: async ({ plan, currency, period }: { plan: string; currency: string; period: 'month' | 'year' }) => unwrap(await api.POST('/house/plan/checkout', { body: { plan, currency: currency === 'gbp' ? 'gbp' : 'eur', period } })).url });
 }
 
 /** Another plan: the address of the page that confirms it, or null when it is done. */
 export function useChangePlan() {
   const api = useApi();
   const again = useAgain();
-  return useMutation({ mutationFn: async (plan: string) => unwrap(await api.POST('/house/plan/change', { body: { plan } })).url, onSuccess: again });
+  return useMutation({ mutationFn: async (body: { plan: string; period: 'month' | 'year' }) => unwrap(await api.POST('/house/plan/change', { body })).url, onSuccess: again });
 }
 
 export function useEndPlan() {

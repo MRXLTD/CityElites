@@ -8,7 +8,7 @@ import { glassTones, type StatusTone } from './Pill';
 export interface PhotoCardProps {
   /** Cover photo. When missing, a neutral surface is used. */
   src?: string | null;
-  /** All its photos, the cover first; overrides `src`. A large card shows the next two beside the cover, a small one the cover alone. */
+  /** All its photos, the cover first; overrides `src`. The cover fills the card, the others are small round previews at its foot, however many there are (user decision 2026-12-30). */
   images?: string[];
   /**
    * `large`: one in a row on phones, twice as wide as high, its words on the photo.
@@ -56,6 +56,19 @@ export function PhotoFacts({ facts, line }: { facts: { icon: IconName; text: str
   );
 }
 
+/** Only to look at: a card has nothing to swipe, all its photos are there after opening. */
+function Previews({ photos, small, muted }: { photos: string[]; small: boolean; muted?: boolean }) {
+  if (!photos.length) return null;
+  const size = small ? 'size-5' : 'size-7';
+  const more = photos.length - 2;
+  return (
+    <span aria-hidden="true" className="ch-photo-tag flex gap-1 rounded-pill p-1 ring-1 ring-border">
+      {photos.slice(0, more === 1 ? 3 : 2).map((x) => <img key={x} src={x} alt="" loading="lazy" className={cx(size, 'rounded-round object-cover', muted && 'grayscale')} />)}
+      {more > 1 ? <span className={cx(size, 'flex items-center justify-center rounded-round bg-on-photo/15 text-2xs text-on-photo')}>+{more}</span> : null}
+    </span>
+  );
+}
+
 /**
  * An invitation or a booking as a photo with its words (user decision 2026-12-30).
  * The whole card opens it; the title is the button keyboards and screen readers use,
@@ -64,8 +77,7 @@ export function PhotoFacts({ facts, line }: { facts: { icon: IconName; text: str
 export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, title, label, facts = [], tag, tagIcon, tagState = 'accent', person, tagRight = !!person, corner, muted, onClick, className }: PhotoCardProps) {
   const small = shape === 'small';
   const photos = images?.length ? images : src ? [src] : [];
-  const beside = small ? [] : photos.slice(1, 3);
-  const photo = cx('size-full min-w-0 object-cover', muted && 'grayscale');
+  const previews = <Previews photos={photos.slice(1)} small={small} muted={muted} />;
   const name = cx('block w-full text-left font-display tracking-tight line-clamp-2', small ? 'ch-card-title' : 'text-xl leading-tight text-on-photo');
   const heading = onClick ? (
     <button
@@ -92,24 +104,11 @@ export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, t
       <div className={cx('ch-card-photo relative overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border', !small && 'ch-card-wide')}>
         {/* The same element, small or large: a card that changes its size keeps its photo. */}
         {photos[0] ? (
-          <span className={cx('absolute inset-0', beside.length > 0 && 'ch-card-beside')}>
-            <img src={photos[0]} alt="" loading="lazy" className={photo} />
-            {beside.length ? (
-              // The next photos stand beside the first: nothing to swipe on a card, all of them after opening (user decision 2026-12-30).
-              <span className="ch-card-side">
-                {beside.map((x, i) => (
-                  <span key={x} className="relative min-h-0 flex-1">
-                    <img src={x} alt="" loading="lazy" className={cx(photo, 'absolute inset-0')} />
-                    {i === 1 && photos.length > 3 ? <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-scrim/60 font-display text-lg text-on-photo">+{photos.length - 3}</span> : null}
-                  </span>
-                ))}
-              </span>
-            ) : null}
-          </span>
+          <img src={photos[0]} alt="" loading="lazy" className={cx('absolute inset-0 size-full object-cover', muted && 'grayscale')} />
         ) : initialsOf ? (
           <span aria-hidden="true" className="ch-head absolute inset-x-0 top-1/4 text-center font-display text-6xl text-fg-subtle">{initials(initialsOf)}</span>
         ) : null}
-        {small ? null : <span aria-hidden="true" className={cx('ch-card-shade pointer-events-none absolute inset-0', beside.length > 0 && 'ch-card-words')} />}
+        {small ? null : <span aria-hidden="true" className="ch-card-shade pointer-events-none absolute inset-0" />}
         {person ? <span className={cx('pointer-events-none absolute flex', small ? 'left-2.5 top-2.5' : 'left-4 top-3')}>{person}</span> : null}
         {tag ? (
           <span
@@ -132,11 +131,14 @@ export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, t
             {corner}
           </span>
         ) : null}
-        {small ? null : (
-          <span className={cx('pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-on-photo', beside.length > 0 && 'ch-card-words')}>
-            {eyebrow ? <span className="ch-caps truncate text-2xs opacity-85">{eyebrow}</span> : null}
-            {heading}
-            {facts.length ? <PhotoFacts facts={facts} line /> : null}
+        {small ? <span className="pointer-events-none absolute right-2 bottom-2 flex">{previews}</span> : (
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 text-on-photo">
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              {eyebrow ? <span className="ch-caps truncate text-2xs opacity-85">{eyebrow}</span> : null}
+              {heading}
+              {facts.length ? <PhotoFacts facts={facts} line /> : null}
+            </span>
+            <span className="-mr-1 flex shrink-0">{previews}</span>
           </span>
         )}
       </div>

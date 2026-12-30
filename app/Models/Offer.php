@@ -135,6 +135,14 @@ class Offer extends Model
         return $this->isGift() && $this->gift_by !== 'pickup';
     }
 
+    /** Of a brand without a place: nobody goes anywhere. */
+    public function isRemote(): bool
+    {
+        $places = $this->eligibleLocations();
+
+        return $places->isNotEmpty() && $places->every(fn (BrandLocation $l) => $l->remote);
+    }
+
     /** The address typed for this invitation alone (user decision 2026-12-30), or null. */
     public function ownPlace(): ?BrandLocation
     {

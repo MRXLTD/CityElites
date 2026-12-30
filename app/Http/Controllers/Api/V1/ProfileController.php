@@ -147,7 +147,7 @@ class ProfileController extends Controller
             'intro' => $about->intro === null ? null : (string) $about->intro,
             'about' => About::shown($user, $about),
             'about_first' => About::isWritten($about),
-            'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
+            'place' => $cities ? implode(' · ', $cities) : (($first = $p->locations->first())?->remote ? $first->label() : $first?->formatted_address),
             /** What the brand is about; until it says so, what its open invitations are about. */
             'niches' => $niches ?: $topics->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
             'socials' => $socials,

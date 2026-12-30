@@ -53,8 +53,8 @@ export default async function ({ as, shot, step, expect }) {
 
     step('Leo hands in links and pictures, the brand sees them beside what was agreed on');
     await brand.goto('/requests');
-    await brand.getByRole('button', { name: /^Past/ }).click();
-    await brand.getByRole('button', { name: /^Leo Eats/ }).first().click();
+    await brand.getByRole('radio', { name: /^Now/ }).click();
+    await brand.getByRole('button', { name: /Wine pairing/ }).first().click();
     await brand.getByRole('button', { name: 'Request changes' }).waitFor();
     await brand.getByText('What you agreed on').scrollIntoViewIfNeeded();
     await brand.getByRole('button', { name: 'Picture 2' }).waitFor();
@@ -62,7 +62,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('button', { name: 'Request changes' }).click();
     await brand.getByLabel('What should change?').fill('One more picture, please.');
     await brand.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
-    await brand.getByText('You asked for changes').waitFor();
+    await brand.getByText('Changes requested').first().waitFor();
     const leo = await as('influencer2');
     await leo.goto('/bookings');
     await leo.getByRole('radio', { name: /^Now/ }).click();
@@ -79,6 +79,8 @@ export default async function ({ as, shot, step, expect }) {
     if ((await tick.getAttribute('aria-checked')) !== 'true') await tick.click();
     await shot(leo, 'perks-16-deliver');
     await again.getByRole('button', { name: 'Resubmit delivery' }).click();
+    await leo.waitForURL(/\/inbox\/C[A-Z]{4}$/);
+    await leo.goto(leo.url().replace('/inbox/', '/bookings/'));
     await leo.getByText('round 2').waitFor();
     await leo.getByRole('button', { name: 'Picture 3' }).waitFor();
     await shot(leo, 'perks-17-delivered');

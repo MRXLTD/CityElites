@@ -6,6 +6,7 @@ use Illuminate\Validation\ValidationException;
 use App\Domain\Identity\Languages;
 use App\Domain\Billing\PlanException;
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\Places;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Identity\About;
@@ -586,56 +587,53 @@ class UserController extends Controller
      * note on this tradeoff); an admin editing a brand's locations is
      * expected to already have or look up the coordinates.
      */
-    public function storeBrandLocation(Request $request, User $user): RedirectResponse
+    public function storeBrandLocation(Request $request, User $user, Places $places): RedirectResponse
     {
         $profile = $user->brandProfile;
-
         abort_unless($profile, 404);
+        // In place of one it has: creators booked there are asked about the new address.
+        if ($old = $profile->locations()->find((int) $request->input('replaces'))) {
+            $places->change($old, $this->brandPlace($request, $old->remote), $user);
 
-        if ($profile->locations()->count() >= BrandProfile::MAX_LOCATIONS) {
-            return redirect()->route('admin.users.edit', $user)->withErrors(
-                'A brand can have up to '.BrandProfile::MAX_LOCATIONS.' locations.'
-            );
+            return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Location changed. Creators booked there are asked.');
         }
-
-        $validated = $request->validate([
-            'formatted_address' => ['required', 'string', 'max:500'],
-            'address_line1' => ['nullable', 'string', 'max:255'],
-            'city' => ['nullable', 'string', 'max:255'],
-            'admin_area' => ['nullable', 'string', 'max:255'],
-            'country' => ['nullable', 'string', 'max:255'],
-            'country_code' => ['nullable', 'string', 'max:2'],
-            'postal_code' => ['nullable', 'string', 'max:32'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ]);
-
-        $profile->locations()->create([
-            ...$validated,
-            'provider' => 'admin',
-        ]);
-        $profile->completeIfReady();
+        $places->add($profile, $this->brandPlace($request));
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Location added.');
     }
 
-    public function destroyBrandLocation(User $user, BrandLocation $brandLocation): RedirectResponse
+    public function destroyBrandLocation(Request $request, User $user, BrandLocation $brandLocation, Places $places): RedirectResponse
     {
         abort_unless($brandLocation->brand_profile_id === $user->brandProfile?->id, 403);
-
-        if ($user->brandProfile->locations()->count() <= 1) {
+        $others = $user->brandProfile->locations()->whereKeyNot($brandLocation->id)->get();
+        if ($others->isEmpty()) {
             return redirect()->route('admin.users.edit', $user)->withErrors('A brand needs at least one location.');
         }
-
-        if ($brandLocation->isInUse()) {
-            return redirect()->route('admin.users.edit', $user)->withErrors(
-                'This location is used by an invitation or an open booking and can\'t be removed.'
-            );
+        $instead = $others->firstWhere('id', (int) $request->input('instead')) ?? ($brandLocation->remote ? $others->first() : null);
+        if ($instead === null && $brandLocation->isInUse()) {
+            return redirect()->route('admin.users.edit', $user)->withErrors('An invitation or an open booking uses this location. Choose another one for them.');
         }
-
-        $brandLocation->delete();
+        $places->remove($brandLocation, $instead, $user);
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Location removed.');
+    }
+
+    /** @return array<string, mixed> */
+    private function brandPlace(Request $request, ?bool $remote = null): array
+    {
+        if ($remote ?? $request->boolean('remote')) {
+            $data = $request->validate(['location_id' => ['required', 'integer', Rule::exists('locations', 'id')->whereNotNull('latitude')], 'radius_km' => ['required', Rule::in(Places::RADIUS)]], ['location_id.required' => 'Pick the city from the list.']);
+
+            return Places::area((int) $data['location_id'], (int) $data['radius_km']);
+        }
+
+        return $request->validate([
+            'formatted_address' => ['required', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'country' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]) + ['provider' => 'admin', 'address_line1' => null];
     }
 
     /**

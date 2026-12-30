@@ -162,6 +162,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::post('collaborations/{collaboration:code}/gift/received', [CollaborationController::class, 'received'])->name('api.v1.collaborations.gift.received');
     Route::post('collaborations/{collaboration:code}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
     Route::post('collaborations/{collaboration:code}/changes', [CollaborationController::class, 'requestChanges'])->name('api.v1.collaborations.changes');
+    Route::post('collaborations/{collaboration:code}/start', [CollaborationController::class, 'start'])->name('api.v1.collaborations.start');
     Route::post('collaborations/{collaboration:code}/arrival', [CollaborationController::class, 'arrival'])->name('api.v1.collaborations.arrival');
     Route::post('collaborations/{collaboration:code}/objection', [CollaborationController::class, 'object'])->name('api.v1.collaborations.object');
     Route::post('collaborations/{collaboration:code}/delivery/extend', [CollaborationController::class, 'extendDelivery'])->name('api.v1.collaborations.extend');
@@ -192,6 +193,8 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::get('locations', [House\LocationController::class, 'index'])->name('api.v1.house.locations.index');
         Route::get('locations/search', [House\LocationController::class, 'search'])->middleware('throttle:geocode')->name('api.v1.house.locations.search');
         Route::post('locations', [House\LocationController::class, 'store'])->middleware('manager')->name('api.v1.house.locations.store');
+        Route::get('locations/cities', [House\LocationController::class, 'cities'])->middleware('throttle:120,1')->name('api.v1.house.locations.cities');
+        Route::patch('locations/{location}', [House\LocationController::class, 'update'])->middleware('manager')->name('api.v1.house.locations.update');
         Route::put('locations/{location}/hours', [House\LocationController::class, 'hours'])->middleware('manager')->name('api.v1.house.locations.hours');
         Route::delete('locations/{location}', [House\LocationController::class, 'destroy'])->middleware('manager')->name('api.v1.house.locations.destroy');
         Route::get('team', [House\TeamController::class, 'index'])->middleware('manager')->name('api.v1.house.team.index');

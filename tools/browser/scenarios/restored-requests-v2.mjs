@@ -44,7 +44,9 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(invited.status === 201, `invited (${invited.status} ${JSON.stringify(invited.body)?.slice(0, 160)})`);
     await go(brand, '/requests');
     await brand.getByRole('radio', { name: /^Requests/ }).click();
-    await brand.getByRole('button', { name: /^Sent/ }).click();
+    // Once the page has slid there.
+    await brand.waitForTimeout(1000);
+    await brand.getByRole('button', { name: 'Sent', exact: true }).click();
     await brand.getByRole('button', { name: /Mia Travels/ }).first().waitFor();
     await shot(brand, 'restored-sent');
     await go(mia, `/bookings/${invited.body.code}`);
@@ -77,11 +79,11 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(await mia.getByText('Line 25', { exact: true }).isVisible(), 'what was in view is still there');
     expect((await box.evaluate((el) => el.scrollTop)) > 600, 'the page grew above what is being read');
 
-    step('Enter begins a new line; only Send sends');
+    step('Shift and Enter begins a new line; Send sends');
     const field = mia.getByLabel('Write a message');
     await field.click();
     await mia.keyboard.type('One');
-    await mia.keyboard.press('Enter');
+    await mia.keyboard.press('Shift+Enter');
     await mia.keyboard.type('Two');
     expect((await field.inputValue()) === 'One\nTwo', 'both lines wait in the field');
     await mia.getByRole('button', { name: 'Send', exact: true }).click();

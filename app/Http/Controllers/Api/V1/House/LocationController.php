@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Api\V1\House;
 use App\Domain\Billing\Feature;
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\CollaborationException;
+use App\Domain\Collaboration\Near;
+use App\Domain\Collaboration\Places;
 use App\Domain\Identity\OpeningHours;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\House\PlaceRequest;
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
+use App\Models\Location;
 use App\Services\LocationIqService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +29,7 @@ class LocationController extends Controller
     /**
      * List locations
      *
-     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool}
+     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, remote: bool, radius_km: int|null, city_id: int|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool, remote: bool, radius: list<int>}
      */
     public function index(Request $request): array
     {
@@ -60,28 +64,61 @@ class LocationController extends Controller
     }
 
     /**
+     * Search cities
+     *
+     * For a brand without a place of its own: where it works. By name prefix, largest first.
+     *
+     * @return array{data: list<array{id: int, name: string, country: string|null}>}
+     */
+    public function cities(Request $request): array
+    {
+        $this->brand($request);
+        $q = trim((string) $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']])['q']);
+
+        return ['data' => Location::startingWith($q)];
+    }
+
+    /**
      * Add a location
      *
-     * By the `place_id` of a result from the search above.
+     * By the `place_id` of a result from the search above. A brand without a
+     * place of its own adds a city instead (`city_id` from the search for
+     * cities, with `radius_km`). The first of the other kind changes the brand
+     * over: the ones it had are gone, which is refused while live invitations
+     * or open bookings use them.
      *
-     * @return array{data: list<array{id: int, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool}
+     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, remote: bool, radius_km: int|null, city_id: int|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool, remote: bool, radius: list<int>}
      */
-    public function store(Request $request): array
+    public function store(PlaceRequest $request, Places $places): array
     {
         $brand = $this->brand($request);
-        $placeId = (string) $request->validate(['place_id' => ['required', 'string', 'max:255']])['place_id'];
-
-        if ($brand->locations()->count() >= BrandProfile::MAX_LOCATIONS) {
-            throw ValidationException::withMessages(['place_id' => 'You can add up to '.BrandProfile::MAX_LOCATIONS.' locations.']);
+        // What the plan leaves out comes first, unless the brand changes over and has none left of the old ones.
+        if ($brand->locations()->where('remote', ! $request->filled('city_id'))->doesntExist()) {
+            Plans::require($brand, Feature::Locations);
         }
-        Plans::require($brand, Feature::Locations);
-        $r = Cache::get(BrandLocation::searchKey($brand, $placeId));
-        if (! is_array($r)) {
-            throw ValidationException::withMessages(['place_id' => 'Search for the address again, then pick it from the list.']);
-        }
+        $places->add($brand, $this->picked($request, $brand));
 
-        $brand->locations()->create(BrandLocation::attributesFrom($r));
-        $brand->completeIfReady();
+        return $this->listing($brand->fresh());
+    }
+
+    /**
+     * Change a location
+     *
+     * Another address (`place_id`) or city (`city_id`, `radius_km`) in its
+     * place. Invitations follow; undecided requests go on there, and creators
+     * booked there are asked: until they agree, their booking keeps the old address.
+     *
+     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, remote: bool, radius_km: int|null, city_id: int|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool, remote: bool, radius: list<int>}
+     */
+    public function update(PlaceRequest $request, BrandLocation $location, Places $places): array
+    {
+        $brand = $this->brand($request);
+        abort_unless($location->brand_profile_id === $brand->id && ! $location->one_off, 404);
+        $new = $this->picked($request, $brand);
+        if ((bool) ($new['remote'] ?? false) !== (bool) $location->remote) {
+            throw ValidationException::withMessages(['location' => 'Add it as a new one instead.']);
+        }
+        $places->change($location, $new, $request->user());
 
         return $this->listing($brand->fresh());
     }
@@ -89,24 +126,47 @@ class LocationController extends Controller
     /**
      * Remove a location
      *
-     * Not the last one, and not one an invitation or open booking still uses.
+     * Not the last one. While an invitation or an open booking uses it,
+     * `instead` names another of yours: invitations move there, and creators
+     * booked are asked, as when it changes.
      *
-     * @return array{data: list<array{id: int, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool}
+     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, remote: bool, radius_km: int|null, city_id: int|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool, remote: bool, radius: list<int>}
      */
-    public function destroy(Request $request, BrandLocation $location): array
+    public function destroy(Request $request, BrandLocation $location, Places $places): array
     {
         $brand = $this->brand($request);
-        abort_unless($location->brand_profile_id === $brand->id, 404);
+        abort_unless($location->brand_profile_id === $brand->id && ! $location->one_off, 404);
+        $instead = $request->validate(['instead' => ['nullable', 'integer']])['instead'] ?? null;
+        $others = $brand->locations()->whereKeyNot($location->id)->get();
 
-        if ($brand->locations()->count() <= 1) {
+        if ($others->isEmpty()) {
             throw ValidationException::withMessages(['location' => 'You need at least one business location.']);
         }
-        if ($location->isInUse()) {
-            throw ValidationException::withMessages(['location' => 'An invitation or an open booking uses this location. Change those first.']);
+        // The nearest of a remote brand's other cities takes over by itself.
+        $instead = $location->remote
+            ? $others->sortBy(fn (BrandLocation $l) => Near::km((float) $l->latitude, (float) $l->longitude, (float) $location->latitude, (float) $location->longitude))->first()
+            : $others->firstWhere('id', $instead);
+        if ($instead === null && $location->isInUse()) {
+            throw ValidationException::withMessages(['location' => 'An invitation or an open booking uses this location. Choose another one for them.']);
         }
-        $location->delete();
+        $places->remove($location, $instead, $request->user());
 
-        return $this->listing($brand);
+        return $this->listing($brand->fresh());
+    }
+
+    /** @return array<string, mixed> the address or the city somebody picked */
+    private function picked(PlaceRequest $request, BrandProfile $brand): array
+    {
+        $data = $request->validated();
+        if (isset($data['city_id'])) {
+            return Places::area((int) $data['city_id'], (int) $data['radius_km']);
+        }
+        $found = Cache::get(BrandLocation::searchKey($brand, $data['place_id']));
+        if (! is_array($found)) {
+            throw ValidationException::withMessages(['place_id' => 'Search for the address again, then pick it from the list.']);
+        }
+
+        return BrandLocation::attributesFrom($found);
     }
 
     /**
@@ -115,7 +175,7 @@ class LocationController extends Controller
      * The seven days, 1 = Monday, both times empty = closed; null: the same as
      * the brand's own, in its About.
      *
-     * @return array{data: list<array{id: int, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool}
+     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, remote: bool, radius_km: int|null, city_id: int|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, max: int, profile_complete: bool, remote: bool, radius: list<int>}
      */
     public function hours(Request $request, BrandLocation $location): array
     {
@@ -139,7 +199,15 @@ class LocationController extends Controller
                 'in_use' => (bool) $l->isInUse(),
                 /** A week of its own (1 = Monday, `opens` null = closed); null: the brand's, in `hours` below. */
                 'hours' => $l->hours,
+                /** A city this brand works in, without an address: `radius_km` around it. */
+                'remote' => (bool) $l->remote,
+                'radius_km' => $l->radius_km === null ? null : (int) $l->radius_km,
+                'city_id' => $l->remote ? (int) $l->external_id : null,
             ])->all(),
+            /** No place of its own: `data` are cities. */
+            'remote' => (bool) $brand->locations()->where('remote', true)->exists(),
+            /** The distances around a city to choose from, in kilometres. */
+            'radius' => Places::RADIUS,
             'hours' => OpeningHours::ofBrand($brand),
             'max' => BrandProfile::MAX_LOCATIONS,
             'profile_complete' => (bool) $brand->profile_completed_at,

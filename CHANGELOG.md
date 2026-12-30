@@ -13,6 +13,23 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## On the website since 0.19.1
 
+- Plans can be paid by the year, for less: a switch between Monthly and Yearly beside Euro and British Pound. The admin sets for each plan what a year saves: a percentage, an amount in both currencies, or free months. The saving stands beside the price, with what it comes to a month. From months to a year at once, the other way when the paid year is over.
+- A brand can change the address of a location, or remove one that is in use by moving its invitations and bookings to another. Creators who are booked are asked first.
+- Brands without a place of their own can be Remote: they choose the cities they work in and how far around them. Their invitations say Remote and have a filter of their own in Discover, and the creator starts the collaboration with a button in place of the check-in.
+- Every card of an invitation looks the same, however many photos it has: the first one fills it, the others are small round previews at the bottom right.
+- A booking's page: "What you asked for" and "About" are plain text, nothing to unfold. Proposing another date, withdrawing and cancelling are buttons, on a desktop in the right column. Whatever the conversation shows, such as a delivery, a new date or a completed collaboration, leads there.
+- Error pages have our own look.
+- Large titles are bold and the wordmark is bolder. The glow at the foot of a page is much fainter.
+- Bookings have three tabs, Now, Upcoming and Requests, with past ones behind a round button. Now holds what is happening today and what is being delivered. Requests can be read by All, Incoming or Sent.
+- What a brand's plan leaves out stays where it is, dimmed, and says which plan opens it.
+- Fields with a least or a most number of characters count along below them.
+- Joining: one page to request access; creators and brands give their country and city (Latvia, Estonia, Lithuania and Finland at first) and confirm their email with a code. While we look at a request, its page says so; one we declined can be asked again after a while, with a reminder by email.
+- Whoever is approved is welcomed with a film.
+- In a brand's team everybody is a Manager or Staff. Staff do everything with invitations and bookings; the plan, the team and the brand's settings are for managers. The owner can hand the brand on.
+- A brand's profile shows its open invitations, its past collaborations and its collaborators, and counts its followers. The username stands under every network.
+- Ratings read "4.9/5" with a verified badge, "5/5" when it is five.
+- Everybody's card has one size; City Elites stand a little larger. Niches stand in one line that a button unfolds. What stands below a slider of tabs slides along with it.
+- A change of the accent colour fades. Two sounds in place of three: one for conversations, one for everything else.
 - Discounts on plans, made in the admin: a percentage or an amount, for some payments or for good, for new brands, for a first paid plan or for brands that pay already. Stripe takes them off by itself. The price lists show the new price large and the old one struck through; while one runs for new brands, the plans also stand on Home. Free months come first and don't use a discount up.
 - Brands can pay in Euro or British Pound, with a switch on the price lists. The first paid plan decides it, and it stays that way. The admin sets both prices of every plan, and both amounts of a discount.
 - App settings: Email and Push stand above the list, on the line of its title.

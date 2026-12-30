@@ -74,9 +74,10 @@ export function Deadline({ days, limits, onChange }: { days: number; limits: Opt
 export type OwnPlace = { place_id: string | null; label: string };
 
 /** Where it takes place: the brand's locations, ticked, or an address for this invitation alone (user decision 2026-12-30). */
-export function WherePicker({ locations, hours, dates = [], value, own, onChange, onOwn }: { locations: Options['locations']; /** The brand's usual week. */ hours?: Week; /** What is set for each date: a place with other hours, or closed, is said right below. */ dates?: SetHours[]; value: Places; own: OwnPlace | null; onChange: (next: Places) => void; onOwn: (place: OwnPlace | null) => void }) {
+export function WherePicker({ locations, hours, dates = [], value, own, remote, pickup, onChange, onOwn }: { /** Cities, no addresses: nobody goes anywhere, only a gift is collected at one. */ remote?: boolean; pickup?: boolean; locations: Options['locations']; /** The brand's usual week. */ hours?: Week; /** What is set for each date: a place with other hours, or closed, is said right below. */ dates?: SetHours[]; value: Places; own: OwnPlace | null; onChange: (next: Places) => void; onOwn: (place: OwnPlace | null) => void }) {
   const ids = locations.map((l) => l.id);
-  const notices = own ? [] : placesNotices(locations.filter((l) => value.all || value.ids.includes(l.id)), hours, dates);
+  const cities = remote && !pickup;
+  const notices = own || remote ? [] : placesNotices(locations.filter((l) => value.all || value.ids.includes(l.id)), hours, dates);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
@@ -96,7 +97,7 @@ export function WherePicker({ locations, hours, dates = [], value, own, onChange
   return (
     <div className="flex flex-col gap-3">
       <Card tone="list" padding="none">
-        {locations.map((l) => (
+        {(remote && pickup ? [] : locations).map((l) => (
           <div key={l.id} className="flex items-center gap-3 py-1 pr-2 pl-4">
             <Icon name="pin" size="sm" className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1">{l.label}</span>
@@ -113,11 +114,12 @@ export function WherePicker({ locations, hours, dates = [], value, own, onChange
             <Checkbox label={own.label} checked onCheckedChange={() => onOwn(null)} />
           </div>
         ) : null}
-        <button type="button" aria-expanded={searching} onClick={() => setSearching((s) => !s)} className="tap flex min-h-13 w-full items-center gap-3 px-4 text-left text-accent outline-focus -outline-offset-2 focus-visible:outline-2">
+        {cities ? null : <button type="button" aria-expanded={searching} onClick={() => setSearching((s) => !s)} className="tap flex min-h-13 w-full items-center gap-3 px-4 text-left text-accent outline-focus -outline-offset-2 focus-visible:outline-2">
           <Icon name="search" size="sm" />
-          {t('editor.anotherAddress')}
-        </button>
+          {t(remote ? 'editor.pickupAddress' : 'editor.anotherAddress')}
+        </button>}
       </Card>
+      {cities ? <p className="px-1 text-sm text-fg-muted">{t('editor.remoteHint')}</p> : null}
       {notices.length ? <Banner tone="warning">{notices.map((n) => <span key={n} className="block">{n}</span>)}</Banner> : null}
       {searching ? (
         <>

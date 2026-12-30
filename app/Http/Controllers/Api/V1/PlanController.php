@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Billing\Currency;
 use App\Domain\Billing\Discount;
 use App\Domain\Billing\Discounts;
+use App\Domain\Billing\Period;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\Plans;
 use App\Domain\Billing\Referrals;
@@ -23,11 +24,13 @@ class PlanController extends Controller
      * many free months both get. `sale` is what a new brand pays instead: `off`
      * is "20%" or "€10", `months` how many payments it is for (null = all of
      * them), `until` the last moment to choose it. `prices` has the same for
-     * every currency in `currencies` (eur, gbp), the usual one first.
+     * every currency in `currencies` (eur, gbp), the usual one first, and in `year`
+     * what a whole year costs when it is paid at once: `full_cents` is twelve
+     * months, and what it saves is `off` ("20%", "€100") or `free_months`.
      *
      * @unauthenticated
      *
-     * @return array{currency: string, currencies: list<string>, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, prices: list<array{currency: string, price_cents: int, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null}>}>, same: bool, welcome: array{months: int, plan: string}|null, referral: array{name: string, image_url: string|null, months: int}|null}
+     * @return array{currency: string, currencies: list<string>, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, prices: list<array{currency: string, price_cents: int, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, year: array{price_cents: int, full_cents: int, off: string|null, free_months: int|null}|null}>}>, same: bool, welcome: array{months: int, plan: string}|null, referral: array{name: string, image_url: string|null, months: int}|null}
      */
     public function __invoke(Request $request): array
     {
@@ -43,7 +46,7 @@ class PlanController extends Controller
             'currencies' => self::codes($currencies),
             'plans' => $plans->map(fn (Plan $p) => self::describe($p) + [
                 'sale' => self::sale($p, Discounts::forNew($p)),
-                'prices' => array_map(fn (Currency $in) => ['currency' => $in->value, 'price_cents' => (int) $p->priceIn($in), 'sale' => self::sale($p, Discounts::forNew($p, $in), $in)], $currencies),
+                'prices' => array_map(fn (Currency $in) => ['currency' => $in->value, 'price_cents' => (int) $p->priceIn($in), 'sale' => self::sale($p, Discounts::forNew($p, $in), $in), 'year' => self::year($p, $in)], $currencies),
             ])->values()->all(),
             /** No plan leaves anything out: say that once instead of three equal lists. */
             'same' => $plans->every(fn (Plan $p) => $p->isComplete()),
@@ -67,6 +70,14 @@ class PlanController extends Controller
             'months' => $discount->months === null ? null : (int) $discount->months,
             'until' => $discount->ends_at?->toIso8601String(),
         ];
+    }
+
+    /** Paid by the year. @return array{price_cents: int, full_cents: int, off: string|null, free_months: int|null}|null */
+    public static function year(Plan $plan, Currency $in): ?array
+    {
+        $price = $plan->priceIn($in, Period::Year);
+
+        return $price === null ? null : ['price_cents' => $price, 'full_cents' => (int) $plan->priceIn($in) * 12] + $plan->yearSaves($in);
     }
 
     /** @return array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>} */

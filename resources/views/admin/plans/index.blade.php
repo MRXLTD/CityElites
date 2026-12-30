@@ -3,7 +3,9 @@
 @section('title', 'Plans')
 @section('page_title', 'Plans')
 
-@php($money = fn (int $cents) => \App\Domain\Billing\Plan::money($cents))
+@php
+    $money = fn (int $cents) => \App\Domain\Billing\Plan::money($cents);
+@endphp
 
 @section('content')
 
@@ -49,6 +51,35 @@
                                     <div class="input-group mt-2"><span class="input-group-text">£</span><input type="number" step="0.01" min="1" max="10000" name="plans[{{ $plan->id }}][price_gbp]" value="{{ old("plans.{$plan->id}.price_gbp", $plan->price_gbp_cents === null ? '' : rtrim(rtrim(number_format($plan->price_gbp_cents / 100, 2, '.', ''), '0'), '.')) }}" placeholder="{{ $plan->isFree() ? '0' : 'No price yet' }}" class="form-control" aria-label="{{ $plan->name }}: price a month in pounds"></div>
                                     @if ($oldPrices[$plan->id] ?? 0)<div class="text-secondary small mt-1">{{ $oldPrices[$plan->id] }} {{ $oldPrices[$plan->id] === 1 ? 'brand pays' : 'brands pay' }} an earlier price.</div>@endif
                                     @if ($plan->isFree())<div class="text-secondary small mt-1">With a price, no plan is free any more: brands on it keep it for another month, then they have to choose one. Everything they have stays.</div>@endif
+                            </td>
+                        @endforeach
+                    </tr>
+                    <tr>
+                        <th class="text-wrap">Paid by the year<div class="text-secondary small fw-normal">Twelve months at once, for less. Brands choose Monthly or Yearly once a plan has this. Discounts below are for monthly payments.</div></th>
+                        @foreach ($plans as $plan)
+                            <td>
+                                @if ($plan->isFree())
+                                    <span class="text-secondary">Costs nothing.</span>
+                                @else
+                                    @php
+                                        $kind = old("plans.{$plan->id}.year_kind", $plan->year_off_kind);
+                                        $amount = fn (int $cents) => $plan->year_off_kind === 'amount' && $cents ? rtrim(rtrim(number_format($cents / 100, 2, '.', ''), '0'), '.') : '';
+                                    @endphp
+                                    <div data-year>
+                                        <select name="plans[{{ $plan->id }}][year_kind]" class="form-select" aria-label="{{ $plan->name }}: what a year saves" onchange="this.closest('[data-year]').querySelectorAll('[data-kind]').forEach((e) => { e.hidden = e.dataset.kind !== this.value })">
+                                            @foreach (['' => 'Only by the month', 'percent' => 'Percent off', 'amount' => 'Amount off', 'months' => 'Free months'] as $value => $words)<option value="{{ $value }}" @selected((string) $kind === $value)>{{ $words }}</option>@endforeach
+                                        </select>
+                                        <div class="input-group mt-2" data-kind="percent" @if ($kind !== 'percent') hidden @endif><input type="number" min="0" max="50" name="plans[{{ $plan->id }}][year_percent]" value="{{ old("plans.{$plan->id}.year_percent", $plan->year_off_kind === 'percent' ? $plan->year_off : '') }}" placeholder="0" class="form-control" aria-label="{{ $plan->name }}: percent off a year"><span class="input-group-text">%</span></div>
+                                        <div data-kind="amount" @if ($kind !== 'amount') hidden @endif>
+                                            <div class="input-group mt-2"><span class="input-group-text">€</span><input type="number" step="0.01" min="0" name="plans[{{ $plan->id }}][year_amount]" value="{{ old("plans.{$plan->id}.year_amount", $amount($plan->year_off)) }}" class="form-control" aria-label="{{ $plan->name }}: euros off a year"></div>
+                                            <div class="input-group mt-2"><span class="input-group-text">£</span><input type="number" step="0.01" min="0" name="plans[{{ $plan->id }}][year_amount_gbp]" value="{{ old("plans.{$plan->id}.year_amount_gbp", $amount($plan->year_off_gbp)) }}" class="form-control" aria-label="{{ $plan->name }}: pounds off a year"></div>
+                                        </div>
+                                        <div class="input-group mt-2" data-kind="months" @if ($kind !== 'months') hidden @endif><input type="number" min="0" max="6" name="plans[{{ $plan->id }}][year_months]" value="{{ old("plans.{$plan->id}.year_months", $plan->year_off_kind === 'months' ? $plan->year_off : '') }}" placeholder="0" class="form-control" aria-label="{{ $plan->name }}: free months in a year"><span class="input-group-text">of 12 free</span></div>
+                                        @if ($plan->priceIn(\App\Domain\Billing\Currency::Eur, \App\Domain\Billing\Period::Year) !== null)
+                                            <div class="text-secondary small mt-1">{{ collect(\App\Domain\Billing\Currency::cases())->filter(fn ($c) => $plan->priceIn($c, \App\Domain\Billing\Period::Year) !== null)->map(fn ($c) => $c->money($plan->priceIn($c, \App\Domain\Billing\Period::Year)))->implode(' or ') }} a year.</div>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                         @endforeach
                     </tr>

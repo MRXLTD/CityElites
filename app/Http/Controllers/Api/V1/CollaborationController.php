@@ -391,11 +391,23 @@ class CollaborationController extends Controller
     }
 
     /**
+     * Start a collaboration
+     *
+     * Creators, on the day, with a brand that has no place of its own (`remote`):
+     * in place of the card. The brand may confirm it or say that it did not happen.
+     */
+    public function start(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        return $this->present($request, $this->machine->start($this->owned($request, $collaboration), $request->user()));
+    }
+
+    /**
      * Say whether the creator came
      *
      * After a visit nobody was scanned for: first the brand is asked, after
      * three days of silence the creator (`arrived` / `not_arrived` in
-     * `available_actions`).
+     * `available_actions`). Without a place of its own the brand answers the
+     * same way once the creator has started.
      */
     public function arrival(Request $request, Collaboration $collaboration): CollaborationResource
     {

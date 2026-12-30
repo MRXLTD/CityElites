@@ -169,11 +169,40 @@ export function useLocationSearch(q: string) {
   });
 }
 
+/** An address from the search, or, without a place of their own, a city and how far around it. */
+export type PickedPlace = { place_id: string } | { city_id: number; radius_km: Radius };
+export type Radius = NonNullable<components['schemas']['PlaceRequest']['radius_km']>;
+
+/** Cities a brand without a place of its own works in. */
+export function useAreaCities(q: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['house', 'area-cities', q],
+    queryFn: async () => unwrap(await api.GET('/house/locations/cities', { params: { query: { q } } })),
+    enabled: q.trim().length >= 2,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Another address (or city) in place of one: whoever is booked there is asked. */
+export function useChangeLocation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, picked }: { id: number; picked: PickedPlace }) => unwrap(await api.PATCH('/house/locations/{location}', { params: { path: { location: id } }, body: picked })),
+    onSuccess: (data) => {
+      qc.setQueryData(['house', 'locations'], data);
+      void qc.invalidateQueries({ queryKey: ['house', 'options'] });
+      void qc.invalidateQueries({ queryKey: ['house', 'invitations'] });
+    },
+  });
+}
+
 export function useAddLocation() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (placeId: string) => unwrap(await api.POST('/house/locations', { body: { place_id: placeId } })),
+    mutationFn: async (picked: PickedPlace) => unwrap(await api.POST('/house/locations', { body: picked })),
     onSuccess: (data) => {
       qc.setQueryData(['house', 'locations'], data);
       void qc.invalidateQueries({ queryKey: ['house', 'options'] });
@@ -186,7 +215,7 @@ export function useRemoveLocation() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: number) => unwrap(await api.DELETE('/house/locations/{location}', { params: { path: { location: id } } })),
+    mutationFn: async ({ id, instead }: { id: number; /** Where its invitations and bookings go. */ instead?: number }) => unwrap(await api.DELETE('/house/locations/{location}', { params: { path: { location: id }, query: { instead } } })),
     onSuccess: (data) => {
       qc.setQueryData(['house', 'locations'], data);
       void qc.invalidateQueries({ queryKey: ['house', 'options'] });
@@ -199,9 +228,10 @@ export type ClubFilters = Omit<NonNullable<paths['/house/club']['get']['paramete
 export type ClubMember = paths['/house/club']['get']['responses'][200]['content']['application/json']['data'][number];
 
 /** The Club, page by page ("Show more"). */
-export function useClub(filters: ClubFilters) {
+export function useClub(filters: ClubFilters, enabled = true) {
   const api = useApi();
   return useInfiniteQuery({
+    enabled,
     queryKey: ['house', 'club', filters],
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => unwrap(await api.GET('/house/club', { params: { query: { ...filters, page: pageParam } } })),

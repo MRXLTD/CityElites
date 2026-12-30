@@ -8,6 +8,7 @@ use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Near;
 use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Places;
 use App\Domain\Collaboration\Reach;
 use App\Domain\Collaboration\Status;
 use App\Domain\Collaboration\SuggestedCreators;
@@ -94,6 +95,9 @@ class InvitationController extends Controller
 
         $data = $request->validated() + ['collaboration_type' => 'review', 'niche_ids' => [], 'location_mode' => 'all'];
         $gift = $data['collaboration_type'] === 'gift';
+        if ($data['collaboration_type'] === 'attendance' && ($data['place_id'] ?? null) === null && Places::isRemote($brand)) {
+            throw ValidationException::withMessages(['collaboration_type' => 'To invite somebody to come by, add a business location first.']);
+        }
         if ($gift) {
             // One date, the last day to ask for it; whoever has it needs no place at a table.
             $data['slots'] = [['any_time' => true, 'instant_book' => false, 'party_size_max' => 1] + $data['slots'][0]];

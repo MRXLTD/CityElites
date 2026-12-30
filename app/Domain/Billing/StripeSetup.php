@@ -61,17 +61,17 @@ class StripeSetup
     }
 
     /**
-     * A plan as a product with one monthly price. Stripe never changes the
-     * amount of a price: a new one is made, and who pays the old one goes on
-     * paying it.
+     * A plan as a product with a price for the month and one for the year.
+     * Stripe never changes the amount of a price: a new one is made, and who
+     * pays the old one goes on paying it.
      */
     public function publish(Plan $plan): void
     {
         if ($plan->isFree()) {
             // It had a price before: nobody can pay for it any more.
-            if ($plan->stripe_product_id && $plan->stripe_price_id) {
+            foreach (array_filter([$plan->stripe_price_id ? $plan->stripe_product_id : null, $plan->stripe_year_product_id]) as $id) {
                 try {
-                    $this->stripe->post("products/{$plan->stripe_product_id}", ['active' => false]);
+                    $this->stripe->post("products/{$id}", ['active' => false]);
                 } catch (StripeException $e) {
                     if (! $e->isMissing()) {
                         throw $e;
@@ -81,11 +81,21 @@ class StripeSetup
 
             return;
         }
-        $product = array_filter(['name' => config('app.name').' '.$plan->name, 'description' => $plan->tagline, 'metadata' => ['plan' => $plan->slug]]);
+        $this->product($plan, Period::Month);
+        // By the year: a product of its own, or a discount on months would count for it too.
+        if ($plan->year_off_kind !== null || $plan->stripe_year_product_id !== null) {
+            $this->product($plan, Period::Year);
+        }
+    }
+
+    private function product(Plan $plan, Period $by): void
+    {
+        $kept = $by === Period::Year ? 'stripe_year_product_id' : 'stripe_product_id';
+        $product = array_filter(['name' => config('app.name').' '.$plan->name.($by === Period::Year ? ', a year' : ''), 'description' => $plan->tagline, 'metadata' => ['plan' => $plan->slug, 'period' => $by->value]]);
         $known = false;
-        if ($plan->stripe_product_id) {
+        if ($plan->{$kept}) {
             try {
-                $this->stripe->post("products/{$plan->stripe_product_id}", $product + ['active' => true]);
+                $this->stripe->post("products/{$plan->{$kept}}", $product + ['active' => true]);
                 $known = true;
             } catch (StripeException $e) {
                 if (! $e->isMissing()) {
@@ -94,31 +104,32 @@ class StripeSetup
             }
         }
         if (! $known) {
-            $plan->forceFill(['stripe_product_id' => $this->stripe->post('products', $product)['id'], 'stripe_price_id' => null, 'stripe_price_cents' => null, 'stripe_gbp_price_id' => null, 'stripe_gbp_price_cents' => null])->save();
+            $none = array_fill_keys(array_merge(...array_map(fn (Currency $in) => Plan::stripeColumns($in, $by), Currency::cases())), null);
+            $plan->forceFill([$kept => $this->stripe->post('products', $product)['id']] + $none)->save();
         }
         foreach (Currency::cases() as $in) {
-            $this->price($plan, $in);
+            $this->price($plan, $in, $by);
         }
     }
 
     /** One price for each currency, so that a subscription always says its own amount. */
-    private function price(Plan $plan, Currency $in): void
+    private function price(Plan $plan, Currency $in, Period $by): void
     {
-        [$id, $cents] = $in === Currency::Eur ? ['stripe_price_id', 'stripe_price_cents'] : ['stripe_gbp_price_id', 'stripe_gbp_price_cents'];
+        [$id, $cents] = Plan::stripeColumns($in, $by);
         $old = $plan->{$id};
-        $wanted = $plan->priceIn($in);
+        $wanted = $plan->priceIn($in, $by);
         if ($old === null ? $wanted === null : $plan->{$cents} === $wanted) {
             return;
         }
 
         $new = $wanted === null ? null : $this->stripe->post('prices', [
-            'product' => $plan->stripe_product_id,
+            'product' => $by === Period::Year ? $plan->stripe_year_product_id : $plan->stripe_product_id,
             'currency' => $in->value,
             'unit_amount' => $wanted,
-            'recurring' => ['interval' => 'month'],
+            'recurring' => ['interval' => $by->value],
             // Shown and agreed without VAT.
             'tax_behavior' => 'exclusive',
-            'lookup_key' => 'plan_'.$plan->slug.($in === Currency::Eur ? '' : '_'.$in->value),
+            'lookup_key' => 'plan_'.$plan->slug.($by === Period::Year ? '_year' : '').($in === Currency::Eur ? '' : '_'.$in->value),
             'transfer_lookup_key' => true,
         ])['id'];
         $plan->forceFill([$id => $new, $cents => $wanted])->save();
@@ -143,7 +154,10 @@ class StripeSetup
             'subscription_update' => ['enabled' => false],
         ]]);
         $products = Plan::query()->where('offered', true)->whereNotNull('stripe_price_id')->inOrder()->get()
-            ->map(fn (Plan $p) => ['product' => $p->stripe_product_id, 'prices' => array_values(array_filter([$p->stripe_price_id, $p->stripe_gbp_price_id]))])->values()->all();
+            ->flatMap(fn (Plan $p) => [
+                ['product' => $p->stripe_product_id, 'prices' => array_values(array_filter([$p->stripe_price_id, $p->stripe_gbp_price_id]))],
+                ['product' => $p->stripe_year_product_id, 'prices' => array_values(array_filter([$p->stripe_year_price_id, $p->stripe_year_gbp_price_id]))],
+            ])->filter(fn (array $of) => $of['prices'] !== [])->values()->all();
         if ($products !== []) {
             $this->page('stripe.portal_change', $about + ['features' => [
                 'payment_method_update' => ['enabled' => true],

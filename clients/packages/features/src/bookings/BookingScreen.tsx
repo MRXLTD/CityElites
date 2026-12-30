@@ -1,8 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, Rating, PageHeader, PersonLine, Pill, QuietLink, Sheet, TextArea, useToast, usePhone, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, Rating, PageHeader, PersonLine, Pill, Sheet, TextArea, useToast, usePhone, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { CreateTile, ReceiveTile, WhatToShow, WhenTile, WhereTile, inLanguages, rewardFits } from '../facts';
+import { CreateTile, ReceiveTile, RemoteTile, WhatToShow, WhenTile, WhereTile, rewardFits } from '../facts';
 import { Problem } from '../Problem';
 import { Similar } from '../discover/Similar';
 import { useInbox } from '../inbox/queries';
@@ -32,6 +32,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const complete = useAction(code, 'complete');
   const requestChanges = useCollabPost<{ note: string }>(code, 'changes');
   const startConversation = useCollabPost(code, 'conversation');
+  const start = useCollabPost(code, 'start');
   const unread = (useInbox().data ?? []).find((row) => row.code === code)?.unread ?? 0;
   const toast = useToast();
   const wide = useWide();
@@ -51,6 +52,11 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     if (show === 'deliver') setDelivering(true);
     else document.getElementById(`booking-${show}`)?.scrollIntoView({ block: 'center' });
   }, [ready, show]);
+  // Whatever the conversation shows leads there: it stands in it, and there may be something to write (user decision
+  // 2026-12-30). Not where nobody can write: after a no, or before the brand has begun.
+  const posted = (next: { status: string }) => {
+    if (['confirmed', 'checked_in', 'delivered', 'completed', 'disputed'].includes(next.status)) onConversation?.();
+  };
   const images = c?.offer.images.length ? c.offer.images : c?.offer.cover_url ? [c.offer.cover_url] : [];
   const top = {
     images,
@@ -74,7 +80,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const over = OVER.includes(c.status);
   const other = (brandSide ? c.creator.name : c.brand.name) ?? '';
   const first = brandSide ? other.split(' ')[0]! : other;
-  const failure = [cancel, accept, decline, complete, startConversation].find((m) => m.isError)?.error;
+  const failure = [cancel, accept, decline, complete, start, startConversation].find((m) => m.isError)?.error;
   const username = brandSide ? c.creator.handle : c.brand.username;
   const open = onOpenProfile && username ? () => onOpenProfile(username) : undefined;
 
@@ -111,8 +117,15 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         {t('bookings.showCard')}
       </Button>
     ) : null,
+    // In place of the card, with a brand that has no place of its own.
+    actions.includes('start') ? (
+      <Button key="start" disabled={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: (next) => { toast.show(t('bookings.started')); posted(next); } })}>
+        <Icon name="play" size="sm" />
+        {t('bookings.start')}
+      </Button>
+    ) : null,
     actions.includes('accept') ? (
-      <Button key="accept" onClick={() => accept.mutate()} disabled={accept.isPending}>{t('bookings.accept')}</Button>
+      <Button key="accept" onClick={() => accept.mutate(undefined, { onSuccess: posted })} disabled={accept.isPending}>{t('bookings.accept')}</Button>
     ) : null,
     actions.includes('decline') ? (
       <Button key="decline" variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>{t('bookings.decline')}</Button>
@@ -125,7 +138,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     ) : null,
     // At any time from the check-in on (user decision 2026-12-30).
     actions.includes('complete') ? (
-      <Button key="complete" variant={c.status === 'delivered' ? 'primary' : 'secondary'} disabled={complete.isPending} onClick={() => (c.status === 'delivered' ? complete.mutate(undefined, { onSuccess: () => toast.show(t('bookings.completedToast')) }) : setAsk('complete'))}>
+      <Button key="complete" variant={c.status === 'delivered' ? 'primary' : 'secondary'} disabled={complete.isPending} onClick={() => (c.status === 'delivered' ? complete.mutate(undefined, { onSuccess: (next) => { toast.show(t('bookings.completedToast')); posted(next); } }) : setAsk('complete'))}>
         <Icon name="check" size="sm" />
         {t(c.status === 'delivered' && c.content_approval ? 'bookings.completeDelivered' : 'bookings.complete')}
       </Button>
@@ -149,7 +162,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       ) : (
         <WhenTile slot={c.slot} people={c.party_size} action={c.calendar ? <CalendarButton calendar={c.calendar} /> : undefined} />
       )}
-      {c.location ? <WhereTile place={c.location} /> : null}
+      {c.remote ? <RemoteTile /> : c.location ? <WhereTile place={c.location} /> : null}
       <ReceiveTile rewards={c.offer.rewards} brand={brandSide} />
       <CreateTile of={c.offer} brand={brandSide} due={due} />
     </FactTiles>
@@ -158,8 +171,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const facts = (
     <>
       {/* What the page was opened for comes before the facts. */}
-      {/* An agreed change leads to the conversation: it stands there, and there may be something to write (user decision 2026-12-30). */}
-      <BookingQuestions c={c} onAgreed={onConversation} />
+      <BookingQuestions c={c} onPosted={posted} />
       {c.walk_in && actions.includes('accept') ? <Banner tone="warning">{t('bookings.walkIn', { name: other })}</Banner> : null}
       {c.been_before && actions.includes('accept') ? <Banner tone="warning">{t('bookings.beenBefore', { name: other })}</Banner> : null}
       {c.asked_before ? <Banner tone="neutral">{t(`bookings.before.${c.asked_before}`, { name: other })}</Banner> : null}
@@ -170,7 +182,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           <p className="leading-relaxed whitespace-pre-line">{c.intro_note}</p>
         </Card>
       ) : null}
-      {c.reschedule ? <RescheduleCard c={c} onAgreed={onConversation} /> : null}
+      {c.reschedule ? <RescheduleCard c={c} onPosted={posted} /> : null}
     </>
   );
 
@@ -199,27 +211,54 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     </>
   );
 
+  // Read as it stands, nothing to unfold (user decision 2026-12-30). A brand has what it asked for beside what was delivered, once there is something.
+  const texts = (
+    <>
+      {brandSide && !c.delivery ? <WhatToShow of={c.offer} title={t('facts.whatYouAsked')} /> : null}
+      {c.offer.description ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-display text-xl ch-head tracking-tight">{t('facts.about')}</h2>
+          <p className="leading-relaxed whitespace-pre-line text-fg-muted">{c.offer.description}</p>
+        </section>
+      ) : null}
+    </>
+  );
+
   const rows: FoldRow[] = [
-    // A brand has it beside what was delivered, once there is something.
-    ...(brandSide && !c.delivery && (c.offer.brief || c.offer.languages.length) ? [{ key: 'asked', title: t('facts.whatYouAsked'), body: <WhatYouAsked c={c} /> }] : []),
-    ...(c.offer.description ? [{ key: 'about', title: t('facts.about'), body: <p className="whitespace-pre-line">{c.offer.description}</p> }] : []),
     ...(c.checked_in_by ? [{ key: 'scanned', title: t('bookings.scannedBy'), value: c.checked_in_by }] : []),
   ];
 
+  // Opens the thread for both sides before deciding (user decision 2026-12-18).
+  const write = actions.includes('start_conversation') && onConversation ? () => startConversation.mutate(undefined, { onSuccess: () => onConversation() }) : undefined;
+  // One's own question is taken back, a booking is cancelled.
+  const cancelWord = t(['requested', 'waitlisted'].includes(c.status) ? 'bookings.withdraw' : 'bookings.cancel');
+  // Buttons, never small links: in the right column on a desktop, at the foot of a phone's page (user decision 2026-12-30).
+  const controls = (c.reschedule || !actions.includes('reschedule') || !c.reschedule_options.length) && !write && !actions.includes('cancel') ? null : (
+    <div className="flex flex-col gap-3 [&>button]:w-full [&>button]:justify-center">
+      {c.reschedule ? null : <RescheduleCard c={c} onPosted={posted} />}
+      {write ? (
+        <Button variant="secondary" disabled={startConversation.isPending} onClick={write}>
+          <Icon name="chat" size="sm" />
+          {t('bookings.writeFirst', { name: first })}
+        </Button>
+      ) : null}
+      {actions.includes('cancel') ? (
+        <Button variant="secondary" onClick={() => setAsk('cancel')}>
+          <Icon name="close" size="sm" />
+          {cancelWord}
+        </Button>
+      ) : null}
+    </div>
+  );
+
   const rest = (
     <>
+      {texts}
       <FoldRows rows={rows} />
       {failure && !main.length ? <Problem error={failure} /> : null}
       {/* Nothing came of it: what else there is (user decision 2026-12-25). */}
       {!brandSide && onOpenInvitation && ['declined', 'expired'].includes(c.status) ? <Similar code={c.offer.code} onOpen={onOpenInvitation} /> : null}
-      <div className="flex flex-col items-center gap-1">
-        {c.reschedule ? null : <RescheduleCard c={c} />}
-        {actions.includes('start_conversation') && onConversation ? (
-          // Opens the thread for both sides before deciding (user decision 2026-12-18).
-          <QuietLink disabled={startConversation.isPending} onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation() })}>{t('bookings.writeFirst', { name: first })}</QuietLink>
-        ) : null}
-        {actions.includes('cancel') ? <QuietLink onClick={() => setAsk('cancel')}>{t('bookings.cancel')}</QuietLink> : null}
-      </div>
+      {wide ? null : controls}
       {over && onConversation ? (
         <div className="flex flex-col gap-2.5">
           <Button variant="secondary" onClick={onConversation}>
@@ -259,7 +298,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             {person}
             {facts}
             {tiles}
-            <GiftCard c={c} />
+            <GiftCard c={c} onPosted={posted} />
+            {controls}
           </Column>
           <Column place="rest">
             {details}
@@ -273,7 +313,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           {facts}
           {above}
           {tiles}
-          <GiftCard c={c} />
+          <GiftCard c={c} onPosted={posted} />
           {details}
           {rest}
         </div>
@@ -288,10 +328,10 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       </Sheet>
 
       <Sheet open={ask === 'complete'} onOpenChange={(on) => !on && setAsk(null)} title={t('bookings.completeConfirm')} description={c.delivery ? undefined : t('bookings.completeBody', { name: other })} closeLabel={t('common.close')}>
-        <Button size="lg" disabled={complete.isPending} onClick={() => complete.mutate(undefined, { onSuccess: () => { setAsk(null); toast.show(t('bookings.completedToast')); }, onError: (e) => toast.show(errorMessage(e), 'error') })}>{t('bookings.complete')}</Button>
+        <Button size="lg" disabled={complete.isPending} onClick={() => complete.mutate(undefined, { onSuccess: (next) => { setAsk(null); toast.show(t('bookings.completedToast')); posted(next); }, onError: (e) => toast.show(errorMessage(e), 'error') })}>{t('bookings.complete')}</Button>
       </Sheet>
 
-      <DeliverSheet c={c} open={delivering} onOpenChange={setDelivering} />
+      <DeliverSheet c={c} onPosted={posted} open={delivering} onOpenChange={setDelivering} />
 
       <Sheet open={ask === 'changes'} onOpenChange={(on) => !on && setAsk(null)} title={t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')} closeLabel={t('common.close')}>
         <div className="flex flex-col gap-4">
@@ -305,10 +345,11 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               requestChanges.mutate(
                 { note: changes.trim() },
                 {
-                  onSuccess: () => {
+                  onSuccess: (next) => {
                     setAsk(null);
                     setChanges('');
                     toast.show(t('bookings.changesSentToast'));
+                    posted(next);
                   },
                 },
               )
@@ -318,18 +359,6 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           </Button>
         </div>
       </Sheet>
-    </div>
-  );
-}
-
-type C = NonNullable<ReturnType<typeof useCollaboration>['data']>;
-
-/** The brand's own words and the languages, folded away on its side. */
-function WhatYouAsked({ c }: { c: C }) {
-  return (
-    <div className="flex flex-col gap-2">
-      {c.offer.brief ? <p className="whitespace-pre-line">{c.offer.brief}</p> : null}
-      {c.offer.languages.length ? <p>{inLanguages(c.offer.languages.map((l) => l.name))}</p> : null}
     </div>
   );
 }

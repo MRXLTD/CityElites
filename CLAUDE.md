@@ -139,8 +139,7 @@ spec is not in the repo: ask the user.
 ## Look and words (web and iPhone)
 
 - **Theme** `rawtracks` (black, accent lime `#e7f400`) and `rawtracks-light`;
-  other themes only prove the skeleton in the gallery. Headings Plus Jakarta
-  Sans at 500 (token `displayWeight`, class `.font-display`); body Inter on the
+  other themes only prove the skeleton in the gallery. Headings Plus Jakarta Sans at 700 from 20px up and 500 below, the wordmark at 800, letters not too close (U 2026-12-30; token `displayWeight`, class `.font-display`); body Inter on the
   web, SF Pro on iPhone (U). Uppercase tracked labels.
 - **Reskin rules (lint and tests enforce them):** semantic tokens only (no
   hex, raw px or arbitrary values outside the token package), no strings or
@@ -151,10 +150,12 @@ spec is not in the repo: ask the user.
   concentric; `pill` for tags and counts; `round` for circles, the tab bar;
   `member` for the card. Avatars are always circles, but a profile's own photos are
   rounded squares (U 2026-12-26): at its top on wide screens, in Your profile, the setup and while framing.
+- **The glow at the foot of a page is very faint (U 2026-12-30)**: 6% of the accent (`tokens`, the error pages, iOS). It was tried at 26% and 14%.
 - **Appearance belongs to the account (U):** auto/light/dark + 11 accents
   (`PATCH /me/preferences`); nothing in the browser. `SpaController` writes the
   member's `<meta name="appearance">` for the first paint; signed out = dark
-  lime. App Settings applies a pick at once and reverts if saving fails.
+  lime. App Settings applies a pick at once and reverts if saving fails. **A change of accent fades, never cuts, and pages before the login
+  are always lime while the iPhone's icon stays as chosen (U 2026-12-30).**
 - **Logo** (U): the crown mark, crown in the accent, bar in the text colour
   (web `LogoMark`/`Wordmark`, iOS `LogoMark` in DesignSystem). The name is
   split at its last space or capital and always links to `/`. App icons and
@@ -170,9 +171,9 @@ spec is not in the repo: ask the user.
 - **In dark mode an accent has one shade, words and icons too, never a paler second one (U 2026-12-30)**; light mode's words are darker.
 - **City Elite is always our own lime, whatever accent a member chose (U 2026-12-30)**: the crown, its bubble (black crown) and the
   words (web `text-elite`, iOS `theme.eliteInk`; black on white in light mode, where only the crown stays lime). Not on the member card.
-- **Good news and plain notices are our own lime too, whatever the accent (U 2026-12-30)**, black words on it in light mode: web
-  `Banner tone="notice"`, iOS `theme.noticeInk`/`noticeSoft`. Orange warns, red is for errors alone.
-- **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio: there
+- **Only a notice that is plain text has a colour (U 2026-12-30)**: good news our own lime whatever the accent (black words on it in light
+  mode: web `Banner tone="notice"`, iOS `theme.noticeInk`/`noticeSoft`), orange warns, red is for errors alone. A card with buttons is neutral (`AskCard`).
+- **Brands have a rating, never a status (U 2026-12-25)**: "4.9/5" or "5/5" with the verified badge to its right, never a star before it (U 2026-12-30, `Rating`). Nobody has a bio: there
   is one intro line and the About tab (U 2026-12-26, see "Profiles").
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",
@@ -187,11 +188,11 @@ spec is not in the repo: ask the user.
 - **A photo in a drawer is a card with room around it, never from edge to edge, the main words on it (U 2026-12-30)** (`Cover` with children).
 - **Photos never animate (U)**; carousels swipe, dots are buttons, no arrows;
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
-  Small ways out (Log out, Leave, Report) stand in the middle with a small arrow, all alike
+  Small ways out (Log out, Leave, Report) stand in the middle without an arrow, all alike
   (U 2026-12-30: web `QuietLink`, iOS `QuietLabel`).
 - **What is chosen: in the iPhone app the accent on glass, never a solid block of it; on the website, at
-  every size, the solid accent (U 2026-12-30)**: tabs (`ch-thumb`, iOS `theme.thumb`), menus (`ch-menu-on`), every pill or
-  small card to choose (`ch-chip`, iOS `choiceGlass(_:on:)`). Buttons and ticks are solid everywhere. **In light mode lime words and icons are
+  every size, the solid accent (U 2026-12-30)**: menus (`ch-menu-on`), every pill or
+  small card to choose (`ch-chip`, iOS `choiceGlass(_:on:)`). Buttons and ticks are solid everywhere. **Sliders of tabs are neutral like Apple's on both sides, and what stands below one slides with it (U 2026-12-30)** (`TabPager`). **In light mode lime words and icons are
   black, never olive (U 2026-12-30)**: `accent` is for words, `action` for edges, dots, fills and the crown.
 - **No page ever shows a spinner or one grey block (U 2026-12-30)**: while it loads it shows its own
   layout in grey with a light passing over it (web `Skeleton*` in `Skeleton.tsx`, `PageHeader loading`; iOS
@@ -199,11 +200,15 @@ spec is not in the repo: ask the user.
 - **In a row of choices the default stands first (U 2026-12-30)**: what is marked when a page opens is never the second.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
   tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
-- **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**,
-  never higher than wide, in two sizes: `large` (one in a row on phones: Discover, bookings; flat, 2:1, as 8:5
-  was still too large) and `small` (a bank card's 8:5), two in a row where more must fit (Discover's grid, Home, past
-  collaborations, a brand's own Invitations; on a desktop's profile four). A tag stands
-  top left, always on glass in the colour of what it says, a heart top right; with the other side's photo (left) the tag moves right.
+- **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, never higher than wide, in two sizes and no
+  third: `large` (one in a row on phones: Discover, bookings, a brand's own Invitations; flat, 2:1) and `small` (8:5, words below; two in a row where
+  more must fit). **One design however many photos (U, picture F)**: the first fills the card, the others are small round previews on
+  glass at the bottom right (two and "+n"; three when there are exactly three), on every card that IS an invitation; bookings, requests and past ones keep the cover alone. A tag stands
+  top left on glass, a heart top right; with the other side's photo (left) the tag moves right. **People are squares of ONE size, City Elites a little larger (U)** (`PortraitCard`).
+- **A row of niches is one line that a round button unfolds (U 2026-12-30)** (`FoldChips`). **Fields with a least or most count along below (U)** (`Count`).
+  **Several photos are switched by small round photos on glass (U)** (`PhotoDots`), never by thin lines.
+- **What the plan leaves out stays visible, dimmed, and says which plan opens it (U 2026-12-30)** (`UpgradeCard`); on the iPhone "Included in {plan}", no price, no offer.
+- **Each kind of collaboration has one icon everywhere (U)**: review star, advertisement megaphone, attendance ticket, gift gift (`typeIcons.ts`).
 - **No row runs across a desktop with a gap in its middle (U 2026-12-30)**: from 72rem on, pages stand in
   `Columns` (`even`, or `aside`: a wide one and a narrow one; `useWide()` where something has
   another place there), rewards in `ch-pairs`, a date's fields in `ch-fields`. One below the other on phones, in the phone's own order.
@@ -227,10 +232,9 @@ spec is not in the repo: ask the user.
   `tabs`, sizes in `.ch-top*`; iOS: `ShrinkingHeader` (in `TabPages`, `ChipsPage`). Pages opened
   from another one have the small title in the middle of the bar on the iPhone.
   What a header loses in height it gives back below: a page never jumps (`tops-v2`).
-- **Titles name the open list (U 2026-12-23):** Upcoming bookings / Requests /
-  Delivery / Past bookings (brands: Sent invitations, no Delivery),
-  Live / Ended / All invitations, on the web and on iPhone, changing with the
-  tab or swipe.
+- **Titles name the open list (U 2026-12-23):** Now / Upcoming / Requests, Live / Ended / All invitations, on both sides, changing with the tab or swipe.
+- **Pages that stand alone** (`DoorPage`, U 2026-12-30: under review, declined, deactivated, Welcome back): plain black (white in light mode), no logo, no photo, no icons,
+  the content at the bottom left. Only the welcome after an approval is an occasion, on the film (`Film`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
 
 ## Web app
 
@@ -277,7 +281,7 @@ spec is not in the repo: ask the user.
 - Pages: `/` (Home or the landing page), `/notifications`, `/discover[/EXXXX]`,
   `/bookings[/CXXXX]`, `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`,
   `/club`, `/inbox[/CXXXX]`, `/scan`, `/card`, `/me` (→ your
-  own profile), `/me/account|card|support[/TXXXX]|leave`, `/house/locations`,
+  own profile), `/access`, `/past/CXXXX`, `/open` (the page between an email's link and the app), `/me/account|card|support[/TXXXX]|leave`, `/house/locations`,
   `/house/team`, `/team/:token`, `/settings` (list), `/settings/app|privacy|plan`,
   `/{username}`, `/login*`, `/join`, `/join/brand` (`?from=BXXXX`), `/activate[/:number]`, `/password/*`, the
   site pages, `/gallery`. The list for the server is in `routes/web.php`; every
@@ -320,8 +324,8 @@ spec is not in the repo: ask the user.
 - Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Home (never "Desk" on screen, U 2026-12-30; the code still says so), Invitations,
   Bookings (U 2026-12-26: never "Requests" in the menu; the page stays `/requests`), Inbox, Me (the Club opens from Home). Tapping a tab again
   reopens its first screen. Me has no title.
-- **No sign-up in the app (U)**: joining is on the web; the login has Activate
-  your card. The icon follows the accent only if App Settings → Apply to app
+- **Joining is in the app too (U 2026-12-30)**: Request access (Activate your card, I'm a creator, I represent a brand). The login has a film in
+  place of the photo, on the iPhone only. The icon follows the accent only if App Settings → Apply to app
   icon is ticked (`scripts/accent-icons.php` makes the icons).
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
   server on the Mac (`browser:seed --reference=fixture --ios`), each side in
@@ -348,8 +352,7 @@ spec is not in the repo: ask the user.
     created): show `agreed()`, never the invitation as it is now. Changing reward,
     brief, guests or reuse asks everyone booked (`terms_proposed`); undecided
     requests take the new ones.
-  - *Answers*: 72 h, reminders at 24 and 48, less when the date is closer; only
-    requests by creators, a brand's invitation waits until its date.
+  - *Answers*: 7 days or the date, both ways, with reminders.
   - *Nobody scanned*: never a no-show by itself. After the day the brand is asked
     (`arrived`/`not_arrived`), after 3 days the creator, after 7 more it expires.
     A no-show said by the brand can be objected to for 7 days: `disputed`, settled
@@ -359,8 +362,8 @@ spec is not in the repo: ask the user.
   - *Reviews* complete after 3 days unless the brand says something agreed is
     missing; advertisements need approval (7 days of silence approve).
   - *Late cancellation* (< 24 h): three in 12 months weigh as one no-show.
-  - *Coming back* needs `repeat_allowed` and another date; a closed date is
-    `is_blackout` (no new requests, bookings stay).
+  - *Asking again* follows three rules (`ask` in the invitation's answer); a closed date is `is_blackout` (no new requests, bookings stay).
+  - *Deadlines* 3 to 90 days, or flexible (`deliver_days` 0: a soft end after 30). Three overdue: no new requests.
 - Tables `offer_slots`, `collaborations`, `collaboration_events`. An invitation
   is an `offers` row with its own brand, `status`, description and `offer_niches`
   (collections went with 0.16.0, U); slots mirror its window columns
@@ -373,13 +376,16 @@ spec is not in the repo: ask the user.
   once someone is booked. Raising places calls `placesAdded()`,
   changing guests `Offer::syncPartySize()`.
 - **Types**: review (creative control), advertisement (brief; needs approval),
-  attendance (check-in completes it, nothing to deliver).
+  attendance (check-in completes it, nothing to deliver), gift (by post, pick-up or a code; "Accept/Request this gift", no rating). What is to be made is
+  chosen, not typed (`content`: videos, posts, live stream per platform). Walk-ins from Scan. No minimum followers, no Tonight, no
+  extras for a status and no "use of the content" any more (U 2026-12-30).
+- **Locations (U 2026-12-30, `Places`)**: each may have its own hours, an address can be changed, one in use goes only when another takes over; who is
+  booked is asked, who only asked is told. **Remote**: brands without a place have cities and a radius instead, never both; no check-in, the creator starts
+  (`start`), the brand may say it didn't happen; attendance needs a place.
 - **Content for a reward is an ad by law (U)**, reviews too: the booking says how to mark
   it, and no delivery goes out without the tick "It's marked as an ad" (`ad_labelled`).
-- **New invitation is short (U 2026-12-25)**: photos, name, brief, rewards, places,
-  dates; the rest under More options with usual choices (no niches = everyone). The
-  server fills in what is left out. Repeat copies everything but the dates.
-  `SuggestedCreators` offers up to ten who fit.
+- **New invitation has four steps (U 2026-12-30)**, and counts live who fits (`house/reach`, with the one change that helps most). Repeat copies everything but
+  the dates. `SuggestedCreators` offers up to ten who fit.
 - **Requests and invites**: brands cannot invite into a full slot, creators may
   join a waitlist; Instant Book confirms at once; one eligible location is set
   by the server, several must be chosen. The receiver of an undecided request
@@ -388,8 +394,8 @@ spec is not in the repo: ask the user.
   types the 8 digits (`GET /house/scan/{member}` → confirm the face → `POST
   /house/scan {collaboration_id, card, typed}`). No PIN.
 - **Ratings (U 2026-12-25)**: 1–5 stars and a comment for the two sides and the
-  admins only, from the delivery on (an event: the check-in), blind until both have
-  rated or 14 days are over; then a one-sided rating counts and is shown. 4 and 5 are
+  admins only, from the check-in on, blind until both have
+  rated or 7 days are over; then a one-sided rating counts and is shown. 4 and 5 are
   positive. Brands show "4.9/5" ("5/5", never "5.0", U) from three ratings on (`Reputation::brandRating`),
   before that "New"; creators only ever show their status. **Rewards**: 1–4 of experience,
   product, gift_card, custom with the brand's words (`Offer::REWARD_TYPES`,
@@ -402,22 +408,21 @@ spec is not in the repo: ask the user.
   never `->delete()`.
 - Server words mirror the client's: `Status::label()`, `Reputation::words()`,
   `Offer::REWARD_LABELS`, `Offer::COLLABORATION_TYPES`.
+- **A booking's own texts are plain blocks, no accordion; proposing another date, withdrawing and cancelling are buttons, on a desktop in the right column (U 2026-12-30).** Every action the conversation shows (delivering, a new date, changed terms, completing…) leads there, where it is open (`posted`).
 - The name above the title of an opened invitation or booking opens that profile (web `NameLink`), **never on a card, where it would be tapped by mistake** (U 2026-12-30).
 - On a desktop a booking has the other side's card first in the sidebar, and its buttons under the photo, above the brief (U 2026-12-30).
 - The booking page looks like the invitation (U): photos, brand, When, Where,
   Guests, Type, actions, brief, What you receive; **no timeline, on either side** (U 2026-12-26; the admin has it).
 
-## Tonight, perks, deliveries (U 2026-12-25)
+## Perks, deliveries (U 2026-12-25)
 
 - **Perks by status**: `Collaboration\EarlyAccess` (hours in Admin → Settings): City
   Elite see an invitation at once, the Club after 12 h, Insider after 18, everybody after
   24; not with less than 48 h to its first date. Hidden from lists until then, a direct
   link says when. `min_status` on an invitation holds always (never "on request"); a brand
-  may still invite anybody. `instant_status` on a date, the extra for a status, the order
+  may still invite anybody. `instant_status` on a date, the order
   of the waitlist, of requests and of the Club by `users.status_rank`
   (`statuses:refresh`, daily).
-- **Tonight**: a slot of today that is booked at once, outside early access and the
-  plan's Instant Book; `TonightAlert` to eligible creators within 30 km, two a day, until 22:00.
 - **Deliveries**: `delivery_items`, ten links and ten pictures (private disk); what the
   brand wants is its own words (`deliverables`), part of the terms. No Results page, no PDF.
 - **Calendar**: a signed `.ics` link and Google's and Outlook's; the iPhone opens iOS's
@@ -434,10 +439,9 @@ spec is not in the repo: ask the user.
 
 ## Status, card and reputation
 
-- `Reputation::RULES` (every rule must hold, worked out each time, so it can
-  drop): Insider 5+ mutually rated collaborations and 80% positive; Club 15+,
-  88%, 5 brands; City Elite 30+, 95%, 10 brands, no no-show in 12 months, one
-  in the last 6. An admin can fix a creator's status (`status_override`);
+- `Reputation::RULES`; **a status once reached stays (U 2026-12-30)** (`status_reached`; only an admin sets a lower one), the way to the next is shown in four
+  steps (`WaySteps`): Insider 5+ mutually rated collaborations and 80% positive; Club 15+,
+  88%, 5 brands; City Elite 30+, 95%, 10 brands. An admin can fix a creator's status (`status_override`);
   members never see that it was set.
 - **Card** (`GET /me/card`, web `MemberPass`, iOS `MemberCard`): full screen on
   black, prints the status (City Elite prints "Elite", the crown before it, U 2026-12-26), number as two blocks of
@@ -470,13 +474,11 @@ spec is not in the repo: ask the user.
   Forgot password = code or link, new password, signed in at once
   (`ResetCodes`). API login with `device_name` gives a bearer token; the web
   uses the Sanctum cookie (`GET /session`).
-- **Joining (U)**: brands register with an emailed code and start at once
-  (`BrandSignup`); creators apply (name, email, city, handles, 1–4 niches) and
-  wait for `/admin/membership`. Approval opens the account and emails the card
-  with **Activate your card**: the number alone signs in once, within 30 days.
-  Fortify `/register` is off (`MEMBERSHIP_OPEN_REGISTRATION=false`); neither the
-  login nor the site header links to joining. Nobody learns from an answer who
-  is a member; emails match whatever their capitals (`User::findByEmail()`).
+- **Joining (U 2026-12-30, `Signup`)**: `/access`, then one form each for creators and brands with country (`JOIN_COUNTRIES`: LV, EE, LT, FI) and city; an
+  emailed code confirms the address and opens the account, **under review** until an admin decides. A creator gives two accounts at least. Declined: a kind page with
+  the date from which they may ask again (`ASK_AGAIN_MONTHS`, 3) and one reminder then. Approval emails the card with **Activate your card**: the number
+  alone signs in once, within 30 days. Fortify `/register` is off. Nobody learns from an answer who is a member; emails match whatever their capitals
+  (`User::findByEmail()`).
 - **Only approved members use the app** (`account_status` 2, alias `approved`).
 - **First setup (U 2026-12-25)**: before the app opens, one step at a time and none to
   skip (`Membership\Setup`; `/me` says `setup`, the steps still open): **a password first (U
@@ -544,9 +546,8 @@ spec is not in the repo: ask the user.
 
 ## Team, several brands, plans (`app/Domain/{Team,Billing}`, U 2026-12-25)
 
-- **Team** (never "Staff"): everybody has a login of their own and the same access;
-  their locations decide which visits they hear about, not what they see. Built so that
-  levels can come later. A person without a brand of their own is a `users` row of type
+- **Team**: everybody has a login of their own; their locations decide which visits they hear about, not what they see. **Manager or Staff (U 2026-12-30)**: staff do everything with
+  invitations and bookings, managers also the plan, the team and the brand's settings (`EnsureManager`, `managers_only`); the owner closes the brand and can hand it on (`Team::handOver`). A person without a brand of their own is a `users` row of type
   `team` (code P…, no username). Invited by email (`TeamInvite`, 14 days), joined on the web.
 - **One login, one brand for now (U 2026-12-26)**: "Your brands" is switched off
   (`SEVERAL_BRANDS`, Admin → Settings → Club rules; `several_brands` in `/me`): nobody
@@ -585,16 +586,18 @@ spec is not in the repo: ask the user.
 - **Euro or British Pound (U 2026-12-30)**, by name on the switch, never by the sign: chosen with the first paid plan and kept
   (`Billing\Currency`, `Plans::currencyOf()`). A plan has a price of its own at Stripe per currency, an amount off a coupon per currency;
   pounds are offered once every plan on offer has a price in them. Stripe's own conversion on its page is off (`adaptive_pricing`).
+- **Paid by the year for less (U 2026-12-30)** (`Billing\Period`; per plan `year_off_kind` percent, amount or months): a product of its own at Stripe, so that
+  discounts, which are for months only, never count for it. Into a year at once; out of one, and free months, when it is over (`PlanSweep`, `Billing::afterYear`).
 - **The free plan may get a price (U 2026-12-30)**: then nobody pays nothing (`Plan::none()`, slug `none`); brands on it keep it a month.
 
 ## Inbox, updates, support
 
-- **The Inbox is what people write, the bell on Home what happened (U 2026-12-30).** Inbox: one list of
-  photo cards with the OTHER side's photo, pills All, Unread, Upcoming, Requests, Past. Notifications
+- **The Inbox is what people write, the bell on Home what happened (U 2026-12-30).** Inbox: one list on
+  one surface, tabs All, Unread, Upcoming, Requests; for a brand the creator's photo is the large one. Past conversations open from Past bookings. Notifications
   (`GET /notifications`, `/notifications`): `waiting` on top, worked out each time from what the member has to answer, then
   `app_notifications` rows (never `message`), created only by `AppNotification::send()`; rows show the
   member's current name and photo (`subject_user_id`), `headline` + `action`. The bell counts new notifications, the
-  Inbox unread messages (`GET /inbox/summary`); the chime is for messages only. iPhone builds before 0.19.0
+  Inbox unread messages (`GET /inbox/summary`); two sounds (U 2026-12-30): `chime-conversation` for chats and support, `chime-update` for the rest. iPhone builds before 0.19.0
   (`AppVersion::HAS_BELL`) get the old answers.
 - **A notice that a list is empty stands on the plain background, never on a card (U 2026-12-30)** (Home's large tile stays one).
 - **No list stands straight on the background (U 2026-12-26)**: rows are on a rounded surface, on the
@@ -603,8 +606,8 @@ spec is not in the repo: ask the user.
   ones load on scrolling up (`GET …/thread/older?before=`).
 - `ThreadService` decides who may write: nobody while a request is undecided
   until the brand starts the conversation (which **opens the thread at once**,
-  U); open once confirmed; closed after cancel/decline and 14 days after
-  completion. Edit/unsend 15 minutes. An open conversation asks briefly
+  U); open once confirmed; closed after cancel/decline and 90 days after
+  completion. Enter sends (`MessageField`), Shift or Ctrl with it begins a line. A picture is a bubble of its own; a brand's messages show the first name of who wrote. Edit/unsend 15 minutes. An open conversation asks briefly
   (`GET …/thread?after=&version=`): every 3 seconds, 6 and 15 when quiet, 20 in a hidden
   window; a request is never held open (it took a PHP process each). The first notice shows the
   invitation's card (`invitation` in the thread answer). Attachments: photo,
@@ -645,7 +648,7 @@ spec is not in the repo: ask the user.
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small
-  menu (Near you / Soonest: the next date with a place left / Newest / Oldest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
+  menu (Near you / Latest / Earliest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
   All: always visible, never behind a button, and no trips (U 2026-12-26); no search. Tags (U 2026-12-30): New in our lime whatever the accent (token `brand`), Instant green, on dark glass in every theme (`ch-photo-tag`). Ineligible invitations are greyscale:
   "By request" (the tag orange, the message grey) where one may still ask, "By invitation" (dim white) where only the brand can ask them (U 2026-12-30: never "Not eligible", never red). **Never say why, in any word (U 2026-12-30)**: no audience, status, niche or platform, two gentle lines alone (`invitation.byRequest`/`byInvitation`). A brand may
   invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.
@@ -657,13 +660,12 @@ spec is not in the repo: ask the user.
   (`coming`, `club_faces`, `rating` in `GET /house/desk`): the next arrivals large, to swipe (from tablets up two thirds as wide, the next one fading out at the edge, U 2026-12-30), The Club with faces, Scan,
   the requests by their faces (answered on their own page, not here), numbers, rating;
   below, "How it's going" and the **top three invitations** (U).
-- **Lists (U 2026-12-25)**: creators Upcoming, Requests, Delivery, Past; brands
-  Upcoming, Requests (received), Sent (their own), Past, which begins with content
-  to approve and to be delivered. Home counts only what the brand has to answer. **Upcoming stands under its days, Past under how it ended (U
-  2026-12-30)**, headings only from two groups on (`groupBookings()`, iOS `BookingGroup`; the server's order: `CollaborationController::PAST`); on desktops small groups share a row.
+- **Lists (U 2026-12-30)**: Now (happening, gifts on their way, in delivery, to rate), Upcoming (under its days), Requests (All, Incoming, Sent; the red
+  number), and Past behind a round button, under how it ended, headings only from two groups on (`groupBookings()`, iOS `BookingGroup`). The page opens on Now
+  if anything is going on. Home counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
   with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed green, delivered
-  accent, completed bright white, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
+  accent, completed dim white, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
   photo (`person`); one in a row on phones. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark, red once saved in every theme (U 2026-12-30, token `badge`); on a profile the buttons
@@ -693,11 +695,11 @@ spec is not in the repo: ask the user.
   (U). A tap opens the gallery, rounded squares to swipe; one's own asks View or Change. The whole upload is kept,
   so a photo can be framed again (Reframe); ones from before 0.18.0 can only be zoomed into.
 - **A profile's two tabs (U 2026-12-26)**, full width, to tap or swipe (web `Strip`, iOS
-  `SwipePages`), **About first; while it is empty the page opens on Collaborations (U)**: *Collaborations* (a brand's is called **Collaborate**, U 2026-12-30; a brand's Open invitations, Recent collaborations: six, then Show more; then **Collaborators** in one row to swipe,
+  `SwipePages`), **About first; while it is empty the page opens on Collaborations (U)**: *Collaborations* (a brand's is called **Collaborate**, U 2026-12-30: Open invitations, Past collaborations, Collaborators; a creator's in two rows to swipe; past collaborations; then **Collaborators** in rows to swipe,
   cards like the Club's: a brand's creators, a creator's brands with their stars; hidden while there are none) and
   *About* (`Identity\About` has the catalogue: three answers out of ten questions per type, good to know, free
   text; edited at `/me/about`; visitors see no empty About). The `intro` line (≤100) stands under the handle.
-- **Brands' social media profiles** (`brand_profiles.socials`) are links, never counted.
+- **Brands' accounts are counted like creators' (U 2026-12-30)**; the username stands small under every network.
 - `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.

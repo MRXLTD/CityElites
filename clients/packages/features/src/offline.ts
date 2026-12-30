@@ -113,12 +113,16 @@ export async function lastMember(qc: QueryClient): Promise<Me | null> {
   if (!hasDrawers()) return null;
   const last = await inDrawer<Owner | undefined>('owner', 'readonly', (s) => s.get('last')).catch(() => undefined);
   if (!last || last.build !== build || Date.now() - last.at > DAYS * DAY) return null;
-  const brand = last.me.brands.find((b) => b.current)?.code ?? null;
+  await putBack(qc, last.me.brands.find((b) => b.current)?.code ?? null);
+  return last.me;
+}
+
+/** What is kept for them and not loaded on this page yet. */
+async function putBack(qc: QueryClient, brand: string | null): Promise<void> {
   const rows = await inDrawer<Kept[]>('answers', 'readonly', (s) => s.getAll() as IDBRequest<Kept[]>).catch(() => []);
   for (const row of rows) {
     if (row.brand === brand && Date.now() - row.at < DAYS * DAY && qc.getQueryData(row.key) === undefined) qc.setQueryData(row.key, row.data, { updatedAt: row.at });
   }
-  return last.me;
 }
 
 /** What is too old, too much, or of an app that has changed since. */
@@ -219,7 +223,13 @@ export function useMissing(): boolean {
 /** Keeps what the signed-in member loads, for later without internet; `ask` asks the server who this is. */
 export function useKeepForOffline(me: Me | null | undefined, ask: () => void): void {
   const qc = useQueryClient();
+  const online = useOnline();
   const brand = me?.brands.find((b) => b.current)?.code ?? null;
+
+  // The internet went away while the app was open: earlier visits' answers help this one too.
+  useEffect(() => {
+    if (!online && me && owner === me.code && hasDrawers()) quietly(putBack(qc, brand));
+  }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     knock = ask;

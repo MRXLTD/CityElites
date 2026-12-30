@@ -40,6 +40,7 @@ final class Near
         }
         $creator->loadMissing('locations.location');
 
-        return self::any($creator->locations->pluck('location'), $offer->eligibleLocations(), (int) config('notices.near_km'));
+        // A brand without a place says itself how far it goes.
+        return $offer->eligibleLocations()->contains(fn ($place) => self::any($creator->locations->pluck('location'), [$place], max((int) config('notices.near_km'), (int) $place->radius_km)));
     }
 }

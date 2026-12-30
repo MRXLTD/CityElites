@@ -18,16 +18,19 @@ export default async function ({ as, go, shot, step, expect }) {
     await shot(mia, 'rules-1-invitation');
 
     step('stars and a comment for delivered content; the other side waits');
-    const past = (await get(brand, '/collaborations?scope=past')).data.find((c) => c.status === 'delivered');
+    const past = (await get(brand, '/collaborations?scope=now')).data.find((c) => c.status === 'delivered');
     await go(brand, `/requests/${past.code}`);
     // Only once it is completed (user decision 2026-12-30).
     expect((await brand.getByRole('radio', { name: '4 of 5 stars' }).count()) === 0, 'no stars before it is completed');
     await brand.getByRole('button', { name: 'Approve and complete' }).click();
+    // The conversation says it too, and there may be something to write (user decision 2026-12-30).
+    await brand.waitForURL(new RegExp(`/inbox/${past.code}$`));
+    await go(brand, `/requests/${past.code}`);
     await brand.getByRole('radio', { name: '4 of 5 stars' }).click();
     await brand.getByLabel('Comment (optional)').fill('Great photos, on time.');
     await shot(brand, 'rules-2-stars');
     await brand.getByRole('button', { name: 'Send rating' }).click();
-    await brand.getByText('Your rating').waitFor();
+    await brand.getByText('Your rating', { exact: true }).last().waitFor();
     expect((await get(leo, `/collaborations/${past.code}`)).rating.their_stars === null, 'Leo does not see it yet');
     await go(leo, `/bookings/${past.code}`);
     await leo.getByRole('radio', { name: '5 of 5 stars' }).click();

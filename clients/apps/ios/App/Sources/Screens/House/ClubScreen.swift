@@ -66,7 +66,7 @@ struct ClubScreen: View {
             heading("City Elites", elites.count, one: "City Elite", many: "City Elites", crown: true)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    ForEach(elites) { m in card(m, wide: true).frame(width: 252) }
+                    ForEach(elites) { m in card(m, wide: true).frame(width: 208) }
                 }
                 .scrollTargetLayout()
             }
@@ -174,6 +174,7 @@ struct ClubCard: View {
     private let city: String?
     private let audience: Int?
     private let wide: Bool
+    private let rated: Bool
 
     init(member: ClubPage.Member, wide: Bool = false) {
         name = member.name
@@ -182,6 +183,7 @@ struct ClubCard: View {
         elite = member.isElite
         city = member.city
         audience = member.audience
+        rated = false
         self.wide = wide
     }
 
@@ -193,6 +195,7 @@ struct ClubCard: View {
         elite = person.elite
         city = person.city
         audience = person.audience
+        rated = person.rating != nil
         wide = false
     }
 
@@ -202,7 +205,7 @@ struct ClubCard: View {
                 LinearGradient(colors: [theme.scrim, .clear], startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.4))
                     .allowsHitTesting(false)
             }
-            .overlay(alignment: .topLeading) { StatusPill(status, elite: elite).padding(wide ? 16 : 10) }
+            .overlay(alignment: .topLeading) { StatusPill(status, elite: elite, rated: rated).padding(wide ? 16 : 10) }
             .overlay(alignment: .bottomLeading) { words.padding(wide ? 16 : 12) }
             .clipShape(TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
@@ -226,7 +229,7 @@ struct ClubCard: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(name).displayFont(wide ? 25 : 18, relativeTo: .headline).foregroundStyle(theme.onPhoto)
+            Text(name).displayFont(wide ? 21 : 18, relativeTo: .headline).foregroundStyle(theme.onPhoto)
             Text(place).font(wide ? .subheadline : .footnote).foregroundStyle(theme.onPhoto.opacity(0.8))
                 .accessibilityLabel([city, audience.map { StandingText.audience($0) }].compactMap { $0 }.joined(separator: ", "))
         }

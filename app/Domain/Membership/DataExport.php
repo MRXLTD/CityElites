@@ -187,7 +187,7 @@ final class DataExport
         return [
             'On' => $now->plan->name,
             'Until' => $when($now->until),
-            'Subscription' => $paid?->plan ? $paid->plan->name.', '.Plan::money($paid->pays(), $paid->in()).' a month, '.$paid->status : null,
+            'Subscription' => $paid?->plan ? $paid->plan->name.', '.Plan::money($paid->pays(), $paid->in()).' '.$paid->by()->words().', '.$paid->status : null,
             'Card' => $paid?->card_last4 ? $paid->card_brand.' ending in '.$paid->card_last4 : null,
             'Free time' => PlanGrant::query()->with('plan')->where('brand_profile_id', $brand->id)->where('reason', '!=', 'paid')->orderBy('id')->get()->map(fn (PlanGrant $g) => $g->plan->name.', '.$g->starts_at->format('d.m.Y').' to '.$g->ends_at->format('d.m.Y').': '.PlanGrant::REASONS[$g->reason])->all(),
             'Brought in by' => $brand->referredBy?->business_name,

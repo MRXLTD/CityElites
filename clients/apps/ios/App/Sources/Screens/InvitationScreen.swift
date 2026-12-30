@@ -1,13 +1,13 @@
 import DesignSystem
 import SwiftUI
 
-/// One invitation (the web's drawer over Discover): photos, what you
-/// receive, whether you are eligible, and the request form: a date, party
-/// size, the place when there are several, and a note.
+/// One invitation (the web's drawer over Discover): its photos fill the top with the title and the
+/// tag on them, then the brand, the same four answers as on a booking, and the request: a date,
+/// party size, the place when there are several, and a note (user decision 2026-12-30, picture 2A).
 struct InvitationScreen: View {
     @Environment(\.theme) private var theme
+    @Environment(\.openRoute) private var openRoute
     @Environment(Session.self) private var session
-    @Environment(\.openURL) private var openURL
     let code: String
 
     @State private var invitation: Invitation?
@@ -18,302 +18,227 @@ struct InvitationScreen: View {
     @State private var note = ""
     @State private var sending = false
     @State private var sendError: String?
-    @State private var booked: String?
 
     var body: some View {
-        PageScrollView {
-            if let invitation {
-                content(invitation)
-            } else if let failure {
-                FormMessage(failure).padding(20)
-            } else {
-                LoadingDetail()
+        page
+            .background(theme.bg)
+            .safeAreaInset(edge: .bottom) {
+                if let invitation, asks(invitation) { part { requestBar(invitation) } }
             }
-        }
-        .topGlass()
-        .background(theme.bg)
-        .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
-            if let invitation, invitation.canAsk, booked == nil, !invitation.isClosed {
-                part { requestBar(invitation) }
-            }
-        }
-        .task { await load() }
+            .task { await load() }
     }
 
     @ViewBuilder
-    private func content(_ inv: Invitation) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
-            PhotoCarousel(images: inv.imageURLs, seed: inv.id, muted: inv.isIneligible)
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .clipShape(TokenShape(theme.radius.lg))
-
-            VStack(alignment: .leading, spacing: 8) {
-                NavigationLink(value: AppRoute.profile(inv.brand.username)) {
-                    HStack(spacing: 6) {
-                        Text(inv.brand.name)
-                        Image(systemName: "chevron.right")
-                    }
-                    .controlLabel(size: 11)
-                    .foregroundStyle(theme.accent)
-                }
-                .buttonStyle(.plain)
-                Text(inv.title)
-                    .displayFont(28)
-                    .foregroundStyle(theme.fg)
+    private var page: some View {
+        if invitation == nil, let failure {
+            PageScrollView { FormMessage(failure).padding(20) }.topGlass()
+        } else {
+            PhotoPage(photos: invitation?.imageURLs ?? [], muted: invitation?.isIneligible == true, isReady: invitation != nil, title: invitation?.title ?? "", tag: invitation?.photoTag.map { AnyView($0) }) {
+                if let invitation { content(invitation) }
             }
-
-            // Order (user decision 2026-12-19): eligibility, description,
-            // reach and guests, what you receive. What the brand asks for, the
-            // type and the address are there before the request (2026-12-25).
-            part { eligibility(inv) }
-
-            if let description = inv.description, !description.isEmpty {
-                Text(description)
-                    .foregroundStyle(theme.fgMuted)
-            }
-
-            if let brief = inv.brief, !brief.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("What the brand asks for").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                    Text(brief).foregroundStyle(theme.fg)
-                }
-            }
-
-            part { facts(inv) }
-            part { rewards(inv) }
-            if let extra = inv.extra { ExtraCard(extra: extra) }
-
-            if inv.mayRepeat == true, booked == nil {
-                Text("You have been here before. You can ask for another date.").font(.subheadline).foregroundStyle(theme.noticeInk)
-            }
-            if let mine = inv.myCollaboration, !inv.canAsk || booked != nil {
-                Card {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(booked == nil ? "Your request" : sentWords(mine.status)).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                            StatusPill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
-                        }
-                        Spacer(minLength: 12)
-                        NavigationLink(value: AppRoute.booking(mine.code)) {
-                            Text("View booking")
-                        }
-                        .buttonStyle(.secondaryCompact)
-                    }
-                }
-            } else if booked == nil, inv.canAsk, mayAsk(inv) {
-                part { form(inv) }
-            }
-            if leadsNowhere(inv) { Similar(code: inv.code) }
-
-            ReportLink(title: "Report this invitation", name: inv.brand.name, subject: .invitation(code: inv.code))
         }
-        .padding(20)
-        .padding(.bottom, 24)
     }
 
+    /// The order of the web's phone page.
+    @ViewBuilder
+    private func content(_ inv: Invitation) -> some View {
+        part { brand(inv) }
+        part { eligibility(inv) }
+        if let mine = inv.myCollaboration, !inv.canAsk { part { standing(inv, mine) } }
+        part { tiles(inv) }
+        if let description = inv.description, !description.isEmpty {
+            Text(description).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if inv.ask == "repeat" { Notice("You have been here before. You can ask for another date.", tone: .warning) }
+        if asks(inv), inv.gift == nil { part { dates(inv) } }
+        part { about(inv) }
+        if asks(inv) { part { form(inv) } }
+        FoldRows(rows(inv))
+        if leadsNowhere(inv) { Similar(code: inv.code) }
+        ReportLink(title: "Report this invitation", name: inv.brand.name, subject: .invitation(code: inv.code))
+            .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - What it is
+
+    /// Whether there is anything to send from here.
+    private func asks(_ inv: Invitation) -> Bool { inv.canAsk && !inv.isClosed }
     /// Open to this member by now, and not kept for others.
     private func mayAsk(_ inv: Invitation) -> Bool { inv.opensAt == nil && (inv.eligibility?.mayRequest ?? true) }
+    /// By post or as a code it needs no place.
+    private func hasPlace(_ inv: Invitation) -> Bool { inv.remote != true && (inv.gift == nil || inv.gift?.by == "pickup") }
 
     /// Full, declined, expired or by the brand's invitation alone: others may fit (user decisions 2026-12-25 and 30).
     private func leadsNowhere(_ inv: Invitation) -> Bool {
         inv.isFull || inv.isClosed || ["declined", "expired"].contains(inv.myCollaboration?.status ?? "")
     }
 
-    private func sentWords(_ status: String) -> String {
-        switch status {
-        case "confirmed": return "You’re booked"
-        case "waitlisted": return "You’re on the waitlist"
-        default: return "Request sent"
+    private func brand(_ inv: Invitation) -> some View {
+        HStack(spacing: 4) {
+            PersonLine(name: inv.brand.name, image: inv.brand.imageUrl.url, rating: inv.brand.rating, username: inv.brand.username)
+            if session.me?.isCreator != false {
+                SaveButton(username: inv.brand.username, name: inv.brand.name, saved: SavedBrands.shared.has(inv.brand.username), brand: true)
+            }
         }
     }
 
-    private struct Fact: Identifiable {
-        let label: String
-        let value: String
-        var hint: String?
-        var map: URL?
-        var id: String { label }
+    /// What it is at the left with its own icon, how it stands above the way to it (user decision 2026-12-30).
+    private func standing(_ inv: Invitation, _ mine: Invitation.Mine) -> some View {
+        Card {
+            HStack(spacing: 12) {
+                Image(systemName: InvitationText.typeIcon(inv.collaborationType))
+                    .foregroundStyle(theme.accent)
+                    .frame(width: 44, height: 44)
+                    .background(theme.surfaceRaised, in: Circle())
+                    .accessibilityHidden(true)
+                Text(mine.byBrand == true ? "Your invitation" : "Your request").displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 8) {
+                    StatusPill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
+                    NavigationLink(value: AppRoute.booking(mine.code)) { Text("View booking") }.buttonStyle(.secondaryCompact)
+                }
+            }
+        }
     }
 
-    private func factList(_ inv: Invitation) -> [Fact] {
-        var list: [Fact] = []
-        if let type = InvitationText.type(inv.collaborationType) {
-            list.append(Fact(label: "Type", value: type, hint: InvitationText.typeHint(inv.collaborationType)))
+    private func tiles(_ inv: Invitation) -> some View {
+        var facts: [Fact] = []
+        if let gift = inv.gift {
+            facts.append(Fact("Handover", systemImage: "gift", value: gift.label, detail: "Until \(BookingText.day(gift.until, anyTime: true))"))
+        } else {
+            facts.append(Fact("When", systemImage: "calendar", value: inv.when.value, detail: inv.when.detail))
         }
-        if inv.locations.count == 1, let place = inv.locations.first {
-            list.append(Fact(label: "Where", value: place.address, map: URL(string: "https://maps.apple.com/?ll=\(place.lat),\(place.lng)")))
+        if inv.remote == true {
+            facts.append(AgreedFacts.remote)
+        } else if hasPlace(inv), let place = inv.locations.first {
+            if inv.locations.count > 1 {
+                var cities: [String] = []
+                for city in inv.locations.compactMap(\.city) where !cities.contains(city) { cities.append(city) }
+                facts.append(Fact("Where", systemImage: "mappin.and.ellipse", value: "\(inv.locations.count) locations", detail: cities.joined(separator: ", ")))
+            } else {
+                facts.append(AgreedFacts.place(place.name, lat: place.lat, lng: place.lng, address: place.address))
+            }
         }
-        if inv.collaborationType != "attendance" {
-            if let days = inv.deliverDays { list.append(Fact(label: "Content due", value: "\(days) days after the visit")) }
-            list.append(Fact(label: "Use of the content", value: BookingText.reuse(inv.contentReuse, brand: false)))
+        facts.append(AgreedFacts.receive(inv.rewards, brand: false))
+        facts.append(AgreedFacts.create(type: inv.collaborationType, summary: inv.contentSummary, days: inv.deliverDays, brand: false))
+        return FactTiles(facts)
+    }
+
+    @ViewBuilder
+    private func about(_ inv: Invitation) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            TextBlock.brief(inv.brief, inv.languages)
+            if !AgreedFacts.fits(inv.rewards) { RewardsSection(rewards: inv.rewards, brand: inv.brand.name) }
         }
+    }
+
+    private func rows(_ inv: Invitation) -> [FoldRows.Row] {
+        var rows: [FoldRows.Row] = []
+        if inv.guestsAllowed > 0, inv.gift == nil { rows.append(.init("Guests", value: inv.guestsAllowed == 1 ? "You plus 1" : "You plus up to \(inv.guestsAllowed)")) }
         // What the brand asks for is not held against whoever lacks it (user decision 2026-12-30).
-        let fits: Bool = inv.eligibility?.eligible ?? true
-        if fits, let min = inv.minFollowers, min > 0 {
-            list.append(Fact(label: "Minimum reach", value: "\(StandingText.short(min))+"))
-        }
-        if fits, let status = inv.minStatus { list.append(Fact(label: "Open to", value: status.label)) }
-        if inv.guestsAllowed > 0 {
-            list.append(Fact(label: "Guests", value: "You plus \(inv.guestsAllowed)"))
-        }
-        return list
+        if inv.eligibility?.eligible ?? true, let status = inv.minStatus { rows.append(.init("Open to", value: status.label)) }
+        return rows
     }
 
-    private func facts(_ inv: Invitation) -> some View {
-        let list = factList(inv)
-        return VStack(spacing: 0) {
-            ForEach(list) { fact in
-                if fact.id != list.first?.id { Divider().overlay(theme.border) }
-                if let map = fact.map {
-                    Button { openURL(map) } label: { row(fact) }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Opens Maps")
-                } else {
-                    part { row(fact) }
-                }
-            }
-        }
-        .background(theme.surface, in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-    }
-
-    private func row(_ fact: Fact) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(fact.label).font(.subheadline).foregroundStyle(theme.fgMuted)
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(fact.value)
-                    .displayFont(17, relativeTo: .body)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(fact.map == nil ? theme.fg : theme.accent)
-                if let hint = fact.hint {
-                    Text(hint).font(.footnote).multilineTextAlignment(.trailing).foregroundStyle(theme.fgMuted)
-                }
-            }
-        }
-        .padding(16)
-        .contentShape(Rectangle())
-    }
-
-    private func rewards(_ inv: Invitation) -> some View {
-        RewardsSection(rewards: inv.rewards, brand: inv.brand.name)
-    }
-
+    /// Being eligible is the usual thing and says nothing; quiet grey for whoever does not
+    /// fit, and never why (user decisions 2026-12-30).
     @ViewBuilder
     private func eligibility(_ inv: Invitation) -> some View {
         if let mine = inv.myCollaboration, mine.byBrand == true, !["declined", "expired"].contains(mine.status) {
             // Whoever the brand invited need not fit what it asks for.
-            note("\(inv.brand.name) invited you.", symbol: "checkmark.seal", color: theme.noticeInk, ground: theme.noticeSoft)
+            Notice("\(inv.brand.name) invited you.", tone: .notice)
         } else if let e = inv.eligibility {
-            // Quiet grey for whoever does not fit, may they ask or not (user decision 2026-12-30).
-            // Being eligible is the usual thing and says nothing (user decision 2026-12-30).
-            if let words = eligibilityWords(inv, e) {
-                let color: Color = e.eligible ? theme.noticeInk : theme.fgMuted
-                let ground: Color = e.eligible ? theme.noticeSoft : color.opacity(0.1)
-                note(words, symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color, ground: ground)
+            if !e.eligible {
+                Notice(e.mayRequest
+                    ? "The brand is choosing guests personally for this one. You’re welcome to send a request."
+                    : "This one is by personal invitation from the brand. There’s more waiting for you in Discover.", tone: .neutral)
+            } else if let opens = inv.opensAt {
+                Notice("Opens to you on \(BookingText.moment(opens)).", tone: .notice)
+            } else if let member = inv.earlyAs {
+                Notice("As \(member), you have special early access to this invitation.", tone: .notice)
             }
         }
     }
 
-    private func note(_ text: String, symbol: String, color: Color, ground: Color) -> some View {
-        Label(text, systemImage: symbol)
-            .font(.subheadline)
-            .foregroundStyle(color)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ground, in: TokenShape(theme.radius.md))
-    }
+    // MARK: - The request
 
-    private func eligibilityWords(_ inv: Invitation, _ e: Invitation.Eligibility) -> String? {
-        guard e.eligible else {
-            // Never why: no audience, status or anything else a member might lack (user decision 2026-12-30).
-            return e.mayRequest
-                ? "The brand is choosing guests personally for this one. You’re welcome to send a request."
-                : "This one is by personal invitation from the brand. There’s more waiting for you in Discover."
-        }
-        if let opens = inv.opensAt { return "Opens to you on \(BookingText.moment(opens))." }
-        return inv.earlyAs.map { "As \($0), you have special early access to this invitation." }
-    }
-
-    // MARK: - The request form
-
-    @ViewBuilder
-    private func form(_ inv: Invitation) -> some View {
+    private func dates(_ inv: Invitation) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a date")
-                .displayFont(22, relativeTo: .title3)
-                .foregroundStyle(theme.fg)
+            SectionTitle("Choose a date")
             if inv.slots.isEmpty {
                 Text("No dates are open right now.").font(.subheadline).foregroundStyle(theme.fgMuted)
             }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(inv.slots) { slot in date(slot) }
+                }
+            }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .padding(.horizontal, -20)
+            if let hint = slotHint(inv) { Text(hint).font(.footnote).foregroundStyle(theme.fgMuted) }
+        }
+    }
+
+    private func date(_ slot: Invitation.Slot) -> some View {
+        let on: Bool = slotId == slot.id
+        let places: String = slot.remaining > 0 ? "\(slot.remaining) left" : "Full"
+        return Button {
+            slotId = slot.id
+            party = 1
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(slot.day).displayFont(16, relativeTo: .subheadline)
+                Text(slot.time).font(.caption).opacity(0.8)
+                Text(slot.instantBook ? "\(places) · Instant" : places).font(.caption).opacity(0.8)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .choiceGlass(TokenShape(theme.radius.md), on: on)
+        }
+        .buttonStyle(.plain)
+        .opacity(slot.remaining == 0 && !on ? 0.6 : 1)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func form(_ inv: Invitation) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            let most: Int = inv.gift != nil ? 1 : chosen(inv)?.partySizeMax ?? inv.guestsAllowed + 1
+            if most > 1 {
+                // Additional guests, 0 to the number allowed; the party is you plus them.
+                HStack {
+                    Text("Additional guests").foregroundStyle(theme.fg)
+                    Spacer()
+                    Stepper("\(party - 1)", value: $party, in: 1 ... most).fixedSize().foregroundStyle(theme.fg)
+                }
+            }
+            if needsPlace(inv) { places(inv) }
+            FilledField("A note to the brand", multiline: true) {
+                TextField("Say hello, and why you would be a good fit.", text: $note, axis: .vertical)
+                    .lineLimit(3 ... 8)
+                    .padding(.vertical, 12)
+                    .onChange(of: note) { if note.count > 500 { note = String(note.prefix(500)) } }
+            }
+            if let sendError { FormMessage(sendError) }
+        }
+    }
+
+    private func places(_ inv: Invitation) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle("Location")
             FlowLayout(spacing: 8) {
-                ForEach(inv.slots) { slot in
-                    let on = slotId == slot.id
-                    Button {
-                        slotId = slot.id
-                        party = 1
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(slot.label)
-                                .displayFont(15, relativeTo: .subheadline)
-                            Text(line(slot, inv))
-                                .font(.caption)
-                                .opacity(0.8)
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .choiceGlass(TokenShape(theme.radius.md), on: on)
+                ForEach(inv.locations) { place in
+                    let on: Bool = locationId == place.id
+                    Button { locationId = place.id } label: {
+                        Text(place.name)
+                            .controlLabel(size: 11)
+                            .padding(.horizontal, 14)
+                            .frame(height: 40)
+                            .choiceGlass(TokenShape(theme.radius.control), on: on)
                     }
                     .buttonStyle(.plain)
-                    .opacity(slot.remaining == 0 && !on ? 0.6 : 1)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            if let hint = slotHint(inv) { Text(hint).font(.footnote).foregroundStyle(theme.fgMuted) }
-        }
-
-        let maxParty = inv.slots.first(where: { $0.id == slotId })?.partySizeMax ?? inv.guestsAllowed + 1
-        if maxParty > 1 {
-            // Additional guests, 0 to the number allowed; the party is you plus them.
-            HStack {
-                Text("Additional guests").font(.subheadline).foregroundStyle(theme.fg)
-                Spacer()
-                Stepper("\(party - 1)", value: $party, in: 1...maxParty)
-                    .fixedSize()
-                    .foregroundStyle(theme.fg)
-            }
-        }
-
-        if needsPlace(inv) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Location").font(.subheadline).foregroundStyle(theme.fg)
-                FlowLayout(spacing: 8) {
-                    ForEach(inv.locations) { place in
-                        let on = locationId == place.id
-                        Button {
-                            locationId = place.id
-                        } label: {
-                            Text(place.name)
-                                .controlLabel(size: 11)
-                                .padding(.horizontal, 14)
-                                .frame(height: 40)
-                                .choiceGlass(TokenShape(theme.radius.control), on: on)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-
-        FilledField("A note to the brand", multiline: true) {
-            TextField("Say hello, and why you would be a good fit.", text: $note, axis: .vertical)
-                .lineLimit(3...8)
-                .padding(.vertical, 12)
-                .onChange(of: note) { if note.count > 500 { note = String(note.prefix(500)) } }
-        }
-        if let sendError {
-            FormMessage(sendError)
         }
     }
 
@@ -321,7 +246,7 @@ struct InvitationScreen: View {
         Button {
             Task { await request(inv) }
         } label: {
-            if sending { ProgressView().tint(theme.actionFg) } else { Text(waits(inv) ? "Join the waitlist" : booksAtOnce(inv) ? "Book a spot" : "Request a spot") }
+            if sending { ProgressView().tint(theme.actionFg) } else { Text(words(inv)) }
         }
         .buttonStyle(.primary)
         .disabled(!canRequest(inv) || sending)
@@ -330,41 +255,43 @@ struct InvitationScreen: View {
         .background(.bar)
     }
 
+    /// The button says for which day.
+    private func words(_ inv: Invitation) -> String {
+        if waits(inv) { return "Join the waitlist" }
+        if inv.gift != nil { return booksAtOnce(inv) ? "Accept this gift" : "Request this gift" }
+        guard let slot = chosen(inv) else { return "Request a spot" }
+        return booksAtOnce(inv) ? "Book \(slot.day)" : "Request \(slot.day)"
+    }
+
     private func canRequest(_ inv: Invitation) -> Bool {
-        slotId != nil && (!needsPlace(inv) || locationId != nil) && mayAsk(inv)
+        chosen(inv) != nil && (!needsPlace(inv) || locationId != nil) && mayAsk(inv)
     }
 
     private func chosen(_ inv: Invitation) -> Invitation.Slot? { inv.slots.first { $0.id == slotId } }
     /// A full date has a waitlist.
     private func waits(_ inv: Invitation) -> Bool { chosen(inv).map { $0.remaining <= 0 } ?? false }
     /// Some are booked without waiting for an answer.
-    private func booksAtOnce(_ inv: Invitation) -> Bool { chosen(inv)?.instantBook == true && !waits(inv) }
-    /// Several places to choose from; one for tonight is at one address.
-    private func needsPlace(_ inv: Invitation) -> Bool { inv.locations.count > 1 && chosen(inv)?.locationId == nil }
+    private func booksAtOnce(_ inv: Invitation) -> Bool { !waits(inv) && (inv.gift?.firstCome ?? (chosen(inv)?.instantBook == true)) }
+    /// Several places to choose from; of a brand without one the server takes the nearest city.
+    private func needsPlace(_ inv: Invitation) -> Bool { hasPlace(inv) && inv.locations.count > 1 }
 
     private func slotHint(_ inv: Invitation) -> String? {
         if waits(inv) { return "This date is full. We tell you as soon as a place opens up." }
         return booksAtOnce(inv) ? "Booked at once, without waiting for an answer." : nil
     }
 
-    private func line(_ slot: Invitation.Slot, _ inv: Invitation) -> String {
-        var parts = [slot.remaining > 0 ? "\(slot.remaining) left" : "Full"]
-        if slot.instantBook, !slot.isTonight { parts.append("Instant Book") }
-        if let id = slot.locationId, inv.locations.count > 1, let place = inv.locations.first(where: { $0.id == id }) { parts.append(place.name) }
-        return parts.joined(separator: " · ")
-    }
-
     // MARK: - Loading and sending
 
     private func load() async {
         do {
-            invitation = try await InvitationsAPI.show(code, session: session)
+            let found = try await InvitationsAPI.show(code, session: session)
+            invitation = found
             failure = nil
             // A single open date is chosen for you (user decision 2026-12-19).
-            if slotId == nil, let slots = invitation?.slots, slots.count == 1 {
-                slotId = slots[0].id
-            }
+            if slotId == nil, found.slots.count == 1 { slotId = found.slots[0].id }
+            if session.me?.isCreator == true { await SavedBrands.shared.load(session) }
         } catch {
+            guard !(error is CancellationError) else { return }
             session.handle(error)
             failure = error.localizedDescription
         }
@@ -376,9 +303,10 @@ struct InvitationScreen: View {
         sendError = nil
         defer { sending = false }
         do {
-            let body = RequestBody(slotId: slotId, partySize: party, note: note.isEmpty ? nil : note, locationId: chosen(inv)?.locationId ?? locationId)
+            let body = RequestBody(slotId: slotId, partySize: party, note: note.isEmpty ? nil : note, locationId: locationId)
             let booking = try await InvitationsAPI.request(inv.code, body: body, session: session)
-            booked = booking.code
+            note = ""
+            openRoute(.booking(booking.code))
             await load()
         } catch {
             session.handle(error)
@@ -397,7 +325,7 @@ struct RewardsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            SectionTitle(title)
             ForEach(rewards, id: \.self) { reward in
                 Card {
                     VStack(alignment: .leading, spacing: 6) {

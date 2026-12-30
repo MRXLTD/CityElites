@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, QuietLink, Sheet, Stars, TextArea, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, Sheet, Stars, TextArea, useToast } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { deadline, inLanguages } from '../facts';
@@ -68,7 +68,7 @@ function Given({ label, stars, comment, text }: { label: string; stars: number; 
  * took place, an objection, content that is late, changed terms (user
  * decisions 2026-12-25).
  */
-export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were agreed to: the conversation says so. */ onAgreed?: () => void }) {
+export function BookingQuestions({ c, onPosted }: { c: C; /** Something was done that the conversation shows. */ onPosted?: (c: C) => void }) {
   const toast = useToast();
   const arrival = useCollabPost<{ came: boolean }>(c.code, 'arrival');
   const objection = useCollabPost<{ note: string }>(c.code, 'objection');
@@ -80,16 +80,18 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
   const actions = c.available_actions as string[];
   const brand = c.my_role === 'brand';
   const name = (brand ? c.creator.name : c.brand.name) ?? '';
+  // Begun by the creator, without a place: the brand may confirm it.
+  const started = c.remote && c.status === 'checked_in';
   const failed = { onError: (e: unknown) => toast.show(errorMessage(e), 'error') };
   const pair = 'grid gap-3 sm:grid-cols-2 [&>button]:justify-center';
 
   return (
     <>
       {actions.includes('arrived') ? (
-        <Question title={t(brand ? 'bookings.arrivalTitleBrand' : 'bookings.arrivalTitleCreator', { name })} body={t('bookings.arrivalBody')}>
+        <Question title={t(started ? 'bookings.startedTitle' : c.remote ? 'bookings.arrivalTitleRemote' : brand ? 'bookings.arrivalTitleBrand' : 'bookings.arrivalTitleCreator', { name })} body={t(started ? 'bookings.startedBody' : c.remote ? 'bookings.arrivalBodyRemote' : 'bookings.arrivalBody')}>
           <div className={pair}>
-            <Button disabled={arrival.isPending} onClick={() => arrival.mutate({ came: true }, failed)}>{t(brand ? 'bookings.arrivalYesBrand' : 'bookings.arrivalYes')}</Button>
-            <Button variant="secondary" disabled={arrival.isPending} onClick={() => arrival.mutate({ came: false }, failed)}>{t(brand ? 'bookings.arrivalNoBrand' : 'bookings.arrivalNo')}</Button>
+            <Button disabled={arrival.isPending} onClick={() => arrival.mutate({ came: true }, { ...failed, onSuccess: onPosted })}>{t(started ? 'bookings.startedYes' : c.remote ? 'bookings.arrivalYesRemote' : brand ? 'bookings.arrivalYesBrand' : 'bookings.arrivalYes')}</Button>
+            <Button variant="secondary" disabled={arrival.isPending} onClick={() => arrival.mutate({ came: false }, { ...failed, onSuccess: onPosted })}>{t(c.remote ? 'bookings.arrivalNoRemote' : brand ? 'bookings.arrivalNoBrand' : 'bookings.arrivalNo')}</Button>
           </div>
         </Question>
       ) : null}
@@ -98,7 +100,7 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
           {objecting ? (
             <>
               <TextArea label={t('bookings.objectNote')} rows={3} minLength={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-              <Button disabled={note.trim().length < 3 || objection.isPending} onClick={() => objection.mutate({ note: note.trim() }, { ...failed, onSuccess: () => toast.show(t('bookings.objectSent')) })}>{t('bookings.objectSend')}</Button>
+              <Button disabled={note.trim().length < 3 || objection.isPending} onClick={() => objection.mutate({ note: note.trim() }, { ...failed, onSuccess: (next) => { toast.show(t('bookings.objectSent')); onPosted?.(next); } })}>{t('bookings.objectSend')}</Button>
             </>
           ) : (
             <Button onClick={() => setObjecting(true)}>{t('bookings.object')}</Button>
@@ -114,7 +116,7 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
         <Question title={t('bookings.overdueTitle', { name })} body={t('bookings.overdueBody')}>
           <div className="grid grid-cols-3 gap-2 [&>button]:justify-center">
             {[3, 7, 14].map((days) => (
-              <Button key={days} size="sm" variant="secondary" disabled={extend.isPending} onClick={() => extend.mutate({ days }, { ...failed, onSuccess: () => toast.show(t('bookings.extended')) })}>{t('bookings.extend', { count: days })}</Button>
+              <Button key={days} size="sm" variant="secondary" disabled={extend.isPending} onClick={() => extend.mutate({ days }, { ...failed, onSuccess: (next) => { toast.show(t('bookings.extended')); onPosted?.(next); } })}>{t('bookings.extend', { count: days })}</Button>
             ))}
           </div>
           <Button variant="quiet" disabled={close.isPending} onClick={() => close.mutate(undefined, failed)}>{t('bookings.closeUndelivered')}</Button>
@@ -124,6 +126,7 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
       {c.terms_waiting ? <Banner tone="warning">{t('bookings.termsWaiting', { name })}</Banner> : null}
       {c.terms_change && actions.includes('accept_terms') ? (
         <Question title={t('bookings.termsTitle', { name })} body={t('bookings.termsBody')}>
+          {c.terms_change.location ? <Changed label={t('bookings.newAddress')}>{c.terms_change.location.address}</Changed> : null}
           {c.terms_change.changed.includes('brief') ? <Changed label={t('facts.whatToShow')}>{c.terms_change.brief}</Changed> : null}
           {c.terms_change.changed.includes('rewards') ? <RewardsList rewards={c.terms_change.rewards} brand={c.brand.name ?? ''} /> : null}
           {c.terms_change.changed.includes('content') ? <Changed label={t('facts.youCreate')}>{c.terms_change.content_summary ?? t('facts.nothing')}</Changed> : null}
@@ -131,8 +134,8 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
           {c.terms_change.changed.includes('deliver_days') ? <Changed label={t('bookings.deliverWithin')}>{deadline(c.terms_change.deliver_days)}</Changed> : null}
           {c.terms_change.changed.includes('guests_allowed') ? <Changed label={t('invitation.guests')}>{String(c.terms_change.guests_allowed)}</Changed> : null}
           <div className={pair}>
-            <Button disabled={terms.isPending} onClick={() => terms.mutate({ accept: true }, { ...failed, onSuccess: () => { toast.show(t('bookings.termsAccepted')); onAgreed?.(); } })}>{t('bookings.termsAccept')}</Button>
-            <Button variant="secondary" disabled={terms.isPending} onClick={() => terms.mutate({ accept: false }, failed)}>{t('bookings.termsKeep')}</Button>
+            <Button disabled={terms.isPending} onClick={() => terms.mutate({ accept: true }, { ...failed, onSuccess: (next) => { toast.show(t('bookings.termsAccepted')); onPosted?.(next); } })}>{t('bookings.termsAccept')}</Button>
+            <Button variant="secondary" disabled={terms.isPending} onClick={() => terms.mutate({ accept: false }, { ...failed, onSuccess: onPosted })}>{t('bookings.termsKeep')}</Button>
           </div>
         </Question>
       ) : null}
@@ -162,7 +165,7 @@ function Changed({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Propose / answer another date (the original reschedule flow), within the invitation's open dates. */
-export function RescheduleCard({ c, onAgreed }: { c: C; /** The new date was agreed to: the conversation says so. */ onAgreed?: () => void }) {
+export function RescheduleCard({ c, onPosted }: { c: C; /** Something was done that the conversation shows. */ onPosted?: (c: C) => void }) {
   const toast = useToast();
   const propose = useCollabPost<{ slot_id: number }>(c.code, 'reschedule');
   const accept = useCollabPost(c.code, 'reschedule/accept');
@@ -183,13 +186,13 @@ export function RescheduleCard({ c, onAgreed }: { c: C; /** The new date was agr
         </p>
         <div className="flex flex-wrap gap-2">
           {actions.includes('accept_reschedule') ? (
-            <Button disabled={accept.isPending} onClick={() => accept.mutate(undefined, { onSuccess: () => { toast.show(t('reschedule.accepted')); onAgreed?.(); }, onError: failed })}>
+            <Button disabled={accept.isPending} onClick={() => accept.mutate(undefined, { onSuccess: (next) => { toast.show(t('reschedule.accepted')); onPosted?.(next); }, onError: failed })}>
               <Icon name="check" size="sm" />
               {t('reschedule.accept')}
             </Button>
           ) : null}
           {actions.includes('decline_reschedule') || actions.includes('withdraw_reschedule') ? (
-            <Button variant="secondary" disabled={decline.isPending} onClick={() => decline.mutate(undefined, { onSuccess: () => toast.show(t('reschedule.declined'), 'info'), onError: failed })}>
+            <Button variant="secondary" disabled={decline.isPending} onClick={() => decline.mutate(undefined, { onSuccess: (next) => { toast.show(t('reschedule.declined'), 'info'); onPosted?.(next); }, onError: failed })}>
               <Icon name="close" size="sm" />
               {actions.includes('withdraw_reschedule') ? t('reschedule.withdraw') : t('reschedule.decline')}
             </Button>
@@ -203,7 +206,10 @@ export function RescheduleCard({ c, onAgreed }: { c: C; /** The new date was agr
 
   return (
     <>
-      <QuietLink onClick={() => setOpen(true)}>{t('bookings.proposeDate')}</QuietLink>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        <Icon name="calendar" size="sm" />
+        {t('bookings.proposeDate')}
+      </Button>
       <Sheet
         open={open}
         onOpenChange={setOpen}
@@ -215,7 +221,7 @@ export function RescheduleCard({ c, onAgreed }: { c: C; /** The new date was agr
             <Button
               size="lg"
               disabled={pick === null || propose.isPending}
-              onClick={() => pick !== null && propose.mutate({ slot_id: pick }, { onSuccess: () => { setOpen(false); toast.show(t('reschedule.sent'), 'waiting'); }, onError: failed })}
+              onClick={() => pick !== null && propose.mutate({ slot_id: pick }, { onSuccess: (next) => { setOpen(false); toast.show(t('reschedule.sent'), 'waiting'); onPosted?.(next); }, onError: failed })}
             >
               {t('reschedule.send')}
             </Button>

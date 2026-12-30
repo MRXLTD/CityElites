@@ -183,7 +183,7 @@ struct DeliverySheet: View {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if let changes = booking.changes, changes.open {
-                        Text(changes.note).font(.subheadline).foregroundStyle(theme.accent)
+                        Notice(changes.note, tone: .warning)
                     }
                     if let brief = booking.offer.brief, !brief.isEmpty { Agreed(brief: brief) }
                     linkRows
@@ -202,7 +202,7 @@ struct DeliverySheet: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(booking.delivery == nil ? "Submit delivery" : "Resubmit delivery")
+            .navigationTitle(booking.changes?.open == true ? "Resubmit delivery" : "Deliver content")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }

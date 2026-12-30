@@ -72,6 +72,24 @@ class AdminTeamTest extends TestCase
         $this->assertNull($this->ana->fresh());
     }
 
+    public function test_an_admin_changes_what_somebody_may_do_and_who_owns_the_brand(): void
+    {
+        $seat = TeamMember::query()->where('user_id', $this->ana->id)->sole();
+        $main = TeamMember::query()->where('user_id', $this->brand->user_id)->sole();
+        $other = $this->makeBrand();
+        $this->actingAs($this->admin);
+
+        $this->patch(route('admin.users.team.role', [$other->user, $seat]), ['role' => 'staff'])->assertNotFound();
+        $this->patch(route('admin.users.team.role', [$this->brand->user, $seat]), ['role' => 'owner'])->assertSessionHasErrors('role');
+        $this->patch(route('admin.users.team.role', [$this->brand->user, $seat]), ['role' => TeamMember::STAFF])->assertSessionHas('admin_success', 'Ana Reis is staff now.');
+        $this->assertSame(TeamMember::STAFF, $seat->fresh()->role);
+
+        $this->post(route('admin.users.team.owner', [$other->user, $seat]))->assertNotFound();
+        $this->post(route('admin.users.team.owner', [$this->brand->user, $main]))->assertNotFound();
+        $this->post(route('admin.users.team.owner', [$this->brand->user, $seat]))->assertSessionHas('admin_success');
+        $this->assertSame([true, 1], [(bool) TeamMember::query()->where('brand_profile_id', $this->brand->id)->where('user_id', $this->ana->id)->value('main'), TeamMember::query()->where('brand_profile_id', $this->brand->id)->where('main', true)->count()]);
+    }
+
     public function test_a_brand_without_a_login_of_its_own_can_be_edited_and_deleted_before_whoever_opened_it(): void
     {
         config(['membership.several_brands' => true]);

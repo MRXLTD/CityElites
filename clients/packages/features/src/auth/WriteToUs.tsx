@@ -36,7 +36,7 @@ export function WriteToUs({ onClose }: { onClose: () => void }) {
       {send.error ? <Banner>{errorMessage(send.error)}</Banner> : null}
       <TextArea label={t('suspended.message')} value={message} onChange={(e) => setMessage(e.target.value)} rows={6} required minLength={10} maxLength={4000} />
       <div className="flex flex-col gap-3">
-        <Button type="submit" size="lg" disabled={send.isPending || message.trim().length < 10}>{t('suspended.send')}</Button>
+        <Button type="submit" size="lg" arrow={false} disabled={send.isPending || message.trim().length < 10}>{t('suspended.send')}</Button>
         <Button type="button" size="lg" variant="secondary" arrow={false} onClick={onClose}>{t('suspended.back')}</Button>
       </div>
     </form>

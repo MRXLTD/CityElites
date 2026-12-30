@@ -22,6 +22,14 @@ class PlanSweep
     {
         // First what Stripe knows, in case one of its events never arrived.
         $read = $this->readAll();
+        foreach (Subscription::query()->with('brand', 'plan', 'next')->where('period', 'year')->where('status', 'active')->whereNull('ends_at')->whereBetween('renews_at', [now(), now()->addDays(Billing::YEAR_ENDS_DAYS)])
+            ->where(fn ($q) => $q->whereNotNull('next_plan_id')->orWhere('free_months', '>', 0))->get() as $has) {
+            try {
+                $this->billing->afterYear($has);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
         // A discount that is there for the brands that pay, and didn't reach one of them.
         foreach (Discount::query()->open()->where('for_existing', true)->get() as $discount) {
             $this->discounts->giveToPaying($discount, $this->billing);

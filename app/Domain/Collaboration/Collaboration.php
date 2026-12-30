@@ -79,6 +79,7 @@ class Collaboration extends Model
             'is_gift' => 'boolean',
             'gift_address' => 'encrypted:array',
             'gift_address_at' => 'datetime',
+            'start_confirmed_at' => 'datetime',
             'gift_sent_at' => 'datetime',
         ];
     }
@@ -294,6 +295,24 @@ class Collaboration extends Model
         return $this->status === Status::Confirmed && $this->arrival_asked_at !== null;
     }
 
+    /** With a brand that has no place of its own: nobody goes anywhere, no card is scanned. */
+    public function isRemote(): bool
+    {
+        return ! $this->is_gift && (bool) $this->location?->remote;
+    }
+
+    /** The creator says on the day that it begins. */
+    public function mayStart(): bool
+    {
+        return $this->status === Status::Confirmed && $this->isRemote() && $this->hasBegun() && ($this->isVisitDay() || $this->arrival_asked_at !== null);
+    }
+
+    /** ... and the brand may confirm it or say that it did not happen, until there is content. */
+    public function awaitsStartAnswer(): bool
+    {
+        return $this->status === Status::CheckedIn && $this->delivered_at === null && $this->start_confirmed_at === null && $this->isRemote();
+    }
+
     /** A creator may object to a no-show the brand reported, for a few days and once. */
     public function mayObject(): bool
     {
@@ -348,6 +367,8 @@ class Collaboration extends Model
             ->when($brand, fn ($b) => $b
                 // Content to look at, or overdue.
                 ->orWhere('status', Status::Delivered->value)
+                // Begun by the creator, without a place: is that right?
+                ->orWhere(fn ($r) => $r->where('status', Status::CheckedIn->value)->where('is_gift', false)->whereNull('start_confirmed_at')->whereNull('delivered_at')->whereHas('location', fn ($l) => $l->where('remote', true)))
                 ->orWhere(fn ($r) => $r->where('status', Status::CheckedIn->value)->whereNotNull('deliver_overdue_at')))
             ->when(! $brand, fn ($c) => $c
                 // Content to deliver, changed terms to answer.
@@ -393,10 +414,13 @@ class Collaboration extends Model
         if ($party === 'brand' && $this->conversation_opened_at === null && in_array($this->status, [Status::Requested, Status::Waitlisted], true)) {
             $actions[] = 'start_conversation';
         }
-        if ($party === 'influencer' && $this->status === Status::Confirmed && $today) {
+        if ($party === 'influencer' && $this->mayStart()) {
+            $actions[] = 'start';
+        }
+        if ($party === 'influencer' && $this->status === Status::Confirmed && $today && ! $this->isRemote()) {
             $actions[] = 'pass';
         }
-        if ($party === 'brand' && $this->status === Status::Confirmed && $today) {
+        if ($party === 'brand' && $this->status === Status::Confirmed && $today && ! $this->isRemote()) {
             $actions[] = 'check_in';
         }
         if ($party === 'influencer' && $this->status === Status::Confirmed && $this->is_gift) {
@@ -415,7 +439,7 @@ class Collaboration extends Model
             $actions[] = 'complete';
         }
         // Nobody was scanned: the brand says whether the creator came; after some days of silence the creator may too.
-        if ($asked && ($party === 'brand' || $this->arrival_asked_creator_at !== null)) {
+        if (($asked && ($party === 'brand' || $this->arrival_asked_creator_at !== null)) || ($party === 'brand' && $this->awaitsStartAnswer())) {
             array_push($actions, 'arrived', 'not_arrived');
         }
         if ($party === 'influencer' && $this->mayObject()) {

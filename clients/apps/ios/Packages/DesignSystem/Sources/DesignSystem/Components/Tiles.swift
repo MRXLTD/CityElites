@@ -107,19 +107,24 @@ public struct NumberTile: View {
     private let label: String
     private let systemImage: String?
     private let accent: Bool
+    /// A brand's rating: the verified ribbon after it.
+    private let rated: Bool
 
-    public init(_ value: String, _ label: String, systemImage: String? = nil, accent: Bool = false) {
+    public init(_ value: String, _ label: String, systemImage: String? = nil, accent: Bool = false, rated: Bool = false) {
         self.value = value
         self.label = label
         self.systemImage = systemImage
         self.accent = accent
+        self.rated = rated
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .displayFont(34, relativeTo: .largeTitle)
-                .foregroundStyle(accent ? theme.actionFg : theme.fg)
+            HStack(spacing: 7) {
+                Text(value).displayFont(34, relativeTo: .largeTitle)
+                if rated { Image(systemName: "checkmark.seal.fill").font(.system(size: 22)).foregroundStyle(theme.accent) }
+            }
+            .foregroundStyle(accent ? theme.actionFg : theme.fg)
             Spacer(minLength: 4)
             Text(label)
                 .font(.subheadline)

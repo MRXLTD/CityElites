@@ -44,7 +44,7 @@ export function WelcomeBackScreen() {
   return (
     <DoorPage title={t('welcomeBack.title')} body={t(me.data?.account_type === 'brand' ? 'welcomeBack.brand' : 'welcomeBack.creator')}>
       {go.error ? <Banner>{errorMessage(go.error)}</Banner> : null}
-      <Button size="lg" disabled={go.isPending} onClick={() => go.mutate()}>{t('welcomeBack.action')}</Button>
+      <Button size="lg" arrow={false} disabled={go.isPending} onClick={() => go.mutate()}>{t('welcomeBack.action')}</Button>
     </DoorPage>
   );
 }

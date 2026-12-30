@@ -1,16 +1,39 @@
 import { t } from '@collabhub/i18n';
 import { SegmentedControl } from '@collabhub/ui';
+import { money } from '../format';
 import type { Plan } from './queries';
 
-/** The plans as they cost in that currency. */
-export const inCurrency = <P extends Plan>(plans: readonly P[], currency: string): P[] =>
+export type Period = 'month' | 'year';
+
+/** A plan at the price it is shown for; paid by the year with what twelve months would cost. */
+export type PricedPlan = Plan & { per: Period };
+
+const priceOf = (p: Plan, currency: string) => p.prices.find((one) => one.currency === currency);
+
+/** Whether any of them can be paid by the year. */
+export const hasYears = (plans: readonly Plan[], currency: string) => plans.some((p) => priceOf(p, currency)?.year);
+
+/** The plans as they cost in that currency, by the month or for a year at once (user decision 2026-12-30). */
+export const priced = <P extends Plan>(plans: readonly P[], currency: string, per: Period): (P & PricedPlan)[] =>
   plans.map((p) => {
-    const price = p.prices.find((one) => one.currency === currency);
-    return price ? { ...p, price_cents: price.price_cents, sale: price.sale } : p;
+    const price = priceOf(p, currency);
+    const year = per === 'year' ? price?.year : null;
+    // Its saving stands where a discount does: the old price struck through, what is off in a tag.
+    if (year) return { ...p, per: 'year' as const, price_cents: year.full_cents, sale: year.price_cents < year.full_cents ? { price_cents: year.price_cents, off: year.off ?? '', months: year.free_months, until: null } : null };
+    return { ...p, per: 'month' as const, ...(price ? { price_cents: price.price_cents, sale: price.sale } : {}) };
   });
+
+/** What a year comes to a month. */
+export const aMonth = (p: PricedPlan, currency: string) => t('plans.yearIs', { price: money(Math.round((p.sale?.price_cents ?? p.price_cents) / 12), currency) });
 
 /** Euro or British Pound, by name (user decision 2026-12-30). Nothing while there is only one. */
 export function CurrencySwitch({ of: currencies, value, onChange }: { of: readonly string[]; value: string; onChange: (currency: string) => void }) {
   if (currencies.length < 2) return null;
   return <SegmentedControl label={t('plans.currency')} value={value} onValueChange={onChange} options={currencies.map((c) => ({ value: c, label: c === 'gbp' ? t('plans.gbp') : t('plans.eur') }))} />;
+}
+
+/** Monthly or Yearly; nothing while no plan can be paid by the year. */
+export function PeriodSwitch({ plans, currency, value, onChange }: { plans: readonly Plan[]; currency: string; value: Period; onChange: (per: Period) => void }) {
+  if (!hasYears(plans, currency)) return null;
+  return <SegmentedControl label={t('plans.period')} value={value} onValueChange={onChange} options={[{ value: 'month', label: t('plans.monthly') }, { value: 'year', label: t('plans.yearly') }]} />;
 }

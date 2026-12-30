@@ -1,0 +1,1 @@
+@include('errors.page', ['eyebrow' => 'Error 500', 'title' => 'Something broke on our side', 'body' => 'It isn’t you, and our team knows about it already. Please try again in a moment.', 'again' => true])

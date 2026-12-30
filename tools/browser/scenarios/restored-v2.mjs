@@ -49,6 +49,9 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('button', { name: 'Propose another date' }).click();
     await mia.getByRole('dialog').getByRole('radio', { name: /20:00/ }).click();
     await mia.getByRole('dialog').getByRole('button', { name: 'Propose date' }).click();
+    await mia.waitForURL(new RegExp(`/inbox/${code}$`));
+    await mia.getByText('New date proposed').first().waitFor();
+    await mia.goto(`/bookings/${code}`);
     await mia.getByText(/You proposed/).waitFor();
     await shot(mia, 'r-4-reschedule-pending');
 
@@ -119,7 +122,8 @@ export default async function ({ as, shot, step, expect }) {
     expect(off === 200, `called off (${off})`);
     await nav(brand, 'Bookings').click();
     await brand.getByText('Leo Eats').first().click();
-    await brand.getByRole('button', { name: /Leo Eats/ }).click();
+    await brand.waitForURL(/\/requests\/C/);
+    await brand.getByRole('button', { name: /^Leo Eats/ }).first().click();
     await brand.getByRole('heading', { name: 'Leo Eats', exact: true }).waitFor();
     await brand.getByRole('button', { name: 'Invite' }).click();
     const inv = brand.getByRole('dialog');

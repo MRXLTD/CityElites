@@ -100,7 +100,9 @@ class InvitationResource extends JsonResource
             'early_as' => $early ? (string) Reputation::member($status) : null,
             /** Days after the visit to deliver the content; 0: flexible. */
             'deliver_days' => (int) $offer->deliver_days,
-            /** @var list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float}> */
+            /** Of a brand without a place of its own: nobody goes anywhere, `locations` are the cities it works in. */
+            'remote' => (bool) $offer->isRemote(),
+            /** @var list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, radius_km: int|null}> */
             'locations' => $offer->eligibleLocations()->map(fn ($l) => [
                 'id' => (int) $l->id,
                 /** Street and city, for choosing and listing. */
@@ -109,6 +111,8 @@ class InvitationResource extends JsonResource
                 'city' => $l->city === null ? null : (string) $l->city,
                 'lat' => (float) $l->latitude,
                 'lng' => (float) $l->longitude,
+                /** Of a remote brand's city: how far around it they work. */
+                'radius_km' => $l->radius_km === null ? null : (int) $l->radius_km,
             ])->values()->all(),
             'niches' => $offer->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
             'created_at' => (string) $offer->created_at?->toIso8601String(),

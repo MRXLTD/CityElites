@@ -33,19 +33,20 @@ export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: 
   const small = shape === 'small';
   const dates = datesLine(inv.slots, small);
   const { username, name } = inv.brand;
-  const far = km === undefined || km === null ? null : t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) });
+  // Nobody goes anywhere: that is said in place of how far it is (user decision 2026-12-30).
+  const far = inv.remote ? t('locations.remote') : km === undefined || km === null ? null : t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) });
   return (
     <PhotoCard
       className={className}
       shape={small ? 'small' : 'large'}
-      images={shape === 'swipe' ? undefined : inv.images}
+      images={inv.images}
       src={inv.cover_url}
       muted={inv.eligibility ? !inv.eligibility.eligible : false}
       {...tagOf(inv)}
       title={inv.title}
       label={[inv.title, name, dates].filter(Boolean).join(', ')}
       eyebrow={(small ? [name] : [name, far]).filter(Boolean).join(' · ')}
-      facts={[...mainFacts(inv, small), ...(small && far ? [{ icon: 'pin' as const, text: far }] : [])].slice(0, shape === 'swipe' ? 1 : undefined)}
+      facts={[...mainFacts(inv, small), ...(small && far ? [{ icon: inv.remote ? 'route' as const : 'pin' as const, text: far }] : [])].slice(0, shape === 'swipe' ? 1 : undefined)}
       corner={username ? <SaveButton brand username={username} name={name ?? ''} saved={!!saved?.some((b) => b.username === username)} size="photo" /> : undefined}
       onClick={onOpen}
     />

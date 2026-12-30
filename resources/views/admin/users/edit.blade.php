@@ -134,15 +134,21 @@
                             <tbody>
                                 @forelse ($editedUser->brandProfile?->locations ?? [] as $location)
                                     <tr>
-                                        <td>{{ $location->displayLabel() }}
+                                        <td>{{ $location->remote ? $location->label().', '.$location->radius_km.' km around' : $location->displayLabel() }}
                                             @foreach (\App\Domain\Identity\About::hours($location->hours ?? []) as $h)<div class="text-secondary small">{{ $h['days'] }} {{ $h['time'] }}</div>@endforeach
                                         </td>
                                         <td class="w-1">
-                                            <form method="POST" action="{{ route('admin.users.brand-locations.destroy', [$editedUser, $location]) }}"
+                                            <form method="POST" action="{{ route('admin.users.brand-locations.destroy', [$editedUser, $location]) }}" class="d-flex gap-2"
                                                   onsubmit="return confirm('Remove this location?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
+                                                @if (! $location->remote && $location->isInUse())
+                                                    <select name="instead" class="form-select form-select-sm" style="width: 200px;" aria-label="Invitations and bookings move to" required>
+                                                        <option value="">Move bookings to&hellip;</option>
+                                                        @foreach ($editedUser->brandProfile->locations->where('id', '!=', $location->id) as $other)<option value="{{ $other->id }}">{{ $other->label() }}</option>@endforeach
+                                                    </select>
+                                                @endif
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="ti ti-trash"></i></button>
                                             </form>
                                         </td>
                                     </tr>
@@ -153,6 +159,10 @@
                         </table>
                     </div>
                     <div class="card-footer">
+                        @php
+                            $has = $editedUser->brandProfile?->locations ?? collect();
+                            $remote = $has->contains('remote', true);
+                        @endphp
                         <form method="POST" action="{{ route('admin.users.brand-locations.store', $editedUser) }}">
                             @csrf
                             <div class="row g-2">
@@ -160,23 +170,47 @@
                                     <input type="text" name="formatted_address" class="form-control" placeholder="Full address" aria-label="Full address" required>
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="text" name="city" class="form-control" placeholder="City">
+                                    <input type="text" name="city" class="form-control" placeholder="City" aria-label="City">
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="text" name="country" class="form-control" placeholder="Country">
+                                    <input type="text" name="country" class="form-control" placeholder="Country" aria-label="Country">
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="number" step="0.0000001" name="latitude" class="form-control" placeholder="Latitude" required>
+                                    <input type="number" step="0.0000001" name="latitude" class="form-control" placeholder="Latitude" aria-label="Latitude" required>
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="number" step="0.0000001" name="longitude" class="form-control" placeholder="Longitude" required>
+                                    <input type="number" step="0.0000001" name="longitude" class="form-control" placeholder="Longitude" aria-label="Longitude" required>
                                 </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-outline-primary">
-                                        <i class="ti ti-plus me-1"></i> Add Location
-                                    </button>
+                                @if (! $remote && $has->isNotEmpty())
+                                    <div class="col-md-8">
+                                        <select name="replaces" class="form-select" aria-label="A new one, or in place of">
+                                            <option value="">A new location</option>
+                                            @foreach ($has as $l)<option value="{{ $l->id }}">In place of {{ $l->label() }}</option>@endforeach
+                                        </select>
+                                    </div>
+                                @endif
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-outline-primary w-100">Save address</button>
                                 </div>
                             </div>
+                        </form>
+                        <div class="hr-text">or without a place: Remote</div>
+                        <form method="POST" action="{{ route('admin.users.brand-locations.store', $editedUser) }}">
+                            @csrf
+                            <input type="hidden" name="remote" value="1">
+                            <div class="d-flex gap-2">
+                                <div class="input-icon flex-grow-1 position-relative">
+                                    <input type="text" id="location-search" class="form-control" placeholder="Search for a city&hellip;" autocomplete="off" aria-label="City">
+                                    <div id="location-results" class="list-group position-absolute w-100" style="z-index: 20; display: none; top: 100%;"></div>
+                                    <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+                                </div>
+                                <input type="hidden" name="location_id" id="location-id">
+                                <select name="radius_km" class="form-select w-auto" aria-label="Radius">
+                                    @foreach (\App\Domain\Collaboration\Places::RADIUS as $km)<option value="{{ $km }}" @selected($km === 50)>{{ $km }} km</option>@endforeach
+                                </select>
+                                <button type="submit" class="btn btn-outline-primary" id="location-submit" disabled>Add city</button>
+                            </div>
+                            <div class="form-hint mt-2">The first one of the other kind replaces what stands above, unless something still uses it.</div>
                         </form>
                     </div>
                 </div>
@@ -457,7 +491,7 @@
                             @if ($savedBy)<dt class="col-6">Saved by</dt><dd class="col-6">{{ $savedBy }} {{ \Illuminate\Support\Str::plural('creator', $savedBy) }}</dd>@endif
                             <dt class="col-6">Last opened</dt><dd class="col-6">{{ $lastDay ? \Illuminate\Support\Carbon::parse($lastDay)->format('d.m.Y') : 'Not since 0.16.0' }}</dd>
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}@if ($editedUser->account_type === 'influencer') · Discover as a {{ $editedUser->discover_view === 'grid' ? 'grid' : 'list' }}@endif</dd>
-                            <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
+                            <dt class="col-6">Sounds</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
                         </dl>
                         @if ($editedUser->account_type === 'influencer')
                             <form method="POST" action="{{ route('admin.users.status.update', $editedUser) }}" class="d-flex flex-column gap-2 mb-4">

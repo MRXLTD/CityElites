@@ -8,6 +8,7 @@ import { PhotoCardTop } from '../photo/PhotoTop';
 import { Problem } from '../Problem';
 import { isTop } from '../standing';
 import { useInvite } from '../profile/queries';
+import { UpgradeCard, useUpgrade } from '../plans/UpgradeCard';
 import { PeopleToInvite } from './BuilderScreen';
 import { useHouseInvitation, useSetStatus, useSuggestions } from './queries';
 
@@ -116,7 +117,10 @@ export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpco
 
 /** Creators who fit, to tick and invite; everybody else is in The Club. */
 function InviteSheet({ code, open, onOpenChange, onClub }: { code: string; open: boolean; onOpenChange: (open: boolean) => void; onClub: () => void }) {
-  const suggested = useSuggestions(code, open);
+  // What the plan leaves out shows what would open it, in place of an empty list.
+  const none = useUpgrade('suggestions');
+  const left = useUpgrade('invites');
+  const suggested = useSuggestions(code, open && !none && !left);
   const invite = useInvite(code);
   const toast = useToast();
   const [chosen, setChosen] = useState<string[]>([]);
@@ -144,7 +148,7 @@ function InviteSheet({ code, open, onOpenChange, onClub }: { code: string; open:
       footer={suggested.data?.length ? <Button size="lg" className="w-full" disabled={!chosen.length || busy} onClick={() => void send()}>{chosen.length ? t('editor.inviteCount', { count: chosen.length }) : t('profile.invite')}</Button> : undefined}
     >
       <div className="flex flex-col gap-5">
-        {suggested.data?.length ? <PeopleToInvite people={suggested.data} chosen={chosen} onChange={setChosen} /> : suggested.isSuccess ? <p className="text-sm text-fg-muted">{t('editor.nobodyFits')}</p> : null}
+        {left ? <UpgradeCard feature="invites" shape="row" /> : none ? <UpgradeCard feature="suggestions" shape="row" /> : suggested.data?.length ? <PeopleToInvite people={suggested.data} chosen={chosen} onChange={setChosen} /> : suggested.isSuccess ? <p className="text-sm text-fg-muted">{t('editor.nobodyFits')}</p> : null}
         <QuietLink onClick={onClub}>{t('editor.moreInClub')}</QuietLink>
       </div>
     </Sheet>

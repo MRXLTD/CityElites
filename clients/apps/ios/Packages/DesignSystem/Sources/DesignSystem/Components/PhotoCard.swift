@@ -2,11 +2,11 @@ import SwiftUI
 
 /// An invitation or a booking as a photo with its words (user decision
 /// 2026-12-30), the web's PhotoCard. There are these two alone, everywhere: large
-/// ones and small ones; people stand on squares. `muted` greys the photo (an
-/// invitation the member is not eligible for).
+/// ones and small ones; people stand on squares. The cover fills it, the other photos are
+/// small round previews. `muted` greys the photos (an invitation the member is not eligible for).
 public struct PhotoCard: View {
-    /// `large`: one in a row, twice as wide as high, its words on the photo, the next
-    /// photos beside the cover. `swipe`: the same, narrower and a little higher, one of a
+    /// `large`: one in a row, twice as wide as high, its words on the
+    /// photo. `swipe`: the same, narrower and a little higher, one of a
     /// row to swipe. `small`: two in a row, the photo clear and the words below it.
     public enum Shape: Sendable { case large, swipe, small }
 
@@ -80,22 +80,56 @@ public struct PhotoCard: View {
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
 
-    /// The next photos, beside the cover: nothing to swipe on a card, all of them once it is open.
-    private var beside: [URL] { shape == .large ? Array(images.dropFirst().prefix(2)) : [] }
+    /// The others, small and round at its foot, however many there are: nothing to swipe on a
+    /// card, all of them once it is open (user decision 2026-12-30).
+    @ViewBuilder
+    private var previews: some View {
+        let others: [URL] = Array(images.dropFirst())
+        if !others.isEmpty {
+            let size: CGFloat = isSmall ? 20 : 28
+            // A third one says more than "+1".
+            let shown: Int = others.count == 3 ? 3 : 2
+            HStack(spacing: 4) {
+                ForEach(Array(others.prefix(shown).enumerated()), id: \.offset) { at, url in
+                    RemotePhoto(url: url, seed: seed + at + 1)
+                        .saturation(muted ? 0 : 1)
+                        .frame(width: size, height: size)
+                        .clipShape(Circle())
+                }
+                if others.count > shown {
+                    Text("+\(others.count - shown)")
+                        .font(.system(size: isSmall ? 9 : 11, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(theme.onPhoto)
+                        .frame(width: size, height: size)
+                        .background(theme.onPhoto.opacity(0.15), in: Circle())
+                }
+            }
+            .padding(4)
+            .glassSurface(Capsule(), tint: Color.black.opacity(0.25))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
 
     private func inside(_ size: CGSize) -> some View {
-        let gap: CGFloat = 4
-        let side: CGFloat = beside.isEmpty ? 0 : (size.width * 0.24).rounded()
-        let wide: CGFloat = beside.isEmpty ? size.width : size.width - side - gap
-        return HStack(spacing: gap) {
-            cover
-                .overlay { if !isSmall { shade } }
-                .overlay(alignment: .bottomLeading) { if !isSmall { largeWords } }
-                .frame(width: wide, height: size.height)
-                .clipped()
-            if !beside.isEmpty { besides.frame(width: side, height: size.height) }
+        cover
+            .overlay { if !isSmall { shade } }
+            .frame(width: size.width, height: size.height)
+            .clipped()
+            .overlay(alignment: .bottom) { if !isSmall { foot } }
+            .overlay(alignment: .bottomTrailing) { if isSmall { previews.padding(7) } }
+            .background(theme.bg)
+    }
+
+    private var foot: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            largeWords.frame(maxWidth: .infinity, alignment: .leading)
+            previews
         }
-        .background(theme.bg)
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .padding(.bottom, 14)
     }
 
     @ViewBuilder
@@ -109,22 +143,6 @@ public struct PhotoCard: View {
         } else {
             PhotoPlaceholder(seed: seed)
         }
-    }
-
-    private var besides: some View {
-        VStack(spacing: 4) {
-            ForEach(Array(beside.enumerated()), id: \.offset) { at, url in
-                RemotePhoto(url: url, seed: seed + at + 1)
-                    .saturation(muted ? 0 : 1)
-                    .overlay { if at == 1, images.count > 3 { others } }
-            }
-        }
-    }
-
-    private var others: some View {
-        theme.scrim.opacity(0.6)
-            .overlay { Text("+\(images.count - 3)").displayFont(18, relativeTo: .headline).foregroundStyle(theme.onPhoto) }
-            .accessibilityHidden(true)
     }
 
     /// On a narrow card a long tag gets smaller before it reaches the heart.
@@ -154,7 +172,6 @@ public struct PhotoCard: View {
             if !facts.isEmpty { factLines }
         }
         .foregroundStyle(theme.onPhoto)
-        .padding(16)
         .allowsHitTesting(false)
     }
 

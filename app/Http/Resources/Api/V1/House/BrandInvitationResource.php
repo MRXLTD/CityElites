@@ -72,6 +72,8 @@ class BrandInvitationResource extends JsonResource
             'min_status_label' => $offer->min_status === null ? null : Reputation::andUp((string) $offer->min_status),
             'location_mode' => (string) $offer->location_mode,
             /** Where it can take place: the brand's locations this invitation uses. */
+            /** Nobody goes anywhere: `locations` are the cities you work in. */
+            'remote' => (bool) $offer->isRemote(),
             'locations' => $offer->eligibleLocations()->map(fn ($l) => ['id' => (int) $l->id, 'label' => $l->label(), 'address' => (string) $l->formatted_address, 'city' => $l->city === null ? null : (string) $l->city, /** An address for this invitation alone. */ 'own' => (bool) $l->one_off])->values()->all(),
             'window_start' => $offer->visit_window_start?->toDateString(),
             'window_end' => $offer->visit_window_end?->toDateString(),

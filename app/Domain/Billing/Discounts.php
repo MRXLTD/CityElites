@@ -94,7 +94,7 @@ class Discounts
                 'currency' => $amount ? $in->value : null,
                 'duration' => $months === null ? 'forever' : 'repeating',
                 'duration_in_months' => $months,
-                'applies_to' => ['products' => Plan::query()->whereKey($discount->plan_ids)->whereNotNull('stripe_product_id')->pluck('stripe_product_id')->all()],
+                'applies_to' => ['products' => Plan::query()->whereKey($discount->plan_ids)->whereNotNull('stripe_product_id')->orderBy('id')->pluck('stripe_product_id')->all()],
                 'metadata' => ['discount' => (string) $discount->id],
             ]);
         } catch (StripeException $e) {
@@ -136,7 +136,8 @@ class Discounts
         $all = Subscription::query()->with('brand.user', 'plan', 'discount')->whereIn('status', ['active', 'trialing'])->whereNull('ends_at')
             ->whereNotIn('brand_profile_id', DB::table(self::USES)->where('discount_id', $discount->id)->select('brand_profile_id'))->get();
         foreach ($all as $has) {
-            if (! $discount->covers($has->plan, $has->in()) || $discount->price((int) $has->price_cents, $has->in()) >= $has->pays() || $this->endsSooner($discount, $has)) {
+            // Off a month's price: a year has a saving of its own.
+            if ($has->by() === Period::Year || ! $discount->covers($has->plan, $has->in()) || $discount->price((int) $has->price_cents, $has->in()) >= $has->pays() || $this->endsSooner($discount, $has)) {
                 continue;
             }
             try {

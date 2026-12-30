@@ -94,7 +94,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
       : creates && pieces.length === 0 && brief.trim().length < o.limits.description_min ? t('editor.needContent')
         : brief.trim() && creates && brief.trim().length < o.limits.description_min ? t('editor.needBrief', { count: o.limits.description_min })
           : gift && giftBy === 'code' && !giftDetails.trim() ? t('editor.needCode') : null,
-    slots.length === 0 ? t(gift ? 'editor.needUntil' : 'editor.needDate') : somewhere && !own && chosen.length === 0 ? t('editor.needPlace') : null,
+    slots.length === 0 ? t(gift ? 'editor.needUntil' : 'editor.needDate') : somewhere && !own && (chosen.length === 0 || (gift && o.remote)) ? t('editor.needPlace') : null,
     null,
   ];
   const needs = missing[step - 1];
@@ -133,16 +133,18 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
             type="button"
             role="radio"
             aria-checked={type === x}
+            // Without a place of their own nobody can come by (user decision 2026-12-30).
+            disabled={x === 'attendance' && o.remote}
             onClick={() => {
               setType(x);
               // A gift is rarely a dinner.
               if ((x === 'gift') !== gift) setRewards(x === 'gift' ? { product: '' } : { experience: '' });
             }}
-            className="tap ch-chip flex flex-col items-start rounded-lg p-4 text-left outline-focus transition-colors transition-base focus-visible:outline-2"
+            className="tap ch-chip flex flex-col items-start rounded-lg p-4 text-left outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40"
           >
             <Icon name={typeIcons[x]!} />
             <span className="mt-3 block font-display text-lg">{t(`editor.types.${x}`)}</span>
-            <span className="block text-sm opacity-80">{t(`editor.typeHints.${x}`)}</span>
+            <span className="block text-sm opacity-80">{x === 'attendance' && o.remote ? t('editor.attendanceRemote') : t(`editor.typeHints.${x}`)}</span>
           </button>
         ))}
       </div>
@@ -203,7 +205,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
               ) : (
                 <Part title={t('editor.when')}><SlotList slots={slots} places={own ? [] : chosen} hours={own ? null : o.hours} onChange={setSlots} /></Part>
               )}
-              {somewhere ? <Part small title={t('bookings.where')}><WherePicker locations={o.locations} hours={o.hours} dates={gift ? [] : slots.map(slotHours)} value={places} own={own} onChange={setPlaces} onOwn={setOwn} /></Part> : null}
+              {somewhere ? <Part small title={t('bookings.where')}><WherePicker remote={o.remote} pickup={gift} locations={o.locations} hours={o.hours} dates={gift ? [] : slots.map(slotHours)} value={places} own={own} onChange={setPlaces} onOwn={setOwn} /></Part> : null}
               {gift ? null : <GuestsRow value={guests} onChange={setGuests} />}
             </Column>
             <Column>

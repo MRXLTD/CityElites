@@ -273,11 +273,14 @@ public struct StatusPill: View {
     /// City Elite's own: the crown, both in our own lime.
     private let elite: Bool
     private let tone: StatusTone?
+    /// A brand's rating, "4.9/5": the verified ribbon stands after it, never a star before it (user decision 2026-12-30).
+    private let rated: Bool
 
-    public init(_ text: String, elite: Bool = false, tone: StatusTone? = nil) {
+    public init(_ text: String, elite: Bool = false, tone: StatusTone? = nil, rated: Bool = false) {
         self.text = text
         self.elite = elite
         self.tone = tone
+        self.rated = rated
     }
 
     public var body: some View {
@@ -294,6 +297,7 @@ public struct StatusPill: View {
         HStack(spacing: 6) {
             if elite { LogoMark(crown: theme.brand, bar: theme.brand).frame(height: 11) }
             Text(text).controlLabel(size: 11).lineLimit(1)
+            if rated { Image(systemName: "checkmark.seal.fill").font(.system(size: 11)).foregroundStyle(theme.action).accessibilityHidden(true) }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

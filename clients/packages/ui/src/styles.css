@@ -237,10 +237,13 @@
   html { touch-action: pan-x pan-y; }
   /* One long word never leaves its card. */
   body { overflow-wrap: break-word; }
-  /* Every line in the display face takes the theme's display weight (Rawtracks
-     500 since 2026-12-18: 300 looked too thin), headings or not; a font-*
-     utility on the element still wins. */
+  /* Every line in the display face takes the theme's display weight (Rawtracks 700,
+     user decision 2026-12-30), headings or not, the small ones below 20px a lighter
+     one; a font-* utility on the element still wins. */
   h1, h2, h3, h4, .font-display { font-weight: var(--ch-type-display-weight); }
+  :is(h1, h2, h3, h4, .font-display):is(.text-2xs, .text-xs, .text-sm, .text-base, .text-lg) { font-weight: 500; }
+  /* Heavier letters stand a little further apart than Tailwind's own steps. */
+  :root { --tracking-tight: -0.01em; --tracking-tighter: -0.02em; }
 }
 @utility transition-slow {
   transition-duration: var(--ch-motion-slow);
@@ -378,12 +381,6 @@
 @media (min-width: 64rem) { .ch-booking-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ch-booking-group[data-count='2'] { grid-column: span 2; } }
 @media (min-width: 80rem) { .ch-booking-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); --ch-card-ratio: 8 / 5; } .ch-booking-group[data-count='3'] { grid-column: span 3; } }
 /* The next photos beside the cover, where a card is wide enough for them; the words keep to the cover. */
-.ch-card-side { display: none; }
-@container (min-width: 18.5rem) {
-  .ch-card-beside { display: grid; grid-template-columns: minmax(0, 1fr) 24%; gap: 0.25rem; background: var(--ch-color-bg); }
-  .ch-card-side { display: flex; flex-direction: column; gap: 0.25rem; min-height: 0; }
-  .ch-card-words { right: 24%; }
-}
 /* What a plan leaves out: out of focus and dim, larger than its frame so that no edge shows. */
 .ch-locked-photo { filter: blur(14px) grayscale(1) brightness(0.7); transform: scale(1.15); }
 .ch-card-title { font-size: 1.0625rem; line-height: 1.25; }

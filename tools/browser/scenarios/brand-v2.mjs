@@ -113,7 +113,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('button', { name: 'Scan another' }).click();
     await page.getByRole('button', { name: 'Back' }).click().catch(() => {});
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
-    await page.getByRole('button', { name: /^Past/ }).click();
+    await page.getByRole('radio', { name: /^Now/ }).click();
     await page.getByRole('button', { name: /^Mia Travels/ }).first().click();
     await page.getByRole('link', { name: /instagram\.com\/reel\/xyz/ }).waitFor();
     await page.getByText('Marked as an ad, says Mia Travels.').waitFor();

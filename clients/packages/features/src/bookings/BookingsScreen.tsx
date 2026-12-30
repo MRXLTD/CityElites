@@ -20,7 +20,7 @@ export function BookingsScreen({ onOpen, onBrowse, onPast, onCard, onConversatio
   const counted = useCollaborationCounts();
   const counts = counted.data;
   // It opens on what is going on, and on what is ahead while there is nothing.
-  if (chosen === null && !counted.isPending) setTab(counts?.now ? 'now' : 'upcoming');
+  if (chosen === null && (!counted.isPending || counted.isPaused)) setTab(counts?.now ? 'now' : 'upcoming');
   const tab = chosen ?? 'upcoming';
 
   const option = (s: Tab) => {

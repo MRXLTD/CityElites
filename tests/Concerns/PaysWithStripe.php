@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Domain\Billing\Billing;
 use App\Domain\Billing\Currency;
 use App\Domain\Billing\FakeStripe;
+use App\Domain\Billing\Period;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\PlanGrant;
 use App\Domain\Billing\Plans;
@@ -51,9 +52,9 @@ trait PaysWithStripe
     }
 
     /** As if they had gone to the page and paid there. */
-    protected function subscribe(BrandProfile $brand, string $slug, ?Currency $in = null): void
+    protected function subscribe(BrandProfile $brand, string $slug, ?Currency $in = null, Period $by = Period::Month): void
     {
-        app(Billing::class)->checkout($brand, $this->plan($slug), $in);
+        app(Billing::class)->checkout($brand, $this->plan($slug), $in, $by);
         app(Billing::class)->sync($brand);
     }
 

@@ -121,7 +121,7 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
     }),
     [dq, dcity, niche, platform, audience, sort, show],
   );
-  const club = useClub(filters);
+  const club = useClub(filters, !upgrade);
   const members = club.data?.pages.flatMap((p) => p.data) ?? [];
   const elites = club.data?.pages[0]?.elites ?? [];
   const meta = club.data?.pages[0]?.meta;
@@ -200,7 +200,7 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
     <Pills<number> label={t('club.niche')} value={niche} onChange={setNiche} options={[{ value: null, label: t('club.allNiches') }, ...niches.map((n) => ({ value: n.id, label: n.name }))]} />
   ) : null;
 
-  if (isPlanLimit(club.error)) {
+  if (upgrade || isPlanLimit(club.error)) {
     return (
       <div className="mx-auto max-w-6xl pb-12">
         <PageHeader eyebrow={t('club.eyebrow')} title={t('club.title')} onBack={onBack} backLabel={t('common.back')} />

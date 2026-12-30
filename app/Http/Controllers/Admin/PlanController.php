@@ -37,7 +37,7 @@ class PlanController extends Controller
             'on' => BrandProfile::query()->whereNotNull('approved_at')->get()->countBy(fn (BrandProfile $b) => (int) Plans::of($b)->plan->id),
             'income' => self::income(),
             'pounds' => in_array(Currency::Gbp, Plans::currencies(), true),
-            'oldPrices' => Subscription::query()->with('plan')->whereIn('status', ['active', 'trialing', 'past_due'])->get()->filter(fn (Subscription $s) => $s->plan && $s->price_cents !== $s->plan->priceIn($s->in()))->countBy('plan_id'),
+            'oldPrices' => Subscription::query()->with('plan')->whereIn('status', ['active', 'trialing', 'past_due'])->get()->filter(fn (Subscription $s) => $s->plan && $s->price_cents !== $s->plan->priceIn($s->in(), $s->by()))->countBy('plan_id'),
             'rules' => [
                 'welcome' => ['months' => (int) Options::get('plans.welcome_months', Plans::WELCOME_MONTHS), 'plan' => Plans::welcome()['plan']->id ?? null],
                 'referral' => ['months' => (int) Options::get('plans.referral_months', Plans::REFERRAL_MONTHS), 'plan' => Plans::referral()['plan']->id ?? null],
@@ -46,7 +46,7 @@ class PlanController extends Controller
         ]);
     }
 
-    /** @return array{paying: int, later: int, failing: int, money: string} what they pay a month, each currency for itself */
+    /** @return array{paying: int, later: int, failing: int, money: string} what they pay a month (a year's twelfth), each currency for itself */
     public static function income(): array
     {
         $all = Subscription::query()->whereIn('status', ['active', 'trialing', 'past_due'])->get();
@@ -55,7 +55,7 @@ class PlanController extends Controller
             'paying' => $all->where('status', 'active')->count(),
             'later' => $all->where('status', 'trialing')->count(),
             'failing' => $all->where('status', 'past_due')->count(),
-            'money' => collect(Currency::cases())->map(fn (Currency $in) => [$in, (int) $all->where('status', 'active')->filter(fn (Subscription $s) => $s->in() === $in)->sum(fn (Subscription $s) => $s->pays())])
+            'money' => collect(Currency::cases())->map(fn (Currency $in) => [$in, (int) $all->where('status', 'active')->filter(fn (Subscription $s) => $s->in() === $in)->sum(fn (Subscription $s) => $s->pays() / $s->by()->months())])
                 ->filter(fn (array $of) => $of[0] === Currency::Eur || $of[1] > 0)->map(fn (array $of) => $of[0]->money($of[1]))->implode(' + '),
         ];
     }
@@ -67,7 +67,7 @@ class PlanController extends Controller
             ...self::rules('plans.*.'),
             'plans.*.features' => ['nullable', 'array'],
             'plans.*.features.*.limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
-        ], attributes: ['plans.*.name' => 'name', 'plans.*.price' => 'price', 'plans.*.price_gbp' => 'price in pounds', 'plans.*.tagline' => 'line below the name', 'plans.*.features.*.limit' => 'limit']);
+        ], attributes: ['plans.*.name' => 'name', 'plans.*.price' => 'price', 'plans.*.price_gbp' => 'price in pounds', 'plans.*.year_percent' => 'yearly percentage', 'plans.*.year_months' => 'free months', 'plans.*.year_amount' => 'yearly saving', 'plans.*.year_amount_gbp' => 'yearly saving in pounds', 'plans.*.tagline' => 'line below the name', 'plans.*.features.*.limit' => 'limit']);
 
         $plans = Plan::query()->whereKey(array_keys($data['plans']))->get();
         $price = fn (Plan $p) => (int) round(((float) ($data['plans'][$p->id]['price'] ?? $p->price_cents / 100)) * 100);
@@ -86,6 +86,11 @@ class PlanController extends Controller
                 return back()->withInput()->with('admin_error', "Brands pay in pounds, so {$plan->name} keeps a price in them.");
             }
         }
+        foreach ($plans as $plan) {
+            if ($problem = self::yearProblem($data['plans'][$plan->id], $price($plan), $pounds($plan))) {
+                return back()->withInput()->with('admin_error', $data['plans'][$plan->id]['name'].': '.$problem);
+            }
+        }
         $wasFree = $plans->first(fn (Plan $p) => $p->isFree() && $price($p) > 0);
         DB::transaction(function () use ($plans, $data, $request, $price, $pounds) {
             foreach ($plans as $plan) {
@@ -96,6 +101,7 @@ class PlanController extends Controller
                     'offered' => $price($plan) === 0 || ($plan->isFree() && $price($plan) > 0) || $request->boolean("plans.{$plan->id}.offered"),
                     'price_cents' => $price($plan),
                     'price_gbp_cents' => $pounds($plan),
+                    ...self::year($row),
                     'features' => self::features($request, $plan->id) ?: null,
                 ])->save();
             }
@@ -197,8 +203,41 @@ class PlanController extends Controller
         return [
             $prefix.'name' => ['required', 'string', 'max:40'],
             $prefix.'tagline' => ['nullable', 'string', 'max:160'],
-            ...($prefix === '' ? [] : [$prefix.'price' => ['nullable', 'decimal:0,2', 'min:0', 'max:10000', self::notPennies(...)], $prefix.'price_gbp' => ['nullable', 'decimal:0,2', 'min:1', 'max:10000']]),
+            ...($prefix === '' ? [] : [$prefix.'price' => ['nullable', 'decimal:0,2', 'min:0', 'max:10000', self::notPennies(...)], $prefix.'price_gbp' => ['nullable', 'decimal:0,2', 'min:1', 'max:10000'],
+                $prefix.'year_kind' => ['nullable', 'in:percent,amount,months'], $prefix.'year_percent' => ['nullable', 'integer', 'min:0', 'max:50'], $prefix.'year_months' => ['nullable', 'integer', 'min:0', 'max:6'],
+                $prefix.'year_amount' => ['nullable', 'decimal:0,2', 'min:0', 'max:100000'], $prefix.'year_amount_gbp' => ['nullable', 'decimal:0,2', 'min:0', 'max:100000']]),
         ];
+    }
+
+    /** What a year saves, as the form says it. @param array<string, mixed> $row @return array{year_off_kind: string|null, year_off: int, year_off_gbp: int} */
+    private static function year(array $row): array
+    {
+        $kind = $row['year_kind'] ?? null;
+
+        return [
+            'year_off_kind' => $kind,
+            'year_off' => match ($kind) {
+                'percent' => (int) ($row['year_percent'] ?? 0),
+                'months' => (int) ($row['year_months'] ?? 0),
+                'amount' => (int) self::cents($row['year_amount'] ?? null),
+                default => 0,
+            },
+            'year_off_gbp' => $kind === 'amount' ? (int) self::cents($row['year_amount_gbp'] ?? null) : 0,
+        ];
+    }
+
+    /** An amount off has to be there in every currency, and to leave something to pay. @param array<string, mixed> $row */
+    private static function yearProblem(array $row, int $price, ?int $pounds): ?string
+    {
+        if (($row['year_kind'] ?? null) !== 'amount' || $price === 0) {
+            return null;
+        }
+        $year = self::year($row);
+        if ($year['year_off'] === 0 || ($pounds !== null && $year['year_off_gbp'] === 0)) {
+            return 'Say how much a year saves'.($pounds === null ? '.' : ', in euros and in pounds.');
+        }
+
+        return $year['year_off'] > $price * 6 || ($pounds !== null && $year['year_off_gbp'] > $pounds * 6) ? 'A year can save half of twelve months at most.' : null;
     }
 
     private static function cents(mixed $price): ?int

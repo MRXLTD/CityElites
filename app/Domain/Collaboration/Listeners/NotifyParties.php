@@ -57,7 +57,8 @@ final class NotifyParties
                 ? $toBrand("{$creator} agreed and is checked in")
                 : (($e->event->payload['method'] ?? null) === 'admin'
                 ? [$toCreator("Your visit to {$brand} is recorded"), $toBrand('A visit is recorded', "{$creator} · {$offer}")]
-                : $toCreator("You're checked in at {$brand}")),
+                : (($e->event->payload['method'] ?? null) === 'started' ? $toBrand("{$creator} has started", "Confirm it, or tell us if it didn’t happen. {$offer}") : $toCreator("You're checked in at {$brand}"))),
+            'start_confirmed' => $toCreator("{$brand} confirmed your start"),
             'delivered' => $toBrand(! empty($e->event->payload['resubmitted']) ? "{$creator} resubmitted their content" : "{$creator} delivered their content"),
             'changes_requested' => $toCreator($c->requiresContentApproval() ? "{$brand} asked for changes" : "{$brand} says something is missing", (string) str($c->changes_note ?: $offer)->limit(120)),
             'received' => $toBrand("{$creator} has received your gift"),
@@ -77,13 +78,15 @@ final class NotifyParties
                 default => $toBrand("{$creator} says they didn't come"),
             },
             'arrival_asked' => ($e->event->payload['of'] ?? null) === 'creator'
-                ? $toCreator("Did you visit {$brand}?", 'Nobody scanned your card. Tell us whether you were there.')
-                : $toBrand("Did {$creator} come?", "Nobody scanned their card. {$offer}"),
+                ? ($c->isRemote() ? $toCreator("Did your collaboration with {$brand} take place?", 'Nobody started it. Tell us whether it took place.') : $toCreator("Did you visit {$brand}?", 'Nobody scanned your card. Tell us whether you were there.'))
+                : ($c->isRemote() ? $toBrand("Did your collaboration with {$creator} take place?", "They haven’t started it. {$offer}") : $toBrand("Did {$creator} come?", "Nobody scanned their card. {$offer}")),
             'unresolved' => [$toCreator('A booking has closed', "Nobody told us whether the visit took place. {$offer}"), $toBrand('A booking has closed', "Nobody told us whether the visit took place. {$creator} · {$offer}")],
             'disputed' => $toBrand("{$creator} says they were there", 'Our team looks into it and decides.'),
             'answer_reminder' => $c->initiated_by === 'brand' ? $toCreator("{$brand} is waiting for your answer") : $toBrand("{$creator} is waiting for your answer"),
             'terms_updated' => $toCreator("{$brand} changed the invitation", "Your request goes on with the new terms. {$offer}"),
-            'terms_proposed' => $toCreator("{$brand} changed the terms", 'Accept them, or keep what you agreed on.'),
+            'terms_proposed' => ($e->event->payload['changed'] ?? null) === ['location']
+                ? $toCreator("{$brand} has another address for your booking", 'Agree to it, or keep the one you know.')
+                : $toCreator("{$brand} changed the terms", 'Accept them, or keep what you agreed on.'),
             'terms_accepted' => $toBrand("{$creator} accepted the new terms"),
             'terms_kept' => $toBrand("{$creator} keeps the agreed terms"),
             'delivery_reminder' => $toCreator(Terms::isFlexible($c->agreed()) ? "Don’t forget your content for {$brand}" : 'Your content is due tomorrow', "{$brand} · {$offer}"),

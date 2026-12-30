@@ -50,8 +50,8 @@ struct DeskScreen: View {
             part { requests(d) }
             part {
                 HStack(spacing: TileHeight.gap) {
-                    number(d.counts.toApprove, "To approve", "camera", .past)
-                    NumberTile(d.rating ?? "New", "Rating", systemImage: "star")
+                    number(d.counts.toApprove, "To approve", "camera", .now)
+                    NumberTile(d.rating ?? "New", "Rating", systemImage: "checkmark.seal", rated: d.rating != nil)
                 }
             }
             part {
@@ -70,7 +70,7 @@ struct DeskScreen: View {
     private func hero(_ d: Desk) -> some View {
         let coming = d.coming ?? []
         if coming.count > 1 {
-            TileRow("Who comes next", items: coming) { arrival($0, d) }
+            TileRow("Next arrivals", items: coming) { arrival($0, d) }
         } else if let next = coming.first {
             arrival(next, d)
         } else if let top = d.insights.topInvitations.first {
@@ -88,8 +88,8 @@ struct DeskScreen: View {
     /// What is on it says today or the day, so the line below needs only the time.
     private func arrival(_ c: Desk.Coming, _ d: Desk) -> some View {
         let b: Booking = c.booking
-        let tag: String = d.isToday(c) ? "Arriving today" : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? "Next arrival"
-        let time: String? = b.slot.map { $0.anyTime ? "Any time" : InboxText.time($0.startsAt) }
+        let tag: String = b.stage == "happening" ? "Happening now" : d.isToday(c) ? "Arriving today" : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? "Next arrival"
+        let time: String? = b.slot == nil ? nil : b.time
         return NavigationLink(value: AppRoute.booking(b.code)) {
             PhotoTile(image: c.photoUrl.url, person: b.creatorName, tag: tag, title: b.creatorName,
                       detail: [b.offer.title, time].compactMap { $0 }.joined(separator: " · "), hero: true)

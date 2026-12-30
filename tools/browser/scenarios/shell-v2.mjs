@@ -18,7 +18,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.waitForTimeout(1200);
     await shot(page, 'shell-2-discover');
     await page.getByRole('button', { name: 'All', exact: true }).click();
-    await page.getByLabel('Sort by').selectOption({ label: 'Newest' });
+    await page.getByLabel('Sort by').selectOption({ label: 'Latest' });
 
     step('the invitation opens as a drawer over Discover');
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).click();

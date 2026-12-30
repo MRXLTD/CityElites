@@ -10206,10 +10206,59 @@
                 }
             }
         },
+        "/collaborations/{collaboration}/start": {
+            "post": {
+                "operationId": "v1.collaborations.start",
+                "description": "Creators, on the day, with a brand that has no place of its own (`remote`):\nin place of the card. The brand may confirm it or say that it did not happen.",
+                "summary": "Start a collaboration",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/collaborations/{collaboration}/arrival": {
             "post": {
                 "operationId": "v1.collaborations.arrival",
-                "description": "After a visit nobody was scanned for: first the brand is asked, after\nthree days of silence the creator (`arrived` / `not_arrived` in\n`available_actions`).",
+                "description": "After a visit nobody was scanned for: first the brand is asked, after\nthree days of silence the creator (`arrived` / `not_arrived` in\n`available_actions`). Without a place of its own the brand answers the\nsame way once the creator has started.",
                 "summary": "Say whether the creator came",
                 "tags": [
                     "Collaboration"
@@ -13267,6 +13316,21 @@
                                                                 "closes"
                                                             ]
                                                         }
+                                                    },
+                                                    "remote": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "radius_km": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
@@ -13277,7 +13341,10 @@
                                                     "lat",
                                                     "lng",
                                                     "in_use",
-                                                    "hours"
+                                                    "hours",
+                                                    "remote",
+                                                    "radius_km",
+                                                    "city_id"
                                                 ]
                                             }
                                         },
@@ -13317,13 +13384,24 @@
                                         },
                                         "profile_complete": {
                                             "type": "boolean"
+                                        },
+                                        "remote": {
+                                            "type": "boolean"
+                                        },
+                                        "radius": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         }
                                     },
                                     "required": [
                                         "data",
                                         "hours",
                                         "max",
-                                        "profile_complete"
+                                        "profile_complete",
+                                        "remote",
+                                        "radius"
                                     ]
                                 }
                             }
@@ -13336,26 +13414,16 @@
             },
             "post": {
                 "operationId": "v1.house.locations.store",
-                "description": "By the `place_id` of a result from the search above.",
+                "description": "By the `place_id` of a result from the search above. A brand without a\nplace of its own adds a city instead (`city_id` from the search for\ncities, with `radius_km`). The first of the other kind changes the brand\nover: the ones it had are gone, which is refused while live invitations\nor open bookings use them.",
                 "summary": "Add a location",
                 "tags": [
                     "Location"
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "place_id": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    }
-                                },
-                                "required": [
-                                    "place_id"
-                                ]
+                                "$ref": "#/components/schemas/PlaceRequest"
                             }
                         }
                     }
@@ -13375,6 +13443,9 @@
                                                 "properties": {
                                                     "id": {
                                                         "type": "integer"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
                                                     },
                                                     "address": {
                                                         "type": "string"
@@ -13424,16 +13495,35 @@
                                                                 "closes"
                                                             ]
                                                         }
+                                                    },
+                                                    "remote": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "radius_km": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "label",
                                                     "address",
                                                     "city",
                                                     "lat",
                                                     "lng",
                                                     "in_use",
-                                                    "hours"
+                                                    "hours",
+                                                    "remote",
+                                                    "radius_km",
+                                                    "city_id"
                                                 ]
                                             }
                                         },
@@ -13473,23 +13563,34 @@
                                         },
                                         "profile_complete": {
                                             "type": "boolean"
+                                        },
+                                        "remote": {
+                                            "type": "boolean"
+                                        },
+                                        "radius": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         }
                                     },
                                     "required": [
                                         "data",
                                         "hours",
                                         "max",
-                                        "profile_complete"
+                                        "profile_complete",
+                                        "remote",
+                                        "radius"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -13573,6 +13674,490 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/locations/cities": {
+            "get": {
+                "operationId": "v1.house.locations.cities",
+                "description": "For a brand without a place of its own: where it works. By name prefix, largest first.",
+                "summary": "Search cities",
+                "tags": [
+                    "Location"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/locations/{location}": {
+            "patch": {
+                "operationId": "v1.house.locations.update",
+                "description": "Another address (`place_id`) or city (`city_id`, `radius_km`) in its\nplace. Invitations follow; undecided requests go on there, and creators\nbooked there are asked: until they agree, their booking keeps the old address.",
+                "summary": "Change a location",
+                "tags": [
+                    "Location"
+                ],
+                "parameters": [
+                    {
+                        "name": "location",
+                        "in": "path",
+                        "required": true,
+                        "description": "The location ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlaceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "address": {
+                                                        "type": "string"
+                                                    },
+                                                    "city": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lat": {
+                                                        "type": "number"
+                                                    },
+                                                    "lng": {
+                                                        "type": "number"
+                                                    },
+                                                    "in_use": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "hours": {
+                                                        "type": [
+                                                            "array",
+                                                            "null"
+                                                        ],
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "day": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "opens": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "closes": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "day",
+                                                                "opens",
+                                                                "closes"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "remote": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "radius_km": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "label",
+                                                    "address",
+                                                    "city",
+                                                    "lat",
+                                                    "lng",
+                                                    "in_use",
+                                                    "hours",
+                                                    "remote",
+                                                    "radius_km",
+                                                    "city_id"
+                                                ]
+                                            }
+                                        },
+                                        "hours": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "day": {
+                                                        "type": "integer"
+                                                    },
+                                                    "opens": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "closes": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "day",
+                                                    "opens",
+                                                    "closes"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        },
+                                        "profile_complete": {
+                                            "type": "boolean"
+                                        },
+                                        "remote": {
+                                            "type": "boolean"
+                                        },
+                                        "radius": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "hours",
+                                        "max",
+                                        "profile_complete",
+                                        "remote",
+                                        "radius"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.house.locations.destroy",
+                "description": "Not the last one. While an invitation or an open booking uses it,\n`instead` names another of yours: invitations move there, and creators\nbooked are asked, as when it changes.",
+                "summary": "Remove a location",
+                "tags": [
+                    "Location"
+                ],
+                "parameters": [
+                    {
+                        "name": "location",
+                        "in": "path",
+                        "required": true,
+                        "description": "The location ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "instead",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "address": {
+                                                        "type": "string"
+                                                    },
+                                                    "city": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lat": {
+                                                        "type": "number"
+                                                    },
+                                                    "lng": {
+                                                        "type": "number"
+                                                    },
+                                                    "in_use": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "hours": {
+                                                        "type": [
+                                                            "array",
+                                                            "null"
+                                                        ],
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "day": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "opens": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "closes": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "day",
+                                                                "opens",
+                                                                "closes"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "remote": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "radius_km": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "label",
+                                                    "address",
+                                                    "city",
+                                                    "lat",
+                                                    "lng",
+                                                    "in_use",
+                                                    "hours",
+                                                    "remote",
+                                                    "radius_km",
+                                                    "city_id"
+                                                ]
+                                            }
+                                        },
+                                        "hours": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "day": {
+                                                        "type": "integer"
+                                                    },
+                                                    "opens": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "closes": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "day",
+                                                    "opens",
+                                                    "closes"
+                                                ]
+                                            }
+                                        },
+                                        "max": {
+                                            "type": "integer"
+                                        },
+                                        "profile_complete": {
+                                            "type": "boolean"
+                                        },
+                                        "remote": {
+                                            "type": "boolean"
+                                        },
+                                        "radius": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "hours",
+                                        "max",
+                                        "profile_complete",
+                                        "remote",
+                                        "radius"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -13667,6 +14252,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
                                                     "address": {
                                                         "type": "string"
                                                     },
@@ -13715,16 +14303,35 @@
                                                                 "closes"
                                                             ]
                                                         }
+                                                    },
+                                                    "remote": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "radius_km": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "label",
                                                     "address",
                                                     "city",
                                                     "lat",
                                                     "lng",
                                                     "in_use",
-                                                    "hours"
+                                                    "hours",
+                                                    "remote",
+                                                    "radius_km",
+                                                    "city_id"
                                                 ]
                                             }
                                         },
@@ -13764,13 +14371,24 @@
                                         },
                                         "profile_complete": {
                                             "type": "boolean"
+                                        },
+                                        "remote": {
+                                            "type": "boolean"
+                                        },
+                                        "radius": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         }
                                     },
                                     "required": [
                                         "data",
                                         "hours",
                                         "max",
-                                        "profile_complete"
+                                        "profile_complete",
+                                        "remote",
+                                        "radius"
                                     ]
                                 }
                             }
@@ -13781,159 +14399,6 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/house/locations/{location}": {
-            "delete": {
-                "operationId": "v1.house.locations.destroy",
-                "description": "Not the last one, and not one an invitation or open booking still uses.",
-                "summary": "Remove a location",
-                "tags": [
-                    "Location"
-                ],
-                "parameters": [
-                    {
-                        "name": "location",
-                        "in": "path",
-                        "required": true,
-                        "description": "The location ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "address": {
-                                                        "type": "string"
-                                                    },
-                                                    "city": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lat": {
-                                                        "type": "number"
-                                                    },
-                                                    "lng": {
-                                                        "type": "number"
-                                                    },
-                                                    "in_use": {
-                                                        "type": "boolean"
-                                                    },
-                                                    "hours": {
-                                                        "type": [
-                                                            "array",
-                                                            "null"
-                                                        ],
-                                                        "items": {
-                                                            "type": "object",
-                                                            "properties": {
-                                                                "day": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "opens": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "closes": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "required": [
-                                                                "day",
-                                                                "opens",
-                                                                "closes"
-                                                            ]
-                                                        }
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "address",
-                                                    "city",
-                                                    "lat",
-                                                    "lng",
-                                                    "in_use",
-                                                    "hours"
-                                                ]
-                                            }
-                                        },
-                                        "hours": {
-                                            "type": [
-                                                "array",
-                                                "null"
-                                            ],
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "day": {
-                                                        "type": "integer"
-                                                    },
-                                                    "opens": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "closes": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    }
-                                                },
-                                                "required": [
-                                                    "day",
-                                                    "opens",
-                                                    "closes"
-                                                ]
-                                            }
-                                        },
-                                        "max": {
-                                            "type": "integer"
-                                        },
-                                        "profile_complete": {
-                                            "type": "boolean"
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "hours",
-                                        "max",
-                                        "profile_complete"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -13980,6 +14445,9 @@
                                             "items": {
                                                 "type": "string"
                                             }
+                                        },
+                                        "remote": {
+                                            "type": "boolean"
                                         },
                                         "locations": {
                                             "type": "array",
@@ -14281,6 +14749,7 @@
                                     "required": [
                                         "niches",
                                         "platforms",
+                                        "remote",
                                         "locations",
                                         "hours",
                                         "limits",
@@ -15773,7 +16242,7 @@
         "/plans": {
             "get": {
                 "operationId": "v1.plans",
-                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it. `prices` has the same for\nevery currency in `currencies` (eur, gbp), the usual one first.",
+                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it. `prices` has the same for\nevery currency in `currencies` (eur, gbp), the usual one first, and in `year`\nwhat a whole year costs when it is paid at once: `full_cents` is twelve\nmonths, and what it saves is `off` (\"20%\", \"\u20ac100\") or `free_months`.",
                 "summary": "Plans for brands",
                 "tags": [
                     "Plan"
@@ -15924,12 +16393,45 @@
                                                                         "months",
                                                                         "until"
                                                                     ]
+                                                                },
+                                                                "year": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "price_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "full_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "off": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "free_months": {
+                                                                            "type": [
+                                                                                "integer",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "price_cents",
+                                                                        "full_cents",
+                                                                        "off",
+                                                                        "free_months"
+                                                                    ]
                                                                 }
                                                             },
                                                             "required": [
                                                                 "currency",
                                                                 "price_cents",
-                                                                "sale"
+                                                                "sale",
+                                                                "year"
                                                             ]
                                                         }
                                                     }
@@ -16033,7 +16535,7 @@
         "/house/plan": {
             "get": {
                 "operationId": "v1.house.plan.show",
-                "description": "What the brand is on, why (`source`: free, welcome, referral, gift, paid\nor subscription) and until when; what it uses of it; its subscription;\nthe plans to choose from; its invoices; and its link for bringing in\nother businesses. `open` is false as long as nobody can pay yet. Prices\nare in `currency`; as long as the brand may choose, `currencies` has more\nthan one (eur, gbp) and every plan its `prices` in each. The first paid\nplan decides it for good.",
+                "description": "What the brand is on, why (`source`: free, welcome, referral, gift, paid\nor subscription) and until when; what it uses of it; its subscription;\nthe plans to choose from; its invoices; and its link for bringing in\nother businesses. `open` is false as long as nobody can pay yet. Prices\nare in `currency`; as long as the brand may choose, `currencies` has more\nthan one (eur, gbp) and every plan its `prices` in each. The first paid\nplan decides it for good. The subscription's `period` is month or year;\n`next` is the plan it goes on with, by the month, when a paid year is over.",
                 "summary": "Our plan",
                 "tags": [
                     "Plan"
@@ -16146,6 +16648,27 @@
                                                 "price_cents": {
                                                     "type": "integer"
                                                 },
+                                                "period": {
+                                                    "type": "string"
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "plan": {
+                                                            "type": "string"
+                                                        },
+                                                        "slug": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "plan",
+                                                        "slug"
+                                                    ]
+                                                },
                                                 "status": {
                                                     "type": "string"
                                                 },
@@ -16193,6 +16716,8 @@
                                                 "plan",
                                                 "slug",
                                                 "price_cents",
+                                                "period",
+                                                "next",
                                                 "status",
                                                 "renews_at",
                                                 "ends_at",
@@ -16316,12 +16841,45 @@
                                                                         "months",
                                                                         "until"
                                                                     ]
+                                                                },
+                                                                "year": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "price_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "full_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "off": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "free_months": {
+                                                                            "type": [
+                                                                                "integer",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "price_cents",
+                                                                        "full_cents",
+                                                                        "off",
+                                                                        "free_months"
+                                                                    ]
                                                                 }
                                                             },
                                                             "required": [
                                                                 "currency",
                                                                 "price_cents",
-                                                                "sale"
+                                                                "sale",
+                                                                "year"
                                                             ]
                                                         }
                                                     },
@@ -16441,7 +16999,7 @@
         "/house/plan/checkout": {
             "post": {
                 "operationId": "v1.house.plan.checkout",
-                "description": "The address of the payment provider's page. Free time the brand has comes\nfirst: nothing is charged before it is over. The page sends them back to\n`/settings/plan?paid=\u2026`; send that along to `POST /house/plan/refresh`.\n`currency` counts for the first paid plan only; the brand stays with it.",
+                "description": "The address of the payment provider's page. Free time the brand has comes\nfirst: nothing is charged before it is over. The page sends them back to\n`/settings/plan?paid=\u2026`; send that along to `POST /house/plan/refresh`.\n`currency` counts for the first paid plan only; the brand stays with it.\n`period` is month (when left out) or year.",
                 "summary": "Pay for a plan",
                 "tags": [
                     "Plan"
@@ -16464,6 +17022,17 @@
                                         "enum": [
                                             "eur",
                                             "gbp",
+                                            null
+                                        ]
+                                    },
+                                    "period": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "month",
+                                            "year",
                                             null
                                         ]
                                     }
@@ -16657,6 +17226,27 @@
                                                 "price_cents": {
                                                     "type": "integer"
                                                 },
+                                                "period": {
+                                                    "type": "string"
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "plan": {
+                                                            "type": "string"
+                                                        },
+                                                        "slug": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "plan",
+                                                        "slug"
+                                                    ]
+                                                },
                                                 "status": {
                                                     "type": "string"
                                                 },
@@ -16704,6 +17294,8 @@
                                                 "plan",
                                                 "slug",
                                                 "price_cents",
+                                                "period",
+                                                "next",
                                                 "status",
                                                 "renews_at",
                                                 "ends_at",
@@ -16827,12 +17419,45 @@
                                                                         "months",
                                                                         "until"
                                                                     ]
+                                                                },
+                                                                "year": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "price_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "full_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "off": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "free_months": {
+                                                                            "type": [
+                                                                                "integer",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "price_cents",
+                                                                        "full_cents",
+                                                                        "off",
+                                                                        "free_months"
+                                                                    ]
                                                                 }
                                                             },
                                                             "required": [
                                                                 "currency",
                                                                 "price_cents",
-                                                                "sale"
+                                                                "sale",
+                                                                "year"
                                                             ]
                                                         }
                                                     },
@@ -16974,7 +17599,7 @@
         "/house/plan/change": {
             "post": {
                 "operationId": "v1.house.plan.change",
-                "description": "A dearer one answers with the address of the page that shows what the rest\nof the month costs and takes the payment. A cheaper one is agreed at once\nand starts when the paid month is over; `url` is null then.",
+                "description": "A dearer one answers with the address of the page that shows what the rest\nof the month costs and takes the payment. A cheaper one is agreed at once\nand starts when the paid time is over; `url` is null then. With `period`\n(month or year) also the same plan, paid the other way.",
                 "summary": "Change to another plan",
                 "tags": [
                     "Plan"
@@ -16988,6 +17613,17 @@
                                 "properties": {
                                     "plan": {
                                         "type": "string"
+                                    },
+                                    "period": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "month",
+                                            "year",
+                                            null
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -22691,9 +23327,12 @@
                     "location_mode": {
                         "type": "string"
                     },
+                    "remote": {
+                        "type": "boolean",
+                        "description": "Nobody goes anywhere: `locations` are the cities you work in."
+                    },
                     "locations": {
                         "type": "array",
-                        "description": "Where it can take place: the brand's locations this invitation uses.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -22886,6 +23525,7 @@
                     "min_status",
                     "min_status_label",
                     "location_mode",
+                    "remote",
                     "locations",
                     "window_start",
                     "window_end",
@@ -23108,6 +23748,25 @@
                                     "type": "string"
                                 }
                             },
+                            "location": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Another address, when the brand has moved (null: the same).",
+                                "properties": {
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "address": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "label",
+                                    "address"
+                                ]
+                            },
                             "brief": {
                                 "type": "string"
                             },
@@ -23207,6 +23866,7 @@
                         },
                         "required": [
                             "changed",
+                            "location",
                             "brief",
                             "rewards",
                             "guests_allowed",
@@ -23588,6 +24248,10 @@
                             "lat",
                             "lng"
                         ]
+                    },
+                    "remote": {
+                        "type": "boolean",
+                        "description": "With a brand without a place of its own: nobody goes anywhere, the creator starts it on the day (`start`) and the brand may confirm it (`arrived`, `not_arrived`)."
                     },
                     "confirmed_at": {
                         "type": [
@@ -23979,6 +24643,7 @@
                     "slot",
                     "calendar",
                     "location",
+                    "remote",
                     "confirmed_at",
                     "checked_in_at",
                     "checked_in_by",
@@ -24309,6 +24974,10 @@
                         "type": "integer",
                         "description": "Days after the visit to deliver the content; 0: flexible."
                     },
+                    "remote": {
+                        "type": "boolean",
+                        "description": "Of a brand without a place of its own: nobody goes anywhere, `locations` are the cities it works in."
+                    },
                     "locations": {
                         "type": "array",
                         "items": {
@@ -24334,6 +25003,12 @@
                                 },
                                 "lng": {
                                     "type": "number"
+                                },
+                                "radius_km": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
                                 }
                             },
                             "required": [
@@ -24342,7 +25017,8 @@
                                 "address",
                                 "city",
                                 "lat",
-                                "lng"
+                                "lng",
+                                "radius_km"
                             ]
                         }
                     },
@@ -24574,6 +25250,7 @@
                     "early",
                     "early_as",
                     "deliver_days",
+                    "remote",
                     "locations",
                     "niches",
                     "created_at",
@@ -24749,6 +25426,31 @@
                     "password"
                 ],
                 "title": "LoginRequest"
+            },
+            "PlaceRequest": {
+                "type": "object",
+                "description": "An address somebody picked from the search, or the city a brand without a place of its own works in.",
+                "properties": {
+                    "place_id": {
+                        "type": "string",
+                        "description": "Of a result from the search for addresses.",
+                        "maxLength": 255
+                    },
+                    "city_id": {
+                        "type": "integer",
+                        "description": "From the search for cities."
+                    },
+                    "radius_km": {
+                        "type": "integer",
+                        "enum": [
+                            "10",
+                            "25",
+                            "50",
+                            "100"
+                        ]
+                    }
+                },
+                "title": "PlaceRequest"
             },
             "ProfilePhotoInput": {
                 "type": "object",

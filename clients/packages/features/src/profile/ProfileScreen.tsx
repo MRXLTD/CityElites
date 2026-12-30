@@ -102,7 +102,7 @@ export function ProfileScreen({
         bar={!guest}
         title={p.name}
         actions={
-          p.is_me && onEdit ? (
+          p.is_me && onEdit && me.data?.access !== 'staff' ? (
             <>
               {/* Nobody else sees a brand's page before it is approved. */}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>

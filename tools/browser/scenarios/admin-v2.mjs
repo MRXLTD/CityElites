@@ -28,7 +28,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('invitation: places');
     await page.goto('/admin/invitations?state=live');
-    await page.getByRole('link', { name: 'Edit' }).first().click();
+    await page.locator('tr', { hasText: 'Sunday Brunch Club' }).getByRole('link', { name: 'Edit' }).first().click();
     await page.getByRole('heading', { name: /^Dates/ }).waitFor();
     await fits('invitation');
     await shot(page, 'admin-invitation', { full: true });
@@ -50,7 +50,7 @@ export default async function ({ as, shot, step, expect }) {
     }
 
     step('booking: ratings');
-    await page.goto('/admin/collaborations?status=delivery');
+    await page.goto('/admin/collaborations?status=completed');
     if (await page.getByRole('link', { name: 'View' }).count()) {
         await page.getByRole('link', { name: 'View' }).first().click();
         await page.getByLabel('The brand about the creator').selectOption('1');

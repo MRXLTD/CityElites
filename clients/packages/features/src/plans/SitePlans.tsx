@@ -6,7 +6,7 @@ import { useMe } from '../session';
 import { Reveal } from '../site/blocks';
 import type { SiteNav } from '../site/SiteLayout';
 import { PlanPanel } from './PlanPanel';
-import { CurrencySwitch, inCurrency } from './CurrencySwitch';
+import { CurrencySwitch, PeriodSwitch, priced, type Period } from './CurrencySwitch';
 import { usePriceList } from './queries';
 
 /**
@@ -17,6 +17,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
   const me = useMe();
   const list = usePriceList();
   const [currency, setCurrency] = useState('eur');
+  const [per, setPer] = useState<Period>('month');
   if (list.isError) return null;
   const start = list.data?.welcome;
   const accent = list.data?.plans.find((p) => p.name === start?.plan)?.slug;
@@ -31,13 +32,16 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
         <Reveal as="h2" delay={1} className="font-display ch-head text-4xl md:text-6xl"><span id="plans">{t('plans.title')}</span></Reveal>
         <div className="flex w-full flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
           <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('plans.lead')}</Reveal>
-          <CurrencySwitch of={list.data?.currencies ?? []} value={currency} onChange={setCurrency} />
+          <div className="flex flex-wrap gap-3">
+            <PeriodSwitch plans={list.data?.plans ?? []} currency={currency} value={per} onChange={setPer} />
+            <CurrencySwitch of={list.data?.currencies ?? []} value={currency} onChange={setCurrency} />
+          </div>
         </div>
       </div>
       {list.data ? (
         <Reveal delay={2}>
           <PlanPanel
-            plans={inCurrency(list.data.plans, currency)}
+            plans={priced(list.data.plans, currency, per)}
             currency={currency}
             same={list.data.same}
             accent={accent}
@@ -51,7 +55,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
       <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
         <p className="max-w-2xl text-fg-muted">
           {welcome ? `${welcome} ` : ''}
-          {t('plans.vat')}
+          {t(per === 'year' ? 'plans.vatYear' : 'plans.vat')}
         </p>
         {/* A creator who is signed in has nothing to choose here. */}
         {brand ? (

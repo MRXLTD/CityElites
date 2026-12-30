@@ -10,7 +10,7 @@ export function PendingScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   useAskAgain();
   return (
     <DoorPage title={t('pending.title')} body={t('pending.body', { email: me.data?.email ?? '' })}>
-      <Button size="lg" disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</Button>
+      <Button size="lg" arrow={false} disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</Button>
     </DoorPage>
   );
 }

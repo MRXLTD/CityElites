@@ -21,7 +21,6 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -156,16 +155,5 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return response()->json(['error' => ['code' => 'not_found', 'message' => 'This is no longer available.', 'context' => (object) []]], 404);
-        });
-
-        // Plain form posts that hit a `throttle:` limiter (e.g. the OTP
-        // sheet's Resend button) go back with the app's normal error toast
-        // instead of a bare 429 page. fetch() callers still get JSON.
-        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
-            if ($request->expectsJson() || $request->is('admin/*')) {
-                return null;
-            }
-
-            return back()->with('app_error', 'Too many attempts — please wait a moment and try again.');
         });
     })->create();

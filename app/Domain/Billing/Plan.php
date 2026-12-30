@@ -20,7 +20,8 @@ class Plan extends Model
 
     protected function casts(): array
     {
-        return ['features' => 'array', 'offered' => 'boolean', 'price_cents' => 'integer', 'position' => 'integer', 'stripe_price_cents' => 'integer', 'price_gbp_cents' => 'integer', 'stripe_gbp_price_cents' => 'integer'];
+        return ['features' => 'array', 'offered' => 'boolean', 'price_cents' => 'integer', 'position' => 'integer', 'stripe_price_cents' => 'integer', 'price_gbp_cents' => 'integer', 'stripe_gbp_price_cents' => 'integer',
+            'year_off' => 'integer', 'year_off_gbp' => 'integer', 'stripe_year_price_cents' => 'integer', 'stripe_year_gbp_price_cents' => 'integer'];
     }
 
     protected static function booted(): void
@@ -102,22 +103,52 @@ class Plan extends Model
         return $in->money($cents);
     }
 
-    /** What it costs a month; null = it can't be paid in that. The euro price is the one plans are compared by. */
-    public function priceIn(Currency $in): ?int
+    /** What it costs a month, or a year paid at once; null = it can't be paid like that. The euro price of a month is the one plans are compared by. */
+    public function priceIn(Currency $in, Period $by = Period::Month): ?int
     {
-        return $in === Currency::Eur || $this->isFree() ? $this->price_cents : $this->price_gbp_cents;
+        $month = $in === Currency::Eur || $this->isFree() ? $this->price_cents : $this->price_gbp_cents;
+        if ($by === Period::Month || $month === null) {
+            return $month;
+        }
+
+        return match ($this->isFree() ? null : $this->year_off_kind) {
+            'percent' => $month * 12 - (int) round($month * 12 * $this->year_off / 100),
+            'amount' => $month * 12 - (int) ($in === Currency::Eur ? $this->year_off : $this->year_off_gbp),
+            'months' => $month * (12 - $this->year_off),
+            default => null,
+        };
+    }
+
+    /** What a year saves, as the admin set it: "20%", "€100", or so many free months. @return array{off: string|null, free_months: int|null} */
+    public function yearSaves(Currency $in): array
+    {
+        $off = match ($this->year_off_kind) {
+            'percent' => $this->year_off > 0 ? $this->year_off.'%' : null,
+            'amount' => ($cents = (int) ($in === Currency::Eur ? $this->year_off : $this->year_off_gbp)) > 0 ? $in->money($cents) : null,
+            default => null,
+        };
+
+        return ['off' => $off, 'free_months' => $this->year_off_kind === 'months' && $this->year_off > 0 ? $this->year_off : null];
+    }
+
+    /** Where its price at Stripe is kept: the id and what it costs. @return array{string, string} */
+    public static function stripeColumns(Currency $in, Period $by): array
+    {
+        $name = 'stripe_'.($by === Period::Year ? 'year_' : '').($in === Currency::Eur ? '' : $in->value.'_').'price_';
+
+        return [$name.'id', $name.'cents'];
     }
 
     /** Its price at Stripe. */
-    public function stripePrice(Currency $in): ?string
+    public function stripePrice(Currency $in, Period $by = Period::Month): ?string
     {
-        return $in === Currency::Eur ? $this->stripe_price_id : $this->stripe_gbp_price_id;
+        return $this->{self::stripeColumns($in, $by)[0]};
     }
 
     /** Whether brands can pay for it: it has its price at Stripe. */
-    public function canBeBought(Currency $in = Currency::Eur): bool
+    public function canBeBought(Currency $in = Currency::Eur, Period $by = Period::Month): bool
     {
-        return ! $this->isFree() && $this->offered && $this->priceIn($in) !== null && $this->stripePrice($in) !== null
-            && ($in === Currency::Eur ? $this->stripe_price_cents : $this->stripe_gbp_price_cents) === $this->priceIn($in);
+        return ! $this->isFree() && $this->offered && $this->priceIn($in, $by) !== null && $this->stripePrice($in, $by) !== null
+            && $this->{self::stripeColumns($in, $by)[1]} === $this->priceIn($in, $by);
     }
 }

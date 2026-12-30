@@ -40,7 +40,7 @@ public extension Tokens {
     memberCard: LinearGradientToken(angle: 125.0, stops: [GradientStop(RGBA(0.9333, 1.0, 0.3608, 1.0), 0.0), GradientStop(RGBA(0.9059, 0.9569, 0.0, 1.0), 0.45), GradientStop(RGBA(0.7961, 0.8431, 0.0, 1.0), 1.0)]),
     displayFamily: "Plus Jakarta Sans",
     radius: ThemeRadii(sm: 10.0, md: 14.0, lg: 20.0, xl: 28.0, pill: 9999.0, control: 9999.0, round: 9999.0, member: 28.0),
-    type: ThemeType(displayWeight: 500, controlUppercase: true, controlTrackingEm: 0.1, controlWeight: 500),
+    type: ThemeType(displayWeight: 700, controlUppercase: true, controlTrackingEm: 0.1, controlWeight: 500),
     shadow: ThemeShadows(
       sm: ShadowToken(x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: .fixed(RGBA(0.0, 0.0, 0.0, 0.6))),
       md: ShadowToken(x: 0.0, y: 12.0, blur: 32.0, spread: -12.0, color: .fixed(RGBA(0.0, 0.0, 0.0, 0.8))),
@@ -89,7 +89,7 @@ public extension Tokens {
     memberCard: LinearGradientToken(angle: 125.0, stops: [GradientStop(RGBA(0.9333, 1.0, 0.3608, 1.0), 0.0), GradientStop(RGBA(0.9059, 0.9569, 0.0, 1.0), 0.45), GradientStop(RGBA(0.7961, 0.8431, 0.0, 1.0), 1.0)]),
     displayFamily: "Plus Jakarta Sans",
     radius: ThemeRadii(sm: 10.0, md: 14.0, lg: 20.0, xl: 28.0, pill: 9999.0, control: 9999.0, round: 9999.0, member: 28.0),
-    type: ThemeType(displayWeight: 500, controlUppercase: true, controlTrackingEm: 0.1, controlWeight: 500),
+    type: ThemeType(displayWeight: 700, controlUppercase: true, controlTrackingEm: 0.1, controlWeight: 500),
     shadow: ThemeShadows(
       sm: ShadowToken(x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: .fixed(RGBA(0.0, 0.0, 0.0, 0.06))),
       md: ShadowToken(x: 0.0, y: 12.0, blur: 32.0, spread: -14.0, color: .fixed(RGBA(0.0, 0.0, 0.0, 0.18))),

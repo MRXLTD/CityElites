@@ -128,7 +128,9 @@ class FakeStripe extends Stripe
     /** @return array{data: list<array<string, mixed>>} */
     private function item(string $price, ?int $periodEnd = null): array
     {
-        return ['data' => [['id' => 'si_1', 'price' => $this->find("prices/{$price}"), 'current_period_end' => $periodEnd ?? now()->addMonthNoOverflow()->timestamp]]];
+        $months = ($this->find("prices/{$price}")['recurring']['interval'] ?? 'month') === 'year' ? 12 : 1;
+
+        return ['data' => [['id' => 'si_1', 'price' => $this->find("prices/{$price}"), 'current_period_end' => $periodEnd ?? now()->addMonthsNoOverflow($months)->timestamp]]];
     }
 
     private function id(string $path): string

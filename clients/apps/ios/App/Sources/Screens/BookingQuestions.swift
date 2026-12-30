@@ -18,7 +18,7 @@ struct BookingQuestions: View {
         VStack(alignment: .leading, spacing: 16) {
             if booking.can("arrived") { arrival }
             if booking.can("object") {
-                QuestionCard("\(name) says you didn’t come", "If that is wrong, tell us within 7 days. Our team looks into it and decides.") {
+                AskCard("\(name) says you didn’t come", "If that is wrong, tell us within 7 days. Our team looks into it and decides.") {
                     Button("I was there", action: object).buttonStyle(.primary)
                 }
             }
@@ -28,25 +28,31 @@ struct BookingQuestions: View {
                 FormMessage("Your content is overdue. \(name) may give you more time or close the booking.")
             }
             if booking.termsWaiting == true {
-                Text("You changed the terms. \(name) hasn’t answered yet and keeps the old ones until then.")
-                    .font(.subheadline)
-                    .foregroundStyle(theme.noticeInk)
+                Notice("You changed the terms. \(name) hasn’t answered yet and keeps the old ones until then.", tone: .warning)
             }
             if booking.can("accept_terms"), let change = booking.termsChange { terms(change) }
         }
         .disabled(working)
     }
 
+    /// Did it take place? With a brand that has no place of its own the creator starts it,
+    /// and the brand may confirm that or say it did not happen.
     private var arrival: some View {
-        let brand = booking.isBrandSide
-        return QuestionCard(brand ? "Did \(name) come?" : "Did you visit \(name)?", "Nobody scanned the card on the day.") {
-            Button(brand ? "Yes, they came" : "Yes, I was there") { send("arrival", AnswerBody(came: true), "Visit recorded") }.buttonStyle(.primary)
-            Button(brand ? "No, they didn’t" : "No, I wasn’t") { send("arrival", AnswerBody(came: false), nil) }.buttonStyle(.secondary)
+        let brand: Bool = booking.isBrandSide
+        let remote: Bool = booking.isRemote
+        let started: Bool = remote && booking.status == "checked_in"
+        let title: String = started ? "\(name) has started" : remote ? "Did your collaboration with \(name) take place?" : brand ? "Did \(name) come?" : "Did you visit \(name)?"
+        let text: String = started ? "You can confirm it, or tell us if it didn’t happen." : remote ? "Nobody started it on the day." : "Nobody scanned the card on the day."
+        let yes: String = started ? "Confirm" : remote ? "Yes, it did" : brand ? "Yes, they came" : "Yes, I was there"
+        let no: String = remote ? "It didn’t happen" : brand ? "No, they didn’t" : "No, I wasn’t"
+        return AskCard(title, text) {
+            Button(yes) { send("arrival", AnswerBody(came: true), "Visit recorded") }.buttonStyle(.primary)
+            Button(no) { send("arrival", AnswerBody(came: false), nil) }.buttonStyle(.secondary)
         }
     }
 
     private var reviewing: some View {
-        QuestionCard("Our team is looking into this", "The creator says they were there. You both hear from us.") {
+        AskCard("Our team is looking into this", "The creator says they were there. You both hear from us.") {
             if let words = booking.objection {
                 Text("“\(words)”").font(.subheadline).foregroundStyle(theme.fgMuted)
             }
@@ -54,7 +60,7 @@ struct BookingQuestions: View {
     }
 
     private var overdue: some View {
-        QuestionCard("\(name) hasn’t delivered", "The time for the content is over. Give more time, or close the booking as not delivered.") {
+        AskCard("\(name) hasn’t delivered", "The time for the content is over. Give more time, or close the booking as not delivered.") {
             HStack(spacing: 8) {
                 ForEach([3, 7, 14], id: \.self) { days in
                     Button("\(days) days") { send("delivery/extend", AnswerBody(days: days), "More time given") }
@@ -67,12 +73,14 @@ struct BookingQuestions: View {
     }
 
     private func terms(_ change: Booking.TermsChange) -> some View {
-        QuestionCard("\(name) changed the terms", "Your booking keeps what you agreed on until you accept.") {
-            if change.changed.contains("brief") { changed("The brief", change.brief) }
+        AskCard("\(name) changed the terms", "Your booking keeps what you agreed on until you accept.") {
+            if let place = change.location { changed("New address", place.address) }
+            if change.changed.contains("brief") { changed("What to show", change.brief) }
             if change.changed.contains("rewards") { RewardsSection(rewards: change.rewards, brand: booking.brand.name) }
+            if change.changed.contains("content") { changed("You create", change.contentSummary ?? "Nothing") }
+            if change.changed.contains("languages") { changed("Languages", InvitationText.languages((change.languages ?? []).map(\.name)) ?? "Any language") }
+            if change.changed.contains("deliver_days") { changed("Content due", InvitationText.deadline(change.deliverDays)) }
             if change.changed.contains("guests_allowed") { changed("Guests", "\(change.guestsAllowed)") }
-            if change.changed.contains("content_reuse") { changed("Use of the content", BookingText.reuse(change.contentReuse, brand: false)) }
-            if change.changed.contains("extra"), let extra = change.extra { ExtraCard(extra: extra) }
             Button("Accept new terms") { send("terms", AnswerBody(accept: true), "New terms accepted") }.buttonStyle(.primary)
             Button("Keep what we agreed") { send("terms", AnswerBody(accept: false), "The agreed terms stay") }.buttonStyle(.secondary)
         }
@@ -87,32 +95,6 @@ struct BookingQuestions: View {
 
     private func send(_ action: String, _ body: AnswerBody, _ done: String?) {
         Task { await answer(action, body, done) }
-    }
-}
-
-/// A question with its answers, set apart by an accent edge.
-private struct QuestionCard<Content: View>: View {
-    @Environment(\.theme) private var theme
-    private let title: String
-    private let text: String
-    private let content: Content
-
-    init(_ title: String, _ text: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.text = text
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
-            Text(text).font(.subheadline).foregroundStyle(theme.fgMuted)
-            content
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.action, lineWidth: 1) }
     }
 }
 
@@ -131,7 +113,7 @@ struct RatingCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 14) {
-                Text("How was it?").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+                Text(booking.can("rate") ? "Rate your collaboration" : "Your ratings").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
                 if booking.can("rate") { form } else { given }
             }
         }
@@ -140,7 +122,7 @@ struct RatingCard: View {
     @ViewBuilder
     private var form: some View {
         let until = closes.map { " Possible until \($0)." } ?? ""
-        Text("Rate your collaboration with \(name).\(until)").font(.subheadline).foregroundStyle(theme.fgMuted)
+        Text("How was it with \(name)?\(until)").font(.subheadline).foregroundStyle(theme.fgMuted)
         StarPicker("Your rating", value: $stars)
         if stars > 0 {
             LongField("Comment (optional)", text: $comment, limit: 1000)

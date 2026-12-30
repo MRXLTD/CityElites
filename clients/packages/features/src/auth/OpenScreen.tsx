@@ -12,7 +12,7 @@ export function OpenChoice({ url, busy, onWeb }: { /** The very screen, in the a
   return (
     <DoorPage title={t('open.title')} body={t('open.body')}>
       <div className="flex flex-col gap-3">
-        <Button size="lg" onClick={() => { window.location.href = url; }}>{t('open.app')}</Button>
+        <Button size="lg" arrow={false} onClick={() => { window.location.href = url; }}>{t('open.app')}</Button>
         <Button size="lg" variant="secondary" arrow={false} disabled={busy} onClick={onWeb}>{t('open.web')}</Button>
       </div>
     </DoorPage>

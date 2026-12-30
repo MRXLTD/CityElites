@@ -1147,6 +1147,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collaborations/{collaboration}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a collaboration
+         * @description Creators, on the day, with a brand that has no place of its own (`remote`):
+         *     in place of the card. The brand may confirm it or say that it did not happen.
+         */
+        post: operations["v1.collaborations.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collaborations/{collaboration}/arrival": {
         parameters: {
             query?: never;
@@ -1160,7 +1181,8 @@ export interface paths {
          * Say whether the creator came
          * @description After a visit nobody was scanned for: first the brand is asked, after
          *     three days of silence the creator (`arrived` / `not_arrived` in
-         *     `available_actions`).
+         *     `available_actions`). Without a place of its own the brand answers the
+         *     same way once the creator has started.
          */
         post: operations["v1.collaborations.arrival"];
         delete?: never;
@@ -1894,7 +1916,11 @@ export interface paths {
         put?: never;
         /**
          * Add a location
-         * @description By the `place_id` of a result from the search above.
+         * @description By the `place_id` of a result from the search above. A brand without a
+         *     place of its own adds a city instead (`city_id` from the search for
+         *     cities, with `radius_km`). The first of the other kind changes the brand
+         *     over: the ones it had are gone, which is refused while live invitations
+         *     or open bookings use them.
          */
         post: operations["v1.house.locations.store"];
         delete?: never;
@@ -1924,20 +1950,19 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/house/locations/{location}/hours": {
+    "/house/locations/cities": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
         /**
-         * Opening hours of a location
-         * @description The seven days, 1 = Monday, both times empty = closed; null: the same as
-         *     the brand's own, in its About.
+         * Search cities
+         * @description For a brand without a place of its own: where it works. By name prefix, largest first.
          */
-        put: operations["v1.house.locations.hours"];
+        get: operations["v1.house.locations.cities"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1957,9 +1982,38 @@ export interface paths {
         post?: never;
         /**
          * Remove a location
-         * @description Not the last one, and not one an invitation or open booking still uses.
+         * @description Not the last one. While an invitation or an open booking uses it,
+         *     `instead` names another of yours: invitations move there, and creators
+         *     booked are asked, as when it changes.
          */
         delete: operations["v1.house.locations.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a location
+         * @description Another address (`place_id`) or city (`city_id`, `radius_km`) in its
+         *     place. Invitations follow; undecided requests go on there, and creators
+         *     booked there are asked: until they agree, their booking keeps the old address.
+         */
+        patch: operations["v1.house.locations.update"];
+        trace?: never;
+    };
+    "/house/locations/{location}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Opening hours of a location
+         * @description The seven days, 1 = Monday, both times empty = closed; null: the same as
+         *     the brand's own, in its About.
+         */
+        put: operations["v1.house.locations.hours"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2292,7 +2346,9 @@ export interface paths {
          *     many free months both get. `sale` is what a new brand pays instead: `off`
          *     is "20%" or "€10", `months` how many payments it is for (null = all of
          *     them), `until` the last moment to choose it. `prices` has the same for
-         *     every currency in `currencies` (eur, gbp), the usual one first.
+         *     every currency in `currencies` (eur, gbp), the usual one first, and in `year`
+         *     what a whole year costs when it is paid at once: `full_cents` is twelve
+         *     months, and what it saves is `off` ("20%", "€100") or `free_months`.
          */
         get: operations["v1.plans"];
         put?: never;
@@ -2318,7 +2374,8 @@ export interface paths {
          *     other businesses. `open` is false as long as nobody can pay yet. Prices
          *     are in `currency`; as long as the brand may choose, `currencies` has more
          *     than one (eur, gbp) and every plan its `prices` in each. The first paid
-         *     plan decides it for good.
+         *     plan decides it for good. The subscription's `period` is month or year;
+         *     `next` is the plan it goes on with, by the month, when a paid year is over.
          */
         get: operations["v1.house.plan.show"];
         put?: never;
@@ -2344,6 +2401,7 @@ export interface paths {
          *     first: nothing is charged before it is over. The page sends them back to
          *     `/settings/plan?paid=…`; send that along to `POST /house/plan/refresh`.
          *     `currency` counts for the first paid plan only; the brand stays with it.
+         *     `period` is month (when left out) or year.
          */
         post: operations["v1.house.plan.checkout"];
         delete?: never;
@@ -2386,7 +2444,8 @@ export interface paths {
          * Change to another plan
          * @description A dearer one answers with the address of the page that shows what the rest
          *     of the month costs and takes the payment. A cheaper one is agreed at once
-         *     and starts when the paid month is over; `url` is null then.
+         *     and starts when the paid time is over; `url` is null then. With `period`
+         *     (month or year) also the same plan, paid the other way.
          */
         post: operations["v1.house.plan.change"];
         delete?: never;
@@ -3270,7 +3329,8 @@ export interface components {
             min_status: string | null;
             min_status_label: string | null;
             location_mode: string;
-            /** @description Where it can take place: the brand's locations this invitation uses. */
+            /** @description Nobody goes anywhere: `locations` are the cities you work in. */
+            remote: boolean;
             locations: {
                 id: number;
                 label: string;
@@ -3366,6 +3426,11 @@ export interface components {
             /** @description The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
             terms_change: {
                 changed: string[];
+                /** @description Another address, when the brand has moved (null: the same). */
+                location: {
+                    label: string;
+                    address: string;
+                } | null;
                 brief: string;
                 rewards: {
                     type: string;
@@ -3486,6 +3551,8 @@ export interface components {
                 lat: number;
                 lng: number;
             } | null;
+            /** @description With a brand without a place of its own: nobody goes anywhere, the creator starts it on the day (`start`) and the brand may confirm it (`arrived`, `not_arrived`). */
+            remote: boolean;
             confirmed_at: string | null;
             checked_in_at: string | null;
             /** @description Brands, on the booking's own page: who of the team scanned the card (or said that they came). */
@@ -3645,6 +3712,8 @@ export interface components {
             early_as: string | null;
             /** @description Days after the visit to deliver the content; 0: flexible. */
             deliver_days: number;
+            /** @description Of a brand without a place of its own: nobody goes anywhere, `locations` are the cities it works in. */
+            remote: boolean;
             locations: {
                 id: number;
                 label: string;
@@ -3652,6 +3721,7 @@ export interface components {
                 city: string | null;
                 lat: number;
                 lng: number;
+                radius_km: number | null;
             }[];
             niches: string[];
             created_at: string;
@@ -3727,6 +3797,18 @@ export interface components {
             password: string;
             /** @description Send this from native apps to receive a bearer token. The web app omits it and uses the session cookie. */
             device_name?: string | null;
+        };
+        /**
+         * PlaceRequest
+         * @description An address somebody picked from the search, or the city a brand without a place of its own works in.
+         */
+        PlaceRequest: {
+            /** @description Of a result from the search for addresses. */
+            place_id?: string;
+            /** @description From the search for cities. */
+            city_id?: number;
+            /** @enum {integer} */
+            radius_km?: "10" | "25" | "50" | "100";
         };
         /**
          * ProfilePhotoInput
@@ -7611,6 +7693,31 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.collaborations.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.collaborations.arrival": {
         parameters: {
             query?: never;
@@ -8995,6 +9102,9 @@ export interface operations {
                                 opens: string | null;
                                 closes: string | null;
                             }[] | null;
+                            remote: boolean;
+                            radius_km: number | null;
+                            city_id: number | null;
                         }[];
                         hours: {
                             day: number;
@@ -9003,6 +9113,8 @@ export interface operations {
                         }[] | null;
                         max: number;
                         profile_complete: boolean;
+                        remote: boolean;
+                        radius: number[];
                     };
                 };
             };
@@ -9016,11 +9128,9 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": {
-                    place_id: string;
-                };
+                "application/json": components["schemas"]["PlaceRequest"];
             };
         };
         responses: {
@@ -9032,6 +9142,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
@@ -9042,6 +9153,9 @@ export interface operations {
                                 opens: string | null;
                                 closes: string | null;
                             }[] | null;
+                            remote: boolean;
+                            radius_km: number | null;
+                            city_id: number | null;
                         }[];
                         hours: {
                             day: number;
@@ -9050,6 +9164,8 @@ export interface operations {
                         }[] | null;
                         max: number;
                         profile_complete: boolean;
+                        remote: boolean;
+                        radius: number[];
                     };
                 };
             };
@@ -9098,6 +9214,157 @@ export interface operations {
             };
         };
     };
+    "v1.house.locations.cities": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.locations.destroy": {
+        parameters: {
+            query?: {
+                instead?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description The location ID */
+                location: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            label: string;
+                            address: string;
+                            city: string | null;
+                            lat: number;
+                            lng: number;
+                            in_use: boolean;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
+                            remote: boolean;
+                            radius_km: number | null;
+                            city_id: number | null;
+                        }[];
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        max: number;
+                        profile_complete: boolean;
+                        remote: boolean;
+                        radius: number[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.locations.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The location ID */
+                location: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlaceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            label: string;
+                            address: string;
+                            city: string | null;
+                            lat: number;
+                            lng: number;
+                            in_use: boolean;
+                            hours: {
+                                day: number;
+                                opens: string | null;
+                                closes: string | null;
+                            }[] | null;
+                            remote: boolean;
+                            radius_km: number | null;
+                            city_id: number | null;
+                        }[];
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        max: number;
+                        profile_complete: boolean;
+                        remote: boolean;
+                        radius: number[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.house.locations.hours": {
         parameters: {
             query?: never;
@@ -9129,6 +9396,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
@@ -9139,6 +9407,9 @@ export interface operations {
                                 opens: string | null;
                                 closes: string | null;
                             }[] | null;
+                            remote: boolean;
+                            radius_km: number | null;
+                            city_id: number | null;
                         }[];
                         hours: {
                             day: number;
@@ -9147,57 +9418,14 @@ export interface operations {
                         }[] | null;
                         max: number;
                         profile_complete: boolean;
+                        remote: boolean;
+                        radius: number[];
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
-        };
-    };
-    "v1.house.locations.destroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The location ID */
-                location: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: number;
-                            address: string;
-                            city: string | null;
-                            lat: number;
-                            lng: number;
-                            in_use: boolean;
-                            hours: {
-                                day: number;
-                                opens: string | null;
-                                closes: string | null;
-                            }[] | null;
-                        }[];
-                        hours: {
-                            day: number;
-                            opens: string | null;
-                            closes: string | null;
-                        }[] | null;
-                        max: number;
-                        profile_complete: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "v1.house.options": {
@@ -9220,6 +9448,7 @@ export interface operations {
                             name: string;
                         }[];
                         platforms: string[];
+                        remote: boolean;
                         locations: {
                             id: number;
                             label: string;
@@ -9917,6 +10146,12 @@ export interface operations {
                                     months: number | null;
                                     until: string | null;
                                 } | null;
+                                year: {
+                                    price_cents: number;
+                                    full_cents: number;
+                                    off: string | null;
+                                    free_months: number | null;
+                                } | null;
                             }[];
                         }[];
                         same: boolean;
@@ -9985,6 +10220,11 @@ export interface operations {
                             plan: string;
                             slug: string;
                             price_cents: number;
+                            period: string;
+                            next: {
+                                plan: string;
+                                slug: string;
+                            } | null;
                             status: string;
                             renews_at: string | null;
                             ends_at: string | null;
@@ -10018,6 +10258,12 @@ export interface operations {
                                     off: string;
                                     months: number | null;
                                     until: string | null;
+                                } | null;
+                                year: {
+                                    price_cents: number;
+                                    full_cents: number;
+                                    off: string | null;
+                                    free_months: number | null;
                                 } | null;
                             }[];
                             buyable: boolean;
@@ -10057,6 +10303,8 @@ export interface operations {
                     plan: string;
                     /** @enum {string|null} */
                     currency?: "eur" | "gbp" | null;
+                    /** @enum {string|null} */
+                    period?: "month" | "year" | null;
                 };
             };
         };
@@ -10131,6 +10379,11 @@ export interface operations {
                             plan: string;
                             slug: string;
                             price_cents: number;
+                            period: string;
+                            next: {
+                                plan: string;
+                                slug: string;
+                            } | null;
                             status: string;
                             renews_at: string | null;
                             ends_at: string | null;
@@ -10164,6 +10417,12 @@ export interface operations {
                                     off: string;
                                     months: number | null;
                                     until: string | null;
+                                } | null;
+                                year: {
+                                    price_cents: number;
+                                    full_cents: number;
+                                    off: string | null;
+                                    free_months: number | null;
                                 } | null;
                             }[];
                             buyable: boolean;
@@ -10214,6 +10473,8 @@ export interface operations {
             content: {
                 "application/json": {
                     plan: string;
+                    /** @enum {string|null} */
+                    period?: "month" | "year" | null;
                 };
             };
         };

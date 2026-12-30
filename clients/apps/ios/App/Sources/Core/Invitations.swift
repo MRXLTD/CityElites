@@ -8,6 +8,34 @@ struct Invitation: Decodable, Sendable, Identifiable {
         let name: String
         let username: String
         let imageUrl: String?
+        /// "4.9/5", once there are enough.
+        var rating: String? = nil
+    }
+
+    /// What the creator makes, chosen by the brand: "2 Reels", "Instagram".
+    struct Content: Codable, Sendable, Hashable {
+        let kind: String
+        var platform: String? = nil
+        var platformLabel: String? = nil
+        let format: String
+        let count: Int
+        let label: String
+    }
+
+    struct Language: Decodable, Sendable, Hashable {
+        let code: String
+        let name: String
+    }
+
+    /// Something sent, picked up or opened, with nothing to visit.
+    struct Gift: Decodable, Sendable {
+        /// post, pickup or code
+        let by: String
+        let label: String
+        /// Whoever comes first has it at once.
+        let firstCome: Bool
+        let until: String
+        let left: Int?
     }
 
     struct Reward: Decodable, Sendable, Hashable {
@@ -20,6 +48,9 @@ struct Invitation: Decodable, Sendable, Identifiable {
         let address: String
         /// Street and city.
         let label: String?
+        var city: String? = nil
+        /// Around a city, for a brand without a place of its own.
+        var radiusKm: Int? = nil
         let lat: Double
         let lng: Double
         var name: String { label ?? address }
@@ -34,16 +65,16 @@ struct Invitation: Decodable, Sendable, Identifiable {
         let remaining: Int
         let partySizeMax: Int
         let instantBook: Bool
-        /// Offered for today: booked at once, at one place of the brand's.
-        var tonight: Bool? = nil
-        var locationId: Int? = nil
+        /// Any time between two hours, "12:00".
+        var anyFrom: String? = nil
+        var anyUntil: String? = nil
 
-        var isTonight: Bool { tonight == true }
-        /// "Tonight · 19:30", or the day and time.
-        var label: String {
-            let day = BookingText.slot(startsAt, anyTime: anyTime)
-            guard isTonight, let time = day.components(separatedBy: " · ").last else { return day }
-            return "Tonight · \(time)"
+        /// "19.12.2026 · 19:30"
+        var label: String { "\(day) · \(time)" }
+        var day: String { BookingText.day(startsAt, anyTime: anyTime) }
+        var time: String {
+            guard !anyTime, let date = BookingText.parse(startsAt) else { return BookingText.anyTime(anyFrom, anyUntil) }
+            return BookingText.time(date)
         }
     }
 
@@ -53,33 +84,9 @@ struct Invitation: Decodable, Sendable, Identifiable {
         let label: String
     }
 
-    /// What the brand adds from a status up (user decision 2026-12-25); `yours`: this member has it.
-    struct Extra: Decodable, Sendable, Hashable {
-        let status: String
-        let label: String
-        let guests: Int
-        let details: String?
-        let yours: Bool?
-
-        /// "1 more guest", "2 more guests"
-        var guestsLine: String? { guests == 0 ? nil : guests == 1 ? "1 more guest" : "\(guests) more guests" }
-    }
-
     struct Eligibility: Decodable, Sendable {
-        struct Reasons: Decodable, Sendable {
-            struct Followers: Decodable, Sendable { let ok: Bool; let need: Int?; let have: Int }
-            struct Niche: Decodable, Sendable { let ok: Bool }
-            struct Platforms: Decodable, Sendable { let ok: Bool; let need: [String] }
-            struct Status: Decodable, Sendable { let ok: Bool }
-            let followers: Followers
-            let niche: Niche
-            let platform: Platforms
-            var status: Status? = nil
-        }
-
         let eligible: Bool
         let mayRequest: Bool
-        let reasons: Reasons
     }
 
     struct Mine: Decodable, Sendable {
@@ -99,23 +106,28 @@ struct Invitation: Decodable, Sendable, Identifiable {
     let images: [String]
     let brand: Brand
     let rewards: [Reward]
-    let minFollowers: Int?
     let platforms: [String]
     let guestsAllowed: Int
-    /// Days after the visit to deliver, and what the brand may do with the content (none, own, ads).
+    /// Days after the visit to deliver; 0: whenever it suits.
     let deliverDays: Int?
-    let contentReuse: String?
+    var content: [Content]? = nil
+    var contentSummary: String? = nil
+    var languages: [Language]? = nil
+    var gift: Gift? = nil
+    /// With a brand that has no place of its own.
+    var remote: Bool? = nil
     let locations: [Location]
     let niches: [String]
     let createdAt: String
     let slots: [Slot]
     let eligibility: Eligibility?
     let myCollaboration: Mine?
-    /// They have been here, and the brand lets them come again on another date.
+    /// They may ask (again) although there has been a booking.
     let mayRepeat: Bool?
+    /// fresh, repeat (they have been here), by_request, over or open.
+    var ask: String? = nil
     /// Only from this status up.
     var minStatus: FromStatus? = nil
-    var extra: Extra? = nil
     /// Higher statuses see it first: when it opens to this member (nil: it is open).
     var opensAt: String? = nil
     /// Their status shows it to them before everyone else, said as who: "an Insider Member".
@@ -151,7 +163,6 @@ struct Invitation: Decodable, Sendable, Identifiable {
 
     /// A date that books at once (the "Instant" tag).
     var isInstant: Bool { slots.contains { $0.instantBook && $0.remaining > 0 } }
-    var isTonight: Bool { slots.contains { $0.isTonight && $0.remaining > 0 } }
     /// The next date that still has a place; what has none comes last.
     var nextOpen: Date {
         let days: [Date] = slots.filter { $0.remaining > 0 }.compactMap { BookingText.parse($0.startsAt) }
@@ -161,18 +172,25 @@ struct Invitation: Decodable, Sendable, Identifiable {
     var isFull: Bool { !slots.isEmpty && slots.allSatisfy { $0.remaining <= 0 } }
 
     /// The dates still ahead, the next one first.
-    private var ahead: [Slot] {
+    var ahead: [Slot] {
         slots.filter { (BookingText.parse($0.startsAt) ?? .distantPast) > Date() }.sorted { $0.startsAt < $1.startsAt }
     }
 
     /// "05.01.2027"
     var nextDay: String? { ahead.first.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } }
 
-    /// When it takes place: its one date (with the time where there is room), or "9 dates from 05.01.2027" (on a narrow card "From 05.01.2027").
+    /// When it takes place: its one date (with the time where there is room), or "9 dates from 05.01.2027" (on a narrow card the next one alone).
     func dates(short: Bool) -> String? {
         guard let first = ahead.first, let day = nextDay else { return nil }
-        if ahead.count > 1 { return short ? "From \(day)" : "\(ahead.count) dates from \(day)" }
-        return short || first.anyTime ? day : BookingText.slot(first.startsAt, anyTime: false)
+        if short { return day }
+        if ahead.count > 1 { return "\(ahead.count) dates from \(day)" }
+        return first.anyTime ? day : first.label
+    }
+
+    /// The question "When?" of its page: a gift says until when there is one.
+    var when: (value: String, detail: String?) {
+        guard let first = ahead.first else { return ("Date to be confirmed", nil) }
+        return ahead.count > 1 ? ("\(ahead.count) dates", "From \(first.day)") : (first.day, first.time)
     }
 
     /// "2 left", only when they are about to be gone.
@@ -188,7 +206,6 @@ struct Invitation: Decodable, Sendable, Identifiable {
         if let eligibility, !eligibility.eligible {
             return eligibility.mayRequest ? PhotoTag("By request", tone: .warning) : PhotoTag("By invitation", tone: .neutral)
         }
-        if isTonight { return PhotoTag("Tonight", tone: .accent) }
         if early == true { return PhotoTag("Early access", tone: .accent) }
         if isInstant { return PhotoTag("Instant", systemImage: "clock", tone: .positive) }
         return isNew ? PhotoTag("New", tone: .brand) : nil
@@ -211,17 +228,32 @@ enum InvitationText {
         case "review": return "Review"
         case "advertisement": return "Advertisement"
         case "attendance": return "Attendance"
+        case "gift": return "Gift"
         default: return nil
         }
     }
 
-    static func typeHint(_ type: String?) -> String? {
+    /// Each kind has one icon, everywhere (user decision 2026-12-30).
+    static func typeIcon(_ type: String?) -> String {
         switch type {
-        case "review": return "You share your own honest opinion."
-        case "advertisement": return "You make the content as agreed, and the brand approves it."
-        case "attendance": return "You come along. Nothing to deliver."
-        default: return nil
+        case "review": return "star"
+        case "advertisement": return "megaphone"
+        case "attendance": return "ticket"
+        case "gift": return "gift"
+        default: return "envelope"
         }
+    }
+
+    /// How long there is for the content after the visit.
+    static func deadline(_ days: Int?) -> String {
+        guard let days, days > 0 else { return "No deadline" }
+        return "Within \(days) days"
+    }
+
+    /// "In English or Latvian."
+    static func languages(_ names: [String]) -> String? {
+        guard let last = names.last else { return nil }
+        return names.count > 1 ? "In \(names.dropLast().joined(separator: ", ")) or \(last)." : "In \(last)."
     }
 
     static func reward(_ type: String) -> String {

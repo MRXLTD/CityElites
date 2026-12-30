@@ -10,13 +10,14 @@
     <div class="card-header"><h3 class="card-title">Plan</h3><div class="card-actions"><span class="badge bg-{{ $planNow->plan->isFree() ? 'secondary' : 'green' }}-lt">{{ $planNow->plan->name }}</span></div></div>
     <div class="card-body">
         <p class="mb-0">
-            @if ($planNow->source === 'free') Pays nothing. @elseif ($planNow->source === 'subscription') {{ $planPaid->status === 'trialing' ? 'Will pay' : 'Pays' }} {{ \App\Domain\Billing\Plan::money((int) $planPaid->price_cents, $planPaid->in()) }} a month. @else {{ \App\Domain\Billing\PlanGrant::REASONS[$planNow->source] }}, free. @endif
+            @if ($planNow->source === 'free') Pays nothing. @elseif ($planNow->source === 'subscription') {{ $planPaid->status === 'trialing' ? 'Will pay' : 'Pays' }} {{ \App\Domain\Billing\Plan::money((int) $planPaid->price_cents, $planPaid->in()) }} {{ $planPaid->by()->words() }}. @else {{ \App\Domain\Billing\PlanGrant::REASONS[$planNow->source] }}, free. @endif
             @if ($planNow->until) Until @include('admin.partials.when', ['at' => $planNow->until, 'day' => true]). @endif
         </p>
         @if ($planPaid?->isRunning())
             <p class="mb-0 mt-2">
                 Subscription: {{ $planPaid->plan?->name }}, {{ ['active' => 'paid', 'trialing' => 'pays later', 'past_due' => 'the last payment failed', 'unpaid' => 'not paid', 'paused' => 'paused'][$planPaid->status] ?? $planPaid->status }}.
                 @if ($planPaid->ends_at) Ends @include('admin.partials.when', ['at' => $planPaid->ends_at, 'day' => true]). @elseif ($planPaid->renews_at) Next payment @include('admin.partials.when', ['at' => $planPaid->renews_at, 'day' => true]). @endif
+                @if ($planPaid->next) Then {{ $planPaid->next->name }}, by the month. @endif
                 <a href="https://dashboard.stripe.com/{{ $planPaid->live ? '' : 'test/' }}customers/{{ $planPaid->stripe_customer_id }}" target="_blank" rel="noreferrer">See it at Stripe</a>
             </p>
             @if ($mayChange)

@@ -9,8 +9,9 @@ import { SocialFields, toHandles, toSocials } from '../account/SocialFields';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { WriteToUs } from '../auth/WriteToUs';
 import { errorMessage, fieldError } from '../errors';
-import { LocationSearch } from '../house/LocationSearch';
-import { useLocations } from '../house/queries';
+import { AreaPicker, LocationSearch } from '../house/LocationSearch';
+import { KindSwitch } from '../house/LocationsScreen';
+import { useAddLocation, useLocations } from '../house/queries';
 import { useLogout, useMe } from '../session';
 import { LegalNote } from '../site/LegalNote';
 import { OtherBrands } from '../team/BrandSheet';
@@ -218,14 +219,20 @@ function LocationStep({ last }: { last: boolean }) {
   const list = useLocations();
   const next = useNext('location');
   const places = list.data?.data ?? [];
+  const add = useAddLocation();
+  const [picked, setPicked] = useState<'place' | 'remote' | null>(null);
+  const kind = picked ?? (list.data?.remote ? 'remote' : 'place');
   return (
     <Next next={next} ready={places.length > 0} last={last}>
+      <KindSwitch value={kind} onChange={setPicked} />
+      <p className="px-1 text-sm text-fg-muted">{t(kind === 'remote' ? 'locations.remoteHint' : 'locations.placeHint')}</p>
       {places.length > 0 ? (
         <Card tone="list" padding="none">
-          {places.map((l) => <ListRow key={l.id} title={l.label} subtitle={l.address === l.label ? undefined : l.address} leading={<Icon name="pin" size="sm" className="text-accent" />} trailing={<Icon name="check" size="sm" className="text-accent" />} />)}
+          {places.map((l) => <ListRow key={l.id} title={l.label} subtitle={l.remote ? t('locations.around', { km: l.radius_km ?? 0 }) : l.address === l.label ? undefined : l.address} leading={<Icon name="pin" size="sm" className="text-accent" />} trailing={<Icon name="check" size="sm" className="text-accent" />} />)}
         </Card>
       ) : null}
-      <LocationSearch quiet />
+      {kind === 'remote' ? <AreaPicker radius={list.data?.radius ?? []} action={t('locations.addCity')} busy={add.isPending} onPick={(p) => add.mutate(p)} /> : <LocationSearch quiet />}
+      {add.isError ? <Banner>{errorMessage(add.error)}</Banner> : null}
     </Next>
   );
 }

@@ -1,0 +1,1 @@
+@include('errors.page', ['eyebrow' => 'Back soon', 'title' => 'We’re polishing a few things', 'body' => 'The club is closed for a short moment while we improve it. Please come back in a few minutes.', 'again' => true])

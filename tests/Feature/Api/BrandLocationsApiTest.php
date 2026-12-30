@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Models\BrandProfile;
+use App\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -139,5 +141,128 @@ class BrandLocationsApiTest extends TestCase
         $this->postJson($url, $day + ['any_from' => '10:00', 'any_until' => '10:00'])->assertStatus(422);
         $timed = $this->putJson('/api/v1/house/slots/'.$slot['id'], ['starts_at' => now()->addDays(9)->setTime(12, 0)->toIso8601String(), 'capacity' => 2, 'any_from' => '10:00', 'any_until' => '18:00'])->assertOk();
         $this->assertNull(collect($timed->json('slots'))->firstWhere('id', $slot['id'])['any_from']);
+    }
+
+    public function test_an_address_that_changes_asks_those_booked_there(): void
+    {
+        $this->getJson('/api/v1/house/locations/search?q=rua');
+        $offer = $this->makeOffer($this->brand);
+        $place = $this->brand->locations()->first();
+        $offer->forceFill(['location_mode' => 'specific'])->save();
+        $offer->locations()->delete();
+        $offer->locations()->create(['brand_location_id' => $place->id]);
+        $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 5, 'party_size_max' => 2]);
+        $machine = app(CollaborationMachine::class);
+        [$agrees, $keeps, $asks] = [$this->makeInfluencer(), $this->makeInfluencer(), $this->makeInfluencer()];
+        $a = $machine->accept($machine->request($agrees, $offer, $slot, null, 1, $place->id), $this->brand->user);
+        $k = $machine->accept($machine->request($keeps, $offer, $slot, null, 1, $place->id), $this->brand->user);
+        $r = $machine->request($asks, $offer, $slot, null, 1, $place->id);
+        $was = $place->formatted_address;
+
+        $this->patchJson("/api/v1/house/locations/{$place->id}", ['place_id' => '111'])->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.label', 'Rua Augusta 100, Lisbon');
+        // The invitation has the new address, a request goes on there, a booking keeps the old one until they agree.
+        $this->assertSame($place->id, $offer->fresh()->eligibleLocations()->sole()->id);
+        $this->assertSame($place->id, (int) $r->fresh()->brand_location_id);
+        $this->assertSame($was, $a->fresh()->location->formatted_address);
+
+        Sanctum::actingAs($agrees->user);
+        $this->getJson("/api/v1/collaborations/{$a->code}")->assertOk()->assertJsonPath('terms_change.changed', ['location'])
+            ->assertJsonPath('terms_change.location.label', 'Rua Augusta 100, Lisbon');
+        $this->postJson("/api/v1/collaborations/{$a->code}/terms", ['accept' => true])->assertOk()->assertJsonPath('location.label', 'Rua Augusta 100, Lisbon')->assertJsonPath('terms_change', null);
+        $this->assertArrayNotHasKey('location_id', $a->fresh()->terms);
+        Sanctum::actingAs($keeps->user);
+        $this->postJson("/api/v1/collaborations/{$k->code}/terms", ['accept' => false])->assertOk();
+        $this->assertSame($was, $k->fresh()->location->formatted_address);
+    }
+
+    public function test_an_unanswered_address_outlives_another_change_of_the_invitation(): void
+    {
+        $this->getJson('/api/v1/house/locations/search?q=rua');
+        $offer = $this->makeOffer($this->brand);
+        $place = $this->brand->locations()->first();
+        $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 5, 'party_size_max' => 1]);
+        $machine = app(CollaborationMachine::class);
+        $c = $machine->accept($machine->request($this->makeInfluencer(), $offer, $slot, null, 1, $place->id), $this->brand->user);
+        $this->patchJson("/api/v1/house/locations/{$place->id}", ['place_id' => '111'])->assertOk();
+        $offer->forceFill(['brand_brief' => 'Show the new kitchen as well, please.'])->save();
+        $machine->termsChanged($offer->fresh(), $this->brand->user);
+        $this->assertSame($place->id, $c->fresh()->terms_proposed['location_id']);
+        $this->assertSame('Show the new kitchen as well, please.', $c->fresh()->terms_proposed['brief']);
+        // Changed back: the address alone is still asked.
+        $offer->forceFill(['brand_brief' => $c->fresh()->terms['brief']])->save();
+        $machine->termsChanged($offer->fresh(), $this->brand->user);
+        $this->assertSame($place->id, $c->fresh()->terms_proposed['location_id']);
+    }
+
+    public function test_a_location_in_use_goes_once_another_takes_its_place(): void
+    {
+        $other = $this->brand->locations()->create(['formatted_address' => 'Second', 'latitude' => 1, 'longitude' => 1, 'provider' => 'locationiq']);
+        $offer = $this->makeOffer($this->brand);
+        $place = $this->brand->locations()->orderBy('id')->first();
+        $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 2, 'party_size_max' => 2]);
+        $machine = app(CollaborationMachine::class);
+        $c = $machine->accept($machine->request($this->makeInfluencer(), $offer, $slot, null, 1, $place->id), $this->brand->user);
+
+        $this->deleteJson("/api/v1/house/locations/{$place->id}")->assertStatus(422);
+        $this->deleteJson("/api/v1/house/locations/{$place->id}", ['instead' => 999999])->assertStatus(422);
+        $this->deleteJson("/api/v1/house/locations/{$place->id}", ['instead' => $other->id])->assertOk()->assertJsonCount(1, 'data');
+        $this->assertTrue($place->fresh()->one_off);
+        $this->assertSame($place->id, (int) $c->fresh()->brand_location_id);
+        $this->assertSame($other->id, $c->fresh()->terms_proposed['location_id']);
+        $this->assertTrue($c->fresh()->terms_proposed_at !== null);
+    }
+
+    public function test_a_brand_without_a_place_names_cities_and_nobody_scans(): void
+    {
+        $riga = Location::query()->create(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'latitude' => 56.9496, 'longitude' => 24.1052]);
+        $this->getJson('/api/v1/house/locations/cities?q=rig')->assertOk()->assertJsonPath('data.0.id', $riga->id);
+        $offer = $this->makeOffer($this->brand);
+        $this->postJson('/api/v1/house/locations', ['city_id' => $riga->id, 'radius_km' => 50])->assertStatus(422)->assertJsonValidationErrors('location');
+        $offer->forceFill(['status' => 'inactive'])->save();
+        $offer->locations()->delete();
+        $this->postJson('/api/v1/house/locations', ['city_id' => $riga->id, 'radius_km' => 7])->assertStatus(422);
+        $this->postJson('/api/v1/house/locations', ['city_id' => $riga->id, 'radius_km' => 50])->assertOk()
+            ->assertJsonPath('remote', true)->assertJsonCount(1, 'data')->assertJsonPath('data.0.label', 'Remote · Riga')->assertJsonPath('data.0.radius_km', 50);
+
+        $offer->forceFill(['status' => 'active', 'location_mode' => 'all'])->save();
+        $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->endOfDay(), 'any_time' => true, 'capacity' => 2, 'party_size_max' => 2]);
+        $machine = app(CollaborationMachine::class);
+        $creator = $this->makeInfluencer();
+        $c = $machine->accept($machine->request($creator, $offer->fresh(), $slot, null, 1), $this->brand->user);
+        $this->travelTo($slot->starts_at->copy()->setTime(10, 0));
+        $this->assertNotContains('check_in', $c->fresh()->availableActionsFor($this->brand->user));
+
+        Sanctum::actingAs($creator->user);
+        $this->getJson("/api/v1/collaborations/{$c->code}")->assertOk()->assertJsonPath('remote', true)->assertJsonPath('location.label', 'Remote');
+        $this->assertNotContains('pass', $c->fresh()->availableActionsFor($creator->user));
+        $this->postJson("/api/v1/collaborations/{$c->code}/start")->assertOk()->assertJsonPath('status', 'checked_in');
+        $this->postJson("/api/v1/collaborations/{$c->code}/start")->assertStatus(409);
+
+        // The brand says it did not happen; the creator may object.
+        Sanctum::actingAs($this->brand->user);
+        $this->assertContains('not_arrived', $c->fresh()->availableActionsFor($this->brand->user));
+        $this->assertTrue(Collaboration::query()->waitingFor($this->brand->user)->whereKey($c->id)->exists());
+        $this->postJson("/api/v1/collaborations/{$c->code}/arrival", ['came' => false])->assertOk()->assertJsonPath('status', 'no_show');
+        $this->assertContains('object', $c->fresh()->availableActionsFor($creator->user));
+    }
+
+    public function test_the_brand_confirms_a_start_once(): void
+    {
+        $riga = Location::query()->create(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'latitude' => 56.9496, 'longitude' => 24.1052]);
+        $this->brand->locations()->delete();
+        $this->postJson('/api/v1/house/locations', ['city_id' => $riga->id, 'radius_km' => 25])->assertOk();
+        $offer = $this->makeOffer($this->brand->fresh());
+        $offer->locations()->delete();
+        $offer->forceFill(['location_mode' => 'all'])->save();
+        $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->endOfDay(), 'any_time' => true, 'capacity' => 2, 'party_size_max' => 2]);
+        $machine = app(CollaborationMachine::class);
+        $creator = $this->makeInfluencer();
+        $c = $machine->accept($machine->request($creator, $offer->fresh(), $slot, null, 1), $this->brand->user);
+        $this->travelTo($slot->starts_at->copy()->setTime(10, 0));
+        $machine->start($c, $creator->user);
+        $this->postJson("/api/v1/collaborations/{$c->code}/arrival", ['came' => true])->assertOk()->assertJsonPath('status', 'checked_in');
+        $this->assertNotContains('arrived', $c->fresh()->availableActionsFor($this->brand->user));
+        $this->assertFalse(Collaboration::query()->waitingFor($this->brand->user)->whereKey($c->id)->exists());
     }
 }

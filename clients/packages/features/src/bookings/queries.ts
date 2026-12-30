@@ -72,6 +72,7 @@ export function useAction(code: string, action: 'accept' | 'decline' | 'cancel' 
       // The brand Desk lists the same requests.
       void qc.invalidateQueries({ queryKey: ['house'] });
       void qc.invalidateQueries({ queryKey: ['notifications'] });
+      void qc.invalidateQueries({ queryKey: ['thread', code] });
     },
   });
 }
@@ -130,7 +131,7 @@ export function useRemovePicture(code: string) {
 }
 
 /** Posts to a collaboration sub-path (rating, reschedule…) and refreshes every list that shows bookings. */
-export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline' | 'changes' | 'conversation' | 'arrival' | 'objection' | 'delivery/extend' | 'delivery/close' | 'terms' | 'gift/sent' | 'gift/received') {
+export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline' | 'changes' | 'conversation' | 'arrival' | 'objection' | 'delivery/extend' | 'delivery/close' | 'terms' | 'gift/sent' | 'gift/received' | 'start') {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({

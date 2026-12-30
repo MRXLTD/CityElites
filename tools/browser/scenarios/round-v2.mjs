@@ -24,10 +24,10 @@ export default async function ({ as, shot, step, expect }) {
     }
     await shot(mia, 'round-1-discover-all');
 
-    step('a large card shows its next photos beside the cover: nothing to swipe on it (user decision 2026-12-30)');
+    step('a card shows its other photos as small previews: nothing to swipe on it (user decision 2026-12-30)');
     const card = mia.locator('.ch-card-photo').filter({ has: mia.getByText('Tasting menu for two') }).first();
     await card.waitFor();
-    if (width < 768) expect((await card.locator('img').filter({ visible: true }).count()) === 3, 'the cover and two more');
+    if (width < 768) expect((await card.locator('img').filter({ visible: true }).count()) === 4, 'the cover and three previews');
     expect((await card.locator('[aria-roledescription=carousel]').count()) === 0, 'nothing to swipe');
     await card.scrollIntoViewIfNeeded();
     await shot(mia, 'round-2-card');
@@ -37,7 +37,7 @@ export default async function ({ as, shot, step, expect }) {
     const drawer = mia.getByRole('dialog');
     await drawer.waitFor();
     await drawer.locator('[aria-roledescription=carousel]').waitFor();
-    expect((await drawer.locator('[aria-roledescription=carousel] img').count()) === 4, 'four photos in the drawer');
+    expect((await drawer.locator('[aria-roledescription=carousel] > div').first().locator('img').count()) === 4, 'four photos in the drawer');
     await mia.waitForTimeout(400);
     await shot(mia, 'round-3-drawer-gallery');
     await mia.keyboard.press('Escape');

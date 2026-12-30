@@ -20,7 +20,7 @@ final class VisitCalendar
     {
         [$from, $to, $allDay] = self::times($c);
         $title = self::title($c, $party);
-        $place = $c->location?->formatted_address;
+        $place = $c->location?->remote ? null : $c->location?->formatted_address;
         $url = self::url($c, $party);
         $note = self::note($c, $url);
         // An all-day event ends on the day after its last one, in both calendars.
@@ -61,7 +61,7 @@ final class VisitCalendar
             'DTSTART'.$day.$from->format($format),
             'DTEND'.$day.$to->format($format),
             'SUMMARY:'.self::text($title),
-            ...($c->location ? ['LOCATION:'.self::text((string) $c->location->formatted_address), 'GEO:'.(float) $c->location->latitude.';'.(float) $c->location->longitude] : []),
+            ...($c->location && ! $c->location->remote ? ['LOCATION:'.self::text((string) $c->location->formatted_address), 'GEO:'.(float) $c->location->latitude.';'.(float) $c->location->longitude] : []),
             'DESCRIPTION:'.self::text(self::note($c, $url)),
             'URL:'.$url,
             // The day before (at ten in the morning when it is any time that day), and two hours before.

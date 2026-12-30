@@ -6,6 +6,7 @@ use App\Domain\Billing\Billing;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\PlanGrant;
+use App\Domain\Billing\Plans;
 use App\Domain\Billing\StripeSetup;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
@@ -366,6 +367,10 @@ class BrowserSeed extends Command
         if (! config('services.stripe.fake')) {
             return;
         }
+        // In pounds and by the year too.
+        Plan::query()->where('slug', 'plus')->update(['price_gbp_cents' => 5900, 'year_off_kind' => 'percent', 'year_off' => 20]);
+        Plan::query()->where('slug', 'pro')->update(['price_gbp_cents' => 8500, 'year_off_kind' => 'months', 'year_off' => 2]);
+        app()->forgetInstance(Plans::ALL);
         app(StripeSetup::class)->connect();
         $rooftop = BrandProfile::query()->where('business_name', 'Rooftop 22')->sole();
         PlanGrant::query()->where('brand_profile_id', $rooftop->id)->delete();

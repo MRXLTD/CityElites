@@ -24,6 +24,9 @@ use Illuminate\Support\Str;
  */
 class Billing
 {
+    /** So long before a paid year ends, what follows it is told to Stripe. */
+    public const YEAR_ENDS_DAYS = 5;
+
     public function __construct(private readonly Stripe $stripe, private readonly Discounts $discounts) {}
 
     /** Whether a plan can be paid for at all. */
@@ -33,17 +36,17 @@ class Billing
     }
 
     /** The page where they pay. Free time they have comes first: nothing is charged before it is over. */
-    public function checkout(BrandProfile $brand, Plan $plan, ?Currency $in = null): string
+    public function checkout(BrandProfile $brand, Plan $plan, ?Currency $in = null, Period $by = Period::Month): string
     {
         // Chosen with the first paid plan; Stripe holds a customer to it as well.
         $in = Plans::currencyOf($brand) ?? $in ?? Currency::Eur;
-        $this->requireOpen($plan, $in);
+        $this->requireOpen($plan, $in, $by);
         $has = Plans::subscription($brand);
         if ($has?->isRunning()) {
             throw PlanException::alreadySubscribed();
         }
 
-        return $this->ask(function () use ($brand, $plan, $in) {
+        return $this->ask(function () use ($brand, $plan, $in, $by) {
             $subscription = $this->customer($brand);
             // One page at a time, or two tabs would mean two subscriptions.
             if ($subscription->checkout_id) {
@@ -55,12 +58,13 @@ class Billing
             }
             $code = (string) $brand->user->code;
             $first = $this->firstCharge($brand, $plan);
-            $discount = Discounts::forBrand($brand, $plan, $in);
+            // They are off a month's price; a year has a saving of its own.
+            $discount = $by === Period::Year ? null : Discounts::forBrand($brand, $plan, $in);
             $session = $this->stripe->post('checkout/sessions', [
                 'mode' => 'subscription',
                 'customer' => $subscription->stripe_customer_id,
                 'client_reference_id' => $code,
-                'line_items' => [['price' => $plan->stripePrice($in), 'quantity' => 1]],
+                'line_items' => [['price' => $plan->stripePrice($in, $by), 'quantity' => 1]],
                 'success_url' => self::page().'?paid={CHECKOUT_SESSION_ID}',
                 'cancel_url' => self::page(),
                 'locale' => 'en',
@@ -112,34 +116,55 @@ class Billing
     }
 
     /**
-     * Another plan. A dearer one is confirmed on Stripe's page, which shows what
-     * the rest of the month costs: its address is the answer. A cheaper one is
-     * agreed at once and starts after the paid month; null then.
+     * Another plan, or the same one paid by the year instead of the month. A
+     * dearer one, and a year, are confirmed on Stripe's page, which shows what
+     * is left to pay: its address is the answer. A cheaper one is agreed at once
+     * and starts after what is paid; null then. Without `$by` it stays as it is paid.
      */
-    public function change(BrandProfile $brand, Plan $plan): ?string
+    public function change(BrandProfile $brand, Plan $plan, ?Period $by = null): ?string
     {
         $has = $this->running($brand);
         $in = $has->in();
-        $this->requireOpen($plan, $in);
-        $costs = (int) $plan->priceIn($in);
+        $by ??= $has->by();
+        $this->requireOpen($plan, $in, $by);
+        $costs = (int) $plan->priceIn($in, $by);
+        $shorter = $has->by() === Period::Year && $by === Period::Month;
+        // Out of a paid year into months: Stripe would begin the month at once, so it waits here (PlanSweep) until the year is over.
+        if ($shorter && $has->status !== 'trialing' && $has->plan && $plan->price_cents <= $has->plan->price_cents) {
+            $this->ask(fn () => $has->isEnding() ? $this->stripe->post("subscriptions/{$has->stripe_subscription_id}", ['cancel_at_period_end' => false]) : null);
+            $has->forceFill(['next_plan_id' => $plan->id])->save();
+            $this->ask(fn () => $this->sync($brand));
 
-        return $this->ask(function () use ($brand, $plan, $has, $in, $costs) {
+            return null;
+        }
+        $has->forceFill(['next_plan_id' => null])->save();
+        // It stays as it is after all: only what was to come is taken back.
+        if ($plan->id === $has->plan_id && $by === $has->by()) {
+            if ($has->isEnding()) {
+                $this->resume($brand);
+            }
+
+            return null;
+        }
+        $dearer = $by === $has->by() ? $costs > (int) $has->price_cents : ! $shorter || $plan->price_cents > (int) $has->plan?->price_cents;
+
+        return $this->ask(function () use ($brand, $plan, $has, $in, $by, $costs, $dearer) {
             // One they have and that is for this plan too goes on by itself.
-            $discount = Discounts::forBrand($brand, $plan, $in);
+            $discount = $by === Period::Year ? null : Discounts::forBrand($brand, $plan, $in);
             $new = $discount !== null && ! ($has->hasSale() && $discount->id === $has->discount_id) ? $discount : null;
             // Paid for already, and only given back for later: nothing more to pay.
             $kept = PlanGrant::query()->where('brand_profile_id', $brand->id)->where('reason', 'paid')->where('plan_id', $plan->id)->where('ends_at', '>', now())->first();
-            if ($costs > (int) $has->price_cents && $has->status !== 'trialing' && $kept === null) {
+            if ($dearer && $has->status !== 'trialing' && ($kept === null || $by !== $has->by())) {
                 return $this->portal($brand, [
                     'type' => 'subscription_update_confirm',
-                    'subscription_update_confirm' => ['subscription' => $has->stripe_subscription_id, 'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripePrice($in), 'quantity' => 1]],
+                    'subscription_update_confirm' => ['subscription' => $has->stripe_subscription_id, 'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripePrice($in, $by), 'quantity' => 1]],
                         ...($new === null ? [] : ['discounts' => [['coupon' => $this->discounts->coupon($new, $new->lasts(now()), $in)]]])],
                     'after_completion' => ['type' => 'redirect', 'redirect' => ['return_url' => self::page().'?changed=1']],
                 ], 'stripe.portal_change');
             }
 
             $this->stripe->post("subscriptions/{$has->stripe_subscription_id}", [
-                'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripePrice($in)]],
+                'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripePrice($in, $by)]],
                 'proration_behavior' => 'none',
                 'cancel_at_period_end' => false,
                 ...($new === null ? [] : ['discounts' => [['coupon' => $this->discounts->coupon($new, $new->lasts($has->renews_at ?? now()), $in)]]]),
@@ -161,6 +186,7 @@ class Billing
         $has = $this->running($brand);
         $this->ask(function () use ($brand, $has) {
             $this->stripe->post("subscriptions/{$has->stripe_subscription_id}", ['cancel_at_period_end' => true]);
+            $has->forceFill(['next_plan_id' => null])->save();
             $this->sync($brand);
         });
     }
@@ -217,6 +243,13 @@ class Billing
 
         return $this->ask(function () use ($brand, $has, $months, $reason, $by, $note, $fromBrandId) {
             $from = $has->renews_at;
+            // A paid year isn't turned into free time before it is nearly over: a dearer plan would cost nothing until then (PlanSweep).
+            if ($has->by() === Period::Year && $has->status === 'active' && $from->gt(now()->addDays(self::YEAR_ENDS_DAYS))) {
+                $from = $from->copy()->addMonthsNoOverflow($has->free_months);
+                $has->increment('free_months', $months);
+
+                return Plans::grant($brand, $has->plan, $months, $reason, $by, $note, $fromBrandId, $from);
+            }
             // Payments that wait take their discount along.
             $left = $has->hasSale() && $has->sale_until && $has->discount ? max(1, (int) round($from->diffInMonths($has->sale_until))) : null;
             $this->stripe->post("subscriptions/{$has->stripe_subscription_id}", ['trial_end' => $from->copy()->addMonthsNoOverflow($months)->timestamp, 'proration_behavior' => 'none']);
@@ -226,6 +259,28 @@ class Billing
             $this->sync($brand);
 
             return Plans::grant($brand, $has->plan, $months, $reason, $by, $note, $fromBrandId, $from);
+        });
+    }
+
+    /** A paid year is nearly over: the months that follow it, and free ones before them. */
+    public function afterYear(Subscription $has): void
+    {
+        $this->ask(function () use ($has) {
+            $from = $has->renews_at;
+            $next = $has->next;
+            $monthly = $next?->canBeBought($has->in());
+            $this->stripe->post("subscriptions/{$has->stripe_subscription_id}", array_filter([
+                'items' => $monthly ? [['id' => $has->stripe_item_id, 'price' => $next->stripePrice($has->in())]] : null,
+                // Nothing before the year is over.
+                'trial_end' => $from->copy()->addMonthsNoOverflow($has->free_months)->timestamp,
+                'proration_behavior' => 'none',
+            ]));
+            // Until then they keep what they have paid for.
+            if ($monthly && $has->plan && $next->price_cents < $has->plan->price_cents) {
+                PlanGrant::query()->create(['brand_profile_id' => $has->brand_profile_id, 'plan_id' => $has->plan_id, 'reason' => 'paid', 'starts_at' => now(), 'ends_at' => $from]);
+            }
+            $has->forceFill(['next_plan_id' => null, 'free_months' => 0])->save();
+            $this->sync($has->brand);
         });
     }
 
@@ -255,10 +310,14 @@ class Billing
         $periodEnd = $time($item['current_period_end'] ?? $s['current_period_end'] ?? null);
         $method = is_array($s['default_payment_method'] ?? null) ? $s['default_payment_method'] : ($s['customer']['invoice_settings']['default_payment_method'] ?? null);
         $product = $item['price']['product'] ?? null;
-        $plan = Plan::query()->where('stripe_product_id', is_array($product) ? $product['id'] : $product)->first();
+        $product = is_array($product) ? $product['id'] : $product;
+        $plan = $product === null ? null : Plan::query()->where('stripe_product_id', $product)->orWhere('stripe_year_product_id', $product)->first();
+        $by = Period::tryFrom((string) ($item['price']['recurring']['interval'] ?? 'month')) ?? Period::Month;
         $next = $s['status'] === 'trialing' ? $time($s['trial_end'] ?? null) ?? $periodEnd : $periodEnd;
         $in = Currency::of($item['price']['currency'] ?? $s['currency'] ?? null);
-        $sale = $this->sale($s, $plan, $price($s), $next, $in);
+        // A coupon for months stays on it, but counts for nothing while a year is paid.
+        $sale = $by === Period::Year ? null : $this->sale($s, $plan, $price($s), $next, $in);
+        $over = ! in_array($s['status'], ['active', 'trialing', 'past_due', 'unpaid', 'paused'], true);
         $row->forceFill([
             'plan_id' => $plan->id ?? $row->plan_id,
             'live' => (bool) ($s['livemode'] ?? false),
@@ -268,6 +327,8 @@ class Billing
             'status' => $s['status'],
             'price_cents' => $price($s),
             'currency' => $in->value,
+            'period' => $by->value,
+            ...($by === Period::Month || $over ? ['next_plan_id' => null, 'free_months' => 0] : []),
             'discount_id' => $sale['discount']->id ?? null,
             'sale_cents' => $sale['cents'] ?? null,
             'sale_until' => $sale['until'] ?? null,
@@ -400,12 +461,12 @@ class Billing
         return rtrim((string) config('app.url'), '/').'/settings/plan';
     }
 
-    private function requireOpen(Plan $plan, Currency $in): void
+    private function requireOpen(Plan $plan, Currency $in, Period $by): void
     {
         if (! $this->isOpen()) {
             throw PlanException::notOpen();
         }
-        if (! $plan->canBeBought($in)) {
+        if (! $plan->canBeBought($in, $by)) {
             throw PlanException::notOffered();
         }
     }

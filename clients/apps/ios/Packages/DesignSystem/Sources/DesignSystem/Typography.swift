@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Type on iOS (user decision 2026-12-17): headings in the theme's display face
-/// (Plus Jakarta Sans at the theme's display weight: Rawtracks 500), everything else in Apple's system font (SF Pro).
+/// (Plus Jakarta Sans at the theme's display weight: Rawtracks 700 from 20pt up, 500 below), everything else in Apple's system font (SF Pro).
 public enum Typography {
     /// Registers the bundled fonts once, before any view draws. Call at app start.
     @MainActor
@@ -30,9 +30,14 @@ public enum Typography {
         }
     }
 
+    /// Large titles have the theme's weight, small ones a lighter one (user decision 2026-12-30).
+    static func titleWeight(_ size: CGFloat, tokens: ThemeTokens) -> Int {
+        size < 20 ? min(500, tokens.type.displayWeight) : tokens.type.displayWeight
+    }
+
     /// The display face at a size, scaling with Dynamic Type relative to `style`.
     public static func display(_ size: CGFloat, theme: Theme, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        display(size, cssWeight: theme.tokens.type.displayWeight, theme: theme, relativeTo: style)
+        display(size, cssWeight: titleWeight(size, tokens: theme.tokens), theme: theme, relativeTo: style)
     }
 
     /// The display face at a given CSS weight (300 light, 400 regular, 500 medium, 700 bold, 800 extra bold: the splash).
@@ -47,11 +52,11 @@ public enum Typography {
     /// The same face for UIKit (navigation bar titles).
     public static func displayUIFont(_ size: CGFloat, tokens: ThemeTokens) -> UIFont {
         if let family = tokens.displayFamily,
-           let name = postScriptName(family: family, weight: tokens.type.displayWeight),
+           let name = postScriptName(family: family, weight: titleWeight(size, tokens: tokens)),
            let font = UIFont(name: name, size: size) {
             return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
         }
-        return .systemFont(ofSize: size, weight: tokens.type.displayWeight >= 450 ? .medium : tokens.type.displayWeight >= 350 ? .regular : .light)
+        return .systemFont(ofSize: size, weight: titleWeight(size, tokens: tokens) >= 650 ? .bold : .medium)
     }
 
     static func weight(_ css: Int) -> Font.Weight {

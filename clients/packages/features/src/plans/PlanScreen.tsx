@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, money } from '../format';
 import { useMe } from '../session';
-import { CurrencySwitch, inCurrency } from './CurrencySwitch';
+import { CurrencySwitch, PeriodSwitch, priced, type Period, type PricedPlan } from './CurrencySwitch';
 import { PlanPanel } from './PlanPanel';
-import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan } from './queries';
+import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan as Offered } from './queries';
+
+type OurPlan = Offered & PricedPlan;
 
 /** Payments that didn't come: Stripe tries again, the card may need a look. */
 const owes = (d: HousePlan) => !!d.subscription && ['past_due', 'unpaid', 'paused'].includes(d.subscription.status);
@@ -21,7 +23,8 @@ function standsAt(d: HousePlan): string {
   if (!sub) return now.until ? (free ? t('plan.free', { date: until, free }) : t('plan.freeNone', { date: until })) : now.slug === 'none' ? t('plan.none') : t('plan.nothing');
   if (owes(d)) return t('plan.owed');
   if (sub.ends_at) return free ? t('plan.ending', { date: until || formatDay(sub.ends_at), free }) : t('plan.endingNone', { date: until || formatDay(sub.ends_at) });
-  const price = money(sub.sale?.price_cents ?? sub.price_cents, d.currency);
+  const price = `${money(sub.sale?.price_cents ?? sub.price_cents, d.currency)} ${t(sub.period === 'year' ? 'plans.year' : 'plans.month')}`;
+  if (sub.next && sub.renews_at) return t('plan.yearThen', { date: formatDay(sub.renews_at), next: sub.next.plan });
   const later = sub.sale?.until ? ` ${t('plan.saleUntil', { date: formatDay(sub.sale.until), price: money(sub.price_cents, d.currency) })}` : '';
   if (now.slug !== sub.slug && until) return t('plan.then', { date: until, next: sub.plan, price }) + later;
   const date = sub.renews_at ? formatDay(sub.renews_at) : '';
@@ -71,6 +74,8 @@ function Ours({ d }: { d: HousePlan }) {
   const [chosen, setChosen] = useState<OurPlan | 'end' | null>(null);
   const [currency, setCurrency] = useState(d.currency);
   const sub = d.subscription;
+  const [per, setPer] = useState<Period>(sub?.period === 'year' ? 'year' : 'month');
+  const plans: OurPlan[] = priced(d.plans, currency, per);
   const ends = !!sub?.ends_at;
   const go = { onSuccess: (url: string) => window.location.assign(url) };
   const busy = checkout.isPending || billing.isPending || keep.isPending;
@@ -79,8 +84,10 @@ function Ours({ d }: { d: HousePlan }) {
 
   const foot = (p: OurPlan, onAccent: boolean): ReactNode => {
     const quiet = onAccent ? ('quiet' as const) : ('secondary' as const);
-    const mine = sub ? p.slug === sub.slug : !d.current.until && p.slug === d.current.slug;
+    // A paid year goes on by the month after it: that is what is chosen then.
+    const mine = sub ? (sub.next ? p.slug === sub.next.slug && p.per === 'month' : p.slug === sub.slug && (p.per === sub.period || p.price_cents === 0)) : !d.current.until && p.slug === d.current.slug;
     // Chosen already, but a better plan still runs: it takes over when that one is over.
+    if (mine && sub?.next) return <Mark>{t('plan.yoursFrom', { date: formatDay(sub.renews_at ?? '') })}</Mark>;
     if (mine && !ends) return <Mark>{sub && p.slug !== d.current.slug && d.current.until ? t('plan.yoursFrom', { date: formatDay(d.current.until) }) : t('plan.yours')}</Mark>;
     if (p.price_cents === 0) {
       if (sub && !ends) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
@@ -88,10 +95,10 @@ function Ours({ d }: { d: HousePlan }) {
     }
     if (!p.buyable) return null;
     if (mine) return <Button variant={quiet} className="w-full" disabled={busy} onClick={stay}>{t('plan.keep', { plan: p.name })}</Button>;
-    if (sub) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
+    if (sub) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{p.slug === sub.slug ? t(sub.next ? 'plan.stayYear' : p.per === 'year' ? 'plan.payYear' : 'plan.payMonth') : t('plan.change', { plan: p.name })}</Button>;
     return (
       <div className="flex flex-col gap-3">
-        <Button variant={onAccent ? 'quiet' : 'primary'} className="w-full" disabled={busy} onClick={() => checkout.mutate({ plan: p.slug, currency }, go)}>{t('plan.choose', { plan: p.name })}</Button>
+        <Button variant={onAccent ? 'quiet' : 'primary'} className="w-full" disabled={busy} onClick={() => checkout.mutate({ plan: p.slug, currency, period: p.per }, go)}>{t('plan.choose', { plan: p.name })}</Button>
         {p.first_charge_at ? <Small onAccent={onAccent}>{t('plan.nothingBefore', { date: formatDay(p.first_charge_at) })}</Small> : null}
       </div>
     );
@@ -128,11 +135,14 @@ function Ours({ d }: { d: HousePlan }) {
       <section className="flex flex-col gap-3" aria-labelledby="plan-all">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
-          <CurrencySwitch of={d.currencies} value={currency} onChange={setCurrency} />
+          <div className="flex flex-wrap gap-3">
+            <PeriodSwitch plans={d.plans} currency={currency} value={per} onChange={setPer} />
+            <CurrencySwitch of={d.currencies} value={currency} onChange={setCurrency} />
+          </div>
         </div>
         {d.open ? null : <p className="text-fg-muted">{t('plan.closed')}</p>}
-        <PlanPanel plans={inCurrency(d.plans, currency)} currency={currency} same={d.same} accent={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
-        <p className="text-sm text-fg-muted">{t('plans.vat')}{d.currencies.length > 1 ? ` ${t('plans.currencyStays')}` : ''}</p>
+        <PlanPanel plans={plans} currency={currency} same={d.same} accent={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
+        <p className="text-sm text-fg-muted">{t(per === 'year' ? 'plans.vatYear' : 'plans.vat')}{d.currencies.length > 1 ? ` ${t('plans.currencyStays')}` : ''}</p>
       </section>
 
       {d.referral ? <Refer referral={d.referral} /> : null}
@@ -157,7 +167,7 @@ function Ours({ d }: { d: HousePlan }) {
       {/* Without a free plan to change to, this is the way out. */}
       {sub && !ends && !freeName(d) ? <QuietLink onClick={() => setChosen('end')}>{t('plan.endLink')}</QuietLink> : null}
 
-      <ChangeSheet key={chosen === 'end' ? 'end' : (chosen?.slug ?? '')} d={d} to={chosen} onClose={() => setChosen(null)} />
+      <ChangeSheet key={chosen === 'end' ? 'end' : `${chosen?.slug ?? ''}-${chosen?.per ?? ''}`} d={d} to={chosen} onClose={() => setChosen(null)} />
     </>
   );
 }
@@ -186,14 +196,19 @@ function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | 'end' | n
       </Sheet>
     );
   }
-  const price = money(to.sale?.price_cents ?? to.price_cents, d.currency);
+  const price = `${money(to.sale?.price_cents ?? to.price_cents, d.currency)} ${t(to.per === 'year' ? 'plans.year' : 'plans.month')}`;
   const full = money(to.price_cents, d.currency);
-  const later = !to.sale ? '' : to.sale.months ? (to.sale.months === 1 ? t('plan.saleOne', { price: full }) : t('plan.saleMonths', { months: to.sale.months, price: full })) : sub.sale?.until ? t('plan.saleUntil', { date: formatDay(sub.sale.until), price: full }) : '';
+  const later = !to.sale || to.per === 'year' ? '' : to.sale.months ? (to.sale.months === 1 ? t('plan.saleOne', { price: full }) : t('plan.saleMonths', { months: to.sale.months, price: full })) : sub.sale?.until ? t('plan.saleUntil', { date: formatDay(sub.sale.until), price: full }) : '';
   const waits = sub.status === 'trialing';
-  const dearer = to.price_cents > sub.price_cents;
-  const body = waits ? t('plan.changeFree', { plan: to.name, price, date: until }) : dearer ? t('plan.changeUp') : t('plan.changeLater', { now: sub.plan, date: until, plan: to.name, price });
+  // Out of a paid year only a better plan begins at once; into one, every plan does.
+  const now = d.plans.find((p) => p.slug === sub.slug);
+  const worth = (p?: { slug: string }) => d.plans.findIndex((x) => x.slug === p?.slug);
+  const same = to.per === sub.period;
+  const dearer = same ? (to.per === 'year' ? (to.sale?.price_cents ?? to.price_cents) : to.price_cents) > sub.price_cents : to.per === 'year' || worth(to) > worth(now);
+  const back = !!sub.next && to.slug === sub.slug && same;
+  const body = back ? t('plan.stayYearBody', { plan: sub.plan }) : waits ? t('plan.changeFree', { plan: to.name, price, date: until }) : dearer ? t('plan.changeUp') : t('plan.changeLater', { now: sub.plan, date: until, plan: to.name, price });
   const go = () =>
-    change.mutate(to.slug, {
+    change.mutate({ plan: to.slug, period: to.per }, {
       onSuccess: (url) => {
         if (url) return window.location.assign(url);
         toast.show(t('plan.changed', { plan: to.name }));
@@ -202,7 +217,7 @@ function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | 'end' | n
     });
   return (
     <Sheet open onOpenChange={(on) => (on ? undefined : onClose())} title={t('plan.changeTitle', { plan: to.name })} closeLabel={t('common.close')}>
-      <Ask body={later ? `${body} ${later}` : body} error={change.error} busy={change.isPending} yes={dearer && !waits ? t('plan.continue') : t('plan.change', { plan: to.name })} no={t('plan.keep', { plan: sub.plan })} onYes={go} onNo={onClose} />
+      <Ask body={later ? `${body} ${later}` : body} error={change.error} busy={change.isPending} yes={back ? t('plan.stayYear') : dearer && !waits ? t('plan.continue') : to.slug === sub.slug ? t(to.per === 'year' ? 'plan.payYear' : 'plan.payMonth') : t('plan.change', { plan: to.name })} no={t('plan.keep', { plan: sub.plan })} onYes={go} onNo={onClose} />
     </Sheet>
   );
 }

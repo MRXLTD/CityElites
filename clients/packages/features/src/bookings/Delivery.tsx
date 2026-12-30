@@ -85,7 +85,7 @@ export function DeliveryCard({ c }: { c: C }) {
 }
 
 /** Hand in the content: links, pictures, a note, and the tick that it is marked as an ad. */
-export function DeliverSheet({ c, open, onOpenChange }: { c: C; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function DeliverSheet({ c, open, onOpenChange, onPosted }: { c: C; /** The conversation shows it. */ onPosted?: (c: C) => void; open: boolean; onOpenChange: (open: boolean) => void }) {
   const deliver = useDeliver(c.code);
   const add = useAddPicture(c.code);
   const remove = useRemovePicture(c.code);
@@ -144,9 +144,10 @@ export function DeliverSheet({ c, open, onOpenChange }: { c: C; open: boolean; o
             deliver.mutate(
               { links: filled, note: note.trim() || undefined, ad_labelled: true },
               {
-                onSuccess: () => {
+                onSuccess: (next) => {
                   onOpenChange(false);
                   toast.show(t('bookings.delivered'));
+                  onPosted?.(next);
                 },
               },
             )

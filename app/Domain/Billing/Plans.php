@@ -152,7 +152,7 @@ final class Plans
         foreach (Feature::cases() as $feature) {
             $used = self::used($brand, $feature);
             $room = fn (Plan $p): bool => $p->includes($feature) && ($p->limit($feature) === null || $used < $p->limit($feature));
-            $plan = $room($has) ? null : self::offered()->reject(fn (Plan $p) => $p->isFree())->first(fn (Plan $p) => $p->id !== $has->id && $room($p));
+            $plan = $room($has) ? null : self::offered()->reject(fn (Plan $p) => $p->isFree())->first(fn (Plan $p) => $p->price_cents > $has->price_cents && $room($p));
             if ($plan !== null) {
                 $found[] = ['feature' => $feature->value, 'plan' => (string) $plan->name];
             }

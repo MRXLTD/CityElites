@@ -82,6 +82,9 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('switch', { name: 'It’s marked as an ad' }).click();
     await shot(page, 'v2-7-deliver');
     await page.getByRole('dialog').getByRole('button', { name: 'Deliver content' }).click();
+    // What the conversation shows leads there (user decision 2026-12-30); one step back is the booking.
+    await page.waitForURL(/\/inbox\/C/);
+    await page.goBack();
     await page.getByText('Delivered', { exact: true }).first().waitFor();
     await shot(page, 'v2-8-delivered');
 

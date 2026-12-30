@@ -4,6 +4,12 @@ import SwiftUI
 /// profile, and the account's own pages.
 enum AppRoute: Hashable {
     case booking(String)
+    /// ... at what a button of a list was for.
+    case bookingStep(String, BookingStep)
+    /// What is over.
+    case pastBookings
+    /// A collaboration on somebody's profile, as everybody may see it.
+    case past(String)
     case invitation(String)
     case thread(String)
     case profile(String)
@@ -76,6 +82,7 @@ private struct AppRoutes: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.openRoute, OpenRoute { path.wrappedValue.append($0) })
             .navigationDestination(for: AppRoute.self) { route in
                 page(route)
                     .environment(\.openRoute, OpenRoute { path.wrappedValue.append($0) })
@@ -90,6 +97,9 @@ private struct AppRoutes: ViewModifier {
     private func page(_ route: AppRoute) -> AnyView {
         switch route {
         case .booking(let code): return BookingScreen(code: code, showsCard: showsCard).boxed()
+        case .bookingStep(let code, let step): return BookingScreen(code: code, showsCard: showsCard, step: step).boxed()
+        case .pastBookings: return PastScreen().boxed()
+        case .past(let code): return PastCollaborationScreen(code: code).boxed()
         case .invitation(let code): return InvitationScreen(code: code).boxed()
         case .thread(let code): return ThreadScreen(code: code).boxed()
         case .profile(let username): return ProfileScreen(username: username).boxed()

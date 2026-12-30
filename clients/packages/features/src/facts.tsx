@@ -49,6 +49,11 @@ export function AddressLink({ address, className, children }: { address: string;
   );
 }
 
+/** With a brand that has no place of its own nobody goes anywhere (user decision 2026-12-30). */
+export function RemoteTile() {
+  return <FactTile icon="route" label={t('bookings.where')} value={t('locations.remote')} detail={t('facts.remote')} />;
+}
+
 /** Street and city, and the way there. */
 export function WhereTile({ place }: { place: Place }) {
   return <FactTile icon="pin" label={t('bookings.where')} value={<AddressLink address={place.address}>{place.label}</AddressLink>} action={<Directions place={place} size="sm" />} />;

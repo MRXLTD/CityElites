@@ -29,7 +29,7 @@ class LookupController extends Controller
      * hours (seven days, 1 = Monday, `opens` null = closed): a location's own or
      * the brand's; a date for any time starts with them.
      *
-     * @response array{niches: array<int, array{id: int, name: string}>, platforms: list<string>, locations: array<int, array{id: int, label: string, address: string, city: string|null, hours: list<array{day: int, opens: string|null, closes: string|null}>|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, limits: array{min_followers: int, description_min: int, description_max: int, max_niches: int}, content: list<array{kind: string, label: string, hint: string, choices: list<array{platform: string|null, label: string, formats: list<array{format: string, label: string}>}>}>, languages: list<array{code: string, name: string}>, gift_by: list<array{by: string, label: string}>, deliver_days: array{standard: int, min: int, max: int}, statuses: list<array{status: string, label: string}>, plan: array{name: string, full: string|null, instant_book: bool, invites: bool, upgrades: list<array{feature: string, plan: string}>}}
+     * @response array{niches: array<int, array{id: int, name: string}>, platforms: list<string>, remote: bool, locations: array<int, array{id: int, label: string, address: string, city: string|null, hours: list<array{day: int, opens: string|null, closes: string|null}>|null}>, hours: list<array{day: int, opens: string|null, closes: string|null}>|null, limits: array{min_followers: int, description_min: int, description_max: int, max_niches: int}, content: list<array{kind: string, label: string, hint: string, choices: list<array{platform: string|null, label: string, formats: list<array{format: string, label: string}>}>}>, languages: list<array{code: string, name: string}>, gift_by: list<array{by: string, label: string}>, deliver_days: array{standard: int, min: int, max: int}, statuses: list<array{status: string, label: string}>, plan: array{name: string, full: string|null, instant_book: bool, invites: bool, upgrades: list<array{feature: string, plan: string}>}}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -42,6 +42,8 @@ class LookupController extends Controller
         return response()->json([
             'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->all(),
             'platforms' => ClubController::PLATFORMS,
+            /** No place of its own: `locations` are the cities it works in, and nobody can be invited to come by. */
+            'remote' => (bool) $brand->locations->contains('remote', true),
             'locations' => $brand->locations->map(fn ($l) => ['id' => (int) $l->id, 'label' => $l->label(), 'address' => (string) $l->formatted_address, 'city' => $l->city, /** Its opening hours, its own or yours: the seven days, 1 = Monday, `opens` null = closed. A date for any time starts with them. */ 'hours' => OpeningHours::of($l, $hours)])->values()->all(),
             /** Yours, for every location without a week of its own. */
             'hours' => $hours,

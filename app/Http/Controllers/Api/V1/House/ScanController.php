@@ -74,7 +74,7 @@ class ScanController extends Controller
             ->with(self::WITH)->orderBy('id')->get();
         $live = Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->where('collaboration_type', '!=', 'gift')
             // Not what they are in the middle of, their content included.
-            ->whereNotIn('id', Collaboration::query()->where('influencer_profile_id', $user->influencerProfile->id)->whereIn('status', Status::activeValues())->select('offer_id'))->latest('id')->limit(50)->get();
+            ->whereNotIn('id', Collaboration::query()->where('influencer_profile_id', $user->influencerProfile->id)->whereIn('status', Status::activeValues())->select('offer_id'))->latest('id')->limit(50)->get()->reject(fn (Offer $o) => $o->isRemote());
 
         return response()->json([
             'member' => [
@@ -174,6 +174,7 @@ class ScanController extends Controller
         return Collaboration::query()
             ->where('brand_profile_id', $brandId)
             ->where('status', Status::Confirmed->value)
+            ->whereDoesntHave('location', fn ($q) => $q->where('remote', true))
             ->visitOn();
     }
 

@@ -100,6 +100,8 @@ struct ProfileTop: View {
             part { names }
             if !p.socials.isEmpty { part { accounts.padding(.top, 8) } }
             part { numbers.padding(.top, 18) }
+            // Theirs alone to see (user decision 2026-12-30).
+            if let way = p.nextStatus { part { WaySteps(way: way).padding(.top, 22) } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -211,19 +213,22 @@ struct ProfileTop: View {
         return Button {
             if let url = ProfileScreen.platformURL(social) { openURL(url) }
         } label: {
-            HStack(spacing: size * 0.45) {
-                Image("Platform-\(social.platform)")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: icon, height: icon)
-                    .foregroundStyle(theme.fgMuted)
-                if let text = words(social) {
-                    Text(text)
-                        .displayFont(size, relativeTo: .headline)
-                        .foregroundStyle(theme.fg)
-                        .lineLimit(1)
-                        .fixedSize()
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: size * 0.45) {
+                    Image("Platform-\(social.platform)")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: icon, height: icon)
+                        .foregroundStyle(theme.fgMuted)
+                    if let text = words(social) {
+                        Text(text)
+                            .displayFont(size, relativeTo: .headline)
+                            .foregroundStyle(theme.fg)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
+                handle(social, room: p.socials.count < 3 ? 140 : 58)
             }
             .frame(minWidth: 32, minHeight: 44)
             .contentShape(Rectangle())
@@ -232,20 +237,46 @@ struct ProfileTop: View {
         .accessibilityLabel(label)
     }
 
+    /// Small, whose it is (user decision 2026-12-30): a long one is cut off.
+    private func handle(_ social: Profile.Social, room: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text("@\(social.username)").fixedSize()
+            Text("@\(social.username)").truncationMode(.tail)
+        }
+        .font(.system(size: 10))
+        .foregroundStyle(theme.fgMuted)
+        .lineLimit(1)
+        .frame(maxWidth: room, alignment: .leading)
+        .fixedSize()
+    }
+
     /// Never a score (a brand's stars excepted, user decision 2026-12-25): the count and a reply bound.
     private var numbers: some View {
         HStack(alignment: .top, spacing: 12) {
             if p.isBrand {
-                stat("Rating", p.rating?.label ?? "New")
+                rating
                 Spacer(minLength: 0)
             }
             stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
             Spacer(minLength: 0)
             stat("Replies", StandingText.replyShort(p.replyMinutes))
-            if !p.isBrand {
+            // A brand's too, once its accounts are counted (user decision 2026-12-30).
+            if !p.isBrand || p.audience != nil {
                 Spacer(minLength: 0)
                 stat("Audience", StandingText.short(p.audience ?? 0))
             }
+        }
+    }
+
+    @ViewBuilder
+    private var rating: some View {
+        if let value = p.rating?.label {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Rating").controlLabel(size: 10).foregroundStyle(theme.fgMuted)
+                VerifiedRating(value, size: 20)
+            }
+        } else {
+            stat("Rating", "New")
         }
     }
 
@@ -257,5 +288,39 @@ struct ProfileTop: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The whole way from the first status to the last (user decision 2026-12-30, version B; the
+/// web's `WaySteps`), without a number: what is behind is full, the one ahead as full as they have come.
+struct WaySteps: View {
+    @Environment(\.theme) private var theme
+    let way: Profile.Way
+    private static let steps = ["Member", "Insider", "Club", "City Elite"]
+
+    var body: some View {
+        let next: Int = Self.steps.firstIndex(of: way.to) ?? 1
+        HStack(alignment: .top, spacing: 6) {
+            ForEach(Array(Self.steps.enumerated()), id: \.offset) { i, name in
+                VStack(alignment: .leading, spacing: 8) {
+                    bar(i < next ? 1 : i == next ? CGFloat(way.share) / 100 : 0)
+                    Text(name).controlLabel(size: 9).foregroundStyle(name == way.from ? theme.fg : theme.fgMuted).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("On your way to \(way.to)")
+        .accessibilityValue("\(way.share)%")
+    }
+
+    private func bar(_ share: CGFloat) -> some View {
+        Capsule().fill(theme.fg.opacity(0.12))
+            .frame(height: 4)
+            .overlay(alignment: .leading) {
+                GeometryReader { place in
+                    if share > 0 { Capsule().fill(theme.action).frame(width: max(4, place.size.width * share)) }
+                }
+            }
     }
 }

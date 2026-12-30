@@ -6,6 +6,7 @@ use App\Domain\Billing\Feature;
 use App\Domain\Billing\Plans;
 use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
+use App\Models\BrandLocation;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Services\EligibilityService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -149,7 +151,7 @@ class CollaborationMachine
         $location = match (true) {
             $offer->isSent() => null,
             $walkIn && $locationId === null => ($places = $offer->eligibleLocations())->count() === 1 ? (int) $places->first()->id : null,
-            default => $this->resolveLocation($offer, $locationId),
+            default => $this->resolveLocation($offer, $locationId, $creator),
         };
 
         try {
@@ -774,7 +776,10 @@ class CollaborationMachine
                 if ($c->is_gift && $c->terms !== null && ($c->terms['gift_details'] ?? null) !== $new['gift_details']) {
                     $c->forceFill(['terms' => ['gift_details' => $new['gift_details']] + $c->terms])->save();
                 }
-                $changed = Terms::changed($c->agreed(), $new);
+                // Another address they have not answered yet stays part of the question.
+                $place = $c->terms_proposed['location_id'] ?? null;
+                $changed = [...Terms::changed($c->agreed(), $new), ...($place === null ? [] : ['location'])];
+                $new += $place === null ? [] : ['location_id' => $place];
                 if (! $changed) {
                     // Changed back to what was agreed: nothing left to ask.
                     if ($c->terms_proposed !== null) {
@@ -811,7 +816,9 @@ class CollaborationMachine
             }
             $set = ['terms_proposed' => null, 'terms_proposed_at' => null];
             if ($accept) {
-                $set['terms'] = $c->terms_proposed;
+                $set['terms'] = Arr::except($c->terms_proposed, 'location_id');
+                $place = BrandLocation::query()->where('brand_profile_id', $c->brand_profile_id)->find($c->terms_proposed['location_id'] ?? null);
+                $set += $place === null ? [] : ['brand_location_id' => $place->id];
                 // The party never grows beyond what is allowed now.
                 $set['party_size'] = min((int) $c->party_size, (int) $c->terms_proposed['guests_allowed'] + 1);
                 if ($c->status === Status::CheckedIn && $c->checked_in_at !== null) {
@@ -826,11 +833,60 @@ class CollaborationMachine
         });
     }
 
+    /**
+     * The brand has another address in place of one: undecided requests go on
+     * there, whoever is booked is asked and keeps the old one until they agree
+     * (user decision 2026-12-30).
+     */
+    public function placeMoved(BrandLocation $from, BrandLocation $to, User $actor): void
+    {
+        $open = Collaboration::query()->where('brand_location_id', $from->id)->whereIn('status', [Status::Requested->value, Status::Waitlisted->value, Status::Confirmed->value])->pluck('id');
+        foreach ($open as $id) {
+            $c = Collaboration::query()->whereKey($id)->with('influencer')->lockForUpdate()->first();
+            if ($c->status !== Status::Confirmed) {
+                $c->forceFill(['brand_location_id' => $to->id])->save();
+                $this->record($c, 'terms_updated', $actor, $c->status, $c->status, ['changed' => ['location']]);
+
+                continue;
+            }
+            $c->forceFill(['terms_proposed' => ['location_id' => $to->id] + ($c->terms_proposed ?? $c->agreed()), 'terms_proposed_at' => now()])->save();
+            $this->record($c, 'terms_proposed', $actor, $c->status, $c->status, ['changed' => [...Terms::changed($c->agreed(), $c->terms_proposed), 'location']]);
+        }
+        // Asked about the address that is now replaced itself: about the new one instead.
+        Collaboration::query()->whereRaw("(terms_proposed->>'location_id')::bigint = ?", [$from->id])->get()
+            ->each(fn (Collaboration $c) => $c->forceFill(['terms_proposed' => ['location_id' => $to->id] + $c->terms_proposed])->save());
+    }
+
+    /** Without a place there is no card to scan: on the day the creator says that it begins (user decision 2026-12-30). */
+    public function start(Collaboration $collaboration, User $actor): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor) {
+            if ($actor->id !== $c->influencerUserId()) {
+                throw CollaborationException::forbidden('creator_only');
+            }
+            if (! $c->mayStart()) {
+                throw CollaborationException::invalidTransition($c->status, 'start');
+            }
+
+            return $this->arrive($c, $actor, 'started');
+        });
+    }
+
     /** Nobody was scanned: the brand, or after its silence the creator, says whether they came. */
     public function answerArrival(Collaboration $collaboration, User $actor, bool $came): Collaboration
     {
         return $this->locked($collaboration, function (Collaboration $c) use ($actor, $came) {
             $party = $c->partyOf($actor) ?? throw CollaborationException::forbidden();
+            // Begun by the creator: the brand may confirm it, or say that it did not happen.
+            if ($party === 'brand' && $c->awaitsStartAnswer()) {
+                if (! $came) {
+                    return $this->move($c, Status::NoShow, 'no_show', $actor, ['no_show_at' => now(), 'checked_in_at' => null, 'deliver_by' => null, 'deliver_overdue_at' => null], ['by' => 'brand']);
+                }
+                $c->forceFill(['start_confirmed_at' => now()])->save();
+                $this->record($c, 'start_confirmed', $actor, $c->status, $c->status);
+
+                return $c;
+            }
             if (! $c->awaitsArrivalAnswer() || ($party === 'influencer' && $c->arrival_asked_creator_at === null)) {
                 throw CollaborationException::invalidTransition($c->status, 'answer for');
             }
@@ -1363,9 +1419,16 @@ class CollaborationMachine
     }
 
     /** @return int|null the location to use, or null when the brand has none to pick */
-    private function resolveLocation(Offer $offer, ?int $requested): ?int
+    private function resolveLocation(Offer $offer, ?int $requested, InfluencerProfile $creator): ?int
     {
         $options = $offer->eligibleLocations();
+
+        // Nobody goes anywhere: of the brand's cities the one nearest to the creator, without asking.
+        if ($requested === null && $options->isNotEmpty() && $options->every(fn ($l) => $l->remote)) {
+            $home = $creator->locations()->with('location')->orderBy('sort_order')->first()?->location;
+
+            return (int) $options->sortBy(fn ($l) => $home?->latitude === null ? 0 : Near::km((float) $l->latitude, (float) $l->longitude, (float) $home->latitude, (float) $home->longitude))->first()->id;
+        }
 
         if ($requested !== null) {
             if (! $options->contains('id', $requested)) {

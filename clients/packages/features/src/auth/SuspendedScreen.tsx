@@ -27,7 +27,7 @@ function ShutScreen({ title, children, onLoggedOut, first }: { title: string; ch
     <DoorPage title={title} body={children}>
       <div className="flex flex-col gap-3">
         {first}
-        <Button size="lg" variant={first ? 'secondary' : 'primary'} arrow={!first} disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</Button>
+        <Button size="lg" variant={first ? 'secondary' : 'primary'} arrow={false} disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</Button>
         <Button size="lg" variant="secondary" arrow={false} onClick={() => setWriting(true)}>{t('suspended.support')}</Button>
       </div>
       <OtherBrands className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2" />
@@ -71,7 +71,7 @@ export function DeclinedScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       first={from ? undefined : (
         <>
           {again.error ? <Banner>{errorMessage(again.error)}</Banner> : null}
-          <Button size="lg" disabled={again.isPending} onClick={ask}>{t('declined.again')}</Button>
+          <Button size="lg" arrow={false} disabled={again.isPending} onClick={ask}>{t('declined.again')}</Button>
         </>
       )}
     >

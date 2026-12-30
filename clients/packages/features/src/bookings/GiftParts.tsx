@@ -18,7 +18,7 @@ const FIELDS = [
 ] as const;
 
 /** On its way to the creator, step by step: the address, the parcel, its arrival; or the code or the pick-up at once (user decision 2026-12-30). */
-export function GiftCard({ c }: { c: C }) {
+export function GiftCard({ c, onPosted }: { c: C; /** Something was done that the conversation shows. */ onPosted?: (c: C) => void }) {
   const toast = useToast();
   const sent = useCollabPost<{ note?: string }>(c.code, 'gift/sent');
   const received = useCollabPost(c.code, 'gift/received');
@@ -33,7 +33,7 @@ export function GiftCard({ c }: { c: C }) {
   const a = g.address;
   const lines = a ? [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.country].filter(Boolean) : [];
   const arrived = actions.includes('received') ? (
-    <Button disabled={received.isPending} onClick={() => received.mutate(undefined, { ...failed, onSuccess: () => toast.show(t('gift.receivedToast')) })}>
+    <Button disabled={received.isPending} onClick={() => received.mutate(undefined, { ...failed, onSuccess: (next) => { toast.show(t('gift.receivedToast')); onPosted?.(next); } })}>
       <Icon name="check" size="sm" />
       {t(g.by === 'post' ? 'gift.received' : g.by === 'code' ? 'gift.done' : 'gift.collected')}
     </Button>
@@ -62,7 +62,7 @@ export function GiftCard({ c }: { c: C }) {
           {actions.includes('gift_sent') ? (
             <>
               <TextField label={t('gift.sentNote')} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-              <Button disabled={sent.isPending} onClick={() => sent.mutate({ note: note.trim() || undefined }, { ...failed, onSuccess: () => toast.show(t('gift.sentToast')) })}>
+              <Button disabled={sent.isPending} onClick={() => sent.mutate({ note: note.trim() || undefined }, { ...failed, onSuccess: (next) => { toast.show(t('gift.sentToast')); onPosted?.(next); } })}>
                 <Icon name="send" size="sm" />
                 {t('gift.sent')}
               </Button>

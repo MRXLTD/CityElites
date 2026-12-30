@@ -4,7 +4,7 @@ import SwiftUI
 /// The creator's Home, a mosaic of tiles like the web's (user decision
 /// 2026-12-26): the next booking large (without a button: My
 /// Card is right below it, 2026-12-30), My Card in its finish and light, the figures that open their lists, and below
-/// them "Fresh, for you": the newest invitations as tall cards (user decisions
+/// them "Fresh, for you": the newest invitations as small cards (user decisions
 /// 2026-12-30).
 struct HomeScreen: View {
     @Environment(\.theme) private var theme
@@ -15,7 +15,8 @@ struct HomeScreen: View {
 
     @State private var counts: BookingCounts?
     @State private var completed: Int?
-    @State private var next: Booking?
+    /// What is happening right now, then what comes next, to swipe (user decision 2026-12-30).
+    @State private var coming: [Booking] = []
     /// What this member is eligible for; nil until it is there.
     @State private var invitations: [Invitation]?
     @State private var card: MemberCardData?
@@ -39,19 +40,20 @@ struct HomeScreen: View {
 
     /// This week's first, without the one that is booked next.
     private var offered: [Invitation] {
-        let all = (invitations ?? []).filter { $0.code != next?.offer.code }
+        let booked = Set(coming.map(\.offer.code))
+        let all = (invitations ?? []).filter { !booked.contains($0.code) }
         return all.filter(\.isNew) + all.filter { !$0.isNew }
     }
 
     /// With nothing booked an invitation takes the large tile.
-    private var lead: Invitation? { loaded && next == nil ? offered.first : nil }
+    private var lead: Invitation? { loaded && coming.isEmpty ? offered.first : nil }
     private var others: [Invitation] { Array((lead == nil ? offered : Array(offered.dropFirst())).prefix(2)) }
 
     private var page: some View {
         VStack(alignment: .leading, spacing: 28) {
             PushCard()
             if session.me?.languagesMissing == true { languages }
-            if loaded || next != nil || invitations != nil {
+            if loaded || !coming.isEmpty || invitations != nil {
                 VStack(spacing: TileHeight.gap) {
                     part { hero }
                     part { cardRow }
@@ -68,7 +70,7 @@ struct HomeScreen: View {
 
     /// Until it is filled in: brands look for the languages of the content (user decision 2026-12-30).
     private var languages: some View {
-        NavigationLink(value: AppRoute.account) {
+        NavigationLink(value: AppRoute.accountAt("languages")) {
             HStack(spacing: 14) {
                 Image(systemName: "globe").font(.title3).foregroundStyle(theme.accent).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -90,11 +92,10 @@ struct HomeScreen: View {
 
     @ViewBuilder
     private var hero: some View {
-        if let next {
-            NavigationLink(value: AppRoute.booking(next.code)) {
-                PhotoTile(image: next.offer.imageURLs.first, tag: "Next booking", title: next.offer.title, detail: "\(next.brand.name) · \(next.when)", hero: true)
-            }
-            .buttonStyle(.plain)
+        if coming.count > 1 {
+            TileRow("Your upcoming bookings", items: coming) { booking($0) }
+        } else if let next = coming.first {
+            booking(next)
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
                 PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", tone: lead.isNew ? .brand : nil, title: lead.title, detail: [lead.brand.name, lead.nextDay].compactMap { $0 }.joined(separator: " · "), hero: true)
@@ -107,6 +108,19 @@ struct HomeScreen: View {
         } else {
             LoadingTiles.Large()
         }
+    }
+
+    /// What is on it says when, so the line below needs only the time.
+    private func booking(_ b: Booking) -> some View {
+        let isFirst: Bool = b.id == coming.first?.id
+        let isNow: Bool = b.stage == "happening"
+        let day: String? = b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) }
+        let tag: String = isNow ? "Happening now" : isFirst ? "Next booking" : day ?? "Next booking"
+        return NavigationLink(value: AppRoute.booking(b.code)) {
+            PhotoTile(image: b.offer.imageURLs.first, tag: tag, title: b.offer.title,
+                      detail: "\(b.brand.name) · \(isFirst && !isNow || b.slot == nil ? b.when : b.time)", hero: true)
+        }
+        .buttonStyle(.plain)
     }
 
     /// The account's own, so a new choice in Card settings shows here at once.
@@ -169,12 +183,14 @@ struct HomeScreen: View {
         if card == nil { card = session.api?.last("me/card") }
         do {
             async let numbers = BookingsAPI.counts(session: session)
+            async let now = BookingsAPI.list("now", session: session)
             async let upcoming = BookingsAPI.list("upcoming", session: session)
             async let past = BookingsAPI.total("past", session: session)
             async let open = InvitationsAPI.list(eligibleOnly: true, query: "", session: session)
             async let saved: Void = SavedBrands.shared.load(session)
             // The large tile first.
-            next = try await upcoming.first
+            let happening = try await now.filter { $0.stage == "happening" }
+            coming = Array((happening + (try await upcoming)).prefix(5))
             counts = try await numbers
             completed = try await past
             if let found = try? await open { invitations = found }

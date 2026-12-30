@@ -93,7 +93,7 @@ struct SplashView: View {
             }
             .font(Typography.display(34, cssWeight: 800, theme: theme))
             // One step above bold: iOS draws the same face lighter than the site's wordmark; as tight (user decision 2026-12-19).
-            .tracking(-1.7)
+            .tracking(-0.7)
             .multilineTextAlignment(.center)
             }
             .padding(24)

@@ -11,6 +11,7 @@ use App\Domain\Collaboration\Terms;
 use App\Domain\Collaboration\VisitCalendar;
 use App\Domain\Identity\Languages;
 use App\Domain\Messaging\ThreadService;
+use App\Models\BrandLocation;
 use App\Models\Offer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -35,6 +36,7 @@ class CollaborationResource extends JsonResource
         $agreed = $c->agreed();
         $rewards = collect($agreed['rewards'] ?? []);
         $asked = $c->partyOf($user) === 'influencer' ? $c->terms_proposed : null;
+        $place = isset($asked['location_id']) ? BrandLocation::query()->find($asked['location_id']) : null;
 
         return [
             'id' => (int) $c->id,
@@ -80,7 +82,9 @@ class CollaborationResource extends JsonResource
             /** The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
             'terms_change' => $asked ? [
                 /** @var list<string> */
-                'changed' => Terms::changed($agreed, $asked),
+                'changed' => [...Terms::changed($agreed, $asked), ...($place ? ['location'] : [])],
+                /** Another address, when the brand has moved (null: the same). */
+                'location' => $place ? ['label' => (string) $place->label(), 'address' => (string) $place->formatted_address] : null,
                 'brief' => (string) ($asked['brief'] ?? ''),
                 'rewards' => collect($asked['rewards'] ?? [])->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->values()->all(),
                 'guests_allowed' => (int) ($asked['guests_allowed'] ?? 0),
@@ -148,11 +152,13 @@ class CollaborationResource extends JsonResource
             'calendar' => $c->status->value === 'confirmed' && ! $c->is_gift && $c->slot && $c->relationLoaded('events') && $c->partyOf($user) ? VisitCalendar::of($c, (string) $c->partyOf($user)) : null,
             'location' => $c->location ? [
                 'id' => $c->location->id,
-                'label' => $c->location->label(),
+                'label' => $c->location->remote ? 'Remote' : $c->location->label(),
                 'address' => $c->location->formatted_address,
                 'lat' => (float) $c->location->latitude,
                 'lng' => (float) $c->location->longitude,
             ] : null,
+            /** With a brand without a place of its own: nobody goes anywhere, the creator starts it on the day (`start`) and the brand may confirm it (`arrived`, `not_arrived`). */
+            'remote' => (bool) $c->isRemote(),
             'confirmed_at' => $c->confirmed_at?->toIso8601String(),
             'checked_in_at' => $c->checked_in_at?->toIso8601String(),
             /** Brands, on the booking's own page: who of the team scanned the card (or said that they came). */

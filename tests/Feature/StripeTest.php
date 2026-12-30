@@ -239,6 +239,6 @@ class StripeTest extends TestCase
         Plans::subscription($this->brand)->forceFill(['status' => 'canceled'])->save();
         $this->subscribe($this->brand, 'pro');
         $this->assertSame('pro', Plans::of($this->brand)->plan->slug);
-        $this->assertSame(1, ErrorReport::query()->count());
+        $this->assertSame(1, ErrorReport::query()->count(), ErrorReport::query()->pluck('title')->implode(' | '));
     }
 }

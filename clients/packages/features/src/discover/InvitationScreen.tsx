@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
 import { typeIcons } from '../typeIcons';
-import { AddressLink, CreateTile, PlaceCard, ReceiveTile, WhatToShow, rewardFits } from '../facts';
+import { AddressLink, CreateTile, PlaceCard, ReceiveTile, RemoteTile, WhatToShow, rewardFits } from '../facts';
 import { formatDay, formatSlot, slotTime, statusLabel, statusTone } from '../format';
 import { SaveButton } from '../house/SaveButton';
 import { PhotoCardTop } from '../photo/PhotoTop';
@@ -68,8 +68,9 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   const gift = inv.gift;
   const maxParty = gift ? 1 : (slot?.party_size_max ?? inv.guests_allowed + 1);
   // By post or as a code it needs no place.
-  const needsLocation = inv.locations.length > 1 && (!gift || gift.by === 'pickup');
-  const place = inv.locations.length === 1 ? inv.locations[0]! : inv.locations.find((l) => l.id === locationId);
+  // Of a brand without a place the server takes the nearest city by itself.
+  const needsLocation = !inv.remote && inv.locations.length > 1 && (!gift || gift.by === 'pickup');
+  const place = inv.remote ? undefined : inv.locations.length === 1 ? inv.locations[0]! : inv.locations.find((l) => l.id === locationId);
   const fits = inv.eligibility?.eligible ?? true;
   const may = !inv.opens_at && (inv.eligibility?.may_request ?? true);
   const canSubmit = (!inv.my_collaboration || inv.may_repeat) && slot !== undefined && (!needsLocation || locationId !== null) && may;
@@ -138,7 +139,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
           detail={one ? slotTime(one) : ahead[0] ? t('discover.from', { day: formatDay(ahead[0].starts_at, ahead[0].any_time) }) : null}
         />
       )}
-      {inv.locations.length && (!gift || gift.by === 'pickup') ? (
+      {inv.remote ? <RemoteTile /> : inv.locations.length && (!gift || gift.by === 'pickup') ? (
         <FactTile icon="pin" label={t('bookings.where')} value={inv.locations.length > 1 ? t('invitation.placesCount', { count: inv.locations.length }) : <AddressLink address={inv.locations[0]!.address}>{inv.locations[0]!.label}</AddressLink>} detail={inv.locations.length > 1 ? [...new Set(inv.locations.map((l) => l.city).filter(Boolean))].join(', ') : null} />
       ) : null}
       <ReceiveTile rewards={inv.rewards} />

@@ -14,11 +14,12 @@ struct Booking: Decodable, Sendable, Identifiable {
         let description: String?
         let brief: String?
         let rewards: [Invitation.Reward]?
-        /// Days after the visit to deliver, and what the brand may do with the content (none, own, ads).
+        /// Days after the visit to deliver; 0: whenever it suits.
         let deliverDays: Int?
-        let contentReuse: String?
-        /// What the brand adds for higher statuses, as agreed with this booking.
-        var extra: Invitation.Extra? = nil
+        /// What the creator makes, chosen by the brand, and the same in one line.
+        var content: [Invitation.Content]? = nil
+        var contentSummary: String? = nil
+        var languages: [Invitation.Language]? = nil
 
         var imageURLs: [URL] {
             let list = (images ?? []).isEmpty ? [coverUrl].compactMap { $0 } : (images ?? [])
@@ -30,11 +31,14 @@ struct Booking: Decodable, Sendable, Identifiable {
         let name: String
         let username: String
         let imageUrl: String?
+        /// "4.9/5", once there are enough.
+        var rating: String? = nil
     }
 
     struct Creator: Decodable, Sendable {
         let name: String?
         let handle: String
+        var city: String? = nil
         let imageUrl: String?
         /// Followers on every platform together, and which platforms.
         let followers: Int?
@@ -48,9 +52,36 @@ struct Booking: Decodable, Sendable, Identifiable {
         let id: Int
         let startsAt: String
         let anyTime: Bool
+        /// Any time between two hours, "12:00".
+        var anyFrom: String? = nil
+        var anyUntil: String? = nil
+        /// "19.12.2026 · 19:30", "19.12.2026 · 12:00 to 18:00"
+        var label: String { BookingText.slot(startsAt, anyTime: anyTime, from: anyFrom, until: anyUntil) }
+    }
+
+    /// How a gift gets to the creator, step by step.
+    struct Gift: Decodable, Sendable {
+        struct Address: Decodable, Sendable {
+            let name: String
+            let line1: String
+            let line2: String?
+            let postalCode: String
+            let city: String
+            let country: String
+            var lines: [String] { [name, line1, line2 ?? "", "\(postalCode) \(city)", country].filter { !$0.isEmpty } }
+        }
+
+        /// post, pickup or code
+        let by: String
+        let label: String
+        let details: String?
+        let address: Address?
+        let sentAt: String?
+        let note: String?
     }
 
     struct Location: Decodable, Sendable {
+        var label: String? = nil
         let address: String
         let lat: Double?
         let lng: Double?
@@ -106,18 +137,24 @@ struct Booking: Decodable, Sendable, Identifiable {
 
     /// The brand changed the invitation after the booking: accept it, or keep what was agreed.
     struct TermsChange: Decodable, Sendable {
-        /// brief, rewards, guests_allowed, content_reuse
+        /// brief, rewards, content, languages, deliver_days, guests_allowed
         let changed: [String]
         let brief: String
         let rewards: [Invitation.Reward]
         let guestsAllowed: Int
-        let contentReuse: String
-        var extra: Invitation.Extra? = nil
+        var contentSummary: String? = nil
+        var languages: [Invitation.Language]? = nil
+        var deliverDays: Int? = nil
+        /// The brand's new address.
+        var location: Location? = nil
     }
 
     struct Reschedule: Decodable, Sendable {
         let startsAt: String
         let anyTime: Bool
+        var anyFrom: String? = nil
+        var anyUntil: String? = nil
+        var label: String { BookingText.slot(startsAt, anyTime: anyTime, from: anyFrom, until: anyUntil) }
         let byMe: Bool
     }
 
@@ -125,6 +162,9 @@ struct Booking: Decodable, Sendable, Identifiable {
         let id: Int
         let startsAt: String
         let anyTime: Bool
+        var anyFrom: String? = nil
+        var anyUntil: String? = nil
+        var label: String { BookingText.slot(startsAt, anyTime: anyTime, from: anyFrom, until: anyUntil) }
     }
 
     struct Event: Decodable, Sendable {
@@ -137,6 +177,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     let id: Int
     let code: String
     let status: String
+    /// Where it stands under Now: happening, arrival, gift, delivery or completed.
+    var stage: String? = nil
     let myRole: String?
     let partySize: Int
     let introNote: String?
@@ -166,6 +208,16 @@ struct Booking: Decodable, Sendable, Identifiable {
     let cancelsLate: Bool?
     /// Brands: this creator has been to them on this invitation before.
     let beenBefore: Bool?
+    /// Brands: how the last time they asked ended (declined, late_cancel, no_show).
+    var askedBefore: String? = nil
+    var gift: Gift? = nil
+    /// Begun at the brand's door, with the card.
+    var walkIn: Bool? = nil
+    /// With a brand that has no place of its own: the creator starts it, nobody scans.
+    var remote: Bool? = nil
+    var deliverFlexible: Bool? = nil
+    /// A completed booking: until when one can still write.
+    var conversationUntil: String? = nil
     /// Brands: who of the team scanned the card.
     var checkedInBy: String? = nil
     /// What the creator wrote when objecting to a no-show.
@@ -185,8 +237,14 @@ struct Booking: Decodable, Sendable, Identifiable {
     func can(_ action: String) -> Bool { availableActions.contains(action) }
 
     var isAttendance: Bool { offer.collaborationType == "attendance" }
+    var isGift: Bool { offer.collaborationType == "gift" }
+    var isRemote: Bool { remote == true }
+    /// Nothing more comes of it: its conversation opens from here.
+    var isOver: Bool { ["completed", "cancelled", "declined", "expired", "no_show", "not_delivered"].contains(status) }
+    /// Whatever the conversation shows leads there, where one can write (user decision 2026-12-30; the web's `posted`).
+    var leadsToConversation: Bool { ["confirmed", "checked_in", "delivered", "completed", "disputed"].contains(status) }
     /// The creator still has content to make, which counts as an ad.
-    var isAd: Bool { !isBrandSide && !isAttendance && ["confirmed", "checked_in"].contains(status) }
+    var isAd: Bool { !isBrandSide && !isAttendance && !isGift && ["confirmed", "checked_in"].contains(status) }
 
     /// Something apart from the usual buttons waits for an answer, or should be known (`BookingQuestions`).
     var asks: Bool {
@@ -198,13 +256,13 @@ struct Booking: Decodable, Sendable, Identifiable {
     var showsCard: Bool { can("pass") }
 
     var when: String {
-        slot.map { BookingText.slot($0.startsAt, anyTime: $0.anyTime) } ?? "Date to be confirmed"
+        slot?.label ?? gift?.label ?? "Date to be confirmed"
     }
 
     /// Under the heading of its day: the time alone.
     var time: String {
         guard let slot else { return when }
-        guard !slot.anyTime, let date = BookingText.parse(slot.startsAt) else { return "Any time" }
+        guard !slot.anyTime, let date = BookingText.parse(slot.startsAt) else { return BookingText.anyTime(slot.anyFrom, slot.anyUntil) }
         return BookingText.time(date)
     }
 }
@@ -221,21 +279,33 @@ struct BookingGroup: Identifiable {
     var items: [Booking]
 
     static func of(_ items: [Booking], scope: String, forBrand: Bool) -> [BookingGroup] {
-        guard scope == "upcoming" || scope == "past" else { return [BookingGroup(id: "all", items: items)] }
+        guard ["now", "requests", "upcoming", "past"].contains(scope) else { return [BookingGroup(id: "all", items: items)] }
         var groups: [BookingGroup] = []
         for one in items {
-            let key: String = scope == "past" ? one.status : one.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? ""
+            let key: String = key(of: one, scope: scope)
             if let at = groups.firstIndex(where: { $0.id == key }) {
                 groups[at].items.append(one)
-            } else if scope == "past" {
-                groups.append(BookingGroup(id: key, title: ended(key, forBrand: forBrand), items: [one]))
+            } else if scope != "upcoming" {
+                groups.append(BookingGroup(id: key, title: heading(key, scope: scope), items: [one]))
             } else {
                 let name = day(key)
                 groups.append(BookingGroup(id: key, title: name.title, note: name.note, items: [one]))
             }
         }
-        guard groups.count > 1 else { return groups.map { BookingGroup(id: $0.id, items: $0.items) } }
+        if scope == "requests" { groups.sort { $0.id == "incoming" && $1.id == "sent" } }
+        // What is going on always says what it is; elsewhere one group needs no heading.
+        guard groups.count > 1 || scope == "now" else { return groups.map { BookingGroup(id: $0.id, items: $0.items) } }
         return groups
+    }
+
+    private static func key(of one: Booking, scope: String) -> String {
+        switch scope {
+        case "past": return one.status
+        case "now": return one.stage ?? "delivery"
+        // Asked by the other side, or by oneself.
+        case "requests": return (one.initiatedBy == "brand") == one.isBrandSide ? "sent" : "incoming"
+        default: return one.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? ""
+        }
     }
 
     private static func day(_ key: String) -> (title: String, note: String?) {
@@ -246,11 +316,16 @@ struct BookingGroup: Identifiable {
         return (key.isEmpty ? "Date to be confirmed" : key, nil)
     }
 
-    /// Content still on its way belongs to a brand's Past only.
-    private static func ended(_ status: String, forBrand: Bool) -> String {
-        if forBrand, status == "delivered" { return "To approve" }
-        if forBrand, status == "checked_in" { return "Waiting for content" }
-        return BookingText.status(status)
+    private static func heading(_ key: String, scope: String) -> String {
+        switch (scope, key) {
+        case ("now", "happening"): return "Happening now"
+        case ("now", "arrival"): return "Did it take place?"
+        case ("now", "gift"): return "Gifts on their way"
+        case ("now", "delivery"): return "In delivery"
+        case ("requests", "incoming"): return "Incoming"
+        case ("requests", "sent"): return "Sent"
+        default: return BookingText.status(key)
+        }
     }
 }
 
@@ -263,12 +338,47 @@ struct Page<Item: Decodable & Sendable>: Decodable, Sendable {
 
 /// `GET /collaborations/counts`: the count bubbles on the list tabs.
 struct BookingCounts: Decodable, Sendable {
+    /// Everything that is going on.
+    var now: Int = 0
     let requests: Int
+    var sent: Int = 0
     let today: Int
     let upcoming: Int
     let delivery: Int
     /// Brands: content waiting for their approval.
     let toApprove: Int?
+    /// Requests and invitations that wait for this member's answer: the red number.
+    var toAnswer: Int = 0
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        now = try c.decodeIfPresent(Int.self, forKey: .now) ?? 0
+        requests = try c.decode(Int.self, forKey: .requests)
+        sent = try c.decodeIfPresent(Int.self, forKey: .sent) ?? 0
+        today = try c.decode(Int.self, forKey: .today)
+        upcoming = try c.decode(Int.self, forKey: .upcoming)
+        delivery = try c.decode(Int.self, forKey: .delivery)
+        toApprove = try c.decodeIfPresent(Int.self, forKey: .toApprove)
+        toAnswer = try c.decodeIfPresent(Int.self, forKey: .toAnswer) ?? 0
+    }
+
+    init(now: Int, requests: Int, sent: Int, today: Int, upcoming: Int, delivery: Int, toApprove: Int?, toAnswer: Int) {
+        (self.now, self.requests, self.sent, self.today) = (now, requests, sent, today)
+        (self.upcoming, self.delivery, self.toApprove, self.toAnswer) = (upcoming, delivery, toApprove, toAnswer)
+    }
+
+    private enum CodingKeys: String, CodingKey { case now, requests, sent, today, upcoming, delivery, toApprove, toAnswer }
+}
+
+/// Where to send a gift.
+struct GiftAddressBody: Encodable, Sendable, Equatable {
+    var name = ""
+    var line1 = ""
+    var line2: String?
+    var postalCode = ""
+    var city = ""
+    var country = ""
+    var isWhole: Bool { [name, line1, postalCode, city, country].allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
 }
 
 struct DeliveryBody: Encodable, Sendable {
@@ -348,6 +458,10 @@ enum BookingText {
         case "no_show": return "Marked as no-show"
         case "expired": return "Expired"
         case "delivered": return "Delivery submitted"
+        case "start_confirmed": return "The start is confirmed"
+        case "gift_address": return "Address sent"
+        case "gift_sent": return "Gift on its way"
+        case "moved_to_today": return "Moved to today"
         case "changes_requested": return "Changes requested"
         case "completed": return "Completed"
         case "auto_released": return "Completed automatically"
@@ -376,12 +490,18 @@ enum BookingText {
 
     /// "19.12.2026 · 19:30", or "19.12.2026 · Any time". An any-time day is
     /// read in UTC so it never shifts a day (as on the web).
-    static func slot(_ iso: String, anyTime: Bool) -> String {
+    static func slot(_ iso: String, anyTime: Bool, from: String? = nil, until: String? = nil) -> String {
         guard let date = parse(iso) else { return iso }
         let zone = anyTime ? TimeZone(identifier: "UTC") ?? .current : .current
         let day = numbers(date, zone)
-        if anyTime { return "\(day) · Any time" }
+        if anyTime { return "\(day) · \(self.anyTime(from, until))" }
         return "\(day) · \(time(date, zone))"
+    }
+
+    /// "Any time", "Any time, 12:00 – 18:00"
+    static func anyTime(_ from: String?, _ until: String?) -> String {
+        guard let from, let until else { return "Any time" }
+        return "Any time, \(from) – \(until)"
     }
 
     /// "19:30"
@@ -415,15 +535,6 @@ enum BookingText {
         return "\(names[index]) \(parts.year ?? 0)"
     }
 
-    /// What the brand may do with the content, as each side reads it (en.ts `reuse.*`).
-    static func reuse(_ reuse: String?, brand: Bool) -> String {
-        switch reuse {
-        case "own": return brand ? "On our own channels" : "The brand may repost it on its channels"
-        case "ads": return brand ? "Our channels and paid ads" : "The brand may repost it and use it in paid ads"
-        default: return brand ? "No reuse" : "Only on your own channels"
-        }
-    }
-
     static func parse(_ iso: String) -> Date? {
         let plain = ISO8601DateFormatter()
         if let date = plain.date(from: iso) { return date }
@@ -444,9 +555,9 @@ enum BookingsAPI {
     }
 
     /// Fifty at a time.
-    static func page(_ scope: String, _ number: Int, session: Session) async throws -> Page<Booking> {
-        guard let api = session.api, session.me != nil else { return Page(data: Sample.bookings(scope), meta: nil) }
-        return try await api.get("collaborations?scope=\(scope)&per_page=50&page=\(number)")
+    static func page(_ scope: String, _ number: Int, status: String = "", session: Session) async throws -> Page<Booking> {
+        guard let api = session.api, session.me != nil else { return Page(data: Sample.bookings(scope).filter { status.isEmpty || $0.status == status }, meta: nil) }
+        return try await api.get("collaborations?scope=\(scope)&per_page=50&page=\(number)" + (status.isEmpty ? "" : "&status=\(status)"))
     }
 
     static func counts(session: Session) async throws -> BookingCounts {
@@ -481,6 +592,11 @@ enum BookingsAPI {
         // The number on Bookings follows at once.
         Task { await InboxBadge.shown?.refresh(session) }
         return answered
+    }
+
+    static func giveAddress(_ body: GiftAddressBody, to code: String, session: Session) async throws -> Booking {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.put("collaborations/\(code)/gift/address", body)
     }
 
     /// One picture of the delivery being made; the answer has all of them.

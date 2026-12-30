@@ -3,6 +3,7 @@ import { Icon, Pill, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { folds, type artwork } from '../folds';
 import { formatDay, money } from '../format';
+import { aMonth, type PricedPlan } from './CurrencySwitch';
 import type { Plan } from './queries';
 
 /** Next to each other from a desktop up; four and more in rows of two and three. */
@@ -29,21 +30,22 @@ export function saleFor(sale: NonNullable<Plan['sale']>, runsUntil?: string | nu
 }
 
 /** What it costs, large; with a discount the old price small and struck through below it (user decision 2026-12-30). */
-function Price({ of: p, on, small, currency, runsUntil }: { of: Plan; on: boolean; small: boolean; currency: string; runsUntil?: string | null }) {
+function Price({ of: p, on, small, currency, runsUntil }: { of: PricedPlan; on: boolean; small: boolean; currency: string; runsUntil?: string | null }) {
   const quiet = on ? undefined : 'text-fg-muted';
   return (
     <div className="flex flex-col gap-3">
       <p className="flex items-baseline gap-2">
         <span className={cx('font-display leading-none tracking-tight tabular-nums', small ? 'text-6xl lg:text-5xl 2xl:text-6xl' : 'text-6xl')}>{money(p.sale?.price_cents ?? p.price_cents, currency)}</span>
-        <span className={cx('whitespace-nowrap', quiet)}>{t('plans.month')}</span>
+        <span className={cx('whitespace-nowrap', quiet)}>{t(p.per === 'year' ? 'plans.year' : 'plans.month')}</span>
       </p>
       {p.sale ? (
         <p className={cx('flex flex-wrap items-center gap-x-3 gap-y-2 text-sm', quiet)}>
           <span><span className="sr-only">{t('plans.was')} </span><s className="font-display text-lg tabular-nums">{money(p.price_cents, currency)}</s></span>
-          <Pill tone={on ? 'neutral' : 'solid'}>{t('plans.off', { off: p.sale.off })}</Pill>
-          <span>{saleFor(p.sale, runsUntil)}</span>
+          <Pill tone={on ? 'neutral' : 'solid'}>{p.sale.off ? t('plans.off', { off: p.sale.off }) : p.sale.months === 1 ? t('plans.freeMonth') : t('plans.freeMonths', { count: p.sale.months ?? 0 })}</Pill>
+          {p.per === 'year' ? null : <span>{saleFor(p.sale, runsUntil)}</span>}
         </p>
       ) : null}
+      {p.per === 'year' ? <p className={cx('text-sm', quiet)}>{aMonth(p, currency)}</p> : null}
       {p.sale?.until ? <p className={cx('text-sm', quiet)}>{t('plans.offBy', { date: formatDay(p.sale.until) })}</p> : null}
     </div>
   );
@@ -56,7 +58,7 @@ function Price({ of: p, on, small, currency, runsUntil }: { of: Plan; on: boolea
  * the accent colour (user decision 2026-12-26).
  */
 export function PlanPanel({ plans, currency = 'eur', same, accent, art = folds, tag, foot, saleUntil }: {
-  plans: readonly Plan[];
+  plans: readonly PricedPlan[];
   /** What their prices are in. */
   currency?: string;
   same: boolean;
@@ -64,8 +66,8 @@ export function PlanPanel({ plans, currency = 'eur', same, accent, art = folds, 
   accent?: string;
   /** What it stands on: the artwork in the member's accent, or in the site's lime. */
   art?: typeof folds | typeof artwork;
-  tag?: (plan: Plan) => ReactNode;
-  foot?: (plan: Plan, onAccent: boolean) => ReactNode;
+  tag?: (plan: PricedPlan) => ReactNode;
+  foot?: (plan: PricedPlan, onAccent: boolean) => ReactNode;
   /** A discount they have already runs until then. */
   saleUntil?: string | null;
 }) {
@@ -82,7 +84,7 @@ export function PlanPanel({ plans, currency = 'eur', same, accent, art = folds, 
                 <h3 className="font-display text-2xl">{p.name}</h3>
                 {tag?.(p)}
               </div>
-              <Price of={p} on={on} small={cents} currency={currency} runsUntil={p.sale && !p.sale.months ? saleUntil : null} />
+              <Price of={p} on={on} small={cents} currency={currency} runsUntil={p.per === 'month' && p.sale && !p.sale.months ? saleUntil : null} />
               {p.tagline ? <p className={cx('leading-relaxed', !on && 'text-fg-muted')}>{p.tagline}</p> : null}
               {same ? null : <Features of={p.features} />}
               {foot ? <div className="mt-auto pt-1">{foot(p, on)}</div> : null}

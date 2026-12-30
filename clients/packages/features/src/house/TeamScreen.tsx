@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAccount, useSendConfirmCode } from '../account/queries';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
-import { UpgradeCard } from '../plans/UpgradeCard';
+import { UpgradeCard, useUpgrade } from '../plans/UpgradeCard';
 import { Problem } from '../Problem';
 import { useMe } from '../session';
 import { useAssign, useHandOver, useInvite, useRemoveFromTeam, useResendInvite, useTeam, useWithdrawInvite, type Access, type TeamInvite, type TeamMember } from '../team/queries';
@@ -29,6 +29,8 @@ export function TeamScreen({ onBack, onLeave, onSignedOut }: { onBack: () => voi
   const [inviting, setInviting] = useState(false);
   const [member, setMember] = useState<TeamMember | null>(null);
   const [invite, setInvite] = useState<TeamInvite | null>(null);
+  // The card below says what would let more people in.
+  const full = useUpgrade('team');
   const places = locations.data?.data ?? [];
   const several = places.length > 1;
   const where = (w: { all_locations: boolean; places: string[] }) => (several ? (w.all_locations ? t('team.everywhere') : w.places.join(', ')) : undefined);
@@ -41,7 +43,7 @@ export function TeamScreen({ onBack, onLeave, onSignedOut }: { onBack: () => voi
         title={t('team.title')}
         onBack={onBack}
         backLabel={t('common.back')}
-        actions={team.data ? <BarButton icon="plus" accent label={t('team.invite')} onClick={() => setInviting(true)} /> : undefined}
+        actions={team.data && !full ? <BarButton icon="plus" accent label={t('team.invite')} onClick={() => setInviting(true)} /> : undefined}
       />
       <div className="flex flex-col gap-6 px-5 md:px-8">
         <p className="max-w-2xl text-fg-muted">{t(several ? 'team.body' : 'team.bodyOne')}</p>
