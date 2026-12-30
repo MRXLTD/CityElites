@@ -141,8 +141,8 @@ struct SetupScreen: View {
     /// Small and quiet, in the middle at the foot of every step.
     private var links: some View {
         HStack(spacing: 24) {
-            Button { Task { await session.logOut() } } label: { QuietLabel("Log out") }.disabled(session.isWorking)
-            Button { help = .write } label: { QuietLabel("Get support") }
+            Button { Task { await session.logOut() } } label: { QuietLabel("Log out").fixedSize() }.disabled(session.isWorking)
+            Button { help = .write } label: { QuietLabel("Get support").fixedSize() }
             ChangeBrand()
         }
         .font(.footnote)

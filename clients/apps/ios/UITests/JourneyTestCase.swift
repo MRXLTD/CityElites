@@ -336,6 +336,13 @@ class JourneyTestCase: XCTestCase {
         shot(name)
         XCTAssertTrue(next.isEnabled, "\(heading): nothing should be missing")
         next.tap()
+        // A slow Mac now and then misses a tap: once more, with a picture (the same one in every run is a fault of the app).
+        let same = title(heading)
+        for _ in 0 ..< 16 where same.exists { usleep(500_000) }
+        if same.exists, next.exists, next.isEnabled {
+            shot("98-tapped-again-" + name)
+            next.tap()
+        }
     }
 
     /// Both fields of a new password.

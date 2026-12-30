@@ -263,9 +263,9 @@ final class BrandJourneyTests: JourneyTestCase {
         step("Inbox") {
             openTab("Inbox")
             // Only conversations someone has written in (user decision 2026-12-25): Mia's, so the list is short.
-            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
+            let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The Inbox should list the conversation with Mia")
-            XCTAssertFalse(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'No messages yet'")).firstMatch.exists, "Nobody has written: not in the list")
+            XCTAssertFalse(app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'No messages yet'")).firstMatch.exists, "Nobody has written: not in the list")
             shot("28-inbox")
             shotScrolled("28b-inbox-scrolled", short: true)
             row.tap()
@@ -278,7 +278,7 @@ final class BrandJourneyTests: JourneyTestCase {
             back()
             // The list shows it. The test server answers one request at a time and
             // may still hold the thread's long poll (20 s) before this list.
-            let sent = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Hello from the brand journey'")).firstMatch
+            let sent = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Hello from the brand journey'")).firstMatch
             XCTAssertTrue(sent.waitForExistence(timeout: 45), "The Inbox should show the message just sent")
             openTab("Home")
             button(beginning: "Notifications").tap()
