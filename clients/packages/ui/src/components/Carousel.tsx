@@ -9,7 +9,7 @@ export interface CarouselProps {
   photoLabel?: (n: number) => string;
   /** Greyscale photos (an invitation the member is not eligible for). */
   muted?: boolean;
-  /** Where the dots stand; `top` where words stand at the foot. */
+  /** Where the dots stand; `top` where words stand at the foot (a desktop's narrow cards have no room beside the label: there they stand below the words). */
   dots?: 'bottom' | 'top';
   className?: string;
 }
@@ -58,7 +58,7 @@ export function Carousel({ images, label, photoLabel, muted, dots = 'bottom', cl
       </div>
       {many ? (
         // Dots are circles; the current one stretches into a rounded bar. Each sits in a finger-sized button.
-        <span className={cx('pointer-events-none absolute inset-x-0 flex justify-center', dots === 'top' ? 'top-4' : 'bottom-0')}>
+        <span className={cx('pointer-events-none absolute inset-x-0 flex justify-center', dots === 'top' ? 'top-4 lg:top-auto lg:-bottom-1.5' : 'bottom-0')}>
           {images.map((_, i) => {
             const dot = <span aria-hidden="true" className={cx('block h-1.5 rounded-round bg-on-photo shadow-sm transition-all transition-base', i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60')} />;
             return photoLabel ? (

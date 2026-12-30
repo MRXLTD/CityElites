@@ -1,7 +1,7 @@
 {{-- A member's handles: a creator's are counted, a brand's are links on its profile. --}}
 <div class="card mb-4">
     <div class="card-header">
-        <h3 class="card-title">Social Accounts</h3>
+        <h3 class="card-title">Social media profiles</h3>
         @if ($counted)<form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>@endif
     </div>
     <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
@@ -38,7 +38,7 @@
             </button>
         </div>
         <div class="card-footer text-end">
-            <button type="submit" class="btn btn-primary">Save Social Accounts</button>
+            <button type="submit" class="btn btn-primary">Save</button>
         </div>
     </form>
 </div>

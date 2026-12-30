@@ -73,7 +73,7 @@ export default async function ({ as, go, shot, step, expect }) {
         await page.getByRole('button', { name: /View my profile/ }).click();
     }
     await page.waitForURL(/\/mia-travels$/);
-    await page.getByRole('heading', { name: 'Mia', exact: false }).first().waitFor();
+    await page.getByRole('heading', { name: 'Mia Travels' }).first().waitFor();
     expect((await page.getByRole('button', { name: 'Settings', exact: true }).count()) === 0, 'no cog on one’s own profile');
     expect(await nav('Me').getAttribute('aria-current') === 'page', 'the profile belongs to Me');
     await page.goto('/settings');

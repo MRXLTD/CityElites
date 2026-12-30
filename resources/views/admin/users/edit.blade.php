@@ -310,12 +310,15 @@
                             </div>
                             @if ($editedUser->account_type === 'influencer')
                                 @php $spoken = old('languages', \App\Domain\Identity\Languages::of($editedUser->influencerProfile)); @endphp
-                                <label class="form-label" for="languages">Languages (up to {{ \App\Domain\Identity\Languages::MAX }}; Ctrl or Cmd for several)</label>
-                                <select name="languages[]" id="languages" class="form-select" multiple size="7">
+                                <div class="form-label">Languages (up to {{ \App\Domain\Identity\Languages::MAX }})</div>
+                                <div class="border rounded p-2 overflow-auto" style="max-height: 12rem; columns: 9rem">
                                     @foreach (\App\Domain\Identity\Languages::NAMES as $code => $name)
-                                        <option value="{{ $code }}" @selected(in_array($code, $spoken, true))>{{ $name }}</option>
+                                        <label class="form-check mb-1">
+                                            <input type="checkbox" class="form-check-input" name="languages[]" value="{{ $code }}" @checked(in_array($code, $spoken, true))>
+                                            <span class="form-check-label">{{ $name }}</span>
+                                        </label>
                                     @endforeach
-                                </select>
+                                </div>
                                 <div class="form-hint">{{ $spoken === [] ? 'None chosen yet: they count for every language until then.' : 'Now: '.\App\Domain\Identity\Languages::words($editedUser->influencerProfile) }}</div>
                             @endif
 
@@ -461,10 +464,10 @@
                             <form method="POST" action="{{ route('admin.users.card-number.update', $editedUser) }}" class="mb-3">
                                 @csrf
                                 <label class="form-label" for="card-number">Card number</label>
-                                <div class="d-flex gap-2">
+                                <div class="d-flex flex-wrap gap-2">
                                     <input type="text" name="card_number" id="card-number" class="form-control font-monospace @error('card_number') is-invalid @enderror" inputmode="numeric" maxlength="9" value="{{ old('card_number', trim(chunk_split($editedUser->cardNumber(), 4, ' '))) }}">
-                                    <button type="submit" class="btn btn-outline-primary">Save</button>
-                                    <button type="submit" name="next" value="1" class="btn btn-outline-secondary text-nowrap" onclick="return confirm('Give this card another number?');">New number</button>
+                                    <button type="submit" class="btn btn-outline-primary flex-fill">Save</button>
+                                    <button type="submit" name="next" value="1" class="btn btn-outline-secondary text-nowrap flex-fill" onclick="return confirm('Give this card another number?');">New number</button>
                                 </div>
                                 @error('card_number')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                                 <div class="form-hint">Never begins with 0 or 2. The member isn’t told; the QR code stays the same.</div>

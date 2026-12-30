@@ -59,6 +59,8 @@
    2026-12-26): the words and the edge in full, the glass with a breath of it. */
 @utility glass-tone-* {
   --ch-tone: --value(--color-*);
+  /* Denser than plain glass, so the colour can be read on a bright photo in light mode. */
+  --ch-glass-fill: color-mix(in srgb, var(--ch-color-surface) 60%, var(--ch-color-surface-glass));
   color: var(--ch-tone);
   background-image: linear-gradient(color-mix(in srgb, var(--ch-tone) 14%, transparent), color-mix(in srgb, var(--ch-tone) 14%, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-tone) 45%, transparent);
@@ -280,6 +282,7 @@
 .ch-card-tall { aspect-ratio: 5 / 7; }
 .ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
 @media (min-width: 48rem) { .ch-card-wide { aspect-ratio: 4 / 3; } }
+@media (min-width: 64rem) { .ch-card-wide { aspect-ratio: 1; } }
 /* The row after the first ones: it fades out, a button stands on its end. */
 .ch-peek { max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black, transparent 90%); mask-image: linear-gradient(to bottom, black, transparent 90%); }
 /* The Club's photos, and the City Elites' own row above them: one after another

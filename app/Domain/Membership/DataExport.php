@@ -11,6 +11,7 @@ use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\DeliveryItem;
 use App\Domain\Identity\About;
 use App\Domain\Messaging\CollabMessage;
+use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
@@ -156,7 +157,7 @@ final class DataExport
                 'Place' => $m->attachment_lat !== null ? $m->attachment_lat.', '.$m->attachment_lng : null,
             ])->all(),
             'Support' => SupportMessage::query()->whereHas('ticket', fn ($q) => $q->where('user_id', $login->id))->with('ticket')->orderBy('id')->get()->map(fn (SupportMessage $m) => [
-                'Request' => $m->ticket->code, 'From' => $m->staff ? 'Our team' : 'You', 'Sent' => $when($m->created_at), 'Message' => $m->body,
+                'Request' => $m->ticket->code, 'About' => SupportDesk::topicLabel($m->ticket->topic), 'From' => $m->staff ? 'Our team' : 'You', 'Sent' => $when($m->created_at), 'Message' => $m->body,
                 'Attachment' => $this->file($m->attachment_path ? Storage::disk('local')->path($m->attachment_path) : null, 'support'),
             ])->all(),
             'What you did with bookings' => CollaborationEvent::query()->where('actor_user_id', $user->id)->orderBy('id')->get()->map(fn (CollaborationEvent $e) => [

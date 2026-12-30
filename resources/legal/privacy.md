@@ -1,4 +1,4 @@
-<!-- 2026-12-28 -->
+<!-- 2026-12-30 -->
 
 This page explains which personal data {app} uses, why, who sees it, and what you can do about it.
 
@@ -10,13 +10,13 @@ Our representative in the European Union will be named here before {app} opens t
 
 ## 2. What we use, and why
 
-**When you apply or register.** Creators give us their name, email, city, date of birth, social accounts and niches, and can add a picture of their audience statistics. Brands give us the name of the business, a contact person, an email, a phone number and their addresses. We need this to decide about your membership and to run it. We also keep the internet address the application came from, to stop abuse.
+**When you apply or register.** Creators give us their name, email, city, date of birth, languages, social media profiles and niches, and can add a picture of their audience statistics. Brands give us the name of the business, a contact person, an email, a phone number and their addresses. We need this to decide about your membership and to run it. We also keep the internet address the application came from, to stop abuse.
 
-**Your profile.** Your photos, your name and the one you’re known by, your cities, niches and social accounts, or a brand’s name, photos, locations and social accounts, and what you choose to write about yourself: an intro line, answers, good-to-know facts and links. Anybody who opens your profile sees this. We also keep the whole picture behind each photo, for you alone, so that you can frame it again; it goes when the photo goes.
+**Your profile.** Your photos, your name and the one you’re known by, your city, languages, niches and social media profiles, or a brand’s name, photos, locations, niches and social media profiles, and what you choose to write about yourself: an intro line, answers, good-to-know facts and links. Anybody who opens your profile sees this. We also keep the whole picture behind each photo, for you alone, so that you can frame it again; it goes when the photo goes.
 
 **Your phone number and date of birth.** Only our team sees them: the number to reach you when something about a booking is urgent, the date of birth because members have to be 18 or older.
 
-**Your social accounts.** We read the public page of each account you add, usually once a day: only the number of followers. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
+**Your social media profiles.** We read the public page of each profile you add, usually once a day: only the number of followers. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
 
 **Bookings.** Requests, dates, places, guests, check-ins, what was delivered (links, pictures and a note), cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status.
 
