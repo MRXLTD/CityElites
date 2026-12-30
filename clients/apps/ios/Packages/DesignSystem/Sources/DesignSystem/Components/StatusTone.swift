@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// How a booking or an invitation stands, in colour on glass (user decisions
-/// 2026-12-26 and 30): waiting orange, agreed white (`bright`), on its way in the
-/// accent, done green, off red; over is faded.
+/// 2026-12-26 and 30): waiting orange, agreed green, on its way in the accent,
+/// done white (`bright`), off red; over is faded.
 public enum StatusTone: Sendable {
     case warning, bright, accent, positive, negative, neutral
     /// Our own lime, whatever accent the member chose.

@@ -36,7 +36,7 @@ struct TonightSheet: View {
                     if let failure { FormMessage(failure) }
                     Card {
                         VStack(spacing: 0) {
-                            DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute).padding(.vertical, 8)
+                            TimeRow("Time", time: $time).padding(.vertical, 8)
                             Divider().overlay(theme.border)
                             Stepper("Places: \(places)", value: $places, in: 1 ... 20).padding(.vertical, 8)
                         }

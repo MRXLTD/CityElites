@@ -178,7 +178,7 @@ spec is not in the repo: ask the user.
   `HouseText`) words them: counts are digits, never spelled out (U 2026-12-25), "An audience of 129K"
   (`shortCount()`: one decimal, half up, "<1K"), replies in short bounds, dates
   through `formatSlot()`. **Every date is dd.mm.yyyy (U 2026-12-30)**, no weekday, no month's name; only the member card says "Aug 2026" (`formatMonth`, iOS `BookingText.since`) (`formatDay`,
-  iOS `BookingText.numbers`, PHP `d/m/Y`, typed in `DateField`, never `type="date"`; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
+  iOS `BookingText.numbers`, PHP `d/m/Y`, in `DateField`, never a visible `type="date"`: a tap anywhere opens the calendar, in a time field the time selector, U 2026-12-30; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
   in i18n, `APP_NAME`, `APP_URL`, `config('app.support_email')`, iOS
   `AppConfig.displayName`.
 - **A photo in a drawer is a card with room around it, never from edge to edge, the main words on it (U 2026-12-30)** (`Cover` with children).
@@ -649,8 +649,8 @@ spec is not in the repo: ask the user.
   Upcoming, Requests (received), Sent (their own), Past, which begins with content
   to approve and to be delivered. Home counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
-  with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed white, delivered
-  accent, completed green, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
+  with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed green, delivered
+  accent, completed bright white, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
   photo (`person`); one in a row on phones. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark, red once saved in every theme (U 2026-12-30, token `badge`); on a profile the buttons

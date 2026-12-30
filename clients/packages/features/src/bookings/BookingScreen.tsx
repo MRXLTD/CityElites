@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
 import { Similar } from '../discover/Similar';
-import { audienceLine, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel, statusTone } from '../format';
+import { audienceLine, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { ExtraCard, RewardsList } from '../rewards';
 import { BookingQuestions, RatingCard, RescheduleCard } from './BookingExtras';
@@ -140,7 +140,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={c.offer.title} eyebrow={<NameLink name={other} onOpen={onOpenProfile && username ? () => onOpenProfile(username) : undefined} />} onBack={onBack} backLabel={t('common.back')} actions={<Pill state={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
+      <PageHeader title={c.offer.title} eyebrow={<NameLink name={other} onOpen={onOpenProfile && username ? () => onOpenProfile(username) : undefined} />} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="status" size="bar">{statusLabel(c.status)}</Pill>} />
       <Columns layout="aside" gap="close" className="px-5 md:px-8">
         <Column>
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}

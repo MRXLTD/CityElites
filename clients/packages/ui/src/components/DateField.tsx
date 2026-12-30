@@ -14,8 +14,8 @@ export interface DateFieldProps extends Omit<TextFieldProps, 'value' | 'onChange
 
 /**
  * A date, always dd.mm.yyyy (user decision 2026-12-26): the browser's own field
- * writes it the way the computer is set. It is typed here; the calendar at its left is the
- * browser's, and on a phone a tap anywhere opens the phone's own.
+ * writes it the way the computer is set. A tap or a click anywhere in it opens the browser's
+ * calendar, so nobody has to type (user decision 2026-12-30); whoever comes by the keyboard still can.
  */
 export function DateField({ value, onChange, min, max, wrong, error, disabled, ...rest }: DateFieldProps) {
   const [typed, setTyped] = useState(() => isoToTyped(value));
@@ -56,7 +56,7 @@ export function DateField({ value, onChange, min, max, wrong, error, disabled, .
         disabled={disabled}
         onChange={(e) => change(isoToTyped(e.target.value))}
         onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* It opens by itself. */ } }}
-        className="absolute inset-y-0 left-0 w-12 cursor-pointer opacity-0 disabled:cursor-default pointer-coarse:w-full"
+        className="absolute inset-0 w-full cursor-pointer opacity-0 disabled:cursor-default"
       />
     </TextField>
   );

@@ -17,6 +17,8 @@ between two builds: those lines stand first and move under the next build's numb
 - An invitation that isn't for everyone no longer says what a member lacks. It says "The brand is choosing guests personally for this one. You're welcome to send a request." or "This one is by personal invitation from the brand. There's more waiting for you in Discover.", and what the brand asks for is left out of its details then.
 - Website: the photo in an invitation's drawer is a card with rounded corners and room around it, no longer from edge to edge, with the brand, the title, the dates and the reward on it.
 - A saved heart is red in every theme.
+- The Confirmed tag is green and the Completed tag white. It was the other way round. On the website the large status at the top of a booking or an invitation has no colour any more; only the small tags do.
+- Dates and times: a tap or click anywhere in the field opens the calendar or the time selector, so nobody has to type one. On computers only the small icon did, in the iPhone app only the date itself.
 - Good news and plain notices, such as "{brand} invited you.", are always in our own lime, whatever accent you chose. In pink or red they looked like errors.
 - The large cards in Discover and Bookings are a fifth lower, so more of them stand on a screen. On a desktop bookings stand four in a row.
 - Discover: the list button stands before the grid button, as the list is what everybody starts with.

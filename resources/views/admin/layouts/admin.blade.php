@@ -201,8 +201,10 @@
                 iso.required = false; iso.tabIndex = -1; iso.setAttribute('aria-hidden', 'true'); iso.className = 'position-absolute bottom-0 end-0 opacity-0 pe-none'; iso.style.width = '1px';
                 typed.addEventListener('input', function () { iso.value = read(typed.value); typed.setCustomValidity(typed.value && !iso.value ? 'Please enter a date as dd.mm.yyyy.' : ''); });
                 iso.addEventListener('change', function () { typed.value = shown(iso.value); typed.setCustomValidity(''); });
-                open.addEventListener('click', function () { try { iso.showPicker(); } catch (e) { typed.focus(); } });
+                // A click anywhere in the field opens the calendar, so nobody has to type.
+                [open, typed].forEach(function (el) { el.addEventListener('click', function () { try { iso.showPicker(); } catch (e) { typed.focus(); } }); });
             });
+            document.querySelectorAll('input[type="time"]').forEach(function (el) { el.addEventListener('click', function () { try { el.showPicker(); } catch (e) { /* It is typed there. */ } }); });
             var zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
             document.querySelectorAll('[data-local-time-form] input[name="tz"]').forEach(function (el) { el.value = zone; });
         })();

@@ -67,12 +67,12 @@ export const datesLine = (slots: readonly { starts_at: string; any_time?: boolea
 import type { StatusTone } from '@collabhub/ui';
 import { t, type MessageKey } from '@collabhub/i18n';
 
-/** The colour of a booking's status, always on glass (user decision 2026-12-30): requested orange, confirmed white, delivered in the accent, completed green, declined and no-show red, expired and cancelled faded. */
+/** The colour of a booking's status, always on glass (user decision 2026-12-30): requested orange, confirmed green, delivered in the accent, completed bright white, declined and no-show red, expired and cancelled faded. */
 export function statusTone(status: string): StatusTone {
   if (['requested', 'waitlisted', 'disputed'].includes(status)) return 'warning';
-  if (status === 'confirmed') return 'bright';
   if (['checked_in', 'delivered'].includes(status)) return 'accent';
-  if (status === 'completed') return 'positive';
+  if (status === 'confirmed') return 'positive';
+  if (status === 'completed') return 'bright';
   return ['expired', 'cancelled'].includes(status) ? 'neutral' : 'negative';
 }
 

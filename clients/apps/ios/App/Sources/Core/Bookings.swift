@@ -277,9 +277,9 @@ enum BookingText {
     static func tone(_ status: String) -> StatusTone {
         switch status {
         case "requested", "waitlisted", "disputed": return .warning
-        case "confirmed": return .bright
         case "checked_in", "delivered": return .accent
-        case "completed": return .positive
+        case "confirmed": return .positive
+        case "completed": return .bright
         case "expired", "cancelled": return .neutral
         default: return .negative
         }
@@ -330,8 +330,12 @@ enum BookingText {
         let zone = anyTime ? TimeZone(identifier: "UTC") ?? .current : .current
         let day = numbers(date, zone)
         if anyTime { return "\(day) · Any time" }
-        let time = date.formatted(Date.FormatStyle(timeZone: zone).locale(locale).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        return "\(day) · \(time)"
+        return "\(day) · \(time(date, zone))"
+    }
+
+    /// "19:30"
+    static func time(_ date: Date, _ zone: TimeZone = .current) -> String {
+        date.formatted(Date.FormatStyle(timeZone: zone).locale(locale).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
     static func moment(_ iso: String) -> String { slot(iso, anyTime: false) }

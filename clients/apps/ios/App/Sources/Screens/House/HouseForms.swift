@@ -354,9 +354,8 @@ struct SlotDraft: Identifiable, Equatable {
 }
 
 /// A day, always dd.mm.yyyy (user decision 2026-12-26): Apple's own small picker writes
-/// it with the month's name. A tap opens Apple's calendar below it.
+/// it with the month's name. A tap anywhere in the row opens Apple's calendar below it.
 private struct DayRow: View {
-    @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
     private let label: String
     @Binding private var day: Date
@@ -371,22 +370,7 @@ private struct DayRow: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack {
-                Text(label)
-                Spacer(minLength: 8)
-                Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
-                    Text(BookingText.numbers(day))
-                        .monospacedDigit()
-                        .foregroundStyle(isOpen ? theme.accent : theme.fg)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 34)
-                        .background(theme.surfaceRaised, in: Capsule())
-                        .opacity(isEnabled ? 1 : 0.5)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(label)
-                .accessibilityValue(BookingText.numbers(day))
-            }
+            PickerRow(label, value: BookingText.numbers(day), isOpen: $isOpen)
             if isOpen, isEnabled {
                 DatePicker(label, selection: $day, in: from..., displayedComponents: .date)
                     .datePickerStyle(.graphical)
@@ -397,6 +381,68 @@ private struct DayRow: View {
         .onChange(of: day) { old, new in
             if !Calendar.current.isDate(old, inSameDayAs: new) { withAnimation(.snappy) { isOpen = false } }
         }
+    }
+}
+
+/// A time: a tap anywhere in the row opens Apple's wheel below it, another one closes it
+/// (user decision 2026-12-30).
+struct TimeRow: View {
+    @Environment(\.isEnabled) private var isEnabled
+    private let label: String
+    @Binding private var time: Date
+    @State private var isOpen = false
+
+    init(_ label: String, time: Binding<Date>) {
+        self.label = label
+        _time = time
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            PickerRow(label, value: BookingText.time(time), isOpen: $isOpen)
+            if isOpen, isEnabled {
+                DatePicker(label, selection: $time, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "en_GB"))
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+/// The row of a day or a time, a button as a whole.
+private struct PickerRow: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    private let label: String
+    private let value: String
+    @Binding private var isOpen: Bool
+
+    init(_ label: String, value: String, isOpen: Binding<Bool>) {
+        self.label = label
+        self.value = value
+        _isOpen = isOpen
+    }
+
+    var body: some View {
+        Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
+            HStack {
+                Text(label).foregroundStyle(theme.fg)
+                Spacer(minLength: 8)
+                Text(value)
+                    .monospacedDigit()
+                    .foregroundStyle(isOpen ? theme.accent : theme.fg)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 34)
+                    .background(theme.surfaceRaised, in: Capsule())
+                    .opacity(isEnabled ? 1 : 0.5)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
     }
 }
 
@@ -423,7 +469,7 @@ struct SlotFields: View {
             Toggle("Any time", isOn: $draft.anyTime).tint(theme.switchOn).disabled(dateFixed).padding(.vertical, 10)
             line
             if !draft.anyTime {
-                DatePicker("Time", selection: $draft.date, displayedComponents: .hourAndMinute)
+                TimeRow("Time", time: $draft.date)
                     .disabled(dateFixed)
                     .padding(.vertical, 8)
                 line

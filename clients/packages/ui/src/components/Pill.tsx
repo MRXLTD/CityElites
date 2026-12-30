@@ -2,7 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx';
 
-/** How something stands, always on glass (user decision 2026-12-30): waits = orange, `bright` = settled, accent = delivered, done = green, off = red, `neutral` = over, faded, `brand` = our own lime whatever the accent (New). */
+/** How something stands, always on glass (user decision 2026-12-30): waits = orange, agreed = green, accent = delivered, `bright` = done, off = red, `neutral` = over, faded, `brand` = our own lime whatever the accent (New). */
 export const glassTones = {
   warning: 'glass glass-tone-warning',
   accent: 'glass glass-tone-accent',
@@ -17,7 +17,7 @@ export type StatusTone = keyof typeof glassTones;
 
 const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-control', {
   variants: {
-    /** `bar` matches the top bar's 48px buttons (status pills there). */
+    /** `bar` matches the top bar's 48px buttons: a status there never has a colour, only small tags do (user decision 2026-12-30). */
     size: { sm: 'px-2.5 py-1 text-2xs', bar: 'h-12 px-4 text-xs' },
     tone: {
       neutral: 'bg-surface-raised text-fg',
