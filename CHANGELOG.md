@@ -30,6 +30,7 @@ between two builds: those lines stand first and move under the next build's numb
 - A brand's Home on a desktop: the arrivals are smaller, so the next one can be seen, and they fade into the page instead of being cut off.
 - "No conversations here" and other notices of an empty list stand on the plain background, without a card around them.
 - City Elite is always in our own lime, the crown and the words, whatever accent a member chose. In light mode the words are black. On the iPhone with the next build.
+- Dark mode: every accent has one shade. Blue, purple, pink, red, orange and indigo no longer turn pale in words, icons, the menu and the crown. On the iPhone with the next build.
 - The mouse wheel zooms the maps.
 - The button "Show card" is now "Open card". On the iPhone with the next build.
 - Beside the menu, a page's buttons, the Back link and a profile's photo begin on the logo's line instead of at the very top.

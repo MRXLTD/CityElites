@@ -164,6 +164,7 @@ spec is not in the repo: ask the user.
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon and its title on the iPhone's Desk (in the text's colour, U) are the
   logo mark too. In the Club they stand in a row of their own above everybody else.
+- **In dark mode an accent has one shade, words and icons too, never a paler second one (U 2026-12-30)**; light mode's words are darker.
 - **City Elite is always our own lime, whatever accent a member chose (U 2026-12-30)**: the crown, its bubble (black crown) and the
   words (web `text-elite`, iOS `theme.eliteInk`; black on white in light mode, where only the crown stays lime). Not on the member card.
 - **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio: there
