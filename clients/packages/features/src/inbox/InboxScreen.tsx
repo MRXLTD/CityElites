@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Card, EmptyState, FilterChips, PageHeader, RedCount, cx, SkeletonConversations } from '@collabhub/ui';
+import { Avatar, Banner, EmptyState, FilterChips, PageHeader, RedCount, cx, SkeletonConversations } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatWhen } from '../format';
@@ -36,9 +36,7 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
             ))}
           </ul>
         ) : query.isSuccess ? (
-          <Card padding="none">
-            <EmptyState icon="chat" title={t(all.length ? 'inbox.noneHere' : 'inbox.emptyTitle')} body={t(all.length ? 'inbox.noneHereBody' : 'inbox.emptyBody')} />
-          </Card>
+          <EmptyState icon="chat" title={t(all.length ? 'inbox.noneHere' : 'inbox.emptyTitle')} body={t(all.length ? 'inbox.noneHereBody' : 'inbox.emptyBody')} />
         ) : null}
       </div>
     </div>

@@ -55,6 +55,9 @@ export function PhotoTile({ src, person, tag, tagState, title, detail, size = 'p
   );
 }
 
+/** Scrolled this far, an edge fades in full. */
+const FADES = 80;
+
 /**
  * Several large tiles in the place of one (who comes next, user decision
  * 2026-12-30): one after another to swipe, the next one looks in from the edge.
@@ -70,6 +73,9 @@ export function TileRow({ label, dotLabel, children }: { label: string; dotLabel
         ref={row}
         onScroll={(e) => {
           const el = e.currentTarget;
+          const left = el.scrollWidth - el.clientWidth - el.scrollLeft;
+          el.style.setProperty('--ch-before', Math.min(1, Math.max(0, el.scrollLeft) / FADES).toFixed(2));
+          el.style.setProperty('--ch-after', Math.min(1, Math.max(0, left) / FADES).toFixed(2));
           setIndex(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 ? children.length - 1 : Math.round(el.scrollLeft / step(el)));
         }}
         className="ch-tile-row tap no-scrollbar"

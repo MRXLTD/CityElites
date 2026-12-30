@@ -74,9 +74,7 @@ export function NotificationsScreen({ onBack, onSettings, onOpen }: { onBack: ()
         </Columns>
         ) : null}
         {q.isSuccess && !waiting.length && !earlier.length ? (
-          <Card padding="none">
-            <EmptyState icon="bell" title={t('activity.emptyTitle')} body={t('activity.emptyBody')} />
-          </Card>
+          <EmptyState icon="bell" title={t('activity.emptyTitle')} body={t('activity.emptyBody')} />
         ) : null}
       </div>
     </div>

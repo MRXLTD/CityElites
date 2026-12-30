@@ -164,6 +164,8 @@ spec is not in the repo: ask the user.
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon and its title on the iPhone's Desk (in the text's colour, U) are the
   logo mark too. In the Club they stand in a row of their own above everybody else.
+- **City Elite is always our own lime, whatever accent a member chose (U 2026-12-30)**: the crown, its bubble (black crown) and the
+  words (web `text-elite`, iOS `theme.eliteInk`; black on white in light mode, where only the crown stays lime). Not on the member card.
 - **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio: there
   is one intro line and the About tab (U 2026-12-26, see "Profiles").
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
@@ -180,9 +182,9 @@ spec is not in the repo: ask the user.
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
   Small ways out (Log out, Leave, Report) stand in the middle with a small arrow, all alike
   (U 2026-12-30: web `QuietLink`, iOS `QuietLabel`).
-- **What is chosen is the accent on glass, never a solid block of it (U 2026-12-30)**: tabs
-  (`ch-thumb`, iOS `theme.thumb`), menus (`ch-menu-on`), every pill or small card to choose (`ch-chip`, iOS
-  `choiceGlass(_:on:)`). Only buttons and ticks are solid. **In light mode lime words and icons are
+- **What is chosen: in the iPhone app the accent on glass, never a solid block of it; on the website, at
+  every size, the solid accent (U 2026-12-30)**: tabs (`ch-thumb`, iOS `theme.thumb`), menus (`ch-menu-on`), every pill or
+  small card to choose (`ch-chip`, iOS `choiceGlass(_:on:)`). Buttons and ticks are solid everywhere. **In light mode lime words and icons are
   black, never olive (U 2026-12-30)**: `accent` is for words, `action` for edges, dots, fills and the crown.
 - **No page ever shows a spinner or one grey block (U 2026-12-30)**: while it loads it shows its own
   layout in grey with a light passing over it (web `Skeleton*` in `Skeleton.tsx`, `PageHeader loading`; iOS
@@ -393,6 +395,7 @@ spec is not in the repo: ask the user.
   never `->delete()`.
 - Server words mirror the client's: `Status::label()`, `Reputation::words()`,
   `Offer::REWARD_LABELS`, `Offer::COLLABORATION_TYPES`.
+- The name above the title of an opened invitation or booking opens that profile (web `NameLink`), **never on a card, where it would be tapped by mistake** (U 2026-12-30).
 - On a desktop a booking has the other side's card first in the sidebar, and its buttons under the photo, above the brief (U 2026-12-30).
 - The booking page looks like the invitation (U): photos, brand, When, Where,
   Guests, Type, actions, brief, What you receive; **no timeline, on either side** (U 2026-12-26; the admin has it).
@@ -577,6 +580,7 @@ spec is not in the repo: ask the user.
   member's current name and photo (`subject_user_id`), `headline` + `action`. The bell counts new notifications, the
   Inbox unread messages (`GET /inbox/summary`); the chime is for messages only. iPhone builds before 0.19.0
   (`AppVersion::HAS_BELL`) get the old answers.
+- **A notice that a list is empty stands on the plain background, never on a card (U 2026-12-30)** (Home's large tile stays one).
 - **No list stands straight on the background (U 2026-12-26)**: rows are on a rounded surface, on the
   iPhone an inset grouped `List` with `theme.surface` behind its rows.
 - Messages lists only conversations someone has written in (U 2026-12-25); older
@@ -634,7 +638,7 @@ spec is not in the repo: ask the user.
   one the best new invitation), My Card in its finish, Eligible now on the accent,
   numbers with a large dim icon that open their lists; below, "Fresh, for you" with small cards. My Card wears its
   shimmer; no floating card here. A brand's
-  (`coming`, `club_faces`, `rating` in `GET /house/desk`): the next arrivals large, to swipe, The Club with faces, Scan,
+  (`coming`, `club_faces`, `rating` in `GET /house/desk`): the next arrivals large, to swipe (from tablets up two thirds as wide, the next one fading out at the edge, U 2026-12-30), The Club with faces, Scan,
   the requests by their faces (answered on their own page, not here), numbers, rating;
   below, "How it's going" and the **top three invitations** (U).
 - **Lists (U 2026-12-25)**: creators Upcoming, Requests, Delivery, Past; brands

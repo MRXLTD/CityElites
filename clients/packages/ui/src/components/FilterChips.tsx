@@ -46,7 +46,7 @@ export function FilterChips<T extends string>({ label, value, onValueChange, opt
 /** One of a few, as a pill that says which and opens the device's own small menu (the order in Discover). */
 export function ChipSelect<T extends string>({ label, value, onValueChange, options }: { label: string; value: T; onValueChange: (value: T) => void; options: readonly { value: T; label: string }[] }) {
   return (
-    <span className="ch-chip relative flex h-8 shrink-0 items-center rounded-control has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2">
+    <span className="ch-chip ch-chip-menu relative flex h-8 shrink-0 items-center rounded-control has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2">
       <span aria-hidden="true" className="ch-caps flex items-center gap-1.5 pl-4 pr-3 text-2xs">
         {options.find((o) => o.value === value)?.label}
         <Icon name="chevron" size="xs" className="rotate-90" />

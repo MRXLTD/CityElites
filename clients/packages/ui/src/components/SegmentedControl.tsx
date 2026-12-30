@@ -28,7 +28,7 @@ export interface SegmentedControlProps<T extends string> {
   iconsOnPhones?: boolean;
 }
 
-/** The iOS segmented control, 2rem high everywhere (user decision 2026-12-26); scrolls sideways when the options do not fit. The open one is the accent on dark, as in the phone app's menu, never a solid block of it (user decision 2026-12-30). */
+/** The iOS segmented control, 2rem high everywhere (user decision 2026-12-26); scrolls sideways when the options do not fit. The open one is a solid block of the accent; the glass is the iPhone app's (user decision 2026-12-30). */
 export function SegmentedControl<T extends string>({ value, onValueChange, options, label, block, iconsOnPhones }: SegmentedControlProps<T>) {
   const root = useRef<HTMLDivElement>(null);
   // The open segment stays in sight when the options scroll (only the control moves, never the page).
@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           {o.count && o.count > 0 ? (
             <span
               aria-label={o.countLabel}
-              className="-my-1 ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round bg-action-gradient px-1.5 text-2xs leading-none tracking-normal text-action-fg"
+              className="ch-count -my-1 ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round bg-action-gradient px-1.5 text-2xs leading-none tracking-normal text-action-fg"
             >
               {o.count > 99 ? '99+' : o.count}
             </span>

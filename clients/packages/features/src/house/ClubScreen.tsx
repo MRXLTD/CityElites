@@ -73,7 +73,7 @@ function Portrait({ m, feature, onOpen }: { m: ClubMember; feature?: boolean; on
 function Heading({ id, title, count, crown }: { id: string; title: string; count: number; crown?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      {crown ? <Icon name="logo" className="text-accent" /> : null}
+      {crown ? <Icon name="logo" className="text-brand" /> : null}
       <h2 id={id} className="font-display text-xl">{title}</h2>
       <span className="text-sm text-fg-muted">{figure(count)}</span>
     </div>

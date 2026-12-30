@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Column, Columns, Cover, Icon, Pill, QuietLink, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Cover, NameLink, Pill, QuietLink, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
@@ -95,10 +95,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   const cover = <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} flush={!beside} />;
   const heading = (
     <>
-      <button type="button" disabled={!onOpenBrand} onClick={() => onOpenBrand?.(inv.brand.username)} className="ch-caps mb-2 inline-flex items-center gap-2 text-xs text-accent outline-focus focus-visible:outline-2">
-        {inv.brand.name}
-        {onOpenBrand ? <Icon name="chevron" size="sm" /> : null}
-      </button>
+      <p className="ch-caps mb-2 text-xs text-accent"><NameLink name={inv.brand.name} onOpen={onOpenBrand ? () => onOpenBrand(inv.brand.username) : undefined} /></p>
       <h2 className="font-display text-3xl ch-head leading-tight tracking-tight">{inv.title}</h2>
     </>
   );

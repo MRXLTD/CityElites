@@ -253,11 +253,11 @@ struct StatusTag: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if isTop { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 10) }
+            if isTop { LogoMark(crown: theme.brand, bar: theme.brand).frame(height: 10) }
             Text(label)
         }
         .font(.caption)
-        .foregroundStyle(isTop ? theme.accent : theme.fgMuted)
+        .foregroundStyle(isTop ? theme.eliteInk : theme.fgMuted)
         .lineLimit(1)
         .fixedSize()
     }

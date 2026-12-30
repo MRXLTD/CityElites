@@ -33,6 +33,7 @@ export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './
 export { Stars } from './components/Stars';
 export { PageHeader, BarButton, ClockGlass, type PageHeaderProps } from './components/PageHeader';
 export { HeaderGlass } from './components/HeaderGlass';
+export { NameLink } from './components/NameLink';
 export { PhotoCard, type PhotoCardProps } from './components/PhotoCard';
 export { ActionTile, CardTile, ClubTile, NumberTile, PhotoTile, TileRow, Tiles, WideTile, type PhotoTileProps } from './components/Tiles';
 export { PortraitCard, type PortraitCardProps } from './components/PortraitCard';

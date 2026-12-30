@@ -160,7 +160,7 @@ export function HowItWorksScreen(nav: SiteNav) {
             <Reveal as="li" key={s} delay={i as 0 | 1 | 2 | 3} className="flex flex-col gap-3">
               {/* Only City Elite has the crown, the logo's own (user decision 2026-12-23). */}
               <span className="flex items-end gap-3">
-                {i === 3 ? <Icon name="logo" size="lg" className="text-accent" /> : null}
+                {i === 3 ? <Icon name="logo" size="lg" className="text-brand" /> : null}
                 <span className={cx('font-display ch-head leading-none', STANDING_SIZE[i])}>{t(`tier.${s}`)}</span>
               </span>
               <span className="max-w-xs text-sm leading-relaxed text-fg-muted">{t(STANDING_HINT[s])}</span>

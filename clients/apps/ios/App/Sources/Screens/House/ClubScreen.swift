@@ -98,7 +98,7 @@ struct ClubScreen: View {
 
     private func heading(_ title: String, _ count: Int, one: String, many: String, crown: Bool = false) -> some View {
         HStack(spacing: 8) {
-            if crown { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 16) }
+            if crown { LogoMark(crown: theme.brand, bar: theme.brand).frame(height: 16) }
             Text(title).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
             Text(String(count)).font(.subheadline).foregroundStyle(theme.fgMuted)
         }

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, PageHeader, PhotoCard, SegmentedControl, SkeletonCard } from '@collabhub/ui';
+import { Avatar, Banner, Button, EmptyState, PageHeader, PhotoCard, SegmentedControl, SkeletonCard } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel, statusTone } from '../format';
@@ -75,13 +75,11 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
           </div>
         ) : null}
         {query.isSuccess && items.length === 0 ? (
-          <Card padding="none">
-            {scope === 'upcoming' && side === 'influencer' && onBrowse ? (
-              <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
-            ) : (
-              <EmptyState icon="calendar" title={t('bookings.emptyTitle', { scope: scopeName(scope) })} body={t('bookings.emptyBody')} />
-            )}
-          </Card>
+          scope === 'upcoming' && side === 'influencer' && onBrowse ? (
+            <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
+          ) : (
+            <EmptyState icon="calendar" title={t('bookings.emptyTitle', { scope: scopeName(scope) })} body={t('bookings.emptyBody')} />
+          )
         ) : null}
       </div>
     </div>

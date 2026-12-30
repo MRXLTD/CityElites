@@ -11,7 +11,7 @@ export interface PageHeaderProps {
   title: string;
   subtitle?: string;
   /** A short accent line above the title, for example the brand or section. */
-  eyebrow?: string;
+  eyebrow?: ReactNode;
   /** Shows a back button in the bar when provided. */
   onBack?: () => void;
   backLabel?: string;

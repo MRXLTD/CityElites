@@ -63,7 +63,7 @@ export function Avatar({ name, src, size = 'md', elite, className }: AvatarProps
 
 function Crown({ className, mark }: { className: string; mark: string }) {
   return (
-    <span aria-hidden="true" className={cx('absolute flex items-center justify-center rounded-round bg-action text-action-fg ring-2 ring-bg', className)}>
+    <span aria-hidden="true" className={cx('absolute flex items-center justify-center rounded-round ch-elite-bubble ring-2 ring-bg', className)}>
       <MarkIcon className={mark} />
     </span>
   );

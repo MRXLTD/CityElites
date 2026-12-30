@@ -149,29 +149,20 @@
   .ch-columns > :only-child, .ch-column-across { grid-column: 1 / -1; }
 }
 @media (min-width: 72rem) { .ch-sheet-wide { max-width: 68rem; } }
-/* Whatever is chosen is the accent on dark glass, never a solid block of it: the open part of a
-   slider of tabs, a menu's page, a pill (user decision 2026-12-30). Buttons and ticks stay solid.
-   Lime words are black in light mode, so there the glass and its edge carry the colour. */
-.ch-thumb[data-state='on'], .ch-menu-on { background: var(--ch-color-bg); color: var(--ch-color-accent); box-shadow: inset 0 0 0 1px var(--ch-color-border-strong); }
-.ch-menu-on { background: color-mix(in srgb, var(--ch-color-fg) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-fg) 8%, transparent); }
-[data-scheme='light'] :is(.ch-thumb[data-state='on'], .ch-menu-on) { background: color-mix(in srgb, var(--ch-color-action) 30%, var(--ch-color-surface)); box-shadow: inset 0 0 0 1px var(--ch-color-action); }
+/* A tag on glass in the accent: lime words are black in light mode, so its edge carries the colour. */
 [data-scheme='light'] .glass-tone-accent { --ch-tone-edge: var(--ch-color-action); }
-/* Something to choose, as a pill or a small card of glass: a light from above, no blur (nothing passes behind it). */
-.ch-chip {
-  color: var(--ch-color-fg);
-  background: linear-gradient(color-mix(in srgb, var(--ch-color-fg) 8%, transparent), transparent 85%), color-mix(in srgb, var(--ch-color-surface) 85%, transparent);
-  box-shadow: inset 0 0 0 1px var(--ch-color-border), inset 0 1px 0 color-mix(in srgb, var(--ch-color-fg) 12%, transparent);
+/* Something to choose, as a pill or a small card; the chosen one, the open tab and the page one is on
+   are a solid block of the accent, at every size (user decision 2026-12-30: glass is the iPhone app's look). */
+.ch-chip { background: var(--ch-color-surface); color: var(--ch-color-fg); box-shadow: inset 0 0 0 1px var(--ch-color-border-strong); }
+.ch-chip-menu { background: var(--ch-color-fg); color: var(--ch-color-bg); box-shadow: none; }
+.ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']), .ch-thumb[data-state='on'], .ch-menu-on {
+  background: var(--ch-gradient-action); color: var(--ch-color-action-fg); box-shadow: none;
 }
-[data-scheme='light'] .ch-chip { background: linear-gradient(var(--ch-color-surface), color-mix(in srgb, var(--ch-color-surface) 55%, transparent)); box-shadow: inset 0 0 0 1px var(--ch-color-border-strong); }
-.ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']) {
-  color: var(--ch-color-accent);
-  background: linear-gradient(color-mix(in srgb, var(--ch-color-action) 18%, transparent), color-mix(in srgb, var(--ch-color-action) 7%, transparent)), color-mix(in srgb, var(--ch-color-surface) 85%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-action) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ch-color-action) 30%, transparent);
-}
-[data-scheme='light'] .ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']) {
-  background: linear-gradient(color-mix(in srgb, var(--ch-color-action) 45%, transparent), color-mix(in srgb, var(--ch-color-action) 22%, transparent)), var(--ch-color-surface);
-  box-shadow: inset 0 0 0 1px var(--ch-color-action);
-}
+.ch-thumb[data-state='on'] .ch-count { background: var(--ch-color-action-fg); color: var(--ch-color-action); }
+/* A name inside a line that leads somewhere of its own: easier to hit than its letters are high. */
+.ch-name-link { position: relative; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; }
+.ch-name-link::after { content: ''; position: absolute; inset: -0.5rem -0.25rem -0.25rem; }
+@media (hover: hover) { .ch-name-link:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* What is still loading: grey, with a light that passes over it (Skeleton.tsx; user decision 2026-12-30). */
 .ch-bone { position: relative; overflow: hidden; }
 .ch-bone::after {
@@ -331,6 +322,15 @@
 @media (width < 48rem) {
   .ch-tile-row { margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; border-radius: 0; }
   .ch-tile-slide { min-height: 15rem; }
+}
+/* Beside the menu: a good part of the next one shows, and it fades into the page on the side
+   where there is more, never cut off (user decision 2026-12-30). TileRow says how far it is scrolled. */
+@media (width >= 48rem) {
+  .ch-tile-row {
+    border-radius: 0;
+    mask-image: linear-gradient(to right, transparent, black calc(8rem * var(--ch-before, 0)), black calc(100% - 8rem * var(--ch-after, 1)), transparent);
+  }
+  .ch-tile-slide { flex-basis: 68%; }
 }
 /* Behind a number on Home: dim, and cut off by the tile at its right and its foot. */
 .ch-tile-icon { position: absolute; right: -1rem; bottom: -1.5rem; z-index: -1; color: color-mix(in srgb, var(--ch-color-fg) 9%, transparent); }
@@ -576,6 +576,10 @@
   .ch-drawer, .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
 }
 
+/* City Elite is our own lime whatever accent a member chose: the crown, its bubble, the words
+   (user decision 2026-12-30). On white the words are black, the crown stays lime. */
+@utility text-elite { color: var(--ch-color-brand); [data-scheme='light'] & { color: var(--ch-color-fg); } }
+.ch-elite-bubble { background: var(--ch-color-brand); color: black; }
 /* The logo mark (2026-12-19): a crown in the accent over a bar in the text
    colour (LogoMark, drawn from design/brand/crown.svg). */
 .ch-mark { display: inline-block; flex-shrink: 0; height: 1em; aspect-ratio: 653 / 436; }

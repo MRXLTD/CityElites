@@ -61,6 +61,9 @@ public struct Theme: Sendable, Hashable {
     /// mode a breath of the accent, as lime words are black there.
     public var thumb: Color { isDark ? store.colors.bg.color : store.colors.action.color.opacity(0.35) }
 
+    /// The words "City Elite": our own lime whatever accent the member chose, black on white (user decision 2026-12-30).
+    public var eliteInk: Color { isDark ? brand : fg }
+
     /// A shadow colour, following the accent where the token says so.
     public func color(_ ref: ColorRef) -> Color {
         switch ref {

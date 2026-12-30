@@ -136,6 +136,7 @@ export default async function ({ as, shot, step, expect }) {
     await card.waitFor({ state: 'detached' });
     await mia.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    await mia.locator('.ch-tiles').getByText('My Card').waitFor();
     const tile = await mia.getByRole('button', { name: 'My Card' }).filter({ visible: true }).evaluateAll((els) => els.map((el) => el.outerHTML).join(''));
     expect(/fbefc6/.test(tile), 'Home shows the gold card');
 

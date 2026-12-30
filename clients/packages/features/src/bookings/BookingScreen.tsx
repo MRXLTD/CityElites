@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, PageHeader, Pill, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, NameLink, PageHeader, Pill, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
@@ -140,7 +140,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill state={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
+      <PageHeader title={c.offer.title} eyebrow={<NameLink name={other} onOpen={onOpenProfile && username ? () => onOpenProfile(username) : undefined} />} onBack={onBack} backLabel={t('common.back')} actions={<Pill state={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
       <Columns layout="aside" gap="close" className="px-5 md:px-8">
         <Column>
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}

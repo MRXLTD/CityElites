@@ -179,10 +179,11 @@ public struct Avatar: View {
         let width = max(15, size * 0.3)
         // A line of the page's colour keeps it apart from the photo.
         let gap = max(1.5, (size / 36).rounded())
-        return LogoMark(crown: theme.actionFg, bar: theme.actionFg)
+        // Our own lime, whatever accent the member chose (user decision 2026-12-30).
+        return LogoMark(crown: .black, bar: .black)
             .frame(width: width * 0.62)
             .frame(width: width, height: width)
-            .background(theme.action, in: Circle())
+            .background(theme.brand, in: Circle())
             .padding(gap)
             .background(theme.bg, in: Circle())
             .offset(x: gap, y: -gap)
@@ -269,7 +270,7 @@ public struct PhotoTag: View {
 public struct StatusPill: View {
     @Environment(\.theme) private var theme
     private let text: String
-    /// City Elite's own: the crown, both in the accent.
+    /// City Elite's own: the crown, both in our own lime.
     private let elite: Bool
     private let tone: StatusTone?
 
@@ -284,14 +285,14 @@ public struct StatusPill: View {
             label.statusGlass(tone, theme: theme, onPhoto: false)
         } else {
             label
-                .foregroundStyle(elite ? theme.accent : theme.fg)
+                .foregroundStyle(elite ? theme.eliteInk : theme.fg)
                 .glassSurface(TokenShape(theme.radius.pill))
         }
     }
 
     private var label: some View {
         HStack(spacing: 6) {
-            if elite { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 11) }
+            if elite { LogoMark(crown: theme.brand, bar: theme.brand).frame(height: 11) }
             Text(text).controlLabel(size: 11).lineLimit(1)
         }
         .padding(.horizontal, 10)

@@ -147,7 +147,7 @@ export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove
       <div className="ch-profile-words flex min-w-0 flex-col items-start">
         {status ? (
           <Pill tone={top ? 'elite' : 'status'} className="mb-3 gap-1.5 md:hidden">
-            {top ? <Icon name="logo" size="xs" /> : null}
+            {top ? <Icon name="logo" size="xs" className="text-brand" /> : null}
             {status}
           </Pill>
         ) : null}
@@ -178,9 +178,9 @@ export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove
           {facts.map((x) => (
             <li key={x.label} className={cx('flex min-w-0 flex-col gap-1.5', x.only === 'wide' && 'max-md:hidden')}>
               <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
-              {/* Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23). */}
-              <span className={cx('flex items-center gap-1.5 whitespace-nowrap font-display text-xl leading-none tracking-tight', x.seal ? 'text-accent' : 'text-fg')}>
-                {x.seal ? <Icon name="logo" size="sm" /> : null}
+              {/* Only City Elite stands out: our own lime, with the logo's crown (user decisions 2026-12-23 and 30). */}
+              <span className={cx('flex items-center gap-1.5 whitespace-nowrap font-display text-xl leading-none tracking-tight', x.seal ? 'text-elite' : 'text-fg')}>
+                {x.seal ? <Icon name="logo" size="sm" className="text-brand" /> : null}
                 {x.value}
               </span>
             </li>

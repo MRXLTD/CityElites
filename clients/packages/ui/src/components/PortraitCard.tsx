@@ -43,7 +43,7 @@ export function PortraitCard({ name, src, status, elite, detail, size = 'grid', 
         <span aria-hidden="true" className="scrim-bottom absolute inset-0" />
         {status ? (
           <Pill tone={elite ? 'elite' : 'status'} className={cx('absolute gap-1.5', feature ? 'left-4 top-4 md:left-5 md:top-5' : 'left-3 top-3 md:left-4 md:top-4')}>
-            {elite ? <Icon name="logo" size="xs" /> : null}
+            {elite ? <Icon name="logo" size="xs" className="text-brand" /> : null}
             {status}
           </Pill>
         ) : null}
