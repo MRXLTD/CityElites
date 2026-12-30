@@ -86,6 +86,8 @@ struct ProfileTop: View {
     let p: Profile
     let width: CGFloat
     let slides: Slides
+    /// "3 locations" was tapped (user decision 2026-12-30).
+    let onPlaces: () -> Void
     /// The photo was tapped: one's own asks what to do, anybody else's opens.
     let onPhoto: () -> Void
 
@@ -140,7 +142,7 @@ struct ProfileTop: View {
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             if let real = p.realName { Text("(\(real))").font(.body).foregroundStyle(theme.fg) }
-            Text(whereabouts).font(.subheadline).foregroundStyle(theme.fgMuted)
+            whereabouts.font(.subheadline).foregroundStyle(theme.fgMuted)
             if let intro = p.intro { Text(intro).font(.body).foregroundStyle(theme.fg).padding(.top, 4) }
             if !p.niches.isEmpty {
                 Text(p.niches.joined(separator: " · ")).controlLabel(size: 10).foregroundStyle(theme.fgMuted).padding(.top, 6)
@@ -149,10 +151,21 @@ struct ProfileTop: View {
         }
     }
 
-    private var whereabouts: String {
-        let count = p.locations?.count ?? 0
-        let more = count > max(1, p.locations?.cities.count ?? 0) ? HouseText.count(count, "location", "locations") : nil
-        return ["@\(p.username)", p.place, more].compactMap { $0 }.joined(separator: " · ")
+    /// "@harbour-baths · Rīga · 3 locations": the last opens where they are.
+    private var whereabouts: some View {
+        let count: Int = p.locations?.count ?? 0
+        let more: String? = count > max(1, p.locations?.cities.count ?? 0) ? HouseText.count(count, "location", "locations") : nil
+        let who: String = ["@\(p.username)", p.place].compactMap { $0 }.joined(separator: " · ")
+        return HStack(spacing: 0) {
+            Text(more == nil ? who : who + " · ")
+            if let more {
+                Button(action: onPlaces) {
+                    Text(more).underline().foregroundStyle(theme.fg).padding(.vertical, 12).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -12)
+            }
+        }
     }
 
     private var open: String {

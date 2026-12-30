@@ -49,15 +49,18 @@ struct RootView: View {
                 .tag(AppTab.discover)
             page(.inbox, InboxScreen(showsCard: $showsCard, badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
-                .badge(badge.total)
+                .badge(badge.messages)
                 .tag(AppTab.inbox)
             page(.me, MeScreen(showsCard: $showsCard))
                 .tabItem { Label("Me", systemImage: "person") }
+                // Our team has answered (user decision 2026-12-30): a dot, the number is beside Member support.
+                .badge(badge.support > 0 ? Text(" ") : nil)
                 .tag(AppTab.me)
         }
         .fullScreenCover(isPresented: $showsCard) {
             MyCardScreen()
         }
+        .environment(badge)
         .task { await badge.watch(session) }
         .takesPush(badge, open: open)
         .task { await LaunchOptions.scrollPage() }
@@ -85,11 +88,11 @@ struct RootView: View {
         case .booking: to = .bookings
         case .invitation: to = .discover
         case .supportTicket: to = .me
-        case .profile: to = .home
+        case .profile, .notifications: to = .home
         default: to = .inbox
         }
         showsCard = false
-        opened = (tab: to, start: TabStart(route: route, showsUpdates: url.contains("tab=updates")))
+        opened = (tab: to, start: TabStart(route: route))
         generation[to, default: 0] += 1
         tab = to
     }

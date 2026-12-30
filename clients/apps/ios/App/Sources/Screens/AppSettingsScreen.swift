@@ -18,87 +18,10 @@ struct AppSettingsScreen: View {
         @Bindable var appearance = appearance
         PageScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Appearance")
-                        .controlLabel()
-                        .foregroundStyle(theme.fgMuted)
-                    TabSlider("Appearance", selection: $appearance.mode, options: AppearanceMode.allCases.map { (value: $0, label: $0.label) })
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Accent colour")
-                        .controlLabel()
-                        .foregroundStyle(theme.fgMuted)
-                    LazyVGrid(columns: swatchColumns, spacing: 14) {
-                        ForEach(Tokens.accents) { accent in
-                            Button {
-                                appearance.accentName = accent.name
-                            } label: {
-                                Circle()
-                                    .fill(accent.swatch.color)
-                                    .frame(width: 40, height: 40)
-                                    .overlay {
-                                        if appearance.accentName == accent.name {
-                                            Image(systemName: "checkmark")
-                                                .font(.system(size: 15, weight: .bold))
-                                                .foregroundStyle((theme.isDark ? accent.dark : accent.light).onFill.color)
-                                        }
-                                    }
-                                    .padding(3)
-                                    .overlay {
-                                        Circle().strokeBorder(appearance.accentName == accent.name ? theme.fg : Color.clear, lineWidth: 2)
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(accent.label)
-                            .accessibilityAddTraits(appearance.accentName == accent.name ? .isSelected : [])
-                        }
-                    }
-                    if UIApplication.shared.supportsAlternateIcons {
-                        Button {
-                            iconFollowsAccent.toggle()
-                        } label: {
-                            HStack(spacing: 12) {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(iconFollowsAccent ? theme.action : Color.clear)
-                                    .strokeBorder(iconFollowsAccent ? Color.clear : theme.fgMuted, lineWidth: 1.5)
-                                    .frame(width: 24, height: 24)
-                                    .overlay {
-                                        if iconFollowsAccent {
-                                            Image(systemName: "checkmark")
-                                                .font(.system(size: 13, weight: .bold))
-                                                .foregroundStyle(theme.actionFg)
-                                        }
-                                    }
-                                Text("Apply to app icon")
-                                    .foregroundStyle(theme.fg)
-                                Spacer(minLength: 0)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 6)
-                        .accessibilityAddTraits(iconFollowsAccent ? .isSelected : [])
-                    }
-                }
-
+                part { look($appearance.mode) }
                 if let me {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Notifications")
-                            .controlLabel()
-                            .foregroundStyle(theme.fgMuted)
-                        PushSwitch()
-                        Toggle(isOn: Binding(get: { me.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Sound")
-                                Text("Play a chime when a new message arrives.")
-                                    .font(.footnote)
-                                    .foregroundStyle(theme.fgMuted)
-                            }
-                        }
-                        .tint(theme.action)
-                    }
-                    if let kinds = me.notifications, !kinds.isEmpty { NoticeSwitches(kinds: kinds) }
+                    part { alerts(me) }
+                    if let kinds = me.notifications, !kinds.isEmpty { part { NoticeChoices(kinds: kinds) } }
                 }
             }
             .padding(20)
@@ -116,6 +39,61 @@ struct AppSettingsScreen: View {
         .onChange(of: iconFollowsAccent) { AccentIcon.follow(appearance.accentName) }
     }
 
+    private func look(_ mode: Binding<AppearanceMode>) -> some View {
+        SettingsBlock("Appearance") {
+            VStack(alignment: .leading, spacing: 18) {
+                TabSlider("Appearance", selection: mode, options: AppearanceMode.allCases.map { (value: $0, label: $0.label) })
+                Divider().overlay(theme.border)
+                Text("Accent colour").foregroundStyle(theme.fg)
+                LazyVGrid(columns: swatchColumns, spacing: 14) {
+                    ForEach(Tokens.accents) { accent in swatch(accent) }
+                }
+                if UIApplication.shared.supportsAlternateIcons {
+                    Checkbox("Apply to app icon", isOn: $iconFollowsAccent)
+                }
+            }
+        }
+    }
+
+    private func swatch(_ accent: AccentToken) -> some View {
+        let isOn: Bool = appearance.accentName == accent.name
+        return Button { appearance.accentName = accent.name } label: {
+            Circle()
+                .fill(accent.swatch.color)
+                .frame(width: 38, height: 38)
+                .overlay {
+                    if isOn {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle((theme.isDark ? accent.dark : accent.light).onFill.color)
+                    }
+                }
+                .padding(3)
+                .overlay { Circle().strokeBorder(isOn ? theme.fg : Color.clear, lineWidth: 2) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accent.label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func alerts(_ me: Me) -> some View {
+        SettingsBlock("Notifications") {
+            VStack(alignment: .leading, spacing: 14) {
+                PushSwitch()
+                Divider().overlay(theme.border)
+                Toggle(isOn: Binding(get: { me.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sound")
+                        Text("Play a chime when a new message arrives.")
+                            .font(.footnote)
+                            .foregroundStyle(theme.fgMuted)
+                    }
+                }
+                .tint(theme.switchOn)
+            }
+        }
+    }
+
     private func saveSound(_ on: Bool) async {
         guard let api = session.api else { return }
         do {
@@ -124,6 +102,30 @@ struct AppSettingsScreen: View {
             if on { Chime.play() }
         } catch {
             session.handle(error)
+        }
+    }
+}
+
+/// Settings that belong together, on a raised surface with their name above (user decision 2026-12-30).
+struct SettingsBlock<Content: View>: View {
+    @Environment(\.theme) private var theme
+    private let title: String
+    private let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).controlLabel(size: 11).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+            content
+                .foregroundStyle(theme.fg)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(theme.surface, in: TokenShape(theme.radius.lg))
+                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
         }
     }
 }

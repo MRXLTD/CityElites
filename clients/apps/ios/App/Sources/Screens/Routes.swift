@@ -23,6 +23,7 @@ enum AppRoute: Hashable {
     case server
     case leave
     case support
+    case notifications
     case supportTicket(String)
 }
 
@@ -39,10 +40,9 @@ private struct OpenRouteKey: EnvironmentKey {
     static let defaultValue = OpenRoute()
 }
 
-/// Where a tab begins when a notice was tapped: a page on top of its list, or the Inbox on its Updates.
+/// Where a tab begins when a notice was tapped: a page on top of its list.
 struct TabStart: Equatable {
     var route: AppRoute?
-    var showsUpdates = false
 }
 
 private struct TabStartKey: EnvironmentKey {
@@ -107,7 +107,8 @@ private struct AppRoutes: ViewModifier {
         case .legal(let page): return LegalScreen(page: page).boxed()
         case .server: return ServerCheckScreen().boxed()
         case .leave: return LeaveScreen().boxed()
-        case .support: return SupportNewScreen().boxed()
+        case .support: return SupportScreen().boxed()
+        case .notifications: return NotificationsScreen().boxed()
         case .supportTicket(let code): return SupportThreadScreen(code: code).boxed()
         }
     }

@@ -15,11 +15,11 @@ enum SetupStep: String {
         case .password: return "Create a password"
         case .photo: return brand ? "Your pictures" : "Your photos"
         case .name: return "Your name"
-        case .socials: return "Your accounts"
+        case .socials: return "Your social media profiles"
         case .birthday: return "Your birthday"
         case .phone: return "Your number"
         case .location: return "First location"
-        case .contact: return "Contact person"
+        case .contact: return "How we reach you"
         }
     }
 
@@ -31,7 +31,7 @@ enum SetupStep: String {
                 ? "Add at least 1, up to 5: your logo or photos of your place. Creators see the main one on every invitation."
                 : "Add at least 1, up to 5. Brands see the main one next to your name, so choose one that shows your face."
         case .name: return "What you’re called, and where you create."
-        case .socials: return "Add the accounts you create on, at least one. We count your followers ourselves."
+        case .socials: return "Add the ones you create on, at least one. We count your followers ourselves."
         case .birthday: return "Members are 18 or older. Only our team sees the date."
         case .phone: return "For urgent questions about a booking. Only our team sees it."
         case .location: return "Where creators visit you. You can add more later."
@@ -428,7 +428,7 @@ private struct NameStep: View {
 
     @State private var name: String
     @State private var knownAs: String
-    @State private var cities: [AccountData.City]
+    @State private var city: AccountData.City?
     @State private var username: UsernameChoice
 
     init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
@@ -437,7 +437,7 @@ private struct NameStep: View {
         self.changed = changed
         _name = State(initialValue: account.user.name)
         _knownAs = State(initialValue: account.knownAs ?? "")
-        _cities = State(initialValue: account.cities)
+        _city = State(initialValue: account.cities.first)
         _username = State(initialValue: UsernameChoice(account))
     }
 
@@ -446,110 +446,22 @@ private struct NameStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             FilledField("Name") {
-                TextField("", text: $name).textContentType(.name).submitLabel(.done)
+                TextField("Name Surname", text: $name).textContentType(.name).submitLabel(.done).accessibilityLabel("Name")
             }
             VStack(alignment: .leading, spacing: 8) {
                 FilledField("Known as") {
-                    TextField("", text: $knownAs).textContentType(.nickname).submitLabel(.done)
+                    TextField("Nickname", text: $knownAs).accessibilityLabel("Known as").textContentType(.nickname).submitLabel(.done)
                 }
                 Text("Optional. Shown first, with your name below it on your profile.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
             UsernameField(choice: username)
-            CityPicker(cities: $cities, max: account.maxCities)
-            NextStep(step: .name, last: last, ready: !called.isEmpty && !cities.isEmpty && username.isReady) {
+            CityField(city: $city, boxed: true)
+            NextStep(step: .name, last: last, ready: !called.isEmpty && city != nil && username.isReady) {
                 let nick = knownAs.trimmingCharacters(in: .whitespacesAndNewlines)
                 _ = try await AccountAPI.update(AccountPatch(name: called, knownAs: nick, username: username.change), session)
-                changed(try await AccountAPI.cities(cities.map(\.id), session))
+                if let city { changed(try await AccountAPI.cities([city.id], session)) }
             }
         }
-    }
-}
-
-/// Up to three cities, the first is home; found by name.
-private struct CityPicker: View {
-    @Environment(\.theme) private var theme
-    @Environment(Session.self) private var session
-    @Binding var cities: [AccountData.City]
-    let max: Int
-
-    @State private var query = ""
-    /// Nothing before the first search.
-    @State private var found: [AccountData.City]?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Cities").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                if cities.isEmpty {
-                    Text("No cities yet. Add at least one.").font(.subheadline).foregroundStyle(theme.fgMuted)
-                } else {
-                    Rows(items: cities) { city in row(city) }
-                }
-            }
-            if cities.count < max {
-                FilledField("Add a city") {
-                    TextField("", text: $query)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                }
-                results
-            } else {
-                Text("You have \(max) cities. Remove one to add another.").font(.footnote).foregroundStyle(theme.fgMuted)
-            }
-        }
-        .task(id: query) { await search() }
-    }
-
-    private func row(_ city: AccountData.City) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "mappin").foregroundStyle(theme.accent).accessibilityHidden(true)
-            Text(city.label).foregroundStyle(theme.fg).lineLimit(1)
-            Spacer(minLength: 8)
-            if city.id == cities.first?.id {
-                Pill("Home", tone: .accent)
-            } else {
-                symbol("house", "Make \(city.name) your home city") { cities = [city] + cities.filter { $0.id != city.id } }
-            }
-            symbol("xmark", "Remove \(city.name)") { cities.removeAll { $0.id == city.id } }
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .frame(minHeight: 50)
-    }
-
-    private func symbol(_ name: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name).font(.subheadline).foregroundStyle(theme.fgMuted).frame(width: 44, height: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    @ViewBuilder
-    private var results: some View {
-        if let found {
-            let new = found.filter { result in !cities.contains { $0.id == result.id } }
-            if new.isEmpty {
-                Text("No city by that name.").font(.subheadline).foregroundStyle(theme.fgMuted)
-            } else {
-                Rows(items: new) { city in
-                    AddRow(title: city.label, detail: nil) {
-                        cities.append(city)
-                        query = ""
-                    }
-                }
-            }
-        }
-    }
-
-    private func search() async {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        guard text.count >= 2 else { found = nil; return }
-        try? await Task.sleep(for: .milliseconds(300))
-        guard !Task.isCancelled else { return }
-        let answer = (try? await AccountAPI.searchCities(text, session)) ?? []
-        if !Task.isCancelled { found = answer }
     }
 }
 
@@ -561,8 +473,6 @@ private struct SocialsStep: View {
     let changed: (AccountData) -> Void
 
     @State private var handles: [String: String]
-    @State private var busy = false
-    @State private var failure: String?
 
     init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
         self.account = account
@@ -576,36 +486,20 @@ private struct SocialsStep: View {
             VStack(spacing: 10) {
                 ForEach(account.platforms, id: \.self) { platform in row(platform) }
             }
-            if let failure { FormMessage(failure) }
-            NextStep(step: .socials, last: last, ready: !account.socials.isEmpty)
+            NextStep(step: .socials, last: last, ready: !account.socialItems(handles).isEmpty) {
+                changed(try await AccountAPI.socials(account.socialItems(handles), session))
+            }
         }
     }
 
     private func row(_ platform: String) -> some View {
-        let saved = account.socials.first { $0.platform == platform }?.username ?? ""
-        let handle = Binding(get: { handles[platform] ?? "" }, set: { handles[platform] = $0 })
-        return HandleRow(platform: platform, handle: handle, saved: saved, busy: busy) {
-            Task { await run { try await AccountAPI.socials(account.socialItems(handles), session) } }
-        }
-        .foregroundStyle(theme.fg)
-        .tint(theme.accent)
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .frame(minHeight: 50)
-        .background(theme.surface, in: TokenShape(theme.radius.control))
-        .overlay { TokenShape(theme.radius.control).strokeBorder(theme.border, lineWidth: 1) }
-    }
-
-    private func run(_ work: () async throws -> AccountData) async {
-        busy = true
-        failure = nil
-        defer { busy = false }
-        do {
-            changed(try await work())
-        } catch {
-            session.handle(error)
-            failure = error.localizedDescription
-        }
+        SocialField(platform: platform, handle: Binding(get: { handles[platform] ?? "" }, set: { handles[platform] = $0 }))
+            .foregroundStyle(theme.fg)
+            .tint(theme.accent)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
+            .background(theme.surface, in: TokenShape(theme.radius.control))
+            .overlay { TokenShape(theme.radius.control).strokeBorder(theme.border, lineWidth: 1) }
     }
 }
 
@@ -787,10 +681,10 @@ private struct ContactStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            FilledField("Contact person") {
+            FilledField("Your name") {
                 TextField("", text: $name).textContentType(.name).submitLabel(.done)
             }
-            PhoneField(label: "Contact phone", phone: $phone, boxed: true)
+            PhoneField(label: "Phone number", phone: $phone, boxed: true)
             NextStep(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty) {
                 changed(try await AccountAPI.update(AccountPatch(contactName: called, contactPhone: phone), session))
             }

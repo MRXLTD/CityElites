@@ -10,6 +10,8 @@ struct EditAboutScreen: View {
     @State private var about: AboutData?
     @State private var failure: String?
     @State private var editing: AboutEdit?
+    @State private var words = ""
+    @State private var saves = BlockSaves()
 
     var body: some View {
         List {
@@ -75,10 +77,13 @@ struct EditAboutScreen: View {
 
     private func more(_ a: AboutData) -> some View {
         Section {
-            CountedField(label: "Anything else", saved: a.more ?? "", max: a.maxMore, lines: 4 ... 10, isLine: false) { text in
-                about = try await AboutAPI.save(AboutPatch(more: text), session)
+            CountedField(label: "Anything else", text: $words, max: a.maxMore, lines: 4 ... 10, isLine: false)
+                .listRowBackground(theme.surface)
+            SaveRow(block: "more", saves: saves, changed: words.trimmingCharacters(in: .whitespacesAndNewlines) != a.more ?? "") {
+                let new = try await AboutAPI.save(AboutPatch(more: words.trimmingCharacters(in: .whitespacesAndNewlines)), session)
+                about = new
+                words = new.more ?? ""
             }
-            .listRowBackground(theme.surface)
         } header: {
             header(a.hasHours ? "More about us" : "More about me")
         } footer: {
@@ -119,7 +124,10 @@ struct EditAboutScreen: View {
 
     private func load() async {
         do {
-            about = try await AboutAPI.load(session)
+            let first = about == nil
+            let loaded = try await AboutAPI.load(session)
+            about = loaded
+            if first { words = loaded.more ?? "" }
             failure = nil
         } catch {
             guard !(error is CancellationError) else { return }
@@ -375,7 +383,7 @@ private struct AboutHoursForm: View {
         return HStack(spacing: 8) {
             Toggle(name, isOn: Binding(get: { isOpen }, set: { open(i, $0) }))
                 .labelsHidden()
-                .tint(theme.accent)
+                .tint(theme.switchOn)
             Text(String(name.prefix(3))).padding(.leading, 6).accessibilityHidden(true)
             Spacer(minLength: 4)
             if isOpen {

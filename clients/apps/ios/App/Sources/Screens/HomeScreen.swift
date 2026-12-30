@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The creator's Home, a mosaic of tiles like the web's (user decision
 /// 2026-12-26): the next booking large (with Show card on the visit day), My
-/// Card in its finish, the figures that open their lists and two new
-/// invitations; the other open ones in a row below.
+/// Card in its finish and light, the figures that open their lists, and below
+/// them "Fresh, for you": the newest invitations as tall cards (user decisions
+/// 2026-12-30).
 struct HomeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -19,12 +20,12 @@ struct HomeScreen: View {
     @State private var invitations: [Invitation]?
     @State private var card: MemberCardData?
     @State private var loaded = false
-    @State private var path: [AppRoute] = []
+    @State private var path: [AppRoute] = LaunchOptions.showsNotifications ? [.notifications] : []
 
     var body: some View {
         NavigationStack(path: $path) {
             HeaderPage(greeting) {
-                myself
+                HomeActions(path: $path)
             } content: {
                 page
             }
@@ -36,20 +37,6 @@ struct HomeScreen: View {
         }
     }
 
-    /// Their own photo beside the greeting: it opens their profile.
-    @ViewBuilder
-    private var myself: some View {
-        let name: String = session.shown?.displayName ?? Sample.member
-        Button {
-            path.append(.profile(session.shown?.username ?? Sample.handle))
-        } label: {
-            Avatar(name: name, imageURL: session.shown?.imageUrl.url, size: 44, elite: session.shown?.elite == true)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Your profile")
-    }
-
     /// This week's first, without the one that is booked next.
     private var offered: [Invitation] {
         let all = (invitations ?? []).filter { $0.code != next?.offer.code }
@@ -58,21 +45,43 @@ struct HomeScreen: View {
 
     /// With nothing booked an invitation takes the large tile.
     private var lead: Invitation? { loaded && next == nil ? offered.first : nil }
-    private var others: [Invitation] { lead == nil ? offered : Array(offered.dropFirst()) }
+    private var others: [Invitation] { Array((lead == nil ? offered : Array(offered.dropFirst())).prefix(2)) }
 
     private var page: some View {
         VStack(alignment: .leading, spacing: 28) {
             PushCard()
+            if session.me?.languagesMissing == true { languages }
             VStack(spacing: TileHeight.gap) {
                 part { hero }
                 part { cardRow }
                 part { numberRow }
-                part { photoRow }
             }
-            if others.count > 2 { part { more } }
+            if !others.isEmpty { part { fresh } }
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 32)
+    }
+
+    /// Until it is filled in: brands look for the languages of the content (user decision 2026-12-30).
+    private var languages: some View {
+        NavigationLink(value: AppRoute.account) {
+            HStack(spacing: 14) {
+                Image(systemName: "globe").font(.title3).foregroundStyle(theme.accent).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Which languages do you create in?").font(.headline).foregroundStyle(theme.fg)
+                    Text("Add them to your profile, so the right invitations find you.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+            }
+            .padding(16)
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+            .contentShape(TokenShape(theme.radius.lg))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -92,7 +101,7 @@ struct HomeScreen: View {
             }
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
-                PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", title: lead.title, detail: lead.brand.name, hero: true)
+                PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", title: lead.title, detail: [lead.brand.name, lead.nextDay].compactMap { $0 }.joined(separator: " · "), hero: true)
             }
             .buttonStyle(.plain)
         } else if loaded {
@@ -106,17 +115,18 @@ struct HomeScreen: View {
 
     /// The account's own, so a new choice in Card settings shows here at once.
     private var finish: String { session.shown?.cardFinish ?? card?.finish ?? "" }
+    private var shimmer: String { session.shown?.cardShimmer ?? card?.shimmer ?? "matte" }
 
     private var cardRow: some View {
         HStack(alignment: .top, spacing: TileHeight.gap) {
             Button { showsCard = true } label: {
-                CardTile("My Card", status: card?.tierLabel ?? "", number: card?.numberInBlocks ?? "", finish: finish, elite: card?.isElite == true)
+                CardTile("My Card", status: card?.tierLabel ?? "", number: card?.numberInBlocks ?? "", finish: finish, shimmer: shimmer, seed: session.shown?.username ?? Sample.handle, elite: card?.isElite == true)
             }
             .buttonStyle(.plain)
             .accessibilityValue(Tokens.cardFinishes.first { $0.name == finish }?.label ?? "")
             VStack(spacing: TileHeight.gap) {
                 number(invitations?.count, "Eligible now", accent: true) { open(nil) }
-                number(counts?.requests, "Requests") { open(.requests) }
+                number(counts?.requests, "Requests", "paperplane") { open(.requests) }
             }
         }
     }
@@ -126,57 +136,30 @@ struct HomeScreen: View {
         HStack(spacing: TileHeight.gap) { upcoming; done }
     }
 
-    /// Up to two invitations; one alone takes the whole width.
-    @ViewBuilder
-    private var photoRow: some View {
-        let shown = Array(others.prefix(2))
-        if !shown.isEmpty {
-            HStack(alignment: .top, spacing: TileHeight.gap) {
-                ForEach(shown) { photo($0) }
-            }
-        }
-    }
+    private var upcoming: some View { number(counts?.upcoming, "Upcoming", "calendar") { open(.upcoming) } }
+    private var done: some View { number(completed, "Completed", "checkmark") { open(.past) } }
 
-    private var upcoming: some View { number(counts?.upcoming, "Upcoming") { open(.upcoming) } }
-    private var done: some View { number(completed, "Completed") { open(.past) } }
-
-    private func photo(_ item: Invitation) -> some View {
-        NavigationLink(value: AppRoute.invitation(item.code)) {
-            PhotoTile(image: item.imageURLs.first, tag: item.isNew ? "New" : "For you", title: item.title, detail: item.brand.name)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func number(_ value: Int?, _ label: String, accent: Bool = false, action: @escaping () -> Void) -> some View {
+    private func number(_ value: Int?, _ label: String, _ systemImage: String? = nil, accent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            NumberTile(value.map(String.init) ?? "–", label, accent: accent)
+            NumberTile(value.map(String.init) ?? "–", label, systemImage: systemImage, accent: accent)
         }
         .buttonStyle(.plain)
     }
 
-    private var more: some View {
-        let rest = Array(others.dropFirst(2).prefix(8))
-        return VStack(alignment: .leading, spacing: 12) {
+    private var fresh: some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                SectionTitle("Open invitations")
+                SectionTitle("Fresh, for you")
                 Spacer()
                 Button("See all") { open(nil) }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                // Grid-sized cards: two in view, a third peeking.
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(rest) { item in
-                        NavigationLink(value: AppRoute.invitation(item.code)) {
-                            InvitationCard(invitation: item, compact: true)
-                                .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            HStack(alignment: .top, spacing: TileHeight.gap) {
+                ForEach(others) { InvitationLink(invitation: $0, shape: .tall) }
+                // One alone stays as wide as one of two.
+                if others.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
             }
-            .scrollClipDisabled()
         }
     }
 
@@ -193,11 +176,13 @@ struct HomeScreen: View {
             async let upcoming = BookingsAPI.list("upcoming", session: session)
             async let past = BookingsAPI.total("past", session: session)
             async let open = InvitationsAPI.list(eligibleOnly: true, query: "", session: session)
+            async let saved: Void = SavedBrands.shared.load(session)
             // The large tile first.
             next = try await upcoming.first
             counts = try await numbers
             completed = try await past
             if let found = try? await open { invitations = found }
+            await saved
         } catch {
             session.handle(error)
         }

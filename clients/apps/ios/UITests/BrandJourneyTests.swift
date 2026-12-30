@@ -20,19 +20,20 @@ final class BrandJourneyTests: JourneyTestCase {
 
     private let address = "brand@sandbox.test"
 
-    func test1DeskAndScanner() throws {
+    func test1HomeAndScanner() throws {
         try step("Log in") {
             try logIn(as: address, until: text(containing: " waiting"))
         }
 
-        // 1. The Desk: figures, arrivals, a request.
-        step("Desk") {
-            XCTAssertTrue(title("Harbour Kitchen").exists, "The Desk is titled with the brand")
-            XCTAssertFalse(button(beginning: "Activity").exists, "The Desk has no bell")
-            shot("02-desk")
+        // 1. Home: figures, arrivals, a request.
+        step("Home") {
+            XCTAssertTrue(title("Harbour Kitchen").exists, "Home is titled with the brand")
+            XCTAssertTrue(button(beginning: "Notifications").exists, "Home has the bell")
+            XCTAssertTrue(button("Your profile").exists, "And the brand's own photo")
+            shot("02-home")
             let request = text(containing: "Leo Eats")
-            XCTAssertTrue(request.waitForExistence(timeout: 10), "Leo's request should wait on the Desk")
-            shotScrolled("02b-desk-scrolled", short: true)
+            XCTAssertTrue(request.waitForExistence(timeout: 10), "Leo's request should wait on Home")
+            shotScrolled("02b-home-scrolled", short: true)
         }
 
         // 2. Checking Mia in: the scanned card, then the typed number.
@@ -211,15 +212,12 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 7. The Club, a creator, an invitation to them.
         step("The Club and inviting") {
-            openTab("Desk")
-            let club = text(containing: "The Club")
+            openTab("Home")
+            // A tile of its own (user decision 2026-12-30).
+            let club = button(beginning: "The Club")
             scrollTo(club)
-            shot("22-desk-club")
-            // "See all" beside the heading: the one after the requests'.
-            let links = app.buttons.matching(NSPredicate(format: "label ==[c] 'See all'"))
-            let link = links.element(boundBy: links.count - 1)
-            scrollTo(link)
-            link.tap()
+            shot("22-home-club")
+            club.tap()
             XCTAssertTrue(text(containing: "1 City Elite").waitForExistence(timeout: 20), "City Elites should have a row of their own")
             XCTAssertTrue(app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch.exists, "The Club should load")
             shot("23-club")
@@ -261,7 +259,7 @@ final class BrandJourneyTests: JourneyTestCase {
     func test4InboxAndMe() throws {
         try stillIn(as: address, until: text(containing: "The Club"))
 
-        // 8. The Inbox: a message, then updates.
+        // 8. The Inbox: a message; then what happened, behind the bell.
         step("Inbox") {
             openTab("Inbox")
             // Only conversations someone has written in (user decision 2026-12-25): Mia's, so the list is short.
@@ -282,13 +280,13 @@ final class BrandJourneyTests: JourneyTestCase {
             // may still hold the thread's long poll (20 s) before this list.
             let sent = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Hello from the brand journey'")).firstMatch
             XCTAssertTrue(sent.waitForExistence(timeout: 45), "The Inbox should show the message just sent")
-            swipeThrough(["Messages": "Messages", "Updates": "Updates"], shot: "29b-inbox-swiped")
-            segment("Updates").tap()
-            let update = app.collectionViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' OR label CONTAINS[c] 'Mia Travels' OR label CONTAINS[c] 'No updates yet'")).firstMatch
-            XCTAssertTrue(update.waitForExistence(timeout: 20), "Updates should list or say there are none")
-            sleep(1)
-            assertRunning("Updates")
-            shot("30-updates")
+            openTab("Home")
+            button(beginning: "Notifications").tap()
+            XCTAssertTrue(title("Notifications").waitForExistence(timeout: 20), "The bell should open the notifications")
+            sleep(2)
+            assertRunning("Notifications")
+            shot("30-notifications")
+            back()
         }
 
         // 9. Me: profile, account, locations, settings, log out.
@@ -327,7 +325,7 @@ final class BrandJourneyTests: JourneyTestCase {
             hideKeyboard()
             scrollTo(result)
             result.tap()
-            XCTAssertTrue(text(containing: "3 of").waitForExistence(timeout: 20), "The location should be added")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Remove' AND label CONTAINS[c] 'Augusta'")).firstMatch.waitForExistence(timeout: 20), "The location should be added")
             shot("35-locations")
             back()
 
@@ -370,16 +368,16 @@ final class BrandJourneyTests: JourneyTestCase {
                 scrollTo(result)
                 result.tap()
             }
-            setupStep("Contact person", shot: "38c-setup-contact", last: true) {
-                XCTAssertEqual(field("Contact person").value as? String, "Rui Matos", "The name is there already")
-                fill("Contact phone", "2025550123")
+            setupStep("How we reach you", shot: "38c-setup-contact", last: true) {
+                XCTAssertEqual(field("Your name").value as? String, "Rui Matos", "The name is there already")
+                fill("Phone number", "2025550123")
                 hideKeyboard()
             }
         }
 
         step("A look around while we decide") {
-            XCTAssertTrue(title("We’re looking at your brand").waitForExistence(timeout: 30), "The Desk should say so")
-            shot("39-waiting-desk")
+            XCTAssertTrue(title("We’re looking at your brand").waitForExistence(timeout: 30), "Home should say so")
+            shot("39-waiting-home")
             openTab("Invitations")
             tap(button("New invitation"), until: text(containing: "As soon as your brand is approved"), "The builder should say why Publish is off")
             shot("39b-waiting-builder")

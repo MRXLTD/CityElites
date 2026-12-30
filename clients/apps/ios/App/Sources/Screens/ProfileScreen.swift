@@ -24,16 +24,24 @@ struct Profile: Decodable, Sendable {
     }
 
     struct Places: Decodable, Sendable {
+        struct Place: Decodable, Sendable { let label: String; let address: String }
         let count: Int
         let cities: [String]
+        var places: [Place]? = nil
     }
 
     struct Item: Decodable, Sendable, Identifiable {
-        let id: Int
+        private enum CodingKeys: String, CodingKey { case number = "id", code, title, subtitle, coverUrl, date, anyTime }
+        let number: Int
         let code: String
         let title: String
         let subtitle: String
         let coverUrl: String?
+        /// When it took place, or its next date.
+        var date: String? = nil
+        var anyTime: Bool? = nil
+        /// The same invitation can be there twice.
+        var id: String { "\(number)-\(date ?? "")" }
     }
 
     struct Photo: Decodable, Sendable {
@@ -88,6 +96,8 @@ struct Profile: Decodable, Sendable {
     /// One sentence under the name.
     var intro: String? = nil
     var about: About? = nil
+    /// The page opens on About: there is something of their own in it.
+    var aboutFirst: Bool? = nil
     /// Whom they have worked with, the latest first.
     var collaborators: Collaborators? = nil
     let place: String?
@@ -180,9 +190,13 @@ struct ProfileScreen: View {
     @State private var failure: String?
     /// Nobody by that name, or somebody who does not see this member any more.
     @State private var isGone = false
-    /// The open page of past collaborations or open invitations (nine at a time; user decision 2026-12-25).
+    /// The collaborations or invitations after the first nine, and how many pages are here.
+    @State private var further: [Profile.Item] = []
     @State private var page = 1
+    /// More than the first six show (user decision 2026-12-30).
+    @State private var showsAll = false
     @State private var turning = false
+    @State private var showsPlaces = false
     @State private var scroll = CoverScroll()
     @State private var width: CGFloat = 393
     @State private var slides = Slides()
@@ -191,6 +205,7 @@ struct ProfileScreen: View {
     /// The collaborators after the first page.
     @State private var others: [Profile.Person] = []
     @State private var peoplePage = 1
+    @State private var turningPeople = false
     /// Tapping the photo: your own asks whether to look at it or change it, anyone
     /// else's opens (user decision 2026-12-26).
     @State private var asksPhoto = false
@@ -226,24 +241,22 @@ struct ProfileScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let profile, profile.isMe {
-                // Nobody else sees a brand's page before it is approved.
-                if session.me?.brandWaiting != true { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppRoute.account) { Text("Edit") }
                 }
             }
         }
-        // Invite, the heart, Share, then the three dots (user decision 2026-12-26).
-        .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username), blocked: { dismiss() }) {
+        // Invite, the heart, then the three dots, which begin with Share (user decision 2026-12-30).
+        .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username), share: shared, blocked: { dismiss() }) {
             if profile?.canInvite == true, session.me?.isBrand == true {
                 ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
             }
             if let profile, let saved = profile.saved {
                 ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved, brand: profile.isBrand) }
             }
-            if let profile, !profile.isMe { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
         }
         .task { await load() }
+        .sheet(isPresented: $showsPlaces) { PlacesSheet(name: profile?.name ?? "", places: profile?.locations?.places ?? []) }
         .sheet(isPresented: $inviting) {
             if let profile {
                 InviteSheet(username: profile.username, name: profile.name) { code in invited = code }
@@ -273,11 +286,10 @@ struct ProfileScreen: View {
         }
     }
 
-    private func share(_ profile: Profile) -> some View {
-        ShareLink(item: AppConfig.profileLink(profile.username), subject: Text(profile.name)) {
-            Image(systemName: "square.and.arrow.up")
-        }
-        .accessibilityLabel("Share profile")
+    /// What "Share profile" sends. Nobody else sees a brand's page before it is approved.
+    private var shared: SharedPage? {
+        guard let profile, !profile.isMe || session.me?.brandWaiting != true else { return nil }
+        return SharedPage(url: AppConfig.profileLink(profile.username), name: profile.name)
     }
 
     /// Somebody else, whom the "…" is about.
@@ -290,7 +302,7 @@ struct ProfileScreen: View {
     private func content(_ p: Profile) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             part {
-                ProfileTop(p: p, width: width, slides: slides) {
+                ProfileTop(p: p, width: width, slides: slides, onPlaces: { showsPlaces = true }) {
                     if !p.isMe {
                         enlarged = true
                     } else if p.gallery.isEmpty {
@@ -314,7 +326,7 @@ struct ProfileScreen: View {
 
             // Visitors have the tabs only when About has something in it.
             if p.about != nil || p.isMe {
-                SwipePages("What to see", selection: $tab, options: [(value: Tab.about, label: "About"), (value: Tab.work, label: "Collaborations")], width: width) { open in
+                SwipePages("What to see", selection: $tab, options: [(value: Tab.about, label: "About"), (value: Tab.work, label: p.isBrand ? "Collaborate" : "Collaborations")], width: width) { open in
                     open == .work ? AnyView(work(p)) : AnyView(AboutTab(p: p))
                 }
             } else {
@@ -332,12 +344,9 @@ struct ProfileScreen: View {
                 if p.items.isEmpty {
                     Text("Nothing to show yet.").font(.subheadline).foregroundStyle(theme.fgMuted)
                 }
-                part { TwoColumns(items: p.items, spacing: 20) { item in self.item(item, p) } }
-                    .opacity(turning ? 0.5 : 1)
-                if let pages = p.pages, pages > 1 {
-                    PageNumbers(page: page, pages: pages) { n in Task { await turn(to: n) } }
-                        .disabled(turning)
-                }
+                let all: [Profile.Item] = p.items + further
+                part { TwoColumns(items: showsAll ? all : Array(all.prefix(Self.first)), spacing: 12) { item in self.item(item, p) } }
+                if showsAll ? page < (p.pages ?? 1) : all.count > Self.first { more(all, p) }
             }
             if let all = p.collaborators, !all.people.isEmpty { part { people(all) } }
         }
@@ -345,8 +354,9 @@ struct ProfileScreen: View {
 
     @ViewBuilder
     private func item(_ item: Profile.Item, _ p: Profile) -> some View {
-        let card = PhotoCard(title: item.title, subtitle: item.subtitle, detail: "", seed: item.id,
-                             images: [item.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)), compact: true)
+        let day: String? = item.date.map { BookingText.day($0, anyTime: item.anyTime == true) }
+        let card = PhotoCard(.tall, eyebrow: item.subtitle, title: item.title, facts: day.map { [.init($0, systemImage: "calendar")] } ?? [],
+                             seed: item.number, images: [item.coverUrl.url].compactMap { $0 })
         if p.isBrand, let route = Self.route(item.code, mine: p.isMe, creator: session.me?.isCreator != false) {
             NavigationLink(value: route) { card }.buttonStyle(.plain)
         } else {
@@ -354,21 +364,55 @@ struct ProfileScreen: View {
         }
     }
 
-    /// Who completed a collaboration with them, on the Club's cards (user decisions 2026-12-26).
+    /// As many as show at first (user decision 2026-12-30).
+    private static let first = 6
+
+    /// The row after the first six, fading out under Show more.
+    private func more(_ all: [Profile.Item], _ p: Profile) -> some View {
+        VStack(spacing: showsAll ? 0 : -34) {
+            if !showsAll {
+                TwoColumns(items: Array(all.dropFirst(Self.first).prefix(2)), spacing: 12) { item in self.item(item, p) }
+                    .frame(height: 120, alignment: .top)
+                    .clipped()
+                    .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            Button("Show more") { Task { await showMore(p) } }
+                .buttonStyle(.secondaryCompact)
+                .background(theme.bg, in: Capsule().inset(by: 5))
+                .disabled(turning)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Who completed a collaboration with them, on the Club's cards, in one row to
+    /// swipe (user decisions 2026-12-26 and 30).
     private func people(_ all: Profile.Collaborators) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             SectionTitle("Collaborators")
-            TwoColumns(items: all.people + others, spacing: 12) { person in
-                NavigationLink(value: AppRoute.profile(person.username)) { ClubCard(person: person) }.buttonStyle(.plain)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(all.people + others) { person in
+                        NavigationLink(value: AppRoute.profile(person.username)) { ClubCard(person: person) }
+                            .buttonStyle(.plain)
+                            .frame(width: Self.personWidth)
+                            // The next ones come while the last ones are being reached.
+                            .onAppear {
+                                guard peoplePage < all.pages, person.id == (all.people + others).suffix(3).first?.id else { return }
+                                Task { await morePeople() }
+                            }
+                    }
+                }
             }
-            if peoplePage < all.pages {
-                Button("Show more") { Task { await morePeople() } }
-                    .buttonStyle(.secondaryCompact)
-                    .frame(maxWidth: .infinity)
-                    .disabled(turning)
-            }
+            // A lazy row would not know how high it is inside pages that lie side by side.
+            .frame(height: Self.personWidth / 0.75)
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .padding(.horizontal, -20)
         }
     }
+
+    private static let personWidth: CGFloat = 160
 
     /// Creators open the invitation; a brand only its own, on its own page.
     private static func route(_ code: String, mine: Bool, creator: Bool) -> AppRoute? {
@@ -380,9 +424,9 @@ struct ProfileScreen: View {
 
     private func morePeople() async {
         struct Answer: Decodable, Sendable { let collaborators: Profile.Collaborators }
-        guard let api = session.api, session.me != nil else { return }
-        turning = true
-        defer { turning = false }
+        guard let api = session.api, session.me != nil, !turningPeople else { return }
+        turningPeople = true
+        defer { turningPeople = false }
         do {
             let next: Answer = try await api.get("profiles/\(username)/collaborators?page=\(peoplePage + 1)")
             let known = Set(((profile?.collaborators?.people ?? []) + others).map(\.id))
@@ -393,14 +437,17 @@ struct ProfileScreen: View {
         }
     }
 
-    private func turn(to n: Int) async {
-        guard let api = session.api, session.me != nil else { return }
+    /// What has come already shows at once; from then on each tap brings the next page.
+    private func showMore(_ p: Profile) async {
+        guard page < (p.pages ?? 1), let api = session.api, session.me != nil else { return showsAll = true }
         turning = true
         defer { turning = false }
         do {
-            let next: Profile = try await api.get("profiles/\(username)?page=\(n)")
-            profile?.items = next.items
-            page = n
+            let next: Profile = try await api.get("profiles/\(username)?page=\(page + 1)")
+            let known = Set((p.items + further).map(\.id))
+            further += next.items.filter { !known.contains($0.id) }
+            page += 1
+            showsAll = true
         } catch {
             session.handle(error)
         }
@@ -410,12 +457,13 @@ struct ProfileScreen: View {
         do {
             let found: Profile?
             if let api = session.api, session.me != nil {
-                found = try await api.get("profiles/\(username)?page=\(page)")
+                found = try await api.get("profiles/\(username)")
             } else {
                 found = Sample.profile(username)
             }
-            if profile == nil { tab = found?.about == nil || LaunchOptions.showsWork ? .work : .about }
+            if profile == nil { tab = !(found?.aboutFirst ?? (found?.about != nil)) || LaunchOptions.showsWork ? .work : .about }
             profile = found
+            (further, page, showsAll) = ([], 1, false)
             failure = nil
             isGone = false
         } catch {
@@ -465,57 +513,44 @@ struct TwoColumns<Item: Identifiable, Cell: View>: View {
     }
 }
 
-/// Pages of a long list: the numbers around the open one, first and last, and an arrow each way (the web's `Pages`).
-struct PageNumbers: View {
+/// Where a brand is: its locations as a list, opened from "3 locations" (user decision 2026-12-30).
+struct PlacesSheet: View {
     @Environment(\.theme) private var theme
-    let page: Int
-    let pages: Int
-    let open: (Int) -> Void
-
-    /// 0 stands for a gap.
-    static func numbers(_ page: Int, of pages: Int) -> [Int] {
-        let near = Set([1, page - 1, page, page + 1, pages]).filter { $0 >= 1 && $0 <= pages }.sorted()
-        var shown: [Int] = []
-        for n in near {
-            if let last = shown.last, n - last > 1 { shown.append(n - last == 2 ? n - 1 : 0) }
-            shown.append(n)
-        }
-        return shown
-    }
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let places: [Profile.Places.Place]
 
     var body: some View {
-        HStack(spacing: 2) {
-            part { arrow("chevron.left", "Previous page", to: page - 1) }
-            ForEach(Array(Self.numbers(page, of: pages).enumerated()), id: \.offset) { _, n in
-                if n == 0 {
-                    Text("…").foregroundStyle(theme.fgMuted).frame(width: 24).accessibilityHidden(true)
-                } else {
-                    Button { open(n) } label: {
-                        Text("\(n)")
-                            .displayFont(15, relativeTo: .subheadline)
-                            .foregroundStyle(n == page ? theme.actionFg : theme.fgMuted)
-                            .frame(width: 44, height: 44)
-                            .background(n == page ? theme.action : Color.clear, in: Circle())
-                            .contentShape(Circle())
+        NavigationStack {
+            PageScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(places.enumerated()), id: \.offset) { index, place in
+                        if index > 0 { Divider().overlay(theme.border).padding(.leading, 50) }
+                        row(place)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Page \(n)")
-                    .accessibilityAddTraits(n == page ? .isSelected : [])
                 }
+                .background(theme.surface, in: TokenShape(theme.radius.lg))
+                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+                .padding(20)
             }
-            part { arrow("chevron.right", "Next page", to: page + 1) }
+            .background(theme.bg)
+            .navigationTitle("\(name)’s locations")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
         }
-        .frame(maxWidth: .infinity)
+        .presentationDetents([.medium, .large])
     }
 
-    private func arrow(_ symbol: String, _ label: String, to n: Int) -> some View {
-        let there = n >= 1 && n <= pages
-        return Button { open(n) } label: {
-            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.fg).frame(width: 44, height: 44).contentShape(Rectangle())
+    private func row(_ place: Profile.Places.Place) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Image(systemName: "mappin.and.ellipse").foregroundStyle(theme.accent).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(place.label).font(.headline).foregroundStyle(theme.fg)
+                if place.address != place.label { Text(place.address).font(.subheadline).foregroundStyle(theme.fgMuted) }
+            }
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .disabled(!there)
-        .opacity(there ? 1 : 0.35)
-        .accessibilityLabel(label)
+        .padding(16)
+        .accessibilityElement(children: .combine)
     }
 }

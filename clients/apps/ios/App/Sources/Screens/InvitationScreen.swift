@@ -205,8 +205,11 @@ struct InvitationScreen: View {
             note("\(inv.brand.name) invited you.", symbol: "checkmark.seal", color: theme.accent)
         } else if let e = inv.eligibility {
             // Red only when they cannot even ask (user decision 2026-12-26).
-            let color: Color = e.eligible ? theme.accent : e.mayRequest ? theme.warning : theme.negative
-            note(eligibilityWords(inv, e), symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color)
+            // Being eligible is the usual thing and says nothing (user decision 2026-12-30).
+            if let words = eligibilityWords(inv, e) {
+                let color: Color = e.eligible ? theme.accent : e.mayRequest ? theme.warning : theme.negative
+                note(words, symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color)
+            }
         }
     }
 
@@ -219,12 +222,12 @@ struct InvitationScreen: View {
             .background(color.opacity(0.1), in: TokenShape(theme.radius.md))
     }
 
-    private func eligibilityWords(_ inv: Invitation, _ e: Invitation.Eligibility) -> String {
+    private func eligibilityWords(_ inv: Invitation, _ e: Invitation.Eligibility) -> String? {
         guard e.eligible else {
             return (inv.ineligibleReasons + (e.mayRequest ? ["You can still send a request."] : [])).joined(separator: " ")
         }
         if let opens = inv.opensAt { return "Opens to you on \(BookingText.moment(opens)). Higher statuses see new invitations first." }
-        return inv.early == true ? "You’re eligible. You see this before everyone else, thanks to your status." : "You’re eligible."
+        return inv.earlyAs.map { "As \($0), you have special early access to this invitation." }
     }
 
     // MARK: - The request form

@@ -49,6 +49,8 @@ struct Me: Codable, Sendable, Equatable {
     var severalBrands: Bool? = nil
     /// They opened the brand shown, so only they pause or end its membership.
     var main: Bool? = nil
+    /// A creator who has not said yet which languages they create in.
+    var languagesMissing: Bool? = nil
 
     struct Brand: Codable, Sendable, Equatable, Identifiable {
         let code: String

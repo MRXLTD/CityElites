@@ -75,7 +75,7 @@ struct ShrinkingHeader<Bar: View>: View {
 }
 
 /// A page of the tab bar whose title is its first line, with the page's button
-/// beside it, and scrolls away with the rest (Home, a brand's Desk; user decision
+/// beside it, and scrolls away with the rest (Home; user decision
 /// 2026-12-25). `content`: what stands below, laid out by the page itself.
 public struct HeaderPage<Trailing: View, Content: View>: View {
     private let title: String

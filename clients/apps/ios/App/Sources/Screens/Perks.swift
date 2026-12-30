@@ -73,11 +73,8 @@ struct Similar: View {
         VStack(alignment: .leading, spacing: 14) {
             if !others.isEmpty {
                 SectionTitle("You might also like")
-                LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
-                    ForEach(others) { other in
-                        NavigationLink(value: AppRoute.invitation(other.code)) { InvitationCard(invitation: other, compact: true) }
-                            .buttonStyle(.plain)
-                    }
+                LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 12) {
+                    ForEach(others) { InvitationLink(invitation: $0) }
                 }
             }
         }

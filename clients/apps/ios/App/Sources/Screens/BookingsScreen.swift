@@ -37,7 +37,7 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) {
+            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: $0.label) }, counts: waiting) {
                 if forBrand {
                     GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
                 }
@@ -70,8 +70,8 @@ struct BookingsScreen: View {
                             action: page == .upcoming && !forBrand ? ("Browse invitations", browse) : nil
                         )
                     }
-                    // Cards with the invitation's photo, as in the original app (user decision 2026-12-25).
-                    LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
+                    // The invitation's photo with everything on it (user decision 2026-12-30).
+                    LazyVStack(spacing: 14) {
                         ForEach(items) { booking in
                             NavigationLink(value: AppRoute.booking(booking.code)) { BookingCard(booking: booking) }
                                 .buttonStyle(.plain)
@@ -83,6 +83,7 @@ struct BookingsScreen: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
+            .padding(.top, 10)
             .padding(.bottom, 32)
         }
         .refreshable { await load() }
@@ -107,18 +108,12 @@ struct BookingsScreen: View {
         return forBrand && page == .requests ? "No requests waiting" : "Nothing in \(page.label.lowercased())"
     }
 
-    /// "Upcoming 2": the web's count bubble, in the segment's own text.
-    private func label(for scope: Scope) -> String {
-        let count: Int? = switch scope {
-        case .upcoming: counts?.upcoming
-        case .requests: counts?.requests
-        case .sent: nil
-        case .delivery: counts?.delivery
-        // A brand's Past begins with the content waiting for its approval.
-        case .past: forBrand ? counts?.toApprove : nil
-        }
-        guard let count, count > 0 else { return scope.label }
-        return "\(scope.label) \(count)"
+    /// The bubbles beside the tabs' names. A brand's count what waits for it: requests,
+    /// and the content its Past begins with.
+    private var waiting: [Scope: Int] {
+        guard let counts else { return [:] }
+        if forBrand { return [.requests: counts.requests, .past: counts.toApprove ?? 0] }
+        return [.upcoming: counts.upcoming, .requests: counts.requests, .delivery: counts.delivery]
     }
 
     private func load() async {
@@ -143,24 +138,21 @@ struct BookingsScreen: View {
     }
 }
 
-/// One booking in a list: the invitation's photo with the status and the other
-/// side on it, then its name (a brand sees the creator's), and the date. The
-/// cover only: a card that swipes its own photos would take the list's swipe.
+/// One booking in a list: the invitation's photo with the other side and the status
+/// on it, then what it is (a brand sees the creator's name) and the date.
 struct BookingCard: View {
     let booking: Booking
 
     var body: some View {
         PhotoCard(
+            .low,
+            eyebrow: booking.isBrandSide ? booking.offer.title : booking.brand.name,
             title: booking.isBrandSide ? booking.otherName : booking.offer.title,
-            subtitle: booking.isBrandSide ? booking.offer.title : booking.brand.name,
-            detail: booking.when,
-            // A confirmed booking says so in green, like Completed (user decision 2026-12-18).
-            tag: BookingText.status(booking.status),
-            tone: BookingText.tone(booking.status),
-            person: Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 34, elite: booking.otherIsElite),
+            facts: [.init(booking.when, systemImage: "calendar")],
+            tag: PhotoTag(BookingText.status(booking.status), tone: BookingText.tone(booking.status)),
+            person: Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 40, elite: booking.otherIsElite),
             seed: booking.id,
-            images: Array(booking.offer.imageURLs.prefix(1)),
-            compact: true
+            images: booking.offer.imageURLs
         )
     }
 }

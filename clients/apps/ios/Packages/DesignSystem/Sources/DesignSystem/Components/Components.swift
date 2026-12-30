@@ -228,21 +228,28 @@ public struct LogoMark: View {
     }
 }
 
-/// A tag over a photo: glass, small caps text in the photo's text colour. How a
-/// booking stands has a `tone` (user decision 2026-12-26).
+/// A tag over a photo: glass, small caps text in the photo's text colour, or solid
+/// in the accent where it should be seen first (`accent`). How a booking stands has
+/// a `tone` (user decision 2026-12-26).
 public struct PhotoTag: View {
     @Environment(\.theme) private var theme
     private let text: String
+    private let systemImage: String?
+    private let accent: Bool
     private let tone: StatusTone?
 
-    public init(_ text: String, tone: StatusTone? = nil) {
+    public init(_ text: String, systemImage: String? = nil, accent: Bool = false, tone: StatusTone? = nil) {
         self.text = text
+        self.systemImage = systemImage
+        self.accent = accent
         self.tone = tone
     }
 
     public var body: some View {
         if let tone {
             label.statusGlass(tone, theme: theme, onPhoto: true)
+        } else if accent {
+            label.foregroundStyle(theme.actionFg).background(theme.action, in: TokenShape(theme.radius.pill))
         } else {
             label
                 .foregroundStyle(theme.onPhoto)
@@ -251,11 +258,12 @@ public struct PhotoTag: View {
     }
 
     private var label: some View {
-        Text(text)
-            .controlLabel(size: 11)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+        HStack(spacing: 5) {
+            if let systemImage { Image(systemName: systemImage).font(.system(size: 10, weight: .bold)) }
+            Text(text).controlLabel(size: 11).lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
     }
 }
 
@@ -291,108 +299,6 @@ public struct StatusPill: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-    }
-}
-
-/// An invitation card: its 16:9 photos (swipe when there are several), an
-/// optional tag, then title, brand and the rewards line. `muted` greys the
-/// photos (an invitation the member is not eligible for).
-public struct PhotoCard: View {
-    @Environment(\.theme) private var theme
-    private let title: String
-    private let subtitle: String
-    private let detail: String
-    private let tag: String?
-    private let tone: StatusTone?
-    private let person: Avatar?
-    private let seed: Int
-    private let images: [URL]
-    private let muted: Bool
-    private let compact: Bool
-
-    /// `compact`: the grid size (two columns), with smaller type. `person`: whose
-    /// it is, on the photo.
-    public init(title: String, subtitle: String, detail: String, tag: String? = nil, tone: StatusTone? = nil, person: Avatar? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false, compact: Bool = false) {
-        self.title = title
-        self.subtitle = subtitle
-        self.detail = detail
-        self.tag = tag
-        self.tone = tone
-        self.person = person
-        self.seed = seed
-        self.images = images
-        self.muted = muted
-        self.compact = compact
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 8 : 10) {
-            PhotoCarousel(images: images, seed: seed, muted: muted)
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .overlay(alignment: .topLeading) {
-                    if let tag {
-                        PhotoTag(tag, tone: tone).padding(compact ? 6 : 10)
-                    }
-                }
-                .overlay(alignment: .bottomLeading) {
-                    if let person { person.padding(compact ? 8 : 12) }
-                }
-                .clipShape(TokenShape(compact ? theme.radius.md : theme.radius.lg))
-            VStack(alignment: .leading, spacing: compact ? 2 : 4) {
-                Text(title)
-                    .displayFont(compact ? 16 : 20, relativeTo: compact ? .callout : .title3)
-                    .foregroundStyle(theme.fg)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(compact ? 2 : nil)
-                Text(subtitle)
-                    .font(compact ? .caption : .subheadline)
-                    .foregroundStyle(theme.fgMuted)
-                    .lineLimit(compact ? 1 : nil)
-                if !detail.isEmpty {
-                    Text(detail)
-                        .controlLabel(size: compact ? 9 : 11)
-                        .foregroundStyle(theme.accent)
-                        .lineLimit(compact ? 2 : nil)
-                        .padding(.top, 2)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Photos from the server, swiped one by one with page dots; a greyscale
-/// placeholder while loading or when there are none.
-public struct PhotoCarousel: View {
-    private let images: [URL]
-    private let seed: Int
-    private let muted: Bool
-    @State private var page = 0
-
-    public init(images: [URL], seed: Int = 0, muted: Bool = false) {
-        self.images = images
-        self.seed = seed
-        self.muted = muted
-    }
-
-    public var body: some View {
-        Group {
-            if images.count > 1 {
-                TabView(selection: $page) {
-                    ForEach(Array(images.enumerated()), id: \.offset) { index, url in
-                        RemotePhoto(url: url, seed: seed + index).tag(index)
-                    }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .always))
-            } else if let url = images.first {
-                RemotePhoto(url: url, seed: seed)
-            } else {
-                PhotoPlaceholder(seed: seed)
-            }
-        }
-        .saturation(muted ? 0 : 1)
-        // Every photo of the gallery, before the first swipe.
-        .task(id: images) { PhotoCache.shared.prefetch(images) }
     }
 }
 
@@ -456,19 +362,50 @@ public struct PhotoPlaceholder: View {
     }
 }
 
+/// How many are new or wait: white digits in a red bubble, the same everywhere
+/// (user decisions 2026-12-26 and 30). Nothing for none.
+public struct RedCount: View {
+    @Environment(\.theme) private var theme
+    private let count: Int
+    private let label: String?
+
+    /// `label` says it in words, where nothing else does.
+    public init(_ count: Int, label: String? = nil) {
+        self.count = count
+        self.label = label
+    }
+
+    public var body: some View {
+        if count > 0 {
+            Text(count > 99 ? "99+" : "\(count)")
+                .font(.system(size: 12, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(theme.onPhoto)
+                .padding(.horizontal, 5)
+                .frame(minWidth: 20, minHeight: 20)
+                .background(theme.badge, in: Capsule())
+                .accessibilityLabel(label ?? "")
+                .accessibilityHidden(label == nil)
+        }
+    }
+}
+
 /// A round glass button (circles use the `round` radius in every theme).
 /// `accent`: a page's own button in its header, its icon in the accent.
+/// `count`: how many are new, in a red bubble at its edge.
 public struct GlassIconButton: View {
     @Environment(\.theme) private var theme
     private let systemImage: String
     private let label: String
     private let accent: Bool
+    private let count: Int
     private let action: () -> Void
 
-    public init(_ label: String, systemImage: String, accent: Bool = false, action: @escaping () -> Void) {
+    public init(_ label: String, systemImage: String, accent: Bool = false, count: Int = 0, action: @escaping () -> Void) {
         self.label = label
         self.systemImage = systemImage
         self.accent = accent
+        self.count = count
         self.action = action
     }
 
@@ -481,6 +418,7 @@ public struct GlassIconButton: View {
                 .glassSurface(Circle(), interactive: true)
                 // All of the circle takes the tap: glass alone leaves it to the symbol.
                 .contentShape(Circle())
+                .overlay(alignment: .topTrailing) { RedCount(count).offset(x: 3, y: -3) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -506,6 +444,50 @@ public struct CardFinishGlow: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// A menu's row with its symbol in the text's colour (user decision 2026-12-30),
+/// not in the accent as a menu would have it.
+public struct MenuLabel: View {
+    private let title: String
+    private let systemImage: String
+
+    public init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    public var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            if let plain = UIImage(systemName: systemImage)?.withTintColor(.label, renderingMode: .alwaysOriginal) {
+                Image(uiImage: plain)
+            }
+        }
+    }
+}
+
+/// A line at the end of a page that leads away from it (Log out, Leave, Report):
+/// small, in the middle, with a little arrow (user decision 2026-12-30). A button's label.
+public struct QuietLabel: View {
+    @Environment(\.theme) private var theme
+    private let title: String
+
+    public init(_ title: String) {
+        self.title = title
+    }
+
+    public var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
+        }
+        .font(.footnote)
+        .foregroundStyle(theme.fgMuted)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

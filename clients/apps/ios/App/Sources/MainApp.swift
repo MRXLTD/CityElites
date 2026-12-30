@@ -179,8 +179,8 @@ enum LaunchOptions {
     /// `-screenshot.slidesIn YES`: a page of Me is opened from Me, as a tap does, instead of being
     /// there from the start: a header made during that slide can differ. A short page moves up too.
     static var slidesIn: Bool { UserDefaults.standard.bool(forKey: "screenshot.slidesIn") }
-    /// `-screenshot.updates YES`: the Inbox on its Updates tab.
-    static var showsUpdates: Bool { UserDefaults.standard.bool(forKey: "screenshot.updates") }
+    /// `-screenshot.notifications YES`: what the bell on Home opens.
+    static var showsNotifications: Bool { UserDefaults.standard.bool(forKey: "screenshot.notifications") }
     /// The journeys: `-journey.scan <text>` hands the scanner a picture of a
     /// dark card's code with that text, `-journey.photo <file>` stands in for the
     /// photo picker (stripes without that file). The simulator has no camera.

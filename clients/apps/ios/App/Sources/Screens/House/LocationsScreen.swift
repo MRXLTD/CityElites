@@ -29,7 +29,7 @@ struct LocationsScreen: View {
                     }
                     ForEach(places.data) { place in row(place, last: places.data.count == 1) }
                 } header: {
-                    Text("Your locations · \(places.data.count) of \(places.max)")
+                    Text("Your locations")
                 }
                 add(places)
             } else if failure == nil {
@@ -41,8 +41,7 @@ struct LocationsScreen: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Locations")
-        .navigationBarTitleDisplayMode(.inline)
+        .ownTitle("Locations")
         .task { await load() }
         .task(id: search.text) { await search.look(session) }
         .confirmationDialog("Remove this location?", isPresented: Binding(get: { asksRemove != nil }, set: { if !$0 { asksRemove = nil } }), titleVisibility: .visible, presenting: asksRemove) { place in

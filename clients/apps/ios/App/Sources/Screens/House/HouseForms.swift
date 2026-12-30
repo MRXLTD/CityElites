@@ -423,7 +423,7 @@ struct SlotFields: View {
                 .disabled(dateFixed)
                 .padding(.vertical, 8)
             line
-            Toggle("Any time", isOn: $draft.anyTime).disabled(dateFixed).padding(.vertical, 10)
+            Toggle("Any time", isOn: $draft.anyTime).tint(theme.switchOn).disabled(dateFixed).padding(.vertical, 10)
             line
             if !draft.anyTime {
                 DatePicker("Time", selection: $draft.date, displayedComponents: .hourAndMinute)
@@ -434,7 +434,7 @@ struct SlotFields: View {
             Stepper("Places: \(draft.capacity)", value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
             if !isTonight, hasInstantBook || draft.instantBook {
                 line
-                Toggle("Instant Book", isOn: $draft.instantBook).padding(.vertical, 10)
+                Toggle("Instant Book", isOn: $draft.instantBook).tint(theme.switchOn).padding(.vertical, 10)
                 if draft.instantBook, !statuses.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Booked at once").font(.footnote).foregroundStyle(theme.fgMuted)

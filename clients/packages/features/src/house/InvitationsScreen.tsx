@@ -40,19 +40,19 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
           />
         }
       />
-      <div className="grid gap-4 px-5 pt-6 md:grid-cols-2 md:px-8 lg:grid-cols-3">
-        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="ch-card-wide rounded-lg" />) : null}
+      {/* Tall cards, two in a row on phones (user decision 2026-12-30). */}
+      <div className="grid grid-cols-2 gap-3 px-5 pt-6 md:grid-cols-3 md:gap-4 md:px-8 lg:grid-cols-4">
+        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="ch-card-tall rounded-lg" />) : null}
         {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (
           <PhotoCard
             key={inv.id}
-            src={inv.cover_url}
-            images={inv.images.map((p) => p.url)}
-            photoLabel={(n) => t('discover.photoN', { n })}
+            shape="tall"
+            src={inv.images[0]?.url ?? inv.cover_url}
             {...(inv.status !== 'active' ? { tag: t('invitations.paused'), tagState: 'warning' as const } : inv.counts.requests > 0 ? { tag: countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount') } : {})}
             title={inv.title}
             facts={[
-              { icon: 'calendar', text: datesLine(inv.slots) ?? t('invitations.noDates') },
+              { icon: 'calendar', text: datesLine(inv.slots, true) ?? t('invitations.noDates') },
               { icon: 'users', text: countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone') },
             ]}
             onClick={() => onOpen(inv.code)}

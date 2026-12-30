@@ -4,7 +4,8 @@ import SwiftUI
 /// Your profile → Photos (user decisions 2026-12-26; the web's `PhotosSection`):
 /// up to five, the main one first. The chosen one stands large on a card with
 /// itself behind it, blurred and dark; it can be changed, framed again, made the
-/// main one or removed.
+/// main one or removed; the small ones are held and dragged into another order
+/// (user decision 2026-12-30).
 struct PhotosCard: View {
     @Environment(\.theme) private var appTheme
     @Environment(Session.self) private var session
@@ -18,10 +19,26 @@ struct PhotosCard: View {
     @State private var working = false
     @State private var removes = false
     @State private var failure: String?
+    /// The new order, from the moment one is dropped until the server has it.
+    @State private var order: [Int]?
+    /// The small photo in the hand: where it was, where it would land, and how far it has moved.
+    @State private var lifted: Lift?
+    @State private var rowWidth: CGFloat = 0
+    @State private var lifts = 0
+
+    private struct Lift: Equatable {
+        let from: Int
+        var to: Int
+        var move: CGSize = .zero
+    }
 
     /// It lies on a picture, whatever the appearance.
     private var theme: Theme { appTheme.dark }
-    private var photos: [AccountData.Photo] { account.photos ?? [] }
+    private var photos: [AccountData.Photo] {
+        let all = account.photos ?? []
+        guard let order else { return all }
+        return order.compactMap { id in all.first { $0.id == id } }
+    }
     private var photo: AccountData.Photo? { photos.first { $0.id == chosen } ?? photos.first }
 
     var body: some View {
@@ -29,7 +46,8 @@ struct PhotosCard: View {
             if let photo {
                 part { large(photo) }
                 part { row }
-                if !photo.main { part { choices(photo) } }
+                // The only photo cannot go.
+                if photos.count > 1 { part { choices(photo) } }
             } else {
                 part { empty }
             }
@@ -83,17 +101,7 @@ struct PhotosCard: View {
 
     private var row: some View {
         HStack(spacing: 8) {
-            ForEach(Array(photos.enumerated()), id: \.element.id) { index, p in
-                let isOn: Bool = p.id == photo?.id
-                Button { chosen = p.id } label: {
-                    picture(p.imageUrl.url)
-                        .aspectRatio(1, contentMode: .fit)
-                        .clipShape(TokenShape(theme.radius.md))
-                        .overlay { TokenShape(theme.radius.md).strokeBorder(isOn ? theme.accent : theme.border, lineWidth: isOn ? 2 : 1) }
-                }
-                .accessibilityLabel("Photo \(index + 1)")
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-            }
+            ForEach(Array(photos.enumerated()), id: \.element.id) { index, p in small(p, index) }
             if photos.count < limit {
                 PhotoChooser(picked: aimed(at: nil), failure: $failure) {
                     Color.clear
@@ -109,6 +117,82 @@ struct PhotosCard: View {
             ForEach(0 ..< max(0, limit - photos.count - 1), id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
         }
         .buttonStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+        .sensoryFeedback(.impact(weight: .medium), trigger: lifts)
+    }
+
+    private func small(_ p: AccountData.Photo, _ index: Int) -> some View {
+        let isOn: Bool = p.id == photo?.id
+        let isHeld: Bool = lifted?.from == index
+        return Button { chosen = p.id } label: {
+            picture(p.imageUrl.url)
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(TokenShape(theme.radius.md))
+                .overlay { TokenShape(theme.radius.md).strokeBorder(isOn ? theme.accent : theme.border, lineWidth: isOn ? 2 : 1) }
+        }
+        .accessibilityLabel("Photo \(index + 1)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityActions {
+            if index > 0 { Button("Move earlier") { put(index, at: index - 1) } }
+            if index < photos.count - 1 { Button("Move later") { put(index, at: index + 1) } }
+        }
+        .overlay {
+            HoldToDrag(tap: { chosen = p.id }, lift: { lift(index) }, move: { drag(by: $0) }, drop: { drop() })
+                .accessibilityHidden(true)
+        }
+        .scaleEffect(isHeld ? 1.1 : 1)
+        .shadow(color: isHeld ? .black.opacity(0.5) : .clear, radius: 10, y: 4)
+        .offset(place(index))
+        .zIndex(isHeld ? 1 : 0)
+        .disabled(working)
+    }
+
+    // MARK: Another order
+
+    /// From one small photo to the next.
+    private var pitch: CGFloat { (rowWidth + 8) / CGFloat(max(1, limit)) }
+
+    /// The one in the hand follows it; the others make room.
+    private func place(_ index: Int) -> CGSize {
+        guard let lifted else { return .zero }
+        if index == lifted.from { return lifted.move }
+        if lifted.from < index, index <= lifted.to { return CGSize(width: -pitch, height: 0) }
+        if lifted.to <= index, index < lifted.from { return CGSize(width: pitch, height: 0) }
+        return .zero
+    }
+
+    private func lift(_ index: Int) {
+        guard photos.count > 1, !working, lifted == nil else { return }
+        lifts += 1
+        withAnimation(.snappy(duration: 0.2)) { lifted = Lift(from: index, to: index) }
+    }
+
+    private func drag(by move: CGSize) {
+        guard var now = lifted, pitch > 0 else { return }
+        now.move = CGSize(width: move.width, height: min(20, max(-20, move.height)))
+        now.to = min(photos.count - 1, max(0, now.from + Int((move.width / pitch).rounded())))
+        if now.to == lifted?.to { lifted = now } else { withAnimation(.snappy(duration: 0.25)) { lifted = now } }
+    }
+
+    private func drop() {
+        guard var now = lifted else { return }
+        now.move = CGSize(width: CGFloat(now.to - now.from) * pitch, height: 0)
+        let end = now
+        withAnimation(.snappy(duration: 0.2)) { lifted = end } completion: {
+            put(end.from, at: end.to)
+            lifted = nil
+        }
+    }
+
+    private func put(_ from: Int, at to: Int) {
+        guard from != to, photos.indices.contains(from), photos.indices.contains(to) else { return }
+        var ids = photos.map(\.id)
+        ids.insert(ids.remove(at: from), at: to)
+        order = ids
+        Task {
+            await run { try await AccountAPI.orderPhotos(ids, session) }
+            order = nil
+        }
     }
 
     private var limit: Int { account.maxPhotos ?? 5 }
@@ -117,6 +201,7 @@ struct PhotosCard: View {
         HStack(spacing: 10) {
             Button("Make main photo") { Task { await run { try await AccountAPI.mainPhoto(photo.id, session) } } }
                 .buttonStyle(.primaryCompact)
+                .disabled(photo.main)
             Button("Remove photo") { removes = true }
                 .buttonStyle(.secondaryCompact)
         }
@@ -193,6 +278,53 @@ struct PhotosCard: View {
         } catch {
             session.handle(error)
             failure = error.localizedDescription
+        }
+    }
+}
+
+/// Tapped, or held and then dragged: UIKit's own recognisers, which leave the
+/// page's scrolling alone until the finger has rested.
+private struct HoldToDrag: UIViewRepresentable {
+    let tap: () -> Void
+    let lift: () -> Void
+    let move: (CGSize) -> Void
+    let drop: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        let tapping = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
+        let holding = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held(_:)))
+        holding.minimumPressDuration = 0.35
+        view.addGestureRecognizer(tapping)
+        view.addGestureRecognizer(holding)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.parent = self }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var parent: HoldToDrag
+        private var start: CGPoint = .zero
+
+        init(_ parent: HoldToDrag) { self.parent = parent }
+
+        @objc func tapped() { parent.tap() }
+
+        /// In the window, as the view itself moves along.
+        @objc func held(_ press: UILongPressGestureRecognizer) {
+            let at = press.location(in: nil)
+            switch press.state {
+            case .began:
+                start = at
+                parent.lift()
+            case .changed: parent.move(CGSize(width: at.x - start.x, height: at.y - start.y))
+            case .ended, .cancelled, .failed: parent.drop()
+            default: break
+            }
         }
     }
 }

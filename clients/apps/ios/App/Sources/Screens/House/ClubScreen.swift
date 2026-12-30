@@ -296,6 +296,7 @@ struct SaveButton: View {
         defer { working = false }
         do {
             isOn = try await HouseAPI.save(username, want, brand: brand, session)
+            if brand { SavedBrands.shared.changed(username, saved: isOn) }
         } catch {
             session.handle(error)
             isOn = !want

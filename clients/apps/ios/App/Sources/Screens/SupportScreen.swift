@@ -4,87 +4,173 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Me → Member support (brands: Support): only for asking something new (user
-/// decision 2026-12-26). Once sent, the screen becomes the request's
-/// conversation; that one and every earlier one are in the Inbox.
-struct SupportNewScreen: View {
+/// Me → Member support (brands: Support), a place of its own again (user decision
+/// 2026-12-30): the conversations with our team, and below them a new request,
+/// which begins with what it is about.
+struct SupportScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
+    @Environment(\.openRoute) private var openRoute
+    @State private var list: SupportTicketList?
+    @State private var topic: String?
     @State private var message = ""
+    @State private var picksPhoto = false
+    @State private var picksFile = false
     @State private var photoItem: PhotosPickerItem?
-    @State private var attachment: APIClient.FilePart?
+    @State private var held: HeldAttachment?
     @State private var sending = false
     @State private var failure: String?
-    @State private var opened: String?
 
     private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var email: String? { session.me?.email }
 
     var body: some View {
-        if let opened {
-            SupportThreadScreen(code: opened)
-        } else {
-            form
-        }
-    }
-
-    private var form: some View {
         PageScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Tell us what happened and what you were trying to do. " + (email.map { "We answer in your Inbox, and let you know at \($0)." } ?? "We answer in your Inbox."))
-                    .foregroundStyle(theme.fgMuted)
-                FilledField("How can we help?", multiline: true) {
-                    TextField("", text: $message, axis: .vertical)
-                        .lineLimit(6...14)
-                        .padding(.vertical, 14)
-                }
-                if let attachment {
-                    HStack {
-                        Label(attachment.name, systemImage: "photo").font(.subheadline).lineLimit(1)
-                        Spacer()
-                        Button { self.attachment = nil } label: { Image(systemName: "xmark") }
-                            .accessibilityLabel("Remove attachment")
-                    }
-                    .padding(12)
-                    .background(theme.surface, in: TokenShape(theme.radius.md))
-                } else {
-                    PhotosPicker(selection: $photoItem, matching: .images) {
-                        Label("Add a screenshot", systemImage: "photo")
-                    }
-                    .buttonStyle(.secondary)
-                }
-                if let failure { FormMessage(failure) }
-                Button { Task { await send() } } label: {
-                    Text(sending ? "Sending…" : "Send").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.primary)
-                .disabled(sending || trimmed.count < 10)
+            VStack(alignment: .leading, spacing: 28) {
+                if let earlier = list?.data, !earlier.isEmpty { part { yours(earlier) } }
+                part { form }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 32)
         }
+        .scrollDismissesKeyboard(.interactively)
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .navigationTitle(SupportText.team(session.shown))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { Task { await load() } }
+        .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) {
             guard let item = photoItem else { return }
             photoItem = nil
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) {
-                    attachment = .init(field: "photo", name: "screenshot.jpg", mime: "image/jpeg", data: jpeg)
-                }
+            Task { await hold { try await .picked(item) } }
+        }
+        .fileImporter(isPresented: $picksFile, allowedContentTypes: ThreadScreen.fileTypes) { result in
+            if case .success(let url) = result { Task { await hold { try .read(url) } } }
+        }
+    }
+
+    private func yours(_ earlier: [SupportTicketRow]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Your requests")
+            RaisedRows(items: earlier, inset: 16) { ticket in
+                NavigationLink(value: AppRoute.supportTicket(ticket.code)) { row(ticket) }.buttonStyle(.plain)
             }
         }
     }
 
+    private func row(_ ticket: SupportTicketRow) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(ticket.topic ?? ticket.subject).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if ticket.open {
+                        Text(InboxText.when(ticket.lastAt)).font(.footnote).foregroundStyle(theme.fgMuted)
+                    } else {
+                        StatusPill("Closed", tone: .neutral)
+                    }
+                }
+                Text(ticket.lastMessage ?? ticket.subject).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(1)
+            }
+            if ticket.unread > 0 {
+                RedCount(ticket.unread, label: "\(ticket.unread) new")
+            } else {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle).accessibilityHidden(true)
+            }
+        }
+        .padding(16)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                if list?.data.isEmpty == false { SectionTitle("New request") }
+                Text(session.me?.email.isEmpty == false ? "We answer here, and let you know at \(session.me?.email ?? "")." : "We answer here.")
+                    .foregroundStyle(theme.fgMuted)
+            }
+            if let topics = list?.topics, !topics.isEmpty { choice(topics) }
+            FilledField("What happened?", multiline: true) {
+                TextField("", text: $message, axis: .vertical)
+                    .lineLimit(6...14)
+                    .padding(.vertical, 14)
+            }
+            if let held {
+                HeldRow(held: held) { self.held = nil }
+                    .padding(6)
+                    .background(theme.surface, in: TokenShape(theme.radius.lg))
+            } else {
+                Menu {
+                    Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
+                    Button { picksFile = true } label: { Label("File", systemImage: "doc") }
+                } label: {
+                    Text("Add a screenshot or file")
+                }
+                .buttonStyle(.secondary)
+            }
+            if let failure { FormMessage(failure) }
+            Button { Task { await send() } } label: {
+                Text(sending ? "Sending…" : "Send").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.primary)
+            .disabled(sending || topic == nil || trimmed.count < 10)
+        }
+    }
+
+    private func choice(_ topics: [SupportTicketList.Topic]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("What is it about?").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            FlowLayout(spacing: 8) {
+                ForEach(topics) { one in
+                    let on: Bool = topic == one.key
+                    Button { topic = one.key } label: {
+                        Text(one.label)
+                            .font(.subheadline)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .foregroundStyle(on ? theme.actionFg : theme.fg)
+                            .background(on ? theme.action : theme.surface, in: Capsule())
+                            .overlay { if !on { Capsule().strokeBorder(theme.border, lineWidth: 1) } }
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: topic)
+    }
+
+    private func load() async {
+        do {
+            list = try await SupportAPI.list(session)
+            await InboxBadge.shown?.refresh(session)
+        } catch is CancellationError {
+        } catch {
+            session.handle(error)
+            if list == nil { failure = error.localizedDescription }
+        }
+    }
+
+    private func hold(_ pick: () async throws -> HeldAttachment) async {
+        failure = nil
+        do { held = try await pick() } catch { failure = error.localizedDescription }
+    }
+
     private func send() async {
+        guard let topic else { return }
         sending = true
         defer { sending = false }
         do {
-            let thread = try await SupportAPI.open(text: trimmed, file: attachment, session: session)
+            let thread = try await SupportAPI.open(topic: topic, text: trimmed, file: held?.part, session: session)
             failure = nil
-            opened = thread.code
+            message = ""
+            held = nil
+            self.topic = nil
+            openRoute(.supportTicket(thread.code))
         } catch {
             session.handle(error)
             failure = error.localizedDescription
@@ -104,6 +190,7 @@ struct SupportThreadScreen: View {
     @State private var messages: [SupportMessage] = []
     @State private var failure: String?
     @State private var draft = ""
+    @State private var held: HeldAttachment?
     @State private var sending = false
     @State private var sendError: String?
     @State private var picksPhoto = false
@@ -166,10 +253,10 @@ struct SupportThreadScreen: View {
         .onChange(of: photoItem) {
             guard let item = photoItem else { return }
             photoItem = nil
-            Task { await sendPhoto(item) }
+            Task { await hold { try await .picked(item) } }
         }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: ThreadScreen.fileTypes) { result in
-            if case .success(let url) = result { Task { await sendFile(url) } }
+            if case .success(let url) = result { Task { await hold { try .read(url) } } }
         }
         .quickLookPreview($preview)
     }
@@ -226,11 +313,13 @@ struct SupportThreadScreen: View {
 
     @ViewBuilder
     private var composer: some View {
-        let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let empty = held == nil && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if let thread {
             VStack(spacing: 8) {
                 if let sendError { FormMessage(sendError) }
                 if thread.open {
+                    VStack(spacing: 0) {
+                    if let held { HeldRow(held: held) { self.held = nil } }
                     HStack(alignment: .bottom, spacing: 4) {
                         Menu {
                             Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
@@ -251,7 +340,7 @@ struct SupportThreadScreen: View {
                             .padding(.vertical, 12)
                             .frame(minHeight: 44)
 
-                        Button { Task { await sendText() } } label: {
+                        Button { Task { await send() } } label: {
                             Image(systemName: sending ? "ellipsis" : "arrow.up")
                                 .font(.system(size: 16, weight: .bold))
                                 .foregroundStyle(theme.actionFg)
@@ -262,6 +351,7 @@ struct SupportThreadScreen: View {
                         }
                         .accessibilityLabel("Send")
                         .disabled(sending || empty)
+                    }
                     }
                     .padding(4)
                     .foregroundStyle(theme.fg)
@@ -335,37 +425,21 @@ struct SupportThreadScreen: View {
         }
     }
 
-    private func sendText() async {
+    private func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty || held != nil else { return }
         await run {
-            let m = try await SupportAPI.reply(code, text: text, file: nil, session: session)
+            let m = try await SupportAPI.reply(code, text: text, file: held?.part, session: session)
             draft = ""
+            held = nil
             return m
         }
     }
 
-    private func sendPhoto(_ item: PhotosPickerItem) async {
-        await run {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else {
-                throw APIError(status: 0, code: "photo", message: "That photo could not be read.")
-            }
-            return try await SupportAPI.reply(code, text: "", file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: jpeg), session: session)
-        }
-    }
-
-    private func sendFile(_ url: URL) async {
-        await run {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let data = try Data(contentsOf: url)
-            guard data.count <= 10 * 1024 * 1024 else {
-                throw APIError(status: 0, code: "too_big", message: "Files can be up to 10 MB.")
-            }
-            let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            return try await SupportAPI.reply(code, text: "", file: .init(field: "file", name: url.lastPathComponent, mime: mime, data: data), session: session)
-        }
+    /// Into the field; it goes out with Send (user decision 2026-12-30).
+    private func hold(_ pick: () async throws -> HeldAttachment) async {
+        sendError = nil
+        do { held = try await pick() } catch { sendError = error.localizedDescription }
     }
 
     private func close() async {

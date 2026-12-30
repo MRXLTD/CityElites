@@ -21,6 +21,12 @@ struct AccountData: Decodable, Sendable {
         let name: String
     }
 
+    struct Language: Decodable, Sendable, Hashable, Identifiable {
+        let code: String
+        let name: String
+        var id: String { code }
+    }
+
     /// One of up to five, the main one first; `frame`: which part of the whole picture is shown.
     struct Photo: Decodable, Sendable, Identifiable {
         let id: Int
@@ -44,6 +50,10 @@ struct AccountData: Decodable, Sendable {
     let niches: [Niche]
     let nicheIds: [Int]
     let maxNiches: Int
+    /// Every one there is, and theirs (creators; user decision 2026-12-30).
+    var languages: [Language]? = nil
+    var languageCodes: [String]? = nil
+    var maxLanguages: Int? = nil
     let pendingEmail: String?
     /// Cancel my card asks for the password when there is one, else an emailed code.
     var hasPassword: Bool? = nil
@@ -99,6 +109,7 @@ struct SocialsBody: Encodable, Sendable {
 }
 
 struct IdsBody: Encodable, Sendable { let ids: [Int] }
+struct CodesBody: Encodable, Sendable { let codes: [String] }
 struct EmailBody: Encodable, Sendable { let email: String }
 struct CodeBody: Encodable, Sendable { let code: String }
 struct CancelBody: Encodable, Sendable { let password: String?; let code: String?; let reason: String? }
@@ -135,6 +146,11 @@ enum AccountAPI {
         try await apply(session) { try await $0.delete("account/photos/\(id)") }
     }
 
+    /// Every photo in its new place; the first is the main one.
+    static func orderPhotos(_ ids: [Int], _ session: Session) async throws -> AccountData {
+        try await apply(session) { try await $0.put("account/photos/order", IdsBody(ids: ids)) }
+    }
+
     /// The whole picture, for Reframe.
     static func original(_ id: Int, _ session: Session) async throws -> Data {
         try await server(session).data(sitePath: "/api/v1/account/photos/\(id)/original")
@@ -169,6 +185,10 @@ enum AccountAPI {
 
     static func niches(_ ids: [Int], _ session: Session) async throws -> AccountData {
         try await apply(session) { try await $0.put("account/niches", IdsBody(ids: ids)) }
+    }
+
+    static func languages(_ codes: [String], _ session: Session) async throws -> AccountData {
+        try await apply(session) { try await $0.put("account/languages", CodesBody(codes: codes)) }
     }
 
     static func cities(_ ids: [Int], _ session: Session) async throws -> AccountData {

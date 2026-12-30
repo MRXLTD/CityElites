@@ -81,7 +81,7 @@ for mode in dark light; do
   WAIT=6 shot "$mode-my-profile-photo-scrolled" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO" -screenshot.scrolled 260
   WAIT=6 shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account -screenshot.photo "$PHOTO"
   shot "$mode-about" -appearance.mode "$mode" -screenshot.tab me -screenshot.me about
-  shot "$mode-updates" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.updates YES
+  shot "$mode-notifications" -appearance.mode "$mode" -screenshot.tab home -screenshot.notifications YES
   shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
   for page in privacy password terms; do
     shot "$mode-$page" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page"

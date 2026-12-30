@@ -1,8 +1,10 @@
 import Foundation
 
-/// A request in the previews' samples.
-struct SupportTicketRow: Decodable, Sendable {
+/// One of the member's conversations with our team (`GET /support/tickets`).
+struct SupportTicketRow: Decodable, Sendable, Identifiable {
     let code: String
+    /// What it is about, as chosen when it began.
+    var topic: String? = nil
     let subject: String
     let open: Bool
     /// `you` or `support`; nil while open.
@@ -12,10 +14,20 @@ struct SupportTicketRow: Decodable, Sendable {
     let lastFromSupport: Bool
     let lastAt: String
     let unread: Int
+
+    var id: String { code }
 }
 
 struct SupportTicketList: Decodable, Sendable {
+    struct Topic: Decodable, Sendable, Identifiable, Hashable {
+        let key: String
+        let label: String
+        var id: String { key }
+    }
+
     let data: [SupportTicketRow]
+    /// What a new one can be about.
+    var topics: [Topic]? = nil
 }
 
 /// A Support message: a chat message plus who wrote it (`staff` = the team).
@@ -46,7 +58,7 @@ enum SupportText {
     /// Creators write to Member support, brands to Support (user decision 2026-12-25).
     static func team(_ me: Me?) -> String { me?.isBrand == true ? "Support" : "Member support" }
 
-    /// Who answers in the Inbox, for creators and brands alike (user decision 2026-12-26).
+    /// Who answers, for creators and brands alike (user decision 2026-12-26).
     static let name = "Member Support"
 
     static func closed(by: String?, at: String?) -> String {
@@ -63,6 +75,11 @@ enum SupportAPI {
         APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can be sent.")
     }
 
+    static func list(_ session: Session) async throws -> SupportTicketList {
+        guard let api = session.api, session.me != nil else { return Sample.supportTickets }
+        return try await api.get("support/tickets")
+    }
+
     static func thread(_ code: String, after: Int, session: Session) async throws -> SupportThread {
         guard let api = session.api, session.me != nil else {
             guard let thread = Sample.supportThread(code) else {
@@ -74,9 +91,9 @@ enum SupportAPI {
     }
 
     /// Opens a request with its first message (and optionally a photo or file).
-    static func open(text: String, file: APIClient.FilePart?, session: Session) async throws -> SupportThread {
+    static func open(topic: String, text: String, file: APIClient.FilePart?, session: Session) async throws -> SupportThread {
         guard let api = session.api, session.me != nil else { throw previewOnly }
-        return try await api.upload("support/tickets", fields: ["body": text], file: file)
+        return try await api.upload("support/tickets", fields: ["topic": topic, "body": text], file: file)
     }
 
     static func reply(_ code: String, text: String, file: APIClient.FilePart?, session: Session) async throws -> SupportMessage {
@@ -98,22 +115,22 @@ enum SupportAPI {
 }
 
 extension Sample {
-    static var supportTickets: [SupportTicketRow] {
+    static var supportTickets: SupportTicketList {
         let now = Date()
         func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
         let json = """
         {"data": [
-         {"code": "TCARD", "subject": "My card does not open", "open": true, "closed_by": null, "closed_at": null,
+         {"code": "TCARD", "topic": "My card", "subject": "My card does not open", "open": true, "closed_by": null, "closed_at": null,
           "last_message": "Please update the app and open it again.", "last_from_support": true, "last_at": "\(ago(12))", "unread": 1},
-         {"code": "TCITY", "subject": "How do I change my home city?", "open": false, "closed_by": "support", "closed_at": "\(ago(60 * 24 * 3))",
-          "last_message": "Account → Cities: the first is your home city.", "last_from_support": true, "last_at": "\(ago(60 * 24 * 3))", "unread": 0}
+         {"code": "TCITY", "topic": "My profile", "subject": "How do I change my home city?", "open": false, "closed_by": "support", "closed_at": "\(ago(60 * 24 * 3))",
+          "last_message": "Your profile → City: tap Change.", "last_from_support": true, "last_at": "\(ago(60 * 24 * 3))", "unread": 0}
         ]}
         """
-        return (try? APIClient.decoder.decode(SupportTicketList.self, from: Data(json.utf8)).data) ?? []
+        return (try? APIClient.decoder.decode(SupportTicketList.self, from: Data(json.utf8))) ?? SupportTicketList(data: [])
     }
 
     static func supportThread(_ code: String) -> SupportThread? {
-        guard let row = supportTickets.first(where: { $0.code == code }) else { return nil }
+        guard let row = supportTickets.data.first(where: { $0.code == code }) else { return nil }
         let now = Date()
         func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
         let json = """

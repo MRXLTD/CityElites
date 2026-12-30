@@ -273,13 +273,14 @@ enum BookingText {
         }
     }
 
-    /// The colour it stands in (user decision 2026-12-26; the web's `statusTone()`).
+    /// The colour it stands in (user decision 2026-12-30; the web's `statusTone()`).
     static func tone(_ status: String) -> StatusTone {
         switch status {
-        case "requested", "waitlisted": return .warning
-        case "confirmed", "checked_in", "delivered": return .accent
+        case "requested", "waitlisted", "disputed": return .warning
+        case "confirmed": return .bright
+        case "checked_in", "delivered": return .accent
         case "completed": return .positive
-        case "expired": return .neutral
+        case "expired", "cancelled": return .neutral
         default: return .negative
         }
     }
@@ -335,10 +336,10 @@ enum BookingText {
 
     static func moment(_ iso: String) -> String { slot(iso, anyTime: false) }
 
-    /// "19/12/2026"
-    static func day(_ iso: String) -> String {
+    /// "19/12/2026"; an any-time day is read in UTC, as above.
+    static func day(_ iso: String, anyTime: Bool = false) -> String {
         guard let date = parse(iso) else { return iso }
-        return numbers(date)
+        return numbers(date, anyTime ? TimeZone(identifier: "UTC") ?? .current : .current)
     }
 
     /// Every date is dd/mm/yyyy, everywhere (user decision 2026-12-26), whatever calendar

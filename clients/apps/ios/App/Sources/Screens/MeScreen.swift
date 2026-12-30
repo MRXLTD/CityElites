@@ -11,6 +11,8 @@ struct MeScreen: View {
     @Binding var showsCard: Bool
     /// New messages and updates of their other brands.
     var elsewhere = 0
+    /// Answers from support that were not read yet (user decision 2026-12-30).
+    @Environment(InboxBadge.self) private var badge: InboxBadge?
     @State private var showsBrands = false
     @State private var path: [AppRoute] = LaunchOptions.slidesIn ? [] : MeScreen.startPath
 
@@ -51,7 +53,7 @@ struct MeScreen: View {
                     link("App settings", "slider.horizontal.3", .appSettings)
                     if session.shown?.isBrand == true { link("Your plan", "creditcard", .plan) }
                     link("Privacy & security", "lock", .privacy)
-                    link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support)
+                    link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support, count: badge?.support ?? 0)
                 }
 
                 Section("This build") {
@@ -61,15 +63,14 @@ struct MeScreen: View {
                 }
 
                 if session.shown != nil {
-                    // A small link, like "Leave" (user decision 2026-12-19).
+                    // A small link in the middle, like "Leave" (user decisions 2026-12-19 and 30).
                     Section {
                         Button {
                             Task { await session.logOut() }
                         } label: {
-                            Text("Log out")
-                                .font(.footnote)
-                                .foregroundStyle(theme.fgMuted)
+                            QuietLabel("Log out")
                         }
+                        .buttonStyle(.plain)
                         .disabled(session.isWorking)
                         .listRowBackground(Color.clear)
                     }
@@ -109,9 +110,15 @@ struct MeScreen: View {
         .listRowBackground(theme.surface)
     }
 
-    private func link(_ title: String, _ systemImage: String, _ route: AppRoute) -> some View {
+    private func link(_ title: String, _ systemImage: String, _ route: AppRoute, count: Int = 0) -> some View {
         NavigationLink(value: route) {
-            Label(title, systemImage: systemImage)
+            HStack {
+                Label(title, systemImage: systemImage)
+                if count > 0 {
+                    Spacer(minLength: 8)
+                    RedCount(count, label: "\(count) new")
+                }
+            }
         }
         .listRowBackground(theme.surface)
     }

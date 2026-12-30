@@ -143,7 +143,7 @@ enum Sample {
         let items = [
             item(1, "ETAST", "Tasting menu for two", "Old Town Wine Room", "old-town-wine-room", rewards: experience,
                  lat: 56.9475, lng: 24.1069, city: "Rīga", niches: ["Food & Drink"], created: 2,
-                 more: #", "min_status": {"status": "insider", "label": "Insider and up"}, "early": true, "extra": {"status": "club", "label": "Club and up", "guests": 1, "details": "A welcome drink at the bar.", "yours": true}"#),
+                 more: #", "min_status": {"status": "insider", "label": "Insider and up"}, "early": true, "early_as": "an Insider Member", "extra": {"status": "club", "label": "Club and up", "guests": 1, "details": "A welcome drink at the bar.", "yours": true}"#),
             item(2, "ESPAM", "Spa morning", "Harbour Baths", "harbour-baths", rewards: withGift,
                  lat: 56.9611, lng: 24.1220, city: "Rīga", niches: ["Wellness"], created: 12),
             item(3, "ESHOT", "Autumn collection shoot", "Linen Atelier", "linen-atelier", rewards: product,
@@ -180,19 +180,17 @@ enum Sample {
         ].enumerated().map { i, row in
             """
             , {"collaboration_id": \(10 + i), "code": "CMOR\(["A", "B", "C", "D", "E", "F", "G", "H"][i])", "status": "completed", "title": "\(row.1)",
-              "other": {"name": "\(row.0)", "image_url": null}, "last_message": "\(row.2)", "last_at": "\(ago(60 * 24 * (6 + 4 * i)))", "unread": 0}
+              "other": {"name": "\(row.0)", "image_url": null}, "last_message": "\(row.2)", "last_at": "\(ago(60 * 24 * (6 + 4 * i)))", "unread": 0, "group": "past", "image_url": null, "last_mine": false}
             """
         }.joined()
         let json = """
         {"data": [
-         {"kind": "support", "collaboration_id": null, "code": "TCARD", "status": "open", "title": "My card does not open",
-          "other": {"name": "Member Support", "image_url": null}, "last_message": "Please update the app and open it again.", "last_at": "\(ago(12))", "unread": 1},
          {"collaboration_id": 1, "code": "CSPAM", "status": "confirmed", "title": "Spa morning",
-          "other": {"name": "Harbour Baths", "image_url": null}, "last_message": "See you this morning! Ask for Anna at the desk.", "last_at": "\(ago(18))", "unread": 2},
+          "other": {"name": "Harbour Baths", "image_url": null}, "last_message": "See you this morning! Ask for Anna at the desk.", "last_at": "\(ago(18))", "unread": 2, "group": "upcoming", "image_url": null, "last_mine": false},
          {"collaboration_id": 2, "code": "CWINE", "status": "confirmed", "title": "Tasting menu for two",
-          "other": {"name": "Old Town Wine Room", "image_url": null}, "last_message": "Your table by the window is set.", "last_at": "\(ago(60 * 26))", "unread": 0},
+          "other": {"name": "Old Town Wine Room", "image_url": null}, "last_message": "Your table by the window is set.", "last_at": "\(ago(60 * 26))", "unread": 0, "group": "upcoming", "image_url": null, "last_mine": false},
          {"collaboration_id": 3, "code": "CCHEF", "status": "requested", "title": "Chef’s table",
-          "other": {"name": "Kalnciema Kitchen", "image_url": null}, "last_message": null, "last_at": "\(ago(60 * 24 * 4))", "unread": 0}
+          "other": {"name": "Kalnciema Kitchen", "image_url": null}, "last_message": "I would love to come with my sister.", "last_at": "\(ago(60 * 24 * 4))", "unread": 0, "group": "requests", "image_url": null, "last_mine": true}
          \(earlier)
         ]}
         """
@@ -256,7 +254,7 @@ enum Sample {
         }
         guard let brand = allInvitations.first(where: { $0.brand.username == username })?.brand else { return nil }
         let items = allInvitations.filter { $0.brand.username == username }
-            .map { #"{"id": \#($0.id), "code": "\#($0.code)", "title": "\#($0.title)", "subtitle": "\#(brand.name)", "cover_url": null, "date": ""}"# }
+            .map { #"{"id": \#($0.id), "code": "\#($0.code)", "title": "\#($0.title)", "subtitle": "\#(brand.name)", "cover_url": null, "date": null}"# }
             .joined(separator: ",")
         let json = """
         {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, "saved": true,
@@ -292,7 +290,8 @@ enum Sample {
          "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z"},
                      {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null}],
          "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],
-         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}, {"id": 3, "name": "Lisbon", "country": "PT"}], "username_open": true, "max_cities": 3,
+         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}], "username_open": true, "max_cities": 1,
+         "languages": [{"code": "en", "name": "English"}, {"code": "lv", "name": "Latvian"}, {"code": "pt", "name": "Portuguese"}, {"code": "de", "name": "German"}], "language_codes": ["en", "lv"], "max_languages": 8,
          "niches": [{"id": 1, "name": "Food & Drink"}, {"id": 2, "name": "Travel"}, {"id": 3, "name": "Fashion"}, {"id": 4, "name": "Wellness"}, {"id": 5, "name": "Lifestyle"}, {"id": 6, "name": "Culture"}],
          "niche_ids": [1, 2], "max_niches": 8, "pending_email": null,
          "phone": "+37120001234", "born_on": "1996-04-12", "has_password": true}
@@ -341,9 +340,12 @@ enum Sample {
 
     static var activity: ActivityList {
         let json = """
-        {"unread": 2, "data": [
-          {"id": 3, "type": "v2_reschedule", "category": "New Date", "title": "Harbour Baths proposed a new date", "body": "Spa morning",
-           "url": "/bookings/CSPAM", "image_url": null, "subject": {"name": "Harbour Baths", "username": "harbour-baths"}, "read": false, "created_at": "2026-12-18T08:40:00Z"},
+        {"unread": 2, "waiting": [
+          {"code": "CSPAM", "kind": "reschedule", "title": "Harbour Baths proposed a new date", "invitation": "Spa morning", "starts_at": "2027-01-08T08:00:00Z", "any_time": false,
+           "button": "Answer", "url": "/bookings/CSPAM", "name": "Harbour Baths", "image_url": null, "elite": false, "new": true},
+          {"code": "CLINE", "kind": "deliver", "title": "Send your content", "invitation": "Autumn collection shoot", "starts_at": "2026-12-20T14:00:00Z", "any_time": false,
+           "button": "Send", "url": "/bookings/CLINE", "name": "Linen Atelier", "image_url": null, "elite": false, "new": false}
+         ], "data": [
           {"id": 2, "type": "v2_reminder", "category": "Reminder", "title": "Spa morning is tomorrow", "body": "Show your card when you arrive.",
            "url": "/bookings/CSPAM", "image_url": null, "subject": null, "read": false, "created_at": "2026-12-17T09:00:00Z"},
           {"id": 1, "type": "v2_confirmed", "category": "Accepted", "title": "Old Town Wine Room confirmed your request", "body": "Wine pairing night",

@@ -58,12 +58,13 @@ struct InvitationsScreen: View {
                                   message: "Publish an invitation so creators can request a spot.",
                                   action: ("New invitation", { building = true }))
                     }
-                    LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
+                    // Tall cards, two in a row (user decision 2026-12-30).
+                    LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 12) {
                         ForEach(items) { item in
                             NavigationLink(value: AppRoute.houseInvitation(item.code)) {
-                                // The cover only: a card that swipes its own photos would take the list's swipe.
-                                PhotoCard(title: item.title, subtitle: subtitle(item), detail: "",
-                                          tag: item.isLive ? nil : "Paused", tone: .warning, seed: item.id, images: Array(item.imageURLs.prefix(1)), muted: !item.isLive, compact: true)
+                                PhotoCard(.tall, eyebrow: item.dates ?? "No open dates", title: item.title,
+                                          facts: [.init(item.counts.upcoming == 0 ? "None booked" : "\(item.counts.upcoming) booked", systemImage: "person.2")],
+                                          tag: tag(item), seed: item.id, images: item.imageURLs, muted: !item.isLive)
                             }
                             .buttonStyle(.plain)
                         }
@@ -74,14 +75,15 @@ struct InvitationsScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
+            .padding(.top, 10)
             .padding(.bottom, 32)
         }
         .refreshable { await load() }
     }
 
-    private func subtitle(_ i: HouseInvitation) -> String {
-        [HouseText.count(i.counts.requests, "request", "requests"), i.counts.upcoming == 0 ? "None booked" : "\(HouseText.figure(i.counts.upcoming)) booked"]
-            .joined(separator: " · ")
+    private func tag(_ i: HouseInvitation) -> PhotoTag? {
+        if !i.isLive { return PhotoTag("Paused", tone: .warning) }
+        return i.counts.requests > 0 ? PhotoTag(HouseText.count(i.counts.requests, "request", "requests"), accent: true) : nil
     }
 
     private func load() async {
@@ -187,7 +189,7 @@ struct HouseInvitationScreen: View {
                 Toggle(isOn: Binding(get: { i.isLive }, set: { live in Task { await set(live) } })) {
                     Text(i.isLive ? "Live" : "Paused").foregroundStyle(theme.fg)
                 }
-                .tint(theme.accent)
+                .tint(theme.switchOn)
                 .disabled(working)
                 .padding(16)
                 Divider().overlay(theme.border)
@@ -636,7 +638,7 @@ struct RulesFields: View {
                 VStack(spacing: 0) {
                     Stepper("Guests allowed: \(guests)", value: $guests, in: 0 ... 5)
                     Divider().overlay(theme.border).padding(.vertical, 10)
-                    Toggle("Let creators outside these rules request anyway", isOn: $allowsOthers)
+                    Toggle("Let creators outside these rules request anyway", isOn: $allowsOthers).tint(theme.switchOn)
                 }
                 .font(.subheadline)
                 .foregroundStyle(theme.fg)
@@ -688,7 +690,7 @@ struct ContentFields: View {
             Toggle("Creators who have been here may come again on another date", isOn: $rules.repeats)
                 .font(.subheadline)
                 .foregroundStyle(theme.fg)
-                .tint(theme.accent)
+                .tint(theme.switchOn)
         }
     }
 }

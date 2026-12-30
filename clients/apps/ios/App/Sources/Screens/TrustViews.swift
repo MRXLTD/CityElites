@@ -9,17 +9,24 @@ struct Member {
     var canBeBlocked = true
 }
 
+/// What "Share profile" sends: the member's public page.
+struct SharedPage {
+    let url: URL
+    let name: String
+}
+
 extension View {
     /// Report and Block, behind a "…" at the end of the bar (user decision
     /// 2026-12-25). `blocked`: they no longer see each other, so the page closes.
     func moreActions(on member: Member?, report: String, about subject: ReportSubject, blocked: @escaping @MainActor () -> Void) -> some View {
-        modifier(MoreActions<ToolbarItem<(), EmptyView>>(member: member, report: report, subject: subject, before: nil, blocked: blocked))
+        modifier(MoreActions<ToolbarItem<(), EmptyView>>(member: member, report: report, subject: subject, share: nil, before: nil, blocked: blocked))
     }
 
     /// The same, with the page's own buttons in front of it: in one toolbar, or iOS decides which comes first.
-    func moreActions(on member: Member?, report: String, about subject: ReportSubject, blocked: @escaping @MainActor () -> Void,
+    /// `share` stands first in the menu, on one's own page alone.
+    func moreActions(on member: Member?, report: String, about subject: ReportSubject, share: SharedPage?, blocked: @escaping @MainActor () -> Void,
                      @ToolbarContentBuilder before: () -> some ToolbarContent) -> some View {
-        modifier(MoreActions(member: member, report: report, subject: subject, before: before(), blocked: blocked))
+        modifier(MoreActions(member: member, report: report, subject: subject, share: share, before: before(), blocked: blocked))
     }
 }
 
@@ -29,6 +36,7 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
     let member: Member?
     let report: String
     let subject: ReportSubject
+    let share: SharedPage?
     let before: Before?
     let blocked: @MainActor () -> Void
 
@@ -43,8 +51,8 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
         content
             .toolbar {
                 if let before { before }
-                if let member {
-                    ToolbarItem(placement: .topBarTrailing) { menu(member) }
+                if member != nil || share != nil {
+                    ToolbarItem(placement: .topBarTrailing) { menu }
                 }
             }
             .sheet(isPresented: $reports) {
@@ -67,11 +75,16 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
 
     private var name: String { member?.name ?? "" }
 
-    private func menu(_ member: Member) -> some View {
+    private var menu: some View {
         Menu {
-            Button { reports = true } label: { Label(report, systemImage: "flag") }
-            if member.canBeBlocked {
-                Button(role: .destructive) { asksBlock = true } label: { DestructiveLabel("Block \(member.name)", systemImage: "nosign") }
+            if let share {
+                ShareLink(item: share.url, subject: Text(share.name)) { MenuLabel("Share profile", systemImage: "square.and.arrow.up") }
+            }
+            if let member {
+                Button { reports = true } label: { MenuLabel(report, systemImage: "flag") }
+                if member.canBeBlocked {
+                    Button(role: .destructive) { asksBlock = true } label: { DestructiveLabel("Block \(member.name)", systemImage: "nosign") }
+                }
             }
         } label: {
             Image(systemName: "ellipsis")

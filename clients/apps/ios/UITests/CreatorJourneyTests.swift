@@ -29,11 +29,11 @@ final class CreatorJourneyTests: JourneyTestCase {
             try logIn(as: address, until: text(containing: "Hello,"))
         }
 
-        // 2. Home: no bell any more, updates live in the Inbox.
+        // 2. Home: the bell and one's own photo beside the greeting (user decision 2026-12-30).
         step("Home") {
             XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
             shot("02-home")
-            XCTAssertFalse(button(beginning: "Activity").exists, "Home has no bell")
+            XCTAssertTrue(button(beginning: "Notifications").exists, "Home has the bell")
             let greeting = app.staticTexts.matching(identifier: "page-title").firstMatch
             XCTAssertEqual(greeting.frame.midY, button("Your profile").frame.midY, accuracy: 6, "The greeting and one's own photo share a line")
             shotScrolled("02b-home-scrolled", short: true)
@@ -56,25 +56,30 @@ final class CreatorJourneyTests: JourneyTestCase {
             // four days older than the dinner), and nothing above them moves.
             app.swipeUp(velocity: .slow)
             sleep(1)
-            let place = segment("Near").frame.minY
+            let order = button("Sort by")
+            let place = order.frame.minY
             film("discover-sort") {
-                for (order, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
-                    thumbTap(segment(order))
+                for (name, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
+                    order.tap()
+                    let choice = app.buttons.matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch
+                    XCTAssertTrue(choice.waitForExistence(timeout: 5), "The menu should offer \(name)")
+                    choice.tap()
                     sleep(2)
-                    XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
-                    XCTAssertEqual(segment("Near").frame.minY, place, accuracy: 1, "Sorting by \(order) should leave the page where it is")
-                    let dinner = card("Tasting menu for two")?.frame.minX ?? 0
-                    let brunch = card("Sunday Brunch Club")?.frame.minX ?? 0
-                    XCTAssertEqual(dinner < brunch, dinnerFirst, "\(order) should put the \(dinnerFirst ? "dinner" : "brunch") first")
+                    XCTAssertEqual(order.value as? String, name, "The pill should say \(name)")
+                    XCTAssertEqual(order.frame.minY, place, accuracy: 1, "Sorting by \(name) should leave the page where it is")
+                    // One card in a row: what is not there yet comes further down.
+                    let dinner: CGFloat = card("Tasting menu for two")?.frame.minY ?? 9999
+                    let brunch: CGFloat = card("Sunday Brunch Club")?.frame.minY ?? 9999
+                    XCTAssertEqual(dinner < brunch, dinnerFirst, "\(name) should put the \(dinnerFirst ? "dinner" : "brunch") first")
                 }
             }
             shot("04a-discover-sorted")
             app.swipeDown(velocity: .slow)
             // Saved: no brand yet, then the way to keep one; the heart itself is on a brand's profile.
-            thumbTap(segment("Saved"))
+            thumbTap(chip("Saved"))
             XCTAssertTrue(text(containing: "No brand saved yet").waitForExistence(timeout: 15), "Saved says how to keep a brand")
             shot("04c-discover-saved-none")
-            thumbTap(segment("For you"))
+            thumbTap(chip("For you"))
             sleep(1)
             // The cards sit below the filters, their titles beside the floating
             // tab bar (a tap there lands on the bar), and a swipe that starts
@@ -178,9 +183,9 @@ final class CreatorJourneyTests: JourneyTestCase {
             scrollTo(pictures)
             pictures.tap()
             XCTAssertTrue(button("Remove picture 1").waitForExistence(timeout: 20), "The picture should upload")
-            let marked = app.switches.firstMatch
+            let marked = button("It’s marked as an ad")
             scrollTo(marked)
-            marked.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            marked.tap()
             shot("12-delivery-sheet")
             button("Send").tap()
             XCTAssertTrue(text(containing: "ci-journey").waitForExistence(timeout: 20), "The delivery should show on the booking")
@@ -246,21 +251,20 @@ final class CreatorJourneyTests: JourneyTestCase {
             let row = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The inbox should list a conversation")
             shot("14-inbox")
-            swipeThrough(["Messages": "Messages", "Updates": "Updates"], shot: "14a-inbox-swiped")
-            segment("Updates").tap()
-            let update = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Harbour Kitchen'")).firstMatch
-            if update.waitForExistence(timeout: 10) {
-                shot("14b-updates")
-                update.tap()
-                sleep(3)
-                assertRunning("update")
-                shot("14c-update-opened")
-                back()
-            } else {
-                XCTAssertTrue(text(containing: "No updates yet").exists, "Updates should list or say there are none")
-                shot("14b-updates-empty")
-            }
-            segment("Messages").tap()
+            // One list, and pills that choose from it (user decision 2026-12-30).
+            thumbTap(chip("Past"))
+            sleep(1)
+            XCTAssertTrue(chip("Past").isSelected, "One tap should choose the past ones")
+            shot("14a-inbox-past")
+            thumbTap(chip("All"))
+            // What happened is behind the bell on Home.
+            openTab("Home")
+            button(beginning: "Notifications").tap()
+            XCTAssertTrue(title("Notifications").waitForExistence(timeout: 20), "The bell should open the notifications")
+            sleep(2)
+            shot("14b-notifications")
+            back()
+            openTab("Inbox")
             XCTAssertTrue(row.waitForExistence(timeout: 20))
             row.tap()
             let composer = app.textFields["Write a message"]
@@ -382,13 +386,21 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "Two days after the visit").waitForExistence(timeout: 20), "A detail is saved at once")
             shot("18f-about-saved")
             back()
+            app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            sleep(1)
             scrollTo(knownAs)
             // At its end, where the text stands: from there it can be deleted.
             knownAs.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
             knownAs.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Mia Tested")
-            // Left with Done on the keyboard: it saves itself and says so.
+            // Save is there once something has changed, and then says so (user decision 2026-12-30).
             knownAs.typeText("\n")
-            XCTAssertTrue(text(containing: "Saved").waitForExistence(timeout: 20), "A field should save when it is left")
+            let save = button("Save")
+            XCTAssertTrue(save.waitForExistence(timeout: 10), "A change should bring Save")
+            shot("18g-account-changed")
+            scrollTo(save)
+            save.tap()
+            XCTAssertTrue(button("Saved").waitForExistence(timeout: 20), "It should say that it is saved")
             shot("19-account-saved")
             back()
 
@@ -412,10 +424,10 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("20c-card-settings-elite")
             back()
 
-            // Only for asking something new: the conversations are in the Inbox (user decision 2026-12-26).
+            // A new request with its topic, and the ones before (user decision 2026-12-30).
             button(beginning: "Member support").tap()
             XCTAssertTrue(title("Member support").waitForExistence(timeout: 10), "Member support should open")
-            XCTAssertTrue(button("Add a screenshot").waitForExistence(timeout: 10), "It is a form for a new request")
+            XCTAssertTrue(text(containing: "What is it about?").waitForExistence(timeout: 10), "A new request begins with its topic")
             shot("20d-support")
             back()
 
@@ -512,15 +524,15 @@ final class CreatorJourneyTests: JourneyTestCase {
             openTab("Me")
             button(beginning: "App settings").tap()
             XCTAssertTrue(title("App settings").waitForExistence(timeout: 10), "App settings should open")
-            let email = app.switches["Reminders: Email"]
-            XCTAssertTrue(email.waitForExistence(timeout: 10), "Every kind should have its switches")
-            scrollTo(app.switches["New invitations: Push"])
-            shot("26-notice-switches")
-            XCTAssertEqual(email.value as? String, "1", "A kind never touched is on")
+            let email = button("Reminders: Email")
+            XCTAssertTrue(email.waitForExistence(timeout: 10), "Every kind should have its ticks")
+            scrollTo(button("New invitations: Push"))
+            shot("26-notice-ticks")
+            XCTAssertEqual(email.value as? String, "On", "A kind never touched is on")
             email.tap()
             sleep(3)
-            XCTAssertEqual(email.value as? String, "0", "The switch should stay off once saved")
-            XCTAssertEqual(app.switches["Reminders: Push"].value as? String, "1", "Push has a switch of its own")
+            XCTAssertEqual(email.value as? String, "Off", "The tick should stay off once saved")
+            XCTAssertEqual(button("Reminders: Push").value as? String, "On", "Push has a tick of its own")
             back()
         }
 
@@ -555,8 +567,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("28-push-closed")
             notice.tap()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The tap should open the app")
-            XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 30), "The app should start")
-            expectHeading("Updates")
+            XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 30), "The app should start")
+            XCTAssertTrue(title("Notifications").waitForExistence(timeout: 20), "On the notifications")
             shot("28b-push-launched")
         }
     }
@@ -613,7 +625,7 @@ final class CreatorJourneyTests: JourneyTestCase {
                 tap(use, until: button("Photo 2"), "The second photo should be there")
             }
             setupStep("Your name", shot: "31c-setup-name") {
-                XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")
+                XCTAssertTrue((app.textFields["City"].value as? String ?? "").contains("Lisbon"), "Their city is there already")
                 // Chosen once: a taken one is refused at once.
                 replace(field("Username"), with: "mia-travels")
                 XCTAssertTrue(text(containing: "This username is taken").waitForExistence(timeout: 20), "A taken username should be refused")
@@ -621,8 +633,10 @@ final class CreatorJourneyTests: JourneyTestCase {
                 XCTAssertTrue(text(containing: "nora-lind is free").waitForExistence(timeout: 20), "A free one should say so")
                 hideKeyboard()
             }
-            setupStep("Your accounts", shot: "31d-setup-accounts") {
-                XCTAssertTrue(button("Remove Instagram").waitForExistence(timeout: 20), "The account they applied with is there")
+            setupStep("Your social media profiles", shot: "31d-setup-accounts") {
+                let handle = app.textFields["Instagram handle"]
+                XCTAssertTrue(handle.waitForExistence(timeout: 20))
+                XCTAssertNotEqual(handle.value as? String, "Instagram", "The account they applied with is there")
             }
             setupStep("Your birthday", shot: "31e-setup-birthday")
             setupStep("Your number", shot: "31f-setup-phone", last: true) {

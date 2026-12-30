@@ -83,9 +83,9 @@ class JourneyTestCase: XCTestCase {
     }
 
     /// The page moved up under its header, and back: its title gets smaller and has its
-    /// size again at the top; the tabs below it stay as they are
-    /// (user decisions 2026-12-24 and 26). A `short` page has nothing to scroll, and on Home and
-    /// the Desk the title scrolls away with the page: there it keeps its size.
+    /// size again at the top; the tabs below it only a little smaller
+    /// (user decisions 2026-12-24 and 30). A `short` page has nothing to scroll, and on
+    /// Home the title scrolls away with the page: there it keeps its size.
     func shotScrolled(_ name: String, short: Bool = false) {
         let heading = app.staticTexts.matching(identifier: "page-title").firstMatch
         let tabs = app.descendants(matching: .any).matching(identifier: "tabslider").firstMatch
@@ -99,7 +99,7 @@ class JourneyTestCase: XCTestCase {
         } else {
             XCTAssertLessThan(heading.frame.height, large * 0.8, "The title should get smaller as the page scrolls")
             if tall > 0 {
-                XCTAssertEqual(tabs.frame.height, tall, accuracy: 1, "The tabs should keep their size")
+                XCTAssertEqual(tabs.frame.height, tall * 0.94, accuracy: 1, "The tabs should get a little smaller")
                 XCTAssertGreaterThan(tabs.frame.minY, heading.frame.midY, "The tabs should stay below the title")
                 XCTAssertTrue(tabs.isHittable, "The tabs should stay in reach")
             }
@@ -140,6 +140,11 @@ class JourneyTestCase: XCTestCase {
 
     func segment(_ label: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "tabslider").buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+    }
+
+    /// A pill in a row of pills (Discover, the Inbox): `name` is the row's.
+    func chip(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
     }
 
     /// Opens a tab; again if a system prompt or a page still closing took the tap.

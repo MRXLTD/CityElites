@@ -4,7 +4,7 @@ import os
 import UIKit
 import UserNotifications
 
-/// Push on this iPhone (App settings, and the card on Home and the Desk).
+/// Push on this iPhone (App settings, and the card on Home).
 /// Two things outside the app decide whether it can work at all: the server
 /// needs Apple's key (`Me.iphonePush`), and the app a signature that allows
 /// push. One installed by hand with a free Apple ID has none: iOS refuses it.

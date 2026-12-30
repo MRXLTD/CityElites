@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The app's segmented "tab slider" (Bookings' lists, the Inbox's two tabs,
-/// Discover's Sort and Show, Appearance), 32pt high everywhere, whether the page
-/// has scrolled or not (user decision 2026-12-26).
+/// The app's segmented "tab slider" (Bookings' lists, a brand's Invitations,
+/// a profile's two tabs, Appearance), 32pt high everywhere (user decision 2026-12-26).
+/// `counts` stand in bubbles beside the names, in the accent, on the thumb in
+/// black, as on the web (user decision 2026-12-30).
 ///
 /// iOS 26 and later: Apple's own segmented control on real Liquid Glass. Its
 /// thumb is the member's accent, lifts into a glass lens under the finger and
@@ -13,12 +14,14 @@ public struct TabSlider<Value: Hashable>: View {
     private let title: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
+    private let counts: [Value: Int]
     private let height: CGFloat = 32
 
-    public init(_ title: String, selection: Binding<Value>, options: [(value: Value, label: String)]) {
+    public init(_ title: String, selection: Binding<Value>, options: [(value: Value, label: String)], counts: [Value: Int] = [:]) {
         self.title = title
         _selection = selection
         self.options = options
+        self.counts = counts
     }
 
     public var body: some View {
@@ -26,6 +29,7 @@ public struct TabSlider<Value: Hashable>: View {
             GlassSegments(
                 title: title,
                 labels: options.map(\.label),
+                counts: options.map { counts[$0.value] ?? 0 },
                 index: Binding(
                     get: { options.firstIndex { $0.value == selection } ?? 0 },
                     set: { if options.indices.contains($0) { selection = options[$0].value } }
@@ -33,7 +37,7 @@ public struct TabSlider<Value: Hashable>: View {
                 height: height
             )
         } else {
-            FrostedSlider(title: title, selection: $selection, options: options, height: height)
+            FrostedSlider(title: title, selection: $selection, options: options, counts: counts, height: height)
         }
     }
 }
@@ -44,12 +48,13 @@ public struct TabSlider<Value: Hashable>: View {
 private struct GlassSegments: View {
     let title: String
     let labels: [String]
+    let counts: [Int]
     @Binding var index: Int
     let height: CGFloat
     @State private var width: CGFloat = 0
 
     var body: some View {
-        SegmentedControl(title: title, labels: labels, index: $index, width: width)
+        SegmentedControl(title: title, labels: labels, counts: counts, index: $index, width: width)
             .frame(height: height)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -62,6 +67,7 @@ private struct SegmentedControl: UIViewRepresentable {
     @Environment(\.theme) private var theme
     let title: String
     let labels: [String]
+    let counts: [Int]
     @Binding var index: Int
     let width: CGFloat
 
@@ -88,15 +94,20 @@ private struct SegmentedControl: UIViewRepresentable {
             control.removeAllSegments()
             for (i, label) in labels.enumerated() { control.insertSegment(withTitle: shown(label), at: i, animated: false) }
         }
-        for (i, label) in labels.enumerated() where control.titleForSegment(at: i) != shown(label) {
-            control.setTitle(shown(label), forSegmentAt: i)
-        }
         if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
         control.accessibilityLabel = title
         // Only when it changes: on a page's way up this is called on every frame.
-        let look = Look(size: fontSize, action: UIColor(theme.action), muted: UIColor(theme.fgMuted), chosen: UIColor(theme.actionFg))
+        let look = Look(size: fontSize, labels: labels, counts: counts, index: index, action: UIColor(theme.action), muted: UIColor(theme.fgMuted), chosen: UIColor(theme.actionFg))
         guard look != context.coordinator.look else { return }
         context.coordinator.look = look
+        for (i, label) in labels.enumerated() {
+            if counts[i] > 0 {
+                // A name with its bubble is one picture: Apple's control takes a title or a picture.
+                control.setImage(picture(label, count: counts[i], chosen: i == index, look), forSegmentAt: i)
+            } else if control.titleForSegment(at: i) != shown(label) {
+                control.setTitle(shown(label), forSegmentAt: i)
+            }
+        }
         control.selectedSegmentTintColor = look.action
         control.setTitleTextAttributes(attributes(look.size, theme.fgMuted), for: .normal)
         control.setTitleTextAttributes(attributes(look.size, theme.actionFg), for: .selected)
@@ -104,9 +115,33 @@ private struct SegmentedControl: UIViewRepresentable {
 
     struct Look: Equatable {
         let size: CGFloat
+        let labels: [String]
+        let counts: [Int]
+        let index: Int
         let action: UIColor
         let muted: UIColor
         let chosen: UIColor
+    }
+
+    private func picture(_ label: String, count: Int, chosen: Bool, _ look: Look) -> UIImage {
+        let words = NSAttributedString(string: shown(label), attributes: attributes(look.size, chosen ? theme.actionFg : theme.fgMuted))
+        // On the thumb the text's colour behind the number, elsewhere the accent.
+        let font = UIFont.systemFont(ofSize: max(9, look.size - 2), weight: .bold)
+        let number = NSAttributedString(string: "\(count)", attributes: [.font: font, .foregroundColor: chosen ? look.action : look.chosen])
+        let text: CGSize = words.size()
+        let digits: CGSize = number.size()
+        let high: CGFloat = 17
+        let wide: CGFloat = max(high, digits.width + 9)
+        let size = CGSize(width: ceil(text.width + 5 + wide), height: max(high, ceil(text.height)))
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            words.draw(at: CGPoint(x: 0, y: (size.height - text.height) / 2))
+            let bubble = CGRect(x: size.width - wide, y: (size.height - high) / 2, width: wide, height: high)
+            (chosen ? look.chosen : look.action).setFill()
+            UIBezierPath(roundedRect: bubble, cornerRadius: high / 2).fill()
+            number.draw(at: CGPoint(x: bubble.midX - digits.width / 2, y: bubble.midY - digits.height / 2))
+        }.withRenderingMode(.alwaysOriginal)
+        image.accessibilityLabel = "\(label) \(count)"
+        return image
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
@@ -153,7 +188,9 @@ private struct SegmentedControl: UIViewRepresentable {
         guard width > 0, !labels.isEmpty else { return 12 }
         let room = width / CGFloat(labels.count) - 14
         for size in stride(from: CGFloat(12), through: 9, by: -0.5) {
-            let widest = labels.map { (shown($0) as NSString).size(withAttributes: attributes(size, .black)).width }.max() ?? 0
+            let widest = labels.indices.map { i in
+                (shown(labels[i]) as NSString).size(withAttributes: attributes(size, .black)).width + (counts[i] > 9 ? 28 : counts[i] > 0 ? 22 : 0)
+            }.max() ?? 0
             if widest <= room { return size }
         }
         return 9
@@ -169,6 +206,7 @@ private struct FrostedSlider<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [(value: Value, label: String)]
+    let counts: [Value: Int]
     let height: CGFloat
 
     var body: some View {
@@ -177,11 +215,15 @@ private struct FrostedSlider<Value: Hashable>: View {
                 let selected = option.value == selection
                 // A tap gesture, not a Button: a Button still fires when a slide
                 // ends near it, which would undo the slide.
-                Text(option.label)
-                    .controlLabel(size: 12)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .foregroundStyle(selected ? theme.actionFg : theme.fgMuted)
+                let count: Int = counts[option.value] ?? 0
+                HStack(spacing: 5) {
+                    Text(option.label)
+                        .controlLabel(size: 12)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(selected ? theme.actionFg : theme.fgMuted)
+                    if count > 0 { bubble(count, selected: selected) }
+                }
                     .padding(.horizontal, 6)
                     .frame(maxWidth: .infinity, minHeight: height)
                     .background {
@@ -194,7 +236,8 @@ private struct FrostedSlider<Value: Hashable>: View {
                         guard !selected else { return }
                         withAnimation(.snappy(duration: 0.25)) { selection = option.value }
                     }
-                    .accessibilityLabel(option.label)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(count > 0 ? "\(option.label) \(count)" : option.label)
                     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }
         }
@@ -217,5 +260,15 @@ private struct FrostedSlider<Value: Hashable>: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .accessibilityIdentifier("tabslider")
+    }
+
+    private func bubble(_ count: Int, selected: Bool) -> some View {
+        Text("\(count)")
+            .font(.system(size: 10, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(selected ? theme.action : theme.actionFg)
+            .padding(.horizontal, 4)
+            .frame(minWidth: 17, minHeight: 17)
+            .background(selected ? theme.actionFg : theme.action, in: Capsule())
     }
 }

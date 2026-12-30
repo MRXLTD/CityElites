@@ -12,8 +12,6 @@ struct InboxRow: Decodable, Sendable, Identifiable {
         let username: String?
     }
 
-    /// `booking` or `support` (our team, user decision 2026-12-26).
-    var kind: String? = nil
     let collaborationId: Int?
     let code: String
     let status: String
@@ -22,9 +20,14 @@ struct InboxRow: Decodable, Sendable, Identifiable {
     let lastMessage: String?
     let lastAt: String
     let unread: Int
+    /// Where the booking stands: upcoming, requests or past.
+    var group: String? = nil
+    /// The invitation's photo.
+    var imageUrl: String? = nil
+    /// They wrote the last message themselves.
+    var lastMine: Bool? = nil
 
     var id: String { code }
-    var isSupport: Bool { kind == "support" }
 }
 
 struct InboxList: Decodable, Sendable {
@@ -115,11 +118,13 @@ struct OlderMessages: Decodable, Sendable {
     let hasOlder: Bool
 }
 
-/// `GET /inbox/summary`: the Inbox badge (both tabs), and each tab's share.
+/// `GET /inbox/summary`: what is new, together and apart: messages in the Inbox,
+/// notifications behind the bell on Home, our team's answers under Me.
 struct UnreadSummary: Decodable, Sendable {
     let unread: Int
     var messages: Int?
     var updates: Int?
+    var support: Int? = nil
     /// The same for their other brands together.
     var elsewhere: Int? = nil
     /// Bookings that wait for this member.
@@ -149,16 +154,18 @@ enum InboxText {
     }
 }
 
-/// Inbox calls. Without a server (a preview build) they use sample data.
-/// The Inbox tab's badge: unread messages and updates together, checked every
-/// 20 seconds (as on the web). A new message plays the chime when the member
-/// wants it; an update never does.
+/// The red numbers of the tab bar, the bell and Me, checked every 20 seconds (as
+/// on the web). A new message plays the chime when the member wants it; nothing
+/// else does.
 @MainActor
 @Observable
 final class InboxBadge {
     private(set) var total = 0
     private(set) var messages = 0
+    /// Behind the bell on Home.
     private(set) var updates = 0
+    /// Answers of our team, under Me.
+    private(set) var support = 0
     /// Of their other brands: Me says so.
     private(set) var elsewhere = 0
     /// What waits on Bookings: requests, invitations, content (user decision 2026-12-26).
@@ -181,16 +188,18 @@ final class InboxBadge {
         if count > messages, session.me?.notificationSoundEnabled == true { Chime.play() }
         messages = count
         updates = now.updates ?? 0
+        support = now.support ?? 0
         elsewhere = now.elsewhere ?? 0
         bookings = now.bookings ?? 0
         total = now.unread
     }
 }
 
+/// Inbox calls. Without a server (a preview build) they use sample data.
 @MainActor
 enum InboxAPI {
     struct TextBody: Encodable, Sendable { let body: String }
-    struct PlaceBody: Encodable, Sendable { let lat: Double; let lng: Double }
+    struct PlaceBody: Encodable, Sendable { let lat: Double; let lng: Double; var body: String? = nil }
 
     private static var previewOnly: APIError {
         APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can be sent.")
@@ -205,7 +214,8 @@ enum InboxAPI {
     static func unread(session: Session) async throws -> UnreadSummary {
         guard let api = session.api, session.me != nil else {
             let messages = Sample.inbox.reduce(0) { $0 + $1.unread }
-            return UnreadSummary(unread: messages + Sample.activity.unread, messages: messages, updates: Sample.activity.unread, bookings: 2)
+            let support = Sample.supportTickets.data.reduce(0) { $0 + $1.unread }
+            return UnreadSummary(unread: messages + Sample.activity.unread + support, messages: messages, updates: Sample.activity.unread, support: support, bookings: 2)
         }
         return try await api.get("inbox/summary")
     }
@@ -242,9 +252,9 @@ enum InboxAPI {
         return try await api.post("collaborations/\(code)/messages", place)
     }
 
-    static func send(file: APIClient.FilePart, to code: String, session: Session) async throws -> ThreadMessage {
+    static func send(file: APIClient.FilePart, text: String, to code: String, session: Session) async throws -> ThreadMessage {
         guard let api = session.api, session.me != nil else { throw previewOnly }
-        return try await api.upload("collaborations/\(code)/messages", fields: [:], file: file)
+        return try await api.upload("collaborations/\(code)/messages", fields: text.isEmpty ? [:] : ["body": text], file: file)
     }
 
     static func edit(_ id: Int, text: String, session: Session) async throws -> ThreadMessage {

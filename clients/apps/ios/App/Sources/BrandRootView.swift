@@ -4,7 +4,7 @@ import SwiftUI
 enum HouseTab: String, CaseIterable { case desk, invitations, requests, inbox, me }
 
 /// The brand's tabs, built like the creator's (RootView): Desk, Invitations,
-/// Requests, Inbox and Me. The Club opens from the Desk: a phone's tab bar
+/// Requests, Inbox and Me. The Club opens from Home: a phone's tab bar
 /// holds five, and a sixth would hide behind "More".
 struct BrandRootView: View {
     @Environment(Session.self) private var session
@@ -34,7 +34,7 @@ struct BrandRootView: View {
                 scope = list
                 selection.wrappedValue = .requests
             }))
-            .tabItem { Label("Desk", systemImage: "house") }
+            .tabItem { Label("Home", systemImage: "house") }
             .tag(HouseTab.desk)
             page(.invitations, InvitationsScreen())
                 .tabItem { Label("Invitations", systemImage: "envelope.open") }
@@ -45,14 +45,15 @@ struct BrandRootView: View {
                 .tag(HouseTab.requests)
             page(.inbox, InboxScreen(showsCard: .constant(false), badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
-                .badge(badge.total)
+                .badge(badge.messages)
                 .tag(HouseTab.inbox)
             page(.me, MeScreen(showsCard: .constant(false), elsewhere: badge.elsewhere))
                 .tabItem { Label("Me", systemImage: "person") }
-                // Something new in another of their brands.
-                .badge(badge.elsewhere)
+                // Our team has answered, or something is new in another of their brands.
+                .badge(badge.support + badge.elsewhere > 0 ? Text(" ") : nil)
                 .tag(HouseTab.me)
         }
+        .environment(badge)
         .task { await badge.watch(session) }
         .takesPush(badge, open: open)
     }
@@ -79,10 +80,10 @@ struct BrandRootView: View {
         case .booking: to = .requests
         case .houseInvitation: to = .invitations
         case .supportTicket, .locations: to = .me
-        case .profile: to = .desk
+        case .profile, .notifications: to = .desk
         default: to = .inbox
         }
-        opened = (tab: to, start: TabStart(route: route, showsUpdates: url.contains("tab=updates")))
+        opened = (tab: to, start: TabStart(route: route))
         generation[to, default: 0] += 1
         tab = to
     }

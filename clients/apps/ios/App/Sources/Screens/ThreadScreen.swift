@@ -29,6 +29,8 @@ struct ThreadScreen: View {
     @State private var loadingOlder = false
 
     @State private var draft = ""
+    /// Picked, and sent with the words (user decision 2026-12-30).
+    @State private var held: HeldAttachment?
     @State private var sending = false
     @State private var sendError: String?
     @State private var picksPhoto = false
@@ -117,17 +119,17 @@ struct ThreadScreen: View {
         .onChange(of: photoItem) {
             guard let item = photoItem else { return }
             photoItem = nil
-            Task { await sendPhoto(item) }
+            Task { await hold { try await .picked(item) } }
         }
         .fullScreenCover(isPresented: $takesPhoto) {
             CameraPicker { photo in
                 takesPhoto = false
-                if let photo { Task { await sendPhoto(photo) } }
+                if let photo { Task { await hold { try .taken(photo) } } }
             }
             .ignoresSafeArea()
         }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: Self.fileTypes) { result in
-            if case .success(let url) = result { Task { await sendFile(url) } }
+            if case .success(let url) = result { Task { await hold { try .read(url) } } }
         }
         .alert("Editing message", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("Message", text: $editText)
@@ -305,7 +307,7 @@ struct ThreadScreen: View {
 
     @ViewBuilder
     private var composer: some View {
-        let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let empty = held == nil && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if let thread {
             VStack(spacing: 8) {
                 if let sendError {
@@ -314,6 +316,8 @@ struct ThreadScreen: View {
                 if thread.canSend {
                     // One pill, as in Instagram: attach on the left, Send on the
                     // right. Return adds a line; only Send sends.
+                    VStack(spacing: 0) {
+                    if let held { HeldRow(held: held) { self.held = nil } }
                     HStack(alignment: .bottom, spacing: 4) {
                         Menu {
                             if CameraPicker.isThere {
@@ -321,7 +325,7 @@ struct ThreadScreen: View {
                             }
                             Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
                             Button { picksFile = true } label: { Label("File", systemImage: "doc") }
-                            Button { Task { await sendPlace() } } label: { Label("Location", systemImage: "location") }
+                            Button { Task { await holdPlace() } } label: { Label("Location", systemImage: "location") }
                         } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .semibold))
@@ -339,7 +343,7 @@ struct ThreadScreen: View {
                             .frame(minHeight: 44)
 
                         Button {
-                            Task { await sendText() }
+                            Task { await send() }
                         } label: {
                             Image(systemName: sending ? "ellipsis" : "arrow.up")
                                 .font(.system(size: 16, weight: .bold))
@@ -351,6 +355,7 @@ struct ThreadScreen: View {
                         }
                         .accessibilityLabel("Send")
                         .disabled(sending || empty)
+                    }
                     }
                     .padding(4)
                     .foregroundStyle(theme.fg)
@@ -461,54 +466,40 @@ struct ThreadScreen: View {
         }
     }
 
-    private func sendText() async {
+    private func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty || held != nil else { return }
         await run {
-            let m = try await InboxAPI.send(text: text, to: code, session: session)
+            let sent: ThreadMessage
+            if case .place(var place)? = held {
+                place.body = text.isEmpty ? nil : text
+                sent = try await InboxAPI.send(place: place, to: code, session: session)
+            } else if let part = held?.part {
+                sent = try await InboxAPI.send(file: part, text: text, to: code, session: session)
+            } else {
+                sent = try await InboxAPI.send(text: text, to: code, session: session)
+            }
             draft = ""
-            return m
+            held = nil
+            return sent
         }
     }
 
-    private func sendPhoto(_ item: PhotosPickerItem) async {
-        await run {
-            guard let data = try await item.loadTransferable(type: Data.self), let photo = UIImage(data: data) else {
-                throw APIError(status: 0, code: "photo", message: PickedPhoto.unusable)
-            }
-            return try await upload(photo)
+    /// Into the field; it goes out with Send.
+    private func hold(_ pick: () async throws -> HeldAttachment) async {
+        sendError = nil
+        do {
+            held = try await pick()
+        } catch {
+            sendError = error.localizedDescription
         }
     }
 
-    /// One just taken with the camera (user decision 2026-12-25).
-    private func sendPhoto(_ photo: UIImage) async {
-        await run { try await upload(photo) }
-    }
-
-    private func upload(_ photo: UIImage) async throws -> ThreadMessage {
-        guard let jpeg = photo.sized() else { throw APIError(status: 0, code: "photo", message: PickedPhoto.unusable) }
-        return try await InboxAPI.send(file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: jpeg), to: code, session: session)
-    }
-
-    private func sendFile(_ url: URL) async {
-        await run {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let data = try Data(contentsOf: url)
-            guard data.count <= 10 * 1024 * 1024 else {
-                throw APIError(status: 0, code: "too_big", message: "Files can be up to 10 MB.")
-            }
-            let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            return try await InboxAPI.send(file: .init(field: "file", name: url.lastPathComponent, mime: mime, data: data), to: code, session: session)
-        }
-    }
-
-    private func sendPlace() async {
-        await run {
-            guard session.api != nil else { return try await InboxAPI.send(place: .init(lat: 0, lng: 0), to: code, session: session) }
+    private func holdPlace() async {
+        await hold {
             do {
                 let here = try await locator.current()
-                return try await InboxAPI.send(place: .init(lat: here.coordinate.latitude, lng: here.coordinate.longitude), to: code, session: session)
+                return .place(.init(lat: here.coordinate.latitude, lng: here.coordinate.longitude))
             } catch is LocationFetcher.Failure {
                 throw APIError(status: 0, code: "location", message: "Could not get your location.")
             }

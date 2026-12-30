@@ -118,8 +118,9 @@ struct Invitation: Decodable, Sendable, Identifiable {
     var extra: Extra? = nil
     /// Higher statuses see it first: when it opens to this member (nil: it is open).
     var opensAt: String? = nil
-    /// Their status shows it to them before everyone else.
+    /// Their status shows it to them before everyone else, said as who: "an Insider Member".
     var early: Bool? = nil
+    var earlyAs: String? = nil
 
     var canAsk: Bool { myCollaboration == nil || mayRepeat == true }
 
@@ -151,13 +152,38 @@ struct Invitation: Decodable, Sendable, Identifiable {
     /// Every date is taken.
     var isFull: Bool { !slots.isEmpty && slots.allSatisfy { $0.remaining <= 0 } }
 
-    /// The word on its photo.
-    var tag: String? {
+    /// The dates still ahead, the next one first.
+    private var ahead: [Slot] {
+        slots.filter { (BookingText.parse($0.startsAt) ?? .distantPast) > Date() }.sorted { $0.startsAt < $1.startsAt }
+    }
+
+    /// "05/01/2027"
+    var nextDay: String? { ahead.first.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } }
+
+    /// When it takes place: its one date (with the time where there is room), or "9 dates from 05/01/2027".
+    func dates(short: Bool) -> String? {
+        guard let first = ahead.first, let day = nextDay else { return nil }
+        if ahead.count > 1 { return "\(ahead.count) dates from \(day)" }
+        return short || first.anyTime ? day : BookingText.slot(first.startsAt, anyTime: false)
+    }
+
+    /// "2 left", only when they are about to be gone.
+    var placesLine: String? {
+        let left = slots.reduce(0) { $0 + $1.remaining }
+        guard !slots.isEmpty, left <= 3 else { return nil }
+        return left > 0 ? "\(left) left" : "Full"
+    }
+
+    /// One word on its photo: what matters most about it.
+    var photoTag: PhotoTag? {
         // Not a match, but the brand takes requests all the same.
-        if let eligibility, !eligibility.eligible { return eligibility.mayRequest ? "By request" : "Not eligible" }
-        if isTonight { return "Tonight" }
-        if early == true { return "Early access" }
-        return isInstant ? "Instant" : (isNew ? "New" : nil)
+        if let eligibility, !eligibility.eligible {
+            return eligibility.mayRequest ? PhotoTag("By request", tone: .warning) : PhotoTag("Not eligible", tone: .negative)
+        }
+        if isTonight { return PhotoTag("Tonight", accent: true) }
+        if early == true { return PhotoTag("Early access", accent: true) }
+        if isInstant { return PhotoTag("Instant", systemImage: "clock") }
+        return isNew ? PhotoTag("New") : nil
     }
 
     /// The reasons a creator is not eligible, in the web's words.

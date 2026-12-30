@@ -17,16 +17,19 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
     private let label: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
+    private let counts: [Value: Int]
     private let title: String
     private let trailing: Trailing
     private let page: (Value) -> Page
 
-    /// `label` names the slider for VoiceOver; `title` is the open list's own.
+    /// `label` names the slider for VoiceOver; `title` is the open list's own;
+    /// `counts` stand in bubbles beside the tabs' names.
     public init(
         _ label: String,
         title: String,
         selection: Binding<Value>,
         options: [(value: Value, label: String)],
+        counts: [Value: Int] = [:],
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder page: @escaping (Value) -> Page
     ) {
@@ -34,6 +37,7 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
         self.title = title
         _selection = selection
         self.options = options
+        self.counts = counts
         self.trailing = trailing()
         self.page = page
     }
@@ -62,7 +66,7 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
     }
 
     /// The title and, below it, the tabs: both stay as the open list scrolls, the
-    /// title gets smaller (user decisions 2026-12-24 and 26).
+    /// title gets smaller and the tabs a little (user decisions 2026-12-24 and 30).
     private var header: some View {
         ShrinkingHeader(depths: depths, page: selection, less: HeaderTitle<Trailing>.less) { small in
             VStack(spacing: 0) {
@@ -70,8 +74,10 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
                 TabSlider(
                     label,
                     selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
-                    options: options
+                    options: options,
+                    counts: counts
                 )
+                .scaleEffect(1 - 0.06 * small, anchor: .top)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
             }
@@ -86,9 +92,10 @@ public extension TabPages where Trailing == EmptyView {
         title: String,
         selection: Binding<Value>,
         options: [(value: Value, label: String)],
+        counts: [Value: Int] = [:],
         @ViewBuilder page: @escaping (Value) -> Page
     ) {
-        self.init(label, title: title, selection: selection, options: options, trailing: { EmptyView() }, page: page)
+        self.init(label, title: title, selection: selection, options: options, counts: counts, trailing: { EmptyView() }, page: page)
     }
 }
 

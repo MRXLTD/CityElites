@@ -7,7 +7,8 @@ import SwiftUI
 /// sliding up over it as it scrolls (the map fades out as it is covered).
 /// Open invitations, eligible first, sorted near the member (device location,
 /// else the saved city), newest or oldest; those of the brands one has saved,
-/// with the brands above; a niche filter.
+/// with the brands above. Two rows of pills choose: the order and what to show,
+/// then the niches (user decision 2026-12-30).
 struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
         case eligible, all, saved
@@ -53,14 +54,14 @@ struct DiscoverScreen: View {
 
     @State private var show: Show = Show(rawValue: LaunchOptions.discoverShow) ?? .eligible
     @State private var sort: Sort = .near
-    @State private var niche: String?
+    /// Empty: all of them.
+    @State private var niche = ""
     /// Every niche of the club (the All tab's pills), from join/options.
     @State private var allNiches: [String]?
-    /// Asks the map to move to the member (the locate button).
-    @State private var locateTick = 0
+    /// Where the map moves to after the location button (its own place, one per tap).
+    @State private var focus: DiscoverMap.Focus?
+    @State private var isLocating = false
     @State private var items: [Invitation]?
-    /// The brands this creator keeps, the last one saved first (user decision 2026-12-26).
-    @State private var savedBrands: [Profile.Person]?
     @State private var failure: String?
     @State private var origin: Origin?
     @State private var path: [AppRoute] = LaunchOptions.openInvitation.map { [.invitation($0)] }
@@ -133,13 +134,12 @@ struct DiscoverScreen: View {
     /// out over its own height as it is covered (the web's useMapFade).
     private func mapBlock(height: CGFloat, topInset: CGFloat) -> some View {
         let fade = min(1, scrolled / max(1, height - overlap))
-        return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12, locateTick: locateTick)
+        return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12, focus: focus)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
-                GlassIconButton("Use my location", systemImage: "location") {
+                GlassIconButton("Use my location", systemImage: isLocating ? "location.fill" : "location") {
                     withAnimation(Self.glide) { sort = .near }
-                    locateTick &+= 1
-                    Task { await locate() }
+                    Task { await showWhereIAm() }
                 }
                 .padding(.trailing, 16)
                 .padding(.top, topInset + 8)
@@ -173,16 +173,16 @@ struct DiscoverScreen: View {
                     .background(theme.accent.opacity(0.12), in: TokenShape(theme.radius.lg))
             }
 
-            filter("Sort by") {
-                TabSlider("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
+            // The pills keep room around them for the finger, so the rows need little.
+            VStack(spacing: 0) {
+                FilterChips("Show", selection: $show.animation(Self.glide), options: Show.allCases.map { (value: $0, label: $0.label) }) {
+                    ChipMenu("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
+                }
+                if !niches.isEmpty {
+                    FilterChips("Content niche", selection: $niche.animation(Self.glide), options: [(value: "", label: "All niches")] + niches.map { (value: $0, label: $0) })
+                }
             }
-            filter("Show") {
-                TabSlider("Show", selection: $show.animation(Self.glide), options: Show.allCases.map { (value: $0, label: $0.label) })
-            }
-
-            if !niches.isEmpty {
-                nichePills
-            }
+            .padding(.horizontal, -20)
             if let failure {
                 FormMessage(failure)
             }
@@ -197,16 +197,10 @@ struct DiscoverScreen: View {
                         message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche."
                     )
                 }
-                // Two columns (user decision 2026-12-18), as the web does on phones.
-                LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
-                    ForEach(shown) { entry in
-                        NavigationLink(value: AppRoute.invitation(entry.item.code)) {
-                            InvitationCard(invitation: entry.item, km: entry.km, compact: true)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                // One large card in a row (user decision 2026-12-30).
+                LazyVStack(spacing: 14) {
+                    ForEach(shown) { entry in InvitationLink(invitation: entry.item, km: entry.km, shape: .wide) }
                 }
-                .padding(.top, 8)
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
             }
@@ -219,7 +213,7 @@ struct DiscoverScreen: View {
     /// The brands themselves, as large cards, above what they offer.
     @ViewBuilder
     private var saved: some View {
-        if let brands = savedBrands {
+        if let brands = SavedBrands.shared.list {
             if brands.isEmpty {
                 EmptyList(systemImage: "heart", title: "No brand saved yet", message: "Tap the heart on a brand’s profile to keep it here. Only you see this list.")
             } else {
@@ -244,43 +238,6 @@ struct DiscoverScreen: View {
             }
     }
 
-    private func filter<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .controlLabel(size: 11)
-                .foregroundStyle(theme.fgMuted)
-                .padding(.leading, 4)
-                .accessibilityHidden(true)
-            content()
-        }
-    }
-
-    private var nichePills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                choice("All niches", on: niche == nil) { withAnimation(Self.glide) { niche = nil } }
-                ForEach(niches, id: \.self) { name in
-                    choice(name, on: niche == name) { withAnimation(Self.glide) { niche = niche == name ? nil : name } }
-                }
-            }
-        }
-        .scrollClipDisabled()
-    }
-
-    private func choice(_ text: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(text)
-                .controlLabel(size: 11)
-                .padding(.horizontal, 14)
-                .frame(height: 36)
-                .foregroundStyle(on ? theme.actionFg : theme.fg)
-                .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
-                .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
     // MARK: - Filtering and sorting
 
     /// Eligible: "All niches" and the member's own; All: every niche
@@ -300,10 +257,10 @@ struct DiscoverScreen: View {
     private var shown: [Entry] {
         // Always with the distance: a card stays as tall in every order.
         let point = origin?.point
-        let kept: Set<String> = Set((savedBrands ?? []).map(\.username))
+        let kept = SavedBrands.shared
         var list = (items ?? [])
-            .filter { niche == nil || $0.niches.contains(niche!) }
-            .filter { show != .saved || kept.contains($0.brand.username) }
+            .filter { niche.isEmpty || $0.niches.contains(niche) }
+            .filter { show != .saved || kept.has($0.brand.username) }
             .map { Entry(item: $0, km: $0.km(from: point)) }
         switch sort {
         case .near where point != nil:
@@ -346,13 +303,10 @@ struct DiscoverScreen: View {
     private func load() async {
         do {
             let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", session: session)
-            let brands: [Profile.Person]? = show == .saved ? try await InvitationsAPI.savedBrands(session: session) : savedBrands
-            withAnimation(items == nil ? nil : Self.glide) {
-                items = loaded
-                savedBrands = brands
-            }
+            await SavedBrands.shared.load(session)
+            withAnimation(items == nil ? nil : Self.glide) { items = loaded }
             failure = nil
-            if let niche, !niches.contains(niche) { self.niche = nil }
+            if !niche.isEmpty, !niches.contains(niche) { niche = "" }
             if allNiches == nil, let api = session.api {
                 struct Options: Decodable, Sendable { struct Niche: Decodable, Sendable { let name: String }; let niches: [Niche] }
                 allNiches = (try? await api.get("join/options", as: Options.self))?.niches.map(\.name)
@@ -362,6 +316,20 @@ struct DiscoverScreen: View {
             session.handle(error)
             failure = error.localizedDescription
         }
+    }
+
+    /// The location button: first where that is, then the map goes there, once and
+    /// close in. (Until 0.19.0 it moved at once to where the member had been, and
+    /// back out again when the answer came.)
+    private func showWhereIAm() async {
+        guard !isLocating else { return }
+        isLocating = true
+        await locate()
+        isLocating = false
+        guard let point = origin?.point else { return }
+        var close = false
+        if case .device? = origin { close = true }
+        focus = .init(tap: (focus?.tap ?? 0) + 1, point: point.coordinate, span: close ? 0.03 : 0.15)
     }
 
     /// Device location; else the saved city (and say why); a preview uses its sample city.
@@ -387,33 +355,6 @@ struct DiscoverScreen: View {
     }
 }
 
-/// One invitation in a list: photos, tag, title, brand, rewards (and distance).
-struct InvitationCard: View {
-    let invitation: Invitation
-    var km: Double?
-    /// Grid size (Discover, Home's row).
-    var compact = false
-
-    var body: some View {
-        PhotoCard(
-            title: invitation.title,
-            subtitle: invitation.brand.name,
-            detail: detail,
-            tag: invitation.tag,
-            seed: invitation.id,
-            images: invitation.imageURLs,
-            muted: invitation.isIneligible,
-            compact: compact
-        )
-    }
-
-    private var detail: String {
-        guard let km else { return invitation.rewardsLine }
-        let distance = km < 10 ? String(format: "%.1f km", km) : "\(Int(km.rounded())) km"
-        return "\(invitation.rewardsLine) · \(distance)"
-    }
-}
-
 /// The map of invitations: greyscale streets (as on the web), pins in the
 /// accent; a pin shows its invitation, which opens the page.
 struct DiscoverMap: View {
@@ -428,8 +369,17 @@ struct DiscoverMap: View {
     let center: CLLocation?
     /// Room kept at the bottom for whatever covers the map's lower edge.
     var bottomInset: CGFloat = 16
-    /// Bumped by the locate button: move to the member's location.
-    var locateTick = 0
+    /// Set by the location button: the map goes there.
+    var focus: Focus?
+
+    struct Focus: Equatable {
+        let tap: Int
+        let point: CLLocationCoordinate2D
+        /// How much of the map shows, in degrees.
+        let span: Double
+
+        static func == (a: Focus, b: Focus) -> Bool { a.tap == b.tap }
+    }
 
     @State private var position: MapCameraPosition = .automatic
     @State private var selected: String?
@@ -501,14 +451,12 @@ struct DiscoverMap: View {
         .onAppear { frame() }
         // Which invitations, not their order: sorting leaves the map where it is.
         .onChange(of: Set(items.map(\.id))) { frame() }
-        .onChange(of: center?.coordinate.latitude) { frame() }
-        .onChange(of: locateTick) {
-            // The member's location, close in; the system follows it once
-            // known (and falls back to the saved city when it is not allowed).
-            if let center {
-                position = .region(MKCoordinateRegion(center: center.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.03, longitudeDelta: 0.03)))
-            }
-            withAnimation { position = .userLocation(fallback: position) }
+        // Once, when it is first known where the member is; never after the button has moved the map.
+        .onChange(of: center == nil) { if focus == nil { frame() } }
+        .onChange(of: focus) {
+            guard let focus else { return }
+            let span = MKCoordinateSpan(latitudeDelta: focus.span, longitudeDelta: focus.span)
+            withAnimation(.smooth(duration: 0.6)) { position = .region(MKCoordinateRegion(center: focus.point, span: span)) }
         }
     }
 

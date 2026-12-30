@@ -34,16 +34,23 @@ struct Desk: Decodable, Sendable {
     let businessName: String
     let counts: Counts
     let insights: Insights
+    /// A visit ahead, with the creator's picture as large as the server has it.
+    struct Coming: Decodable, Sendable, Identifiable {
+        let booking: Booking
+        let photoUrl: String?
+        var id: Int { booking.id }
+    }
+
     let requests: [Booking]
     let arrivals: [Booking]
-    /// Who comes next: the first of today, else the next visit ahead.
-    var next: Booking? = nil
-    /// Their picture as large as the server has it.
-    var nextPhotoUrl: String? = nil
+    /// Who comes next, up to eight, the first one first.
+    var coming: [Coming]? = nil
+    /// A few of the Club's members, for its tile.
+    var clubFaces: [String]? = nil
     /// "4.9/5", once there are enough ratings.
     var rating: String? = nil
 
-    var nextIsToday: Bool { next.map { n in arrivals.contains { $0.id == n.id } } ?? false }
+    func isToday(_ c: Coming) -> Bool { arrivals.contains { $0.id == c.id } }
 }
 
 /// `GET /house/options`: what the builder and the Club's filters offer.
@@ -157,6 +164,13 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     var extra: Invitation.Extra? = nil
 
     var isLive: Bool { status == "active" }
+    /// Its next date, or "9 dates from 05/01/2027".
+    var dates: String? {
+        let ahead = slots.filter(\.isAhead).sorted { $0.startsAt < $1.startsAt }
+        guard let first = ahead.first else { return nil }
+        let day = BookingText.day(first.startsAt, anyTime: first.anyTime)
+        return ahead.count > 1 ? "\(ahead.count) dates from \(day)" : day
+    }
     var imageURLs: [URL] { images.compactMap { URL(string: $0.url) } }
 }
 

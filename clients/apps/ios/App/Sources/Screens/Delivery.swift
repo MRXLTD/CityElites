@@ -298,13 +298,10 @@ struct DeliverySheet: View {
 
     private var mark: some View {
         Card {
-            Toggle(isOn: $isMarked) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("It’s marked as an ad").foregroundStyle(theme.fg)
-                    Text("Clearly, at the very beginning.").font(.footnote).foregroundStyle(theme.fgMuted)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Checkbox("It’s marked as an ad", isOn: $isMarked)
+                Text("Clearly, at the very beginning.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.leading, 36)
             }
-            .tint(theme.action)
         }
     }
 

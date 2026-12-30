@@ -49,7 +49,6 @@ struct ScanScreen: View {
 
     @ViewBuilder
     private var scanner: some View {
-        Text("Point the camera at the creator’s Member card.").foregroundStyle(theme.fgMuted)
         ZStack {
             theme.surface
             if CardCamera.isAvailable, access == .authorized {

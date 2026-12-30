@@ -1,8 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// The brand's first tab (the web's Desk), a mosaic of tiles like the
-/// creator's Home (user decision 2026-12-26): who comes next, Scan, the
+/// The brand's Home (the Desk until 2026-12-30), a mosaic of tiles like the
+/// creator's (user decision 2026-12-26): who comes next, to swipe, Scan, the
 /// requests by their faces (each opens its request, where it is answered) and
 /// the figures that open their lists; below, how it is going, in words.
 struct DeskScreen: View {
@@ -12,14 +12,13 @@ struct DeskScreen: View {
     var open: (BookingsScreen.Scope) -> Void
 
     @State private var desk: Desk?
-    @State private var members: [ClubPage.Member] = []
     @State private var failure: String?
     @State private var path: [AppRoute] = []
 
     var body: some View {
         NavigationStack(path: $path) {
-            HeaderPage(session.shown?.displayName ?? "Desk") {
-                EmptyView()
+            HeaderPage(session.shown?.displayName ?? "Home") {
+                HomeActions(path: $path)
             } content: {
                 VStack(alignment: .leading, spacing: 28) {
                     if let failure { FormMessage(failure) }
@@ -51,25 +50,29 @@ struct DeskScreen: View {
             part { requests(d) }
             part {
                 HStack(spacing: TileHeight.gap) {
-                    number(d.counts.toApprove, "To approve", .past)
-                    NumberTile(d.rating ?? "New", "Rating")
+                    number(d.counts.toApprove, "To approve", "camera", .past)
+                    NumberTile(d.rating ?? "New", "Rating", systemImage: "star")
                 }
+            }
+            part {
+                NavigationLink(value: AppRoute.club) {
+                    ClubTile("The Club", detail: "Find your next collaboration", faces: (d.clubFaces ?? []).compactMap(URL.init(string:)))
+                }
+                .buttonStyle(.plain)
             }
         }
 
-        if !members.isEmpty { part { club } }
         part { going(d) }
         if !d.insights.topInvitations.isEmpty { part { topInvitations(d) } }
     }
 
     @ViewBuilder
     private func hero(_ d: Desk) -> some View {
-        if let next = d.next {
-            NavigationLink(value: AppRoute.booking(next.code)) {
-                PhotoTile(image: d.nextPhotoUrl.url ?? next.creator.imageUrl.url, person: next.creatorName, tag: d.nextIsToday ? "Arriving today" : "Next arrival",
-                          title: next.creatorName, detail: "\(next.offer.title) · \(next.when)", hero: true)
-            }
-            .buttonStyle(.plain)
+        let coming = d.coming ?? []
+        if coming.count > 1 {
+            TileRow("Who comes next", items: coming) { arrival($0, d) }
+        } else if let next = coming.first {
+            arrival(next, d)
         } else if let top = d.insights.topInvitations.first {
             NavigationLink(value: AppRoute.houseInvitation(top.code)) {
                 PhotoTile(image: top.coverUrl.url, tag: "Top invitation", title: top.title, detail: "Nobody is booked for today.", hero: true)
@@ -82,20 +85,32 @@ struct DeskScreen: View {
         }
     }
 
+    /// What is on it says today or the day, so the line below needs only the time.
+    private func arrival(_ c: Desk.Coming, _ d: Desk) -> some View {
+        let b: Booking = c.booking
+        let tag: String = d.isToday(c) ? "Arriving today" : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? "Next arrival"
+        let time: String? = b.slot.map { $0.anyTime ? "Any time" : InboxText.time($0.startsAt) }
+        return NavigationLink(value: AppRoute.booking(b.code)) {
+            PhotoTile(image: c.photoUrl.url, person: b.creatorName, tag: tag, title: b.creatorName,
+                      detail: [b.offer.title, time].compactMap { $0 }.joined(separator: " · "), hero: true)
+        }
+        .buttonStyle(.plain)
+    }
+
     private func scanRow(_ d: Desk) -> some View {
         HStack(alignment: .top, spacing: TileHeight.gap) {
             NavigationLink(value: AppRoute.scan) { ActionTile("Scan", systemImage: "qrcode.viewfinder") }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Scan a card")
             VStack(spacing: TileHeight.gap) {
-                number(d.counts.today, "Arriving today", .upcoming)
-                number(d.counts.upcoming, "Upcoming", .upcoming)
+                number(d.counts.today, "Arriving today", "mappin.and.ellipse", .upcoming)
+                number(d.counts.upcoming, "Upcoming", "calendar", .upcoming)
             }
         }
     }
 
-    private func number(_ value: Int, _ label: String, _ scope: BookingsScreen.Scope) -> some View {
-        Button { open(scope) } label: { NumberTile("\(value)", label) }.buttonStyle(.plain)
+    private func number(_ value: Int, _ label: String, _ systemImage: String, _ scope: BookingsScreen.Scope) -> some View {
+        Button { open(scope) } label: { NumberTile("\(value)", label, systemImage: systemImage) }.buttonStyle(.plain)
     }
 
     /// Who is waiting for an answer, by their faces.
@@ -134,37 +149,6 @@ struct DeskScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(c.creatorName), \(c.offer.title)")
-    }
-
-    private var club: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                // The Club's own mark, in the text's colour (user decision 2026-12-26).
-                HStack(spacing: 8) {
-                    LogoMark(crown: theme.fg, bar: theme.fg).frame(height: 16)
-                    SectionTitle("The Club")
-                }
-                Spacer()
-                NavigationLink(value: AppRoute.club) { Text("See all") }.font(.subheadline).foregroundStyle(theme.accent)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 16) {
-                    ForEach(members) { m in
-                        NavigationLink(value: AppRoute.profile(m.username)) {
-                            VStack(spacing: 6) {
-                                Avatar(name: m.name, imageURL: m.imageUrl.url, size: 76, elite: m.isElite)
-                                Text(m.name).font(.footnote.weight(.medium)).foregroundStyle(theme.fg).lineLimit(1)
-                                Text(StandingText.short(m.audience)).font(.caption).foregroundStyle(theme.fgMuted)
-                            }
-                            .frame(width: 88)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-            .scrollClipDisabled()
-        }
     }
 
     private func going(_ d: Desk) -> some View {
@@ -228,7 +212,6 @@ struct DeskScreen: View {
             session.handle(error)
             failure = error.localizedDescription
         }
-        if let page = try? await HouseAPI.club(ClubFilters(sort: .newest), page: 1, session) { members = Array(page.data.prefix(12)) }
         // Approved in the meantime?
         if session.me?.brandWaiting == true { await session.reloadMe() }
     }

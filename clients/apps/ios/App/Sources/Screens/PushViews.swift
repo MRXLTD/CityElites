@@ -53,7 +53,7 @@ extension View {
     }
 }
 
-/// Home and the Desk: turn on push for this iPhone, as on the web (user decision
+/// Home, for both sides: turn on push for this iPhone, as on the web (user decision
 /// 2026-12-25). Gone once iOS has asked, or closed.
 struct PushCard: View {
     @Environment(\.theme) private var theme
@@ -111,7 +111,7 @@ struct PushSwitch: View {
                     Text(hint).font(.footnote).foregroundStyle(theme.fgMuted)
                 }
             }
-            .tint(theme.action)
+            .tint(theme.switchOn)
             .disabled(![.on, .off, .unasked].contains(push.status))
             if push.status == .denied {
                 Button("Open the iPhone’s Settings") {
@@ -132,13 +132,13 @@ struct PushSwitch: View {
     }
 }
 
-/// One row for each kind of notice, with an Email and a Push switch (user
-/// decision 2026-12-25). The kinds and their words come from the server.
-struct NoticeSwitches: View {
+/// One row for each kind of notice, to tick for Email and for Push (user
+/// decision 2026-12-30). The kinds and their words come from the server.
+struct NoticeChoices: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     let kinds: [Me.Notice]
-    /// A switch moves at once, and goes back when it could not be saved.
+    /// A tick shows at once, and goes back when it could not be saved.
     @State private var moving: [String: Bool] = [:]
     @State private var failure: String?
 
@@ -146,48 +146,42 @@ struct NoticeSwitches: View {
         case email = "Email", push = "Push"
     }
 
-    private let column: CGFloat = 52
+    private let column: CGFloat = 44
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                Text("What we tell you about")
-                    .controlLabel()
-                    .foregroundStyle(theme.fgMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(Channel.allCases, id: \.self) { channel in
-                    Text(channel.rawValue)
-                        .controlLabel()
-                        .foregroundStyle(theme.fgMuted)
-                        .frame(width: column)
-                        .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 10) {
+            SettingsBlock("What we tell you about") {
+                VStack(spacing: 0) {
+                    HStack(spacing: 6) {
+                        Spacer(minLength: 0)
+                        ForEach(Channel.allCases, id: \.self) { channel in
+                            Text(channel.rawValue).controlLabel(size: 10).foregroundStyle(theme.fgMuted).fixedSize().frame(width: column)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                    ForEach(kinds) { kind in
+                        row(kind)
+                        if kind.id != kinds.last?.id { Divider().overlay(theme.border) }
+                    }
                 }
             }
             if let failure { FormMessage(failure) }
-            VStack(spacing: 0) {
-                ForEach(kinds) { kind in
-                    row(kind)
-                    if kind.id != kinds.last?.id { Divider().overlay(theme.border) }
-                }
-            }
             Text("Push goes to every device you turned it on for.")
                 .font(.footnote)
                 .foregroundStyle(theme.fgMuted)
+                .padding(.horizontal, 16)
         }
     }
 
     private func row(_ kind: Me.Notice) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(kind.label)
                 Text(kind.hint).font(.footnote).foregroundStyle(theme.fgMuted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Channel.allCases, id: \.self) { channel in
-                Toggle("\(kind.label): \(channel.rawValue)", isOn: isOn(kind, channel))
-                    .labelsHidden()
-                    .tint(theme.action)
-                    .frame(width: column)
+                Checkbox("\(kind.label): \(channel.rawValue)", isOn: isOn(kind, channel), showsLabel: false).frame(width: column)
             }
         }
         .padding(.vertical, 12)

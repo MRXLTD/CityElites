@@ -102,6 +102,29 @@ private struct ControlLabel: ViewModifier {
     }
 }
 
+public extension View {
+    /// The title in the middle of the bar, drawn by ourselves: on a page with a map
+    /// iOS puts its own typeface in the bar's once the map is there.
+    func ownTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { BarTitle(title: title) } }
+    }
+}
+
+private struct BarTitle: View {
+    @Environment(\.theme) private var theme
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .displayFont(18, relativeTo: .headline)
+            .foregroundStyle(theme.fg)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// Navigation bar titles in the display face, coloured for light and dark.
 public enum NavigationBarStyle {
     @MainActor
