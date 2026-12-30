@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Card, EmptyState, PageHeader, PhotoPair, RedCount, SegmentedControl, cx, SkeletonConversations } from '@collabhub/ui';
+import { Banner, Card, EmptyState, PageHeader, PhotoPair, RedCount, SegmentedControl, cx, SkeletonConversations, TabPager } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatWhen } from '../format';
@@ -18,7 +18,7 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   // What is over is opened from its booking; here it stands only while something in it is unread (user decision 2026-12-30).
   const all = (query.data ?? []).filter((r) => r.group !== 'past' || r.unread > 0);
-  const rows = all.filter((r) => filter === 'all' || (filter === 'unread' ? r.unread > 0 : r.group === filter));
+  const rowsOf = (f: Filter) => all.filter((r) => f === 'all' || (f === 'unread' ? r.unread > 0 : r.group === f));
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
@@ -27,7 +27,11 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
         title={t('inbox.title')}
         tabs={<SegmentedControl block label={t('inbox.filter')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`inbox.filters.${f}`) }))} />}
       />
-      <div className="flex flex-col gap-3 px-5 pt-4 md:px-8">
+      <TabPager tabs={FILTERS} value={filter} onValueChange={setFilter}>
+        {(open) => {
+          const rows = rowsOf(open);
+          return (
+      <div className="flex flex-col gap-3 px-5 pt-4 pb-1 md:px-8">
         {query.isPending ? <SkeletonConversations /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {rows.length ? (
@@ -45,6 +49,9 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
           <EmptyState icon="chat" title={t(all.length ? 'inbox.noneHere' : 'inbox.emptyTitle')} body={t(all.length ? 'inbox.noneHereBody' : 'inbox.emptyBody')} />
         ) : null}
       </div>
+          );
+        }}
+      </TabPager>
     </div>
   );
 }

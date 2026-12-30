@@ -2,6 +2,7 @@
 
 namespace App\Domain\Social;
 
+use App\Models\BrandProfile;
 use App\Models\InfluencerSocial;
 use App\Models\SocialLookup;
 use Illuminate\Support\Carbon;
@@ -53,19 +54,45 @@ class FollowerSync
      */
     public function crawlCreator(int $profileId): void
     {
-        if (! $this->sources->platforms()
-            || ! RateLimiter::attempt('socials:creator:'.$profileId, (int) config('socials.immediate_per_hour'), fn () => true, 3600)) {
+        $this->crawl('creator:'.$profileId, InfluencerSocial::where('influencer_profile_id', $profileId)->get(['platform', 'username'])->map(fn (InfluencerSocial $a) => ['platform' => (string) $a->platform, 'username' => (string) $a->username])->all());
+    }
+
+    /** The same for a brand's accounts (user decision 2026-12-30): their counts are read where they are shown, see `counts()`. */
+    public function crawlBrand(int $profileId): void
+    {
+        $this->crawl('brand:'.$profileId, BrandProfile::query()->find($profileId)?->socials ?? []);
+    }
+
+    /**
+     * What is known of these accounts, in their order; null: not counted yet, or it cannot be.
+     *
+     * @param  array<int, array{platform: string, username: string}>  $handles
+     * @return list<array{platform: string, username: string, followers: int|null}>
+     */
+    public static function counts(array $handles): array
+    {
+        $known = collect($handles)->map(fn (array $h) => ['platform' => (string) $h['platform'], 'username' => (string) $h['username'], 'handle' => Handle::normalize((string) $h['platform'], (string) $h['username'])]);
+        $found = SocialLookup::query()->where('status', 'ok')->whereIn('handle', $known->pluck('handle')->filter()->unique()->all())->get()->keyBy(fn (SocialLookup $l) => $l->platform.' '.$l->handle);
+
+        return $known->map(fn (array $h) => ['platform' => $h['platform'], 'username' => $h['username'], 'followers' => ($l = $found->get($h['platform'].' '.$h['handle'])) === null ? null : (int) $l->followers])->values()->all();
+    }
+
+    /** @param  array<int, array{platform: string, username: string}>  $handles */
+    private function crawl(string $whose, array $handles): void
+    {
+        if (! $handles || ! $this->sources->platforms()
+            || ! RateLimiter::attempt('socials:'.$whose, (int) config('socials.immediate_per_hour'), fn () => true, 3600)) {
             return;
         }
 
-        foreach (InfluencerSocial::where('influencer_profile_id', $profileId)->get() as $account) {
-            $platform = $account->platform;
+        foreach ($handles as $account) {
+            $platform = $account['platform'];
             if (! $this->isCrawled($platform)) {
                 continue;
             }
-            $handle = Handle::normalize($platform, $account->username);
+            $handle = Handle::normalize($platform, $account['username']);
             if (! $handle) {
-                $this->clear($platform, $account->username);
+                $this->clear($platform, $account['username']);
 
                 continue;
             }
@@ -140,6 +167,14 @@ class FollowerSync
         }
     }
 
+    /** The same for a brand that has saved its accounts. */
+    public static function afterBrandResponse(?int $profileId): void
+    {
+        if ($profileId) {
+            defer(fn () => app(self::class)->crawlBrand($profileId));
+        }
+    }
+
     /**
      * The nightly pass: stalest handles first, within each platform's daily limit.
      *
@@ -166,11 +201,14 @@ class FollowerSync
             return $out;
         }
 
-        $rows = DB::table('influencer_social_accounts as a')
+        // Members' accounts alone: an application is counted when it comes in.
+        $creators = DB::table('influencer_social_accounts as s')->join('influencer_profiles as p', 'p.id', '=', 's.influencer_profile_id')->join('users as u', 'u.id', '=', 'p.user_id')
+            ->where('u.account_status', '>=', 2)->select('s.platform', 's.username');
+        $brands = DB::table('brand_profiles as b')->join('users as u', 'u.id', '=', 'b.user_id')->crossJoin(DB::raw("jsonb_array_elements(coalesce(b.socials, '[]')::jsonb) as x"))
+            ->whereNotNull('b.approved_at')->selectRaw("x->>'platform' as platform, x->>'username' as username");
+        $rows = DB::query()->fromSub($creators->unionAll($brands), 'a')
             ->leftJoin('social_lookups as l', fn ($j) => $j->on('l.platform', '=', 'a.platform')->whereRaw('l.handle = lower(a.username)'))
             ->whereIn('a.platform', $platforms)
-            // Members alone: an application is counted when it comes in.
-            ->whereIn('a.influencer_profile_id', fn ($q) => $q->select('p.id')->from('influencer_profiles as p')->join('users as u', 'u.id', '=', 'p.user_id')->where('u.account_status', '>=', 2))
             ->where(function ($q) use ($platforms) {
                 $q->whereNull('l.id');
                 foreach ($platforms as $p) { // each platform's own freshness (paid sources refresh less often)

@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Domain\Identity\About;
 use App\Domain\Identity\MemberCard;
+use App\Domain\Social\FollowerSync;
 use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
@@ -23,6 +24,7 @@ use App\Support\AppVersion;
 use App\Support\PublicCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
@@ -44,7 +46,9 @@ class ProfileController extends Controller
      */
     public function show(Request $request, string $username): JsonResponse
     {
-        $page = (int) ($request->validate(['page' => ['nullable', 'integer', 'min:1', 'max:1000']])['page'] ?? 1);
+        $asked = $request->validate(['page' => ['nullable', 'integer', 'min:1', 'max:1000'], /** Which list the page is of: `items`, or a brand's `past`. */ 'list' => ['nullable', 'in:items,past']]);
+        $page = (int) ($asked['page'] ?? 1);
+        $wants = (string) ($asked['list'] ?? 'items');
         [$user, $viewer] = $this->visible($request, $username);
 
         $about = About::of($user);
@@ -110,6 +114,7 @@ class ProfileController extends Controller
                      */
                     'collaboration' => (string) $c->code,
                 ])->values()->all(),
+                'past' => null,
                 'collaborators' => $this->collaborators($p, $viewer, 1),
                 'is_me' => $viewer?->id === $user->id,
                 'can_invite' => $viewer?->account_type === 'brand',
@@ -122,10 +127,13 @@ class ProfileController extends Controller
         if ($viewer?->id !== $user->id) {
             $open = EarlyAccess::scope($open, $viewer?->influencerProfile ? Reputation::forCreator($viewer->influencerProfile)['status'] : 'member');
         }
-        $offers = (clone $open)->with(['niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $page);
+        $offers = (clone $open)->with(['niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $wants === 'items' ? $page : 1);
         $niches = $p->niches()->with('contentNiche')->orderBy('id')->get()->map(fn (BrandNiche $n) => (string) $n->contentNiche?->name)->filter()->values()->all();
         $topics = (clone $open)->with('niches.contentNiche')->latest('id')->limit(50)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
+        $socials = self::socials($p);
+        $counted = collect($socials)->whereNotNull('followers');
+        $past = $this->past($p, $viewer, $wants === 'past' ? $page : 1);
 
         return response()->json([
             'type' => 'brand',
@@ -142,8 +150,9 @@ class ProfileController extends Controller
             'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
             /** What the brand is about; until it says so, what its open invitations are about. */
             'niches' => $niches ?: $topics->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
-            'socials' => self::socials($p),
-            'audience' => null,
+            'socials' => $socials,
+            /** Followers on all its platforms together (null: none counted yet, or it has no accounts). */
+            'audience' => $counted->isEmpty() ? null : (int) $counted->sum('followers'),
             'locations' => [
                 'count' => (int) $p->locations->count(),
                 'cities' => $cities,
@@ -174,6 +183,18 @@ class ProfileController extends Controller
                 /** @var string|null */
                 'collaboration' => null,
             ])->values()->all(),
+            /** A brand's past collaborations, the last ones first; more of them with `list=past` (null on a creator's profile: `items` are theirs). */
+            'past' => ['pages' => (int) $past->lastPage(), 'items' => $past->getCollection()->map(fn (Collaboration $c) => [
+                'id' => (int) $c->offer_id,
+                'code' => (string) $c->offer->code,
+                'title' => (string) $c->offer->displayName(),
+                'subtitle' => (string) ($c->influencer->known_as ?: $c->influencer->user?->name),
+                'cover_url' => $c->offer->featureImageUrl(),
+                'date' => (string) $c->completed_at?->toIso8601String(),
+                'any_time' => false,
+                /** @var string|null */
+                'collaboration' => (string) $c->code,
+            ])->values()->all()],
             /** Whom they have worked with, the last ones first (user decisions 2026-12-26): creators on a brand's profile, brands on a creator's. */
             'collaborators' => $this->collaborators($p, $viewer, 1),
             'is_me' => $viewer?->id === $user->id,
@@ -216,6 +237,18 @@ class ProfileController extends Controller
         return [$user, $viewer];
     }
 
+    /**
+     * What a brand has done with creators, where those are still to be seen.
+     *
+     * @return LengthAwarePaginator<int, Collaboration>
+     */
+    private function past(BrandProfile $brand, ?User $viewer, int $page): LengthAwarePaginator
+    {
+        return Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Completed->value)->visits()
+            ->whereHas('influencer.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')->where('account_status', '>=', 2)->whereNotIn('id', Blocks::around($viewer?->id)))
+            ->with('offer', 'influencer.user')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
+    }
+
     /** @return array{total: int, page: int, pages: int, people: list<array{username: string, name: string, image_url: string|null, city: string|null, audience: int|null, status: string, rating: float|null, elite: bool}>} */
     private function collaborators(BrandProfile|InfluencerProfile $whose, ?User $viewer, int $page): array
     {
@@ -255,7 +288,7 @@ class ProfileController extends Controller
         if ($p instanceof BrandProfile) {
             // Builds from before read a number there.
             return AppVersion::isBefore(request(), AppVersion::BRANDS_HAVE_SOCIALS) ? []
-                : array_map(fn (array $s) => ['platform' => (string) $s['platform'], 'username' => (string) $s['username'], 'followers' => null], $p->socials ?? []);
+                : FollowerSync::counts($p->socials ?? []);
         }
 
         return $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count])->values()->all();

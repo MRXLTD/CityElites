@@ -235,6 +235,8 @@
 @layer base {
   /* Two fingers don't zoom the page (user decision 2026-12-26). iPhones ignore the viewport's own word for it; the map and the photo cropper read fingers themselves. */
   html { touch-action: pan-x pan-y; }
+  /* One long word never leaves its card. */
+  body { overflow-wrap: break-word; }
   /* Every line in the display face takes the theme's display weight (Rawtracks
      500 since 2026-12-18: 300 looked too thin), headings or not; a font-*
      utility on the element still wins. */
@@ -392,15 +394,23 @@
 .ch-work-two { grid-template-rows: repeat(2, auto); }
 @media (min-width: 48rem) { .ch-work { grid-auto-columns: 18rem; gap: 1rem; } }
 @media (min-width: 72rem) { .ch-work { --ch-card-ratio: 8 / 5; grid-auto-columns: calc((100% - 3rem) / 4); } }
-/* The Club's photos, and the City Elites' own row above them: one after another
-   on phones and tablets, three side by side on a desktop (the fourth peeks in). */
+/* People as square photos: one size everywhere (user decision 2026-12-30), two in a row on phones,
+   as many as fit from tablets up; in a row to swipe as large as in a grid. The City Elites' own row is somewhat larger. */
+.ch-people { --ch-person: 10.25rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.ch-people-row { display: flex; gap: 0.75rem; }
+.ch-people-row > li { flex: 0 0 min(calc((100% - 0.75rem) / 2), 12rem); scroll-snap-align: start; }
+@media (min-width: 48rem) {
+  .ch-people { grid-template-columns: repeat(auto-fill, minmax(var(--ch-person), 1fr)); gap: 1rem; }
+  .ch-people-row { gap: 1rem; }
+  .ch-people-row > li { flex-basis: 10.5rem; }
+}
 .ch-portrait, .ch-portrait-feature { aspect-ratio: 1; }
 .ch-portrait > img, .ch-portrait-feature > img { object-position: 50% 15%; }
-.ch-elite-row > li { flex: 0 0 16rem; scroll-snap-align: start; }
-@media (min-width: 64rem) {
-  .ch-elite-row > li { flex-basis: calc((100% - 2rem) / 3); }
-  .ch-elite-row > li:nth-last-child(n + 4), .ch-elite-row > li:nth-last-child(n + 4) ~ li { flex-basis: calc((100% - 3rem) / 3.25); }
-}
+.ch-elite-row > li { flex: 0 0 13rem; scroll-snap-align: start; }
+@media (min-width: 64rem) { .ch-elite-row > li { flex-basis: 15rem; } }
+/* A line of pills that slides open: its height follows what is inside. */
+.ch-fold-chips { overflow: hidden; transition: height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ch-fold-more { mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent); }
 /* A map that runs up behind the clock of an installed app keeps its buttons below it. */
 @media (width < 48rem) { .ch-map-bleed .leaflet-top { top: env(safe-area-inset-top); } }
 .ch-map .leaflet-control-zoom { border: 0; box-shadow: var(--ch-shadow-md); }
@@ -549,13 +559,13 @@
    few they are (user decision 2026-12-26). */
 /* What is good to know about somebody, in blocks: two beside each other on a phone, four on a
    desktop, and no row is ever left half empty. */
-.ch-facts { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.ch-facts > * { flex: 1 1 calc(50% - 0.75rem); }
-.ch-facts > .ch-fact-wide { flex-basis: 100%; }
+.ch-answers { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.ch-answers > * { flex: 1 1 calc(50% - 0.75rem); }
+.ch-answers > .ch-answer-wide { flex-basis: 100%; }
 @media (min-width: 48rem) {
-  .ch-facts { gap: 1rem; }
-  .ch-facts > * { flex-basis: calc(25% - 1rem); }
-  .ch-facts > .ch-fact-wide { flex-basis: calc(50% - 1rem); }
+  .ch-answers { gap: 1rem; }
+  .ch-answers > * { flex-basis: calc(25% - 1rem); }
+  .ch-answers > .ch-answer-wide { flex-basis: calc(50% - 1rem); }
 }
 /* Two times on one line with their day. */
 @media (max-width: 47.99rem) {
@@ -568,8 +578,11 @@
 .ch-accounts { container-type: inline-size; }
 .ch-accounts > ul { --ch-accounts-em: calc(var(--ch-accounts-count) * 2.95 + var(--ch-accounts-letters) * 0.6 - 1); display: flex; justify-content: space-between; gap: 1em; white-space: nowrap; font-size: min(1rem, calc(100cqw / var(--ch-accounts-em))); }
 .ch-accounts-near > ul { justify-content: flex-start; gap: 1.75em; }
-.ch-accounts > ul > li > * { gap: 0.45em; }
+.ch-account { gap: 0.45em; }
 .ch-accounts svg { width: 1.2em; height: 1.2em; }
+/* Whose it is, tiny below the number: cut off before it reaches the next one. */
+.ch-accounts > ul > li { min-width: 0; max-width: calc((100cqw - (var(--ch-accounts-count) - 1) * 0.5rem) / var(--ch-accounts-count)); }
+.ch-account-name { font-size: 0.625rem; line-height: 1rem; }
 /* A hero's photo fades out into the page itself, at its foot and, from tablets
    up, behind the words: a mask and not paint, or the page's glow would start
    with an edge under it. */

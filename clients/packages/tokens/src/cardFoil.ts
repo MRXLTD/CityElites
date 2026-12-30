@@ -68,10 +68,14 @@ function character(f: CardFinish, plain: number) {
   return { ...own, h: own.c > 0.03 ? own.h : plain };
 }
 
+/** How much of the light is left between two bands. */
+const FAINT = 0.3;
+
 /**
  * One band of the Holo's light, edge to edge: `wash` lies softly over the card,
- * `line` shows through the engraved lines. Both begin and end at nothing, so
- * bands follow each other without a seam. The wash never takes the card's text
+ * `line` shows through the engraved lines. Both begin and end faint and in the
+ * same hue, so bands follow each other without a seam and the light never breaks
+ * off (user decision 2026-12-30). The wash never takes the card's text
  * below 4.5:1.
  */
 export function foilBand(f: CardFinish, layer: 'wash' | 'line'): FoilStop[] {
@@ -81,7 +85,7 @@ export function foilBand(f: CardFinish, layer: 'wash' | 'line'): FoilStop[] {
   return Array.from({ length: FOIL_STOPS }, (_, i): FoilStop => {
     const t = (i + 0.5) / FOIL_STOPS;
     const core = Math.exp(-(((t - 0.5) / 0.1) ** 2));
-    const strength = smooth(0, 0.26, t) * (1 - smooth(0.74, 1, t));
+    const strength = FAINT + (1 - FAINT) * smooth(0, 0.26, t) * (1 - smooth(0.74, 1, t));
     const [l, c, a] = dark
       ? layer === 'wash' ? [0.6 + 0.12 * core, 0.17 * (1 - 0.75 * core), 0.34] : [0.78 + 0.12 * core, 0.16 * (1 - 0.8 * core), 0.82]
       : layer === 'wash' ? [0.905 + 0.065 * core, 0.115 * (1 - 0.92 * core), 0.86] : [0.7 + 0.06 * core, 0.17 * (1 - 0.35 * core), 0.62];

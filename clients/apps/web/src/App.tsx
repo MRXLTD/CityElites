@@ -211,18 +211,21 @@ function CardAtHand() {
   return null;
 }
 
-/** Chimes on new messages. */
+/** One sound for what people write, another for everything else that happens (user decision 2026-12-30). */
 function AccountEffects() {
   const me = useMe();
   const unread = useUnread();
-  const seen = useRef<number | null>(null);
+  const seen = useRef<{ messages: number; updates: number } | null>(null);
 
   useEffect(() => {
-    const n = unread.data?.messages ?? 0;
-    if (seen.current !== null && n > seen.current && me.data?.notification_sound_enabled) {
-      void new Audio('/gfx/sounds/chime-chat.mp3').play().catch(() => undefined);
-    }
-    seen.current = n;
+    if (!unread.data) return;
+    const { messages, support, updates } = unread.data;
+    const now = { messages: messages + (support ?? 0), updates };
+    const was = seen.current;
+    seen.current = now;
+    if (!was || !me.data?.notification_sound_enabled) return;
+    const sound = now.messages > was.messages ? 'conversation' : now.updates > was.updates ? 'update' : null;
+    if (sound) void new Audio(`/gfx/sounds/chime-${sound}.mp3`).play().catch(() => undefined);
   }, [unread.data, me.data?.notification_sound_enabled]);
 
   return null;

@@ -1,15 +1,16 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, SegmentedControl, SkeletonCard } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, SegmentedControl, SkeletonCard, TabPager } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { countLine, datesLine } from '../format';
 import { UpgradeCard } from '../plans/UpgradeCard';
 import { useHouseInvitations } from './queries';
 
+const SCOPES = ['live', 'ended', 'all'] as const;
+type Scope = (typeof SCOPES)[number];
+
 export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: string) => void; onNew: () => void; onScan: () => void }) {
-  const [scope, setScope] = useState<'live' | 'ended' | 'all'>('live');
-  const query = useHouseInvitations(scope);
-  const items = query.data?.data ?? [];
+  const [scope, setScope] = useState<Scope>('live');
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
@@ -41,6 +42,19 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
           />
         }
       />
+      <TabPager tabs={SCOPES} value={scope} onValueChange={setScope}>
+        {(open) => <InvitationList scope={open} onOpen={onOpen} onNew={onNew} />}
+      </TabPager>
+    </div>
+  );
+}
+
+/** One of the three pages. */
+function InvitationList({ scope, onOpen, onNew }: { scope: Scope; onOpen: (code: string) => void; onNew: () => void }) {
+  const query = useHouseInvitations(scope);
+  const items = query.data?.data ?? [];
+  return (
+    <div className="pb-1">
       {/* As in Discover, with the next photos beside the cover (user decision 2026-12-30). */}
       <div className="grid gap-4 px-5 pt-6 md:grid-cols-2 md:px-8 xl:grid-cols-3">
         {query.isPending ? [0, 1, 2, 3].map((i) => <SkeletonCard key={i} />) : null}

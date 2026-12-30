@@ -23,6 +23,7 @@ export function Icon({ name, label, size = 'md', className, ...rest }: IconProps
       viewBox="0 0 24 24"
       fill={solid ? 'currentColor' : 'none'}
       stroke={solid ? 'none' : 'currentColor'}
+      fillRule={name === 'verified' ? 'evenodd' : undefined}
       strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"

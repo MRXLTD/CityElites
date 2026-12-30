@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Button, Icon, Sheet, cx, useToast } from '@collabhub/ui';
+import { Avatar, Button, CrownBubble, Icon, Sheet, cx, useToast } from '@collabhub/ui';
 import { useRef, useState } from 'react';
 import { useApi } from '../api';
 import { errorMessage } from '../errors';
@@ -74,6 +74,8 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
             <div className="flex items-center gap-4 md:gap-6">
               <span className="relative w-2/5 max-w-48 shrink-0">
                 <img src={photo.photo_url} alt={t('profile.photoN', { n: photos.indexOf(photo) + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-border" />
+                {/* A City Elite's crown, as everybody sees it on them (user decision 2026-12-30). */}
+                {photo.main && account.user.elite ? <CrownBubble /> : null}
                 {photo.main ? <span className="ch-photo-tag ch-caps glass glass-tone-accent absolute bottom-2 left-2 rounded-pill px-2.5 py-1 text-2xs">{t('account.mainPhoto')}</span> : null}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-3 md:max-w-xs">
@@ -98,10 +100,11 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
               {photos.map((p, i) => {
                 const { className, ...held } = reorder.bind(p.id, i);
                 return (
-                <li key={p.id} {...held} className={cx('ch-holds', className)}>
+                <li key={p.id} {...held} className={cx('ch-holds relative', className)}>
                   <button type="button" aria-label={t('profile.photoN', { n: i + 1 })} aria-pressed={p === photo} onClick={() => setChosen(p.id)} className={cx('tap block w-full overflow-hidden rounded-md outline-focus focus-visible:outline-2', p === photo ? 'ring-2 ring-action' : 'ring-1 ring-border')}>
                     <img src={p.image_url} alt="" draggable={false} className="aspect-square w-full object-cover" />
                   </button>
+                  {p.main && account.user.elite ? <CrownBubble size="sm" /> : null}
                 </li>
                 );
               })}

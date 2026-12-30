@@ -183,7 +183,7 @@
             @endif
 
             @if ($editedUser->brandProfile)
-                @include('admin.users.socials', ['socials' => $editedUser->brandProfile->socials ?? [], 'counted' => false])
+                @include('admin.users.socials', ['socials' => array_map(fn (array $s) => $s + ['following_count' => $s['followers']], \App\Domain\Social\FollowerSync::counts($editedUser->brandProfile->socials ?? []))])
             @endif
 
             @if ($editedUser->brandProfile)
@@ -299,7 +299,7 @@
                     </div>
                 </div>
 
-                @include('admin.users.socials', ['socials' => $editedUser->influencerProfile?->socials ?? collect(), 'counted' => true])
+                @include('admin.users.socials', ['socials' => $editedUser->influencerProfile?->socials ?? collect()])
 
             @endif
 

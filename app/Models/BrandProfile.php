@@ -56,8 +56,8 @@ class BrandProfile extends Model
     }
 
     /**
-     * Its social accounts, one per platform: links on its profile, never counted
-     * (a brand is not measured by its followers).
+     * Its social accounts, one per platform: links on its profile, counted by
+     * the crawler like a creator's (user decision 2026-12-30; FollowerSync::counts).
      *
      * @param  array<int, array{platform: string, username: string}>  $handles
      */

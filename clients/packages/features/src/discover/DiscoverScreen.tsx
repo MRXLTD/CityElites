@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, SkeletonCard, useGlide, ViewSwitch, cx, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, FoldChips, MapView, PortraitCard, SkeletonCard, useGlide, ViewSwitch, cx, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm } from '../format';
@@ -90,8 +90,12 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const options = useJoinOptions();
   const niches = useMemo(() => {
     if (show === 'eligible') return ((me.data?.niches ?? []) as unknown[]).map(String);
-    return options.data?.niches.map((n) => n.name) ?? [...new Set(all.flatMap((i) => i.niches ?? []))].sort();
+    // One's own stay where they are, the others come after them (user decision 2026-12-30).
+    const own = ((me.data?.niches ?? []) as unknown[]).map(String);
+    const every = options.data?.niches.map((n) => n.name) ?? [...new Set(all.flatMap((i) => i.niches ?? []))].sort();
+    return [...own.filter((n) => every.includes(n)), ...every.filter((n) => !own.includes(n))];
   }, [show, me.data?.niches, options.data, all]);
+  const nicheOptions = useMemo(() => [{ value: '', label: t('discover.allNiches') }, ...niches.map((n) => ({ value: n, label: n }))], [niches]);
   useEffect(() => {
     if (niche && !niches.includes(niche)) setNiche(null);
   }, [niche, niches]);
@@ -211,7 +215,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
                 }
               />
               {niches.length > 0 ? (
-                <FilterChips wraps label={t('discover.nicheLabel')} value={niche ?? ''} onValueChange={(n) => setNiche(n || null)} options={[{ value: '', label: t('discover.allNiches') }, ...niches.map((n) => ({ value: n, label: n }))]} />
+                <FoldChips label={t('discover.nicheLabel')} moreLabel={t('discover.nichesMore')} lessLabel={t('discover.nichesLess')} value={niche ?? ''} onValueChange={(n) => setNiche(n || null)} options={nicheOptions} />
               ) : null}
             </div>
           </div>
@@ -219,10 +223,10 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
           {show === 'saved' && saved.data?.length ? (
             <section aria-label={t('discover.savedBrands')} className="flex flex-col gap-4 px-5 pb-8 md:px-8 lg:px-0">
               <h2 className="font-display text-xl ch-head">{t('discover.savedBrands')}</h2>
-              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              <ul className="ch-people">
                 {saved.data.map((b) => (
                   <li key={b.username}>
-                    <PortraitCard name={b.name} src={b.image_url} status={b.status} rating={b.rating?.toString()} detail={b.city} corner={<SaveButton brand username={b.username} name={b.name} saved size="photo" />} onClick={() => onBrand(b.username)} />
+                    <PortraitCard name={b.name} src={b.image_url} status={b.status} rated={b.rating !== null} detail={b.city} corner={<SaveButton brand username={b.username} name={b.name} saved size="photo" />} onClick={() => onBrand(b.username)} />
                   </li>
                 ))}
               </ul>

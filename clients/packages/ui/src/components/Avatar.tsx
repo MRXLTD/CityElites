@@ -69,6 +69,11 @@ function Crown({ className, mark }: { className: string; mark: string }) {
   );
 }
 
+/** On a photo that is no Avatar: at the top right of the element around it. */
+export function CrownBubble({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  return size === 'sm' ? <Crown className="-right-1.5 -top-1.5 size-5" mark="size-3" /> : <Crown className="-right-2 -top-2 size-8" mark="size-5" />;
+}
+
 /**
  * Two photos as one: a large rounded square and a small round one at its corner
  * (a conversation: the creator and the invitation, or the invitation and the brand).

@@ -12,13 +12,13 @@ const TAU = Math.PI * 2;
 /** The colour of the light at a place in one band: its front is a soft wave, not a ruler's edge. */
 function bandAt(stops: readonly FoilStop[], across: number, along: number): FoilStop {
   const wave = 0.075 * Math.sin(TAU * (0.85 * across + 0.1)) + 0.022 * Math.sin(TAU * (1.9 * across - along));
-  // The last part of the way is the card itself, between two bands.
+  // The last part of the way is the faint light between two bands: from the end of the one to the beginning of the next.
   const t = wrap(along + wave) * 1.18;
-  if (t >= 1) return [0, 0, 0, 0];
-  const place = t * FOIL_STOPS - 0.5;
-  const from = stops[Math.max(0, Math.floor(place))]!;
-  const to = stops[Math.min(FOIL_STOPS - 1, Math.floor(place) + 1)]!;
-  const by = Math.min(1, Math.max(0, place - Math.floor(place)));
+  const [from, to, by] = t >= 1 - 0.5 / FOIL_STOPS
+    ? [stops[FOIL_STOPS - 1]!, stops[0]!, Math.min(1, (t - 1 + 0.5 / FOIL_STOPS) / (0.18 + 1 / FOIL_STOPS))]
+    : t * FOIL_STOPS < 0.5
+      ? [stops[FOIL_STOPS - 1]!, stops[0]!, (0.18 + 0.5 / FOIL_STOPS + t) / (0.18 + 1 / FOIL_STOPS)]
+      : [stops[Math.floor(t * FOIL_STOPS - 0.5)]!, stops[Math.floor(t * FOIL_STOPS - 0.5) + 1]!, (t * FOIL_STOPS - 0.5) % 1];
   return [0, 1, 2, 3].map((i) => from[i]! + (to[i]! - from[i]!) * by) as unknown as FoilStop;
 }
 

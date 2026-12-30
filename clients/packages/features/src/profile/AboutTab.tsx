@@ -50,9 +50,9 @@ export function AboutTab({ p, onWrite }: { p: Profile; onWrite?: () => void }) {
       ) : null}
       {facts ? <h2 className={cx('font-display text-2xl ch-head tracking-tight', a.answers.length > 0 && 'mt-4')}>{t('profile.goodToKnow')}</h2> : null}
       {facts ? (
-        <div className="ch-facts">
+        <div className="ch-answers">
           {a.hours.length ? (
-            <Fact icon="hours" label={t('profile.hours')} className="ch-fact-wide">
+            <Fact icon="hours" label={t('profile.hours')} className="ch-answer-wide">
               <ul className="flex flex-col gap-1.5 pt-1">
                 {a.hours.map((h) => (
                   <li key={h.days} className="flex justify-between gap-4"><span>{h.days}</span><span className="text-right text-fg-muted">{h.time}</span></li>
@@ -64,7 +64,7 @@ export function AboutTab({ p, onWrite }: { p: Profile; onWrite?: () => void }) {
             <Fact key={d.key} icon={d.key} label={d.label}><p className="break-words">{d.value}</p></Fact>
           ))}
           {a.links.length ? (
-            <Fact icon="links" label={t('profile.links')} className="ch-fact-wide">
+            <Fact icon="links" label={t('profile.links')} className="ch-answer-wide">
               <ul className="-mb-2 flex flex-col divide-y divide-border">
                 {a.links.map((l) => (
                   <li key={l.url}>

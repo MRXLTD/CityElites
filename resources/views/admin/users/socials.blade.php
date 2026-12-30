@@ -1,13 +1,13 @@
-{{-- A member's handles: a creator's are counted, a brand's are links on its profile. --}}
+{{-- A member's handles, all of them counted by the crawler. --}}
 <div class="card mb-4">
     <div class="card-header">
         <h3 class="card-title">Social media profiles</h3>
-        @if ($counted)<form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>@endif
+        <form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>
     </div>
     <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
         @csrf
         <div class="card-body">
-            <div id="socials-rows" @if ($counted) data-counted="1" @endif>
+            <div id="socials-rows" data-counted="1">
                 @foreach ($socials as $index => $social)
                     <div class="row g-2 mb-2 social-row">
                         <div class="col-md-3">
@@ -24,12 +24,12 @@
                             </div>
                         </div>
                         <div class="col-md-3">
-                            @if ($counted)<div class="form-control-plaintext" title="Crawled, not editable">{{ number_format($social['following_count']) }} followers</div>@endif
+                            <div class="form-control-plaintext" title="Crawled, not editable">{{ $social['following_count'] === null ? 'Not counted yet' : number_format($social['following_count']).' followers' }}</div>
                         </div>
                         <div class="col-md-2">
                             <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
                         </div>
-                        @if ($counted)<div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.</div>@endif
+                        @if ($social instanceof \App\Models\InfluencerSocial)<div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.</div>@endif
                     </div>
                 @endforeach
             </div>

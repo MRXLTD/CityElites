@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Status;
 use App\Domain\Identity\Languages;
 use App\Models\ProfileAbout;
 use App\Models\ProfilePhoto;
+use App\Models\SocialLookup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -165,11 +166,16 @@ class AboutApiTest extends TestCase
 
         $links = [['platform' => 'instagram', 'username' => 'harbour.kitchen', 'followers' => null], ['platform' => 'tiktok', 'username' => 'harbourkitchen', 'followers' => null]];
         $this->assertSame($links, $this->getJson("/api/v1/profiles/{$brand->username}")->assertJsonPath('audience', null)->json('socials'));
+        // The crawler counts them, and the total stands with them (user decision 2026-12-30).
+        SocialLookup::query()->forceCreate(['platform' => 'instagram', 'handle' => 'harbour.kitchen', 'followers' => 12000, 'status' => 'ok', 'checked_at' => now()]);
+        SocialLookup::query()->forceCreate(['platform' => 'tiktok', 'handle' => 'harbourkitchen', 'followers' => 500, 'status' => 'ok', 'checked_at' => now()]);
+        $this->getJson("/api/v1/profiles/{$brand->username}")->assertJsonPath('audience', 12500)->assertJsonPath('socials.0.followers', 12000);
+        $this->getJson('/api/v1/account')->assertJsonPath('socials.1.following_count', 500);
         // Builds from before 0.18.0 read a number there.
         $this->getJson("/api/v1/profiles/{$brand->username}", ['X-App-Version' => '0.17.2 (202)'])->assertJsonPath('socials', []);
 
         $admin = $this->makeUser('admin');
-        $this->actingAs($admin)->get(route('admin.users.edit', $brand))->assertOk()->assertSee('harbour.kitchen')->assertDontSee('Count now');
+        $this->actingAs($admin)->get(route('admin.users.edit', $brand))->assertOk()->assertSee('harbour.kitchen')->assertSee('Count now')->assertSee('12,000 followers');
         $this->actingAs($admin)->post(route('admin.users.socials.update', $brand), ['socials' => [['platform' => 'x', 'username' => 'harbour']]])->assertSessionHas('admin_success');
         $this->assertSame([['platform' => 'x', 'username' => 'harbour']], $brand->brandProfile->fresh()->socials);
 
@@ -232,6 +238,10 @@ class AboutApiTest extends TestCase
             ->assertJsonPath('collaborators.people.0.audience', null)
             ->assertJsonPath('collaborators.people.1.username', $first->user->username);
         $this->getJson($url.'/collaborators?page=1')->assertOk()->assertJsonPath('collaborators.total', 2);
+
+        // A brand's page lists what it has done, and with whom.
+        $this->getJson('/api/v1/profiles/'.$second->user->username.'?list=past&page=1')->assertOk()->assertJsonCount(2, 'past.items')->assertJsonPath('past.pages', 1)
+            ->assertJsonPath('past.items.0.subtitle', $mia->known_as ?: $mia->user->name)->assertJsonPath('items', []);
 
         // A blocked one is not among them.
         DB::table('blocks')->insert(['user_id' => $first->user_id, 'blocked_user_id' => $mia->user_id, 'created_at' => now()]);

@@ -72,7 +72,7 @@ export function TileRow({ label, dotLabel, children }: { label: string; dotLabel
 }
 
 /** A number and what it counts; it opens that list. `icon`: large and dim behind it, cut off by the tile's edge (user decision 2026-12-30). */
-export function NumberTile({ value, label, icon, art, wide, onClick }: { icon?: IconProps['name']; wide?: boolean; value: string | number; label: string; /** Stands out: on this instead of the plain surface. */ art?: { className: string; style?: CSSProperties }; onClick?: () => void }) {
+export function NumberTile({ value, label, icon, art, wide, onClick }: { icon?: IconProps['name']; wide?: boolean; value: ReactNode; label: string; /** Stands out: on this instead of the plain surface. */ art?: { className: string; style?: CSSProperties }; onClick?: () => void }) {
   const cls = cx('relative isolate flex size-full flex-col justify-between gap-3 overflow-hidden rounded-lg p-4 text-left', art ? art.className : 'bg-surface text-fg ring-1 ring-border', wide && 'md:col-span-2');
   const body = (
     <>

@@ -17,14 +17,14 @@ export function People({ username, first, onOpen }: { username: string; first: C
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="font-display text-2xl ch-head tracking-tight">{t('profile.collaborators')}</h2>
-      <ul onScroll={(e) => follow(e.currentTarget)} className="tap no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto overscroll-x-contain px-5 md:-mx-8 md:scroll-px-8 md:gap-4 md:px-8">
+      <ul onScroll={(e) => follow(e.currentTarget)} className="ch-people-row tap no-scrollbar -mx-5 snap-x scroll-px-5 overflow-x-auto overscroll-x-contain px-5 md:-mx-8 md:scroll-px-8 md:px-8">
         {people.map((m) => (
-          <li key={m.username} className="w-40 shrink-0 snap-start md:w-56">
+          <li key={m.username}>
             <PortraitCard
               name={m.name}
               src={m.image_url}
               status={m.status}
-              rating={m.rating?.toString()}
+              rated={m.rating !== null}
               elite={m.elite}
               detail={
                 m.audience === null ? m.city : (

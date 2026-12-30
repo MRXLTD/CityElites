@@ -13,15 +13,15 @@ export function useProfile(username: string) {
 }
 
 /** More of a profile's collaborations (a brand's open invitations): the first nine come with the profile. */
-export function useMoreItems(username: string) {
+export function useMoreItems(username: string, list: 'items' | 'past' = 'items') {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: ['profile', username, 'items'],
-    queryFn: async ({ pageParam }) => unwrap(await api.GET('/profiles/{username}', { params: { path: { username }, query: { page: pageParam } } })),
+    queryKey: ['profile', username, list],
+    queryFn: async ({ pageParam }) => unwrap(await api.GET('/profiles/{username}', { params: { path: { username }, query: { page: pageParam, list } } })),
     initialPageParam: 2,
-    getNextPageParam: (last, _all, at) => (at < last.pages ? at + 1 : undefined),
+    getNextPageParam: (last, _all, at) => (at < (list === 'past' ? (last.past?.pages ?? 1) : last.pages) ? at + 1 : undefined),
     enabled: false,
-    select: (data) => data.pages.flatMap((p) => p.items),
+    select: (data) => data.pages.flatMap((p) => (list === 'past' ? (p.past?.items ?? []) : p.items)),
   });
 }
 

@@ -1,6 +1,6 @@
 import { en, t } from '@collabhub/i18n';
-import { Avatar, Icon, PhotoDots, Pill, ProfileSquare, Strip, WaySteps, cx } from '@collabhub/ui';
-import { useEffect, useRef } from 'react';
+import { Avatar, Icon, PhotoDots, Pill, ProfileSquare, Rating, Strip, WaySteps, cx } from '@collabhub/ui';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { countLine, isPlatform, platformName, platformUrl, replyShort, shortCount } from '../format';
 import { isTop } from '../standing';
 import type { useProfile } from './queries';
@@ -85,13 +85,14 @@ export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove
   const status = p.standing.label;
   const place = [`@${p.username}`, p.place].filter(Boolean).join(' · ');
   // The count and a reply bound; never a score (a brand's stars excepted, user decision 2026-12-25).
-  const facts: { label: string; value: string; only?: 'wide'; seal?: boolean }[] = [
+  const facts: { label: string; value: ReactNode; only?: 'wide'; seal?: boolean }[] = [
     // On a phone the status stands on the photo. Brands have none while brand statuses are off (user decision 2026-12-23).
     ...(status ? [{ label: t('standing.title'), value: status, only: 'wide' as const, seal: top }] : []),
-    ...(brand ? [{ label: t('rating.brand'), value: p.rating?.label ?? t('rating.brandNew') }] : []),
+    ...(brand ? [{ label: t('rating.brand'), value: p.rating?.label ? <Rating value={p.rating.label} /> : t('rating.brandNew') }] : []),
     { label: t('standing.collaborations'), value: p.standing.completed.toLocaleString('en-GB') },
     { label: t('standing.replies'), value: replyShort(p.reply_minutes) },
-    ...(brand ? [] : [{ label: t('standing.audience'), value: shortCount(p.audience ?? 0) }]),
+    // A brand's too, once its accounts are counted (user decision 2026-12-30).
+    ...(brand && p.audience === null ? [] : [{ label: t('standing.audience'), value: shortCount(p.audience ?? 0) }]),
   ];
 
   const photo = (className: string, shown = false) => p.photos.map((x, i) => (
@@ -198,7 +199,7 @@ type Social = { platform: string; username: string; followers: number | null };
 /**
  * Their platforms on one line over the whole width (one or two stand together at
  * its beginning), however narrow the page: the icon and its count (rounded, see shortCount); a
- * brand's have the platform's name in its place (five of them only the icons). What stands in it decides the size of the letters
+ * brand's not counted yet has the platform's name in its place (five of them only the icons). What stands in it decides the size of the letters
  * (`.ch-accounts`; user decisions 2026-12-26).
  */
 function Socials({ socials }: { socials: Social[] }) {
@@ -214,18 +215,21 @@ function Socials({ socials }: { socials: Social[] }) {
             : t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
           const body = (
             <>
+              <span className="ch-account flex items-center">
               {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-fg-muted">{x.platform}</span>}
               {words(x) ? <span className="font-display leading-none tracking-tight text-fg">{words(x)}</span> : null}
+              </span>
+              <span className="ch-account-name max-w-full truncate text-fg-muted">@{x.username}</span>
             </>
           );
           return (
             <li key={x.platform}>
               {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-11 min-w-6 items-center outline-focus hover:text-accent focus-visible:outline-2">
+                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-12 min-w-6 flex-col justify-center gap-0.5 outline-focus hover:text-accent focus-visible:outline-2">
                   {body}
                 </a>
               ) : (
-                <span aria-label={label} className="flex h-11 items-center">{body}</span>
+                <span aria-label={label} className="flex h-12 flex-col justify-center gap-0.5">{body}</span>
               )}
             </li>
           );

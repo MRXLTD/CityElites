@@ -129,6 +129,7 @@ class AccountController extends Controller
         $user->save();
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
+        FollowerSync::afterBrandResponse($user->brandProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
     }
@@ -260,6 +261,7 @@ class AccountController extends Controller
     {
         $user = $request->user()->fresh();
         FollowerSync::afterResponse($user->influencerProfile?->id);
+        FollowerSync::afterBrandResponse($user->brandProfile?->id);
 
         return response()->json($this->payload($user));
     }
@@ -268,7 +270,7 @@ class AccountController extends Controller
      * Replace social accounts
      *
      * The full list; handles are stored without a leading @. A creator keeps at
-     * least one and their followers are counted; for a brand they are links alone.
+     * least one. Followers are counted, for brands too.
      */
     public function socials(Request $request): JsonResponse
     {
@@ -287,6 +289,7 @@ class AccountController extends Controller
         $profile->syncSocials($data['socials']);
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
+        FollowerSync::afterBrandResponse($user->brandProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
     }
@@ -375,6 +378,7 @@ class AccountController extends Controller
         });
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
+        FollowerSync::afterBrandResponse($user->brandProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
     }
@@ -573,8 +577,8 @@ class AccountController extends Controller
         $crawl = app(FollowerSync::class);
         $handles = [];
         if ($profile instanceof BrandProfile) {
-            foreach ($profile->socials ?? [] as $s) {
-                $handles[] = ['platform' => (string) $s['platform'], 'username' => (string) $s['username'], 'following_count' => 0, 'crawled' => false, 'verified_at' => null];
+            foreach (FollowerSync::counts($profile->socials ?? []) as $s) {
+                $handles[] = ['platform' => $s['platform'], 'username' => $s['username'], 'following_count' => (int) $s['followers'], 'crawled' => $s['followers'] !== null, 'verified_at' => null];
             }
 
             return $handles;

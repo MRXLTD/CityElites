@@ -21,7 +21,7 @@ final class MemberCard
             'city' => ($city = $p->locations->first()?->location?->name) === null ? null : (string) $city,
             /** Null for a brand. */
             'audience' => (int) $p->audience(),
-            /** What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+            /** What stands on the photo: a creator's status in words, a brand's rating ("4.9/5") or "New". */
             'status' => (string) ($standing['badge']['label'] ?? 'Member'),
             'elite' => (string) $standing['status'] === 'city_elite',
             'rating' => null,

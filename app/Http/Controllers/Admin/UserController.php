@@ -719,15 +719,16 @@ class UserController extends Controller
         $profile->syncSocials($validated['socials'] ?? []);
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
+        FollowerSync::afterBrandResponse($user->brandProfile?->id);
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Social media profiles updated.');
     }
 
-    /** Count every handle of this creator now. */
+    /** Count every handle of this member now. */
     public function crawl(User $user, FollowerSync $sync): RedirectResponse
     {
-        abort_unless($user->influencerProfile, 404);
-        $result = $sync->lookupHandles($user->influencerProfile->socials->map(fn ($s) => ['platform' => $s->platform, 'username' => $s->username])->all());
+        abort_unless($user->influencerProfile || $user->brandProfile, 404);
+        $result = $sync->lookupHandles($user->brandProfile?->socials ?? $user->influencerProfile?->socials->map(fn ($s) => ['platform' => $s->platform, 'username' => $s->username])->all() ?? []);
 
         return back()->with('admin_success', self::crawlSummary($result));
     }

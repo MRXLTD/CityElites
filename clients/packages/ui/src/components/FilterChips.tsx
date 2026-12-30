@@ -15,6 +15,14 @@ export interface FilterChipsProps<T extends string> {
   className?: string;
 }
 
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className="ch-chip ch-caps h-8 shrink-0 rounded-control px-4 text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2">
+      {children}
+    </button>
+  );
+}
+
 /** One of several, as a row of pills as high as the tabs; phones swipe along it, from edge to edge. */
 export function FilterChips<T extends string>({ label, value, onValueChange, options, before, wraps, className }: FilterChipsProps<T>) {
   const row = useRef<HTMLDivElement>(null);
@@ -29,15 +37,7 @@ export function FilterChips<T extends string>({ label, value, onValueChange, opt
     <div ref={row} role="group" aria-label={label} className={cx('tap no-scrollbar relative -mx-5 flex gap-2 overflow-x-auto px-5 py-px md:-mx-8 md:px-8', wraps && 'lg:mx-0 lg:flex-wrap lg:px-0', className)}>
       {before}
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onValueChange(o.value)}
-          className="ch-chip ch-caps h-8 shrink-0 rounded-control px-4 text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2"
-        >
-          {o.label}
-        </button>
+        <Chip key={o.value} on={value === o.value} onClick={() => onValueChange(o.value)}>{o.label}</Chip>
       ))}
     </div>
   );

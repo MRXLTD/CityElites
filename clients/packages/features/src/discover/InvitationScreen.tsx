@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, PersonLine, Pill, QuietLink, Sheet, Stepper, TextArea, useToast, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, PersonLine, Rating, Pill, QuietLink, Sheet, Stepper, TextArea, useToast, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
@@ -116,7 +116,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
           photo={<Avatar size="sm" name={inv.brand.name} src={inv.brand.image_url ?? undefined} />}
           name={inv.brand.name}
           onOpen={onOpenBrand ? () => onOpenBrand(inv.brand.username) : undefined}
-          end={inv.brand.rating ? <><Icon name="starFull" size="xs" className="text-accent" />{inv.brand.rating}</> : null}
+          end={inv.brand.rating ? <Rating value={inv.brand.rating} /> : null}
         />
       </div>
       {saved ? <SaveButton brand username={inv.brand.username} name={inv.brand.name} saved={kept} /> : null}

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Statement, TileRow, Tiles, WideTile, cx } from '@collabhub/ui';
+import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, Rating, PageHeader, PhotoTile, Statement, TileRow, Tiles, WideTile, cx } from '@collabhub/ui';
 import { useAskAgain, useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { DeskLoading } from '../shell/DeskLoading';
@@ -109,7 +109,7 @@ export function DeskScreen({
             ) : null}
           </WideTile>
           <NumberTile wide icon="camera" value={d.counts.to_approve} label={t('house.statApprove')} onClick={() => onSeeRequests('now')} />
-          <NumberTile wide icon="star" value={d.rating ?? t('house.ratingNew')} label={t('house.statRating')} />
+          <NumberTile wide icon="verified" value={d.rating ? <Rating value={d.rating} size="md" className="gap-2" /> : t('house.ratingNew')} label={t('house.statRating')} />
           <ClubTile title={t('club.title')} detail={t('house.clubTileDetail')} faces={d.club_faces} onClick={onClub} />
         </Tiles>
 

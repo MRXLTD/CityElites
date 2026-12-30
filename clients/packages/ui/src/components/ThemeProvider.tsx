@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { accents, defaultAccent, defaultTheme, rawtracks, rawtracksLight, themes, type Accent, type Theme } from '@collabhub/tokens';
+import { dissolve } from '../dissolve';
 
 export type AppearanceMode = 'auto' | 'light' | 'dark';
 
@@ -133,10 +134,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Updates are functional: the account's mode and accent arrive together.
   const setAppearance = useCallback((next: Appearance | null) => setAppearanceState(normalise(next)), []);
   const setMode = useCallback((m: AppearanceMode) => {
-    setPinned(null);
-    setAppearanceState((a) => normalise({ ...a, mode: m }));
+    dissolve(() => {
+      setPinned(null);
+      setAppearanceState((a) => normalise({ ...a, mode: m }));
+    });
   }, []);
-  const setAccent = useCallback((name: string) => setAppearanceState((a) => normalise({ ...a, accent: name })), []);
+  // Chosen by the member, the page fades from the one colour into the other (user decision 2026-12-30).
+  const setAccent = useCallback((name: string) => dissolve(() => setAppearanceState((a) => normalise({ ...a, accent: name }))), []);
 
   const value = useMemo<ThemeContextValue>(
     () => ({ theme, themes, setTheme: setPinned, mode, setMode, accent, accents, setAccent, setAppearance }),

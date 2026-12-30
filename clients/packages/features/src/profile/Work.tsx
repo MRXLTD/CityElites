@@ -7,8 +7,8 @@ import { useMoreItems, type useProfile } from './queries';
 export type WorkItem = NonNullable<ReturnType<typeof useProfile>['data']>['items'][number];
 
 /** Past collaborations, or a brand's open invitations: two rows to swipe, like the collaborators below (user decision 2026-12-30). */
-export function Work({ username, title, items, pages, onOpen }: { username: string; title: string; items: WorkItem[]; pages: number; onOpen?: (item: WorkItem) => void }) {
-  const more = useMoreItems(username);
+export function Work({ username, list, title, items, pages, onOpen }: { username: string; /** A brand has both. */ list?: 'items' | 'past'; title: string; items: WorkItem[]; pages: number; onOpen?: (item: WorkItem) => void }) {
+  const more = useMoreItems(username, list);
   const toast = useToast();
   const wide = useWide();
   const all = [...items, ...(more.data ?? [])];

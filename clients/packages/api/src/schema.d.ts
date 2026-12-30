@@ -292,7 +292,7 @@ export interface paths {
         /**
          * Replace social accounts
          * @description The full list; handles are stored without a leading @. A creator keeps at
-         *     least one and their followers are counted; for a brand they are links alone.
+         *     least one. Followers are counted, for brands too.
          */
         put: operations["v1.account.socials"];
         post?: never;
@@ -4362,8 +4362,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -4375,8 +4374,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -4482,8 +4480,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -4495,8 +4492,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -4737,8 +4733,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -4750,8 +4745,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -4858,8 +4852,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -4871,8 +4864,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -4981,8 +4973,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -4994,8 +4985,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5100,8 +5090,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5113,8 +5102,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5206,8 +5194,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5219,8 +5206,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5316,8 +5302,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5329,8 +5314,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5467,8 +5451,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5480,8 +5463,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5593,8 +5575,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5606,8 +5587,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5719,8 +5699,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5732,8 +5711,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -5901,8 +5879,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -5914,8 +5891,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -6069,8 +6045,7 @@ export interface operations {
                         socials: ({
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         } | {
@@ -6082,8 +6057,7 @@ export interface operations {
                         })[] | {
                             platform: string;
                             username: string;
-                            /** @constant */
-                            following_count: 0;
+                            following_count: number;
                             crawled: boolean;
                             verified_at: null;
                         }[];
@@ -10448,6 +10422,8 @@ export interface operations {
         parameters: {
             query?: {
                 page?: number | null;
+                /** @description Which list the page is of: `items`, or a brand's `past`. */
+                list?: "items" | "past" | null;
             };
             header?: never;
             path: {
@@ -10501,12 +10477,17 @@ export interface operations {
                         place: string | null;
                         /** @description What the brand is about; until it says so, what its open invitations are about. */
                         niches: string[];
-                        socials: unknown[] | {
+                        socials: {
+                            platform: string;
+                            username: string;
+                            followers: number | null;
+                        }[] | {
                             platform: string;
                             username: string;
                             followers: number;
                         }[];
-                        audience: null;
+                        /** @description Followers on all its platforms together (null: none counted yet, or it has no accounts). */
+                        audience: number | null;
                         locations: {
                             count: number;
                             cities: string[];
@@ -10553,6 +10534,20 @@ export interface operations {
                             any_time: boolean;
                             collaboration: string | null;
                         }[];
+                        /** @description A brand's past collaborations, the last ones first; more of them with `list=past` (null on a creator's profile: `items` are theirs). */
+                        past: {
+                            pages: number;
+                            items: {
+                                id: number;
+                                code: string;
+                                title: string;
+                                subtitle: string;
+                                cover_url: string | null;
+                                date: string;
+                                any_time: boolean;
+                                collaboration: string | null;
+                            }[];
+                        };
                         /** @description Whom they have worked with, the last ones first (user decisions 2026-12-26): creators on a brand's profile, brands on a creator's. */
                         collaborators: {
                             total: number;
@@ -10574,7 +10569,7 @@ export interface operations {
                                 city: string | null;
                                 /** @description Null for a brand. */
                                 audience: number;
-                                /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+                                /** @description What stands on the photo: a creator's status in words, a brand's rating ("4.9/5") or "New". */
                                 status: string;
                                 elite: boolean;
                                 rating: null;
@@ -10627,7 +10622,11 @@ export interface operations {
                         place: string | null;
                         niches: string[];
                         /** @description `followers` null: a brand's account, which is only a link. */
-                        socials: unknown[] | {
+                        socials: {
+                            platform: string;
+                            username: string;
+                            followers: number | null;
+                        }[] | {
                             platform: string;
                             username: string;
                             followers: number;
@@ -10672,6 +10671,7 @@ export interface operations {
                             /** @description The collaboration itself, for its own page (GET /past/{code}). */
                             collaboration: string | null;
                         }[];
+                        past: null;
                         collaborators: {
                             total: number;
                             page: number;
@@ -10692,7 +10692,7 @@ export interface operations {
                                 city: string | null;
                                 /** @description Null for a brand. */
                                 audience: number;
-                                /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+                                /** @description What stands on the photo: a creator's status in words, a brand's rating ("4.9/5") or "New". */
                                 status: string;
                                 elite: boolean;
                                 rating: null;
@@ -10757,7 +10757,7 @@ export interface operations {
                                 city: string | null;
                                 /** @description Null for a brand. */
                                 audience: number;
-                                /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+                                /** @description What stands on the photo: a creator's status in words, a brand's rating ("4.9/5") or "New". */
                                 status: string;
                                 elite: boolean;
                                 rating: null;

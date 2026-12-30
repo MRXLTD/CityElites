@@ -272,7 +272,7 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
 
         {club.isError ? <Banner>{errorMessage(club.error)}</Banner> : null}
         {club.isPending ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+          <div className="ch-people">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
               <Skeleton key={i} className="ch-portrait rounded-lg" />
             ))}
@@ -290,7 +290,7 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
         {elites.length ? (
           <section aria-labelledby="club-elites" className="flex flex-col gap-3">
             <Heading id="club-elites" title={t('club.elites')} count={elites.length} crown />
-            <ul className="ch-elite-row tap -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 md:-mx-8 md:scroll-px-8 md:gap-4 md:px-8 lg:mx-0 lg:scroll-px-0 lg:px-0">
+            <ul className="ch-elite-row tap -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 md:-mx-8 md:scroll-px-8 md:gap-4 md:px-8">
               {elites.map((m) => (
                 <li key={m.code}>
                   <Portrait m={m} feature onOpen={onOpen} />
@@ -303,7 +303,7 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
         {members.length ? (
           <section aria-labelledby="club-members" className="flex flex-col gap-3">
             <Heading id="club-members" title={t('club.members')} count={total} />
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+            <ul className="ch-people">
               {members.map((m) => (
                 <li key={m.code}>
                   <Portrait m={m} onOpen={onOpen} />

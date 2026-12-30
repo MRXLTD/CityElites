@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, PageHeader, PersonLine, Pill, QuietLink, Sheet, TextArea, useToast, usePhone, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, Rating, PageHeader, PersonLine, Pill, QuietLink, Sheet, TextArea, useToast, usePhone, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
 import { CreateTile, ReceiveTile, WhatToShow, WhenTile, WhereTile, inLanguages, rewardFits } from '../facts';
@@ -99,7 +99,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       photo={<Avatar size="sm" name={other} src={c.brand.image_url ?? undefined} />}
       name={other}
       onOpen={open}
-      end={c.brand.rating ? <><Icon name="starFull" size="xs" className="text-accent" />{c.brand.rating}</> : null}
+      end={c.brand.rating ? <Rating value={c.brand.rating} /> : null}
     />
   );
 

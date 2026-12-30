@@ -884,8 +884,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -947,8 +946,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -1330,8 +1328,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -1393,8 +1390,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -2019,8 +2015,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -2082,8 +2077,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -2438,8 +2432,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -2501,8 +2494,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -2867,8 +2859,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -2930,8 +2921,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -3284,8 +3274,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -3347,8 +3336,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -3681,8 +3669,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -3744,8 +3731,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -4092,8 +4078,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -4155,8 +4140,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -4403,7 +4387,7 @@
         "/account/socials": {
             "put": {
                 "operationId": "v1.account.socials",
-                "description": "The full list; handles are stored without a leading @. A creator keeps at\nleast one and their followers are counted; for a brand they are links alone.",
+                "description": "The full list; handles are stored without a leading @. A creator keeps at\nleast one. Followers are counted, for brands too.",
                 "summary": "Replace social accounts",
                 "tags": [
                     "Account"
@@ -4584,8 +4568,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -4647,8 +4630,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -5020,8 +5002,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -5083,8 +5064,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -5517,8 +5497,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -5580,8 +5559,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -6064,8 +6042,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -6127,8 +6104,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -6568,8 +6544,7 @@
                                                                         "type": "string"
                                                                     },
                                                                     "following_count": {
-                                                                        "type": "integer",
-                                                                        "const": 0
+                                                                        "type": "integer"
                                                                     },
                                                                     "crawled": {
                                                                         "type": "boolean"
@@ -6631,8 +6606,7 @@
                                                                 "type": "string"
                                                             },
                                                             "following_count": {
-                                                                "type": "integer",
-                                                                "const": 0
+                                                                "type": "integer"
                                                             },
                                                             "crawled": {
                                                                 "type": "boolean"
@@ -17430,6 +17404,22 @@
                             "minimum": 1,
                             "maximum": 1000
                         }
+                    },
+                    {
+                        "name": "list",
+                        "in": "query",
+                        "description": "Which list the page is of: `items`, or a brand's `past`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "items",
+                                "past",
+                                null
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -17614,7 +17604,29 @@
                                                 "socials": {
                                                     "anyOf": [
                                                         {
-                                                            "type": "array"
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "platform": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "followers": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "platform",
+                                                                    "username",
+                                                                    "followers"
+                                                                ]
+                                                            }
                                                         },
                                                         {
                                                             "type": "array",
@@ -17641,7 +17653,11 @@
                                                     ]
                                                 },
                                                 "audience": {
-                                                    "type": "null"
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Followers on all its platforms together (null: none counted yet, or it has no accounts)."
                                                 },
                                                 "locations": {
                                                     "type": "object",
@@ -17834,6 +17850,67 @@
                                                         ]
                                                     }
                                                 },
+                                                "past": {
+                                                    "type": "object",
+                                                    "description": "A brand's past collaborations, the last ones first; more of them with `list=past` (null on a creator's profile: `items` are theirs).",
+                                                    "properties": {
+                                                        "pages": {
+                                                            "type": "integer"
+                                                        },
+                                                        "items": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "title": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "subtitle": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "cover_url": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "date": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "any_time": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "collaboration": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "code",
+                                                                    "title",
+                                                                    "subtitle",
+                                                                    "cover_url",
+                                                                    "date",
+                                                                    "any_time",
+                                                                    "collaboration"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "pages",
+                                                        "items"
+                                                    ]
+                                                },
                                                 "collaborators": {
                                                     "type": "object",
                                                     "description": "Whom they have worked with, the last ones first (user decisions 2026-12-26): creators on a brand's profile, brands on a creator's.",
@@ -17936,7 +18013,7 @@
                                                                             },
                                                                             "status": {
                                                                                 "type": "string",
-                                                                                "description": "What stands on the photo: a creator's status in words, a brand's stars (\"4.9/5\") or \"New\"."
+                                                                                "description": "What stands on the photo: a creator's status in words, a brand's rating (\"4.9/5\") or \"New\"."
                                                                             },
                                                                             "elite": {
                                                                                 "type": "boolean"
@@ -18000,6 +18077,7 @@
                                                 "saved",
                                                 "pages",
                                                 "items",
+                                                "past",
                                                 "collaborators",
                                                 "is_me",
                                                 "can_invite"
@@ -18189,7 +18267,29 @@
                                                     "description": "`followers` null: a brand's account, which is only a link.",
                                                     "anyOf": [
                                                         {
-                                                            "type": "array"
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "platform": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "followers": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "platform",
+                                                                    "username",
+                                                                    "followers"
+                                                                ]
+                                                            }
                                                         },
                                                         {
                                                             "type": "array",
@@ -18373,6 +18473,9 @@
                                                         ]
                                                     }
                                                 },
+                                                "past": {
+                                                    "type": "null"
+                                                },
                                                 "collaborators": {
                                                     "type": "object",
                                                     "properties": {
@@ -18474,7 +18577,7 @@
                                                                             },
                                                                             "status": {
                                                                                 "type": "string",
-                                                                                "description": "What stands on the photo: a creator's status in words, a brand's stars (\"4.9/5\") or \"New\"."
+                                                                                "description": "What stands on the photo: a creator's status in words, a brand's rating (\"4.9/5\") or \"New\"."
                                                                             },
                                                                             "elite": {
                                                                                 "type": "boolean"
@@ -18538,6 +18641,7 @@
                                                 "saved",
                                                 "pages",
                                                 "items",
+                                                "past",
                                                 "collaborators",
                                                 "is_me",
                                                 "can_invite"
@@ -18710,7 +18814,7 @@
                                                                     },
                                                                     "status": {
                                                                         "type": "string",
-                                                                        "description": "What stands on the photo: a creator's status in words, a brand's stars (\"4.9/5\") or \"New\"."
+                                                                        "description": "What stands on the photo: a creator's status in words, a brand's rating (\"4.9/5\") or \"New\"."
                                                                     },
                                                                     "elite": {
                                                                         "type": "boolean"

@@ -135,11 +135,16 @@ describe.each(cardFinishes.map((f) => [f.name, f] as const))('the light on %s', 
     expect(band).toHaveLength(FOIL_STOPS);
     for (const stop of band) for (const base of finishColours(f)) expect(ratio(parse(f.ink), over(rgba(stop), rgba(base)))).toBeGreaterThanOrEqual(4.49);
   });
-  it('begins and ends its band at nothing, so bands follow without a seam', () => {
+  it('is faint between two bands and never gone, and they follow without a seam', () => {
     for (const layer of ['wash', 'line'] as const) {
       const band = foilBand(f, layer);
-      expect(band[0]![3]).toBeLessThan(0.02);
-      expect(band[FOIL_STOPS - 1]![3]).toBeLessThan(0.02);
+      const [first, last] = [band[0]!, band[FOIL_STOPS - 1]!];
+      const most = Math.max(...band.map((s) => s[3]));
+      for (const end of [first, last]) {
+        expect(end[3]).toBeGreaterThan(most * 0.15);
+        expect(end[3]).toBeLessThan(most * 0.45);
+      }
+      first.forEach((v, i) => expect(Math.abs(v - last[i]!)).toBeLessThan(0.15));
       expect(Math.max(...band.map((s) => s[3]))).toBeGreaterThan(layer === 'wash' ? 0.2 : 0.55);
     }
   });

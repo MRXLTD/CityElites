@@ -82,6 +82,8 @@ export function ProfileScreen({
   const work = (
       <div className="flex flex-col gap-10">
         <Work key={p.username} username={p.username} title={workTitle} items={p.items} pages={p.pages} onOpen={(it) => onOpenItem({ code: it.code, past: it.collaboration, mine: p.is_me })} />
+        {/* A brand's own three blocks (user decision 2026-12-30). */}
+        {p.past?.items.length ? <Work key={`${p.username}-past`} username={p.username} list="past" title={t('profile.work')} items={p.past.items} pages={p.past.pages} onOpen={(it) => onOpenItem({ code: it.code, past: it.collaboration, mine: p.is_me })} /> : null}
         {p.collaborators?.people.length ? <People username={p.username} first={p.collaborators} onOpen={(u) => go(`/${u}`)} /> : null}
       </div>
   );
