@@ -73,7 +73,7 @@ class CollaborationResource extends JsonResource
                 'languages' => Languages::shown($agreed['languages'] ?? []),
                 /** Days after the visit to deliver the content; 0: flexible, no deadline. */
                 'deliver_days' => (int) ($agreed['deliver_days'] ?? 14),
-                /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
+            /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
             ],
             /** The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
             'terms_change' => $asked ? [
