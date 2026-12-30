@@ -17,9 +17,15 @@ final class CreatorJourneyTests: JourneyTestCase {
 
     private let address = "influencer@sandbox.test"
 
-    /// An invitation's card, not the map pin with the same title.
-    private func card(_ title: String) -> XCUIElement? {
+    /// An invitation's card wherever it lies on the page, not the map pin with the same title.
+    private func anyCard(_ title: String) -> XCUIElement? {
         app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", title)).allElementsBoundByIndex.first { $0.frame.height > 100 }
+    }
+
+    /// Drawing the list down at its top opens the map (user decision 2026-12-30).
+    private func closeMap() {
+        let close = button("Close the map")
+        if close.exists { close.tap(); sleep(1) }
     }
 
     func test1HomeDiscoverAndBookings() throws {
@@ -31,7 +37,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 2. Home: the bell and one's own photo beside the greeting (user decision 2026-12-30).
         step("Home") {
-            XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
+            XCTAssertTrue(text(containing: "Sunday Brunch Club").waitForExistence(timeout: 15), "Home should show the next booking")
             shot("02-home")
             XCTAssertTrue(button(beginning: "Notifications").exists, "Home has the bell")
             let greeting = app.staticTexts.matching(identifier: "page-title").firstMatch
@@ -59,7 +65,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             let order = button("Sort by")
             let place = order.frame.minY
             film("discover-sort") {
-                for (name, dinnerFirst) in [("Newest", true), ("Soonest", false), ("Oldest", false), ("Near you", false)] {
+                for (name, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near you", false)] {
                     order.tap()
                     let choice = app.buttons.matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch
                     XCTAssertTrue(choice.waitForExistence(timeout: 5), "The menu should offer \(name)")
@@ -68,18 +74,27 @@ final class CreatorJourneyTests: JourneyTestCase {
                     XCTAssertEqual(order.value as? String, name, "The pill should say \(name)")
                     XCTAssertEqual(order.frame.minY, place, accuracy: 1, "Sorting by \(name) should leave the page where it is")
                     // One card in a row: what is not there yet comes further down.
-                    let dinner: CGFloat = card("Tasting menu for two")?.frame.minY ?? 9999
-                    let brunch: CGFloat = card("Sunday Brunch Club")?.frame.minY ?? 9999
+                    let dinner: CGFloat = anyCard("Tasting menu for two")?.frame.minY ?? 9999
+                    let brunch: CGFloat = anyCard("Sunday Brunch Club")?.frame.minY ?? 9999
                     XCTAssertEqual(dinner < brunch, dinnerFirst, "\(name) should put the \(dinnerFirst ? "dinner" : "brunch") first")
                 }
             }
             shot("04a-discover-sorted")
             app.swipeDown(velocity: .slow)
-            // Two tall cards in a row, and back to one large one.
+            sleep(1)
+            closeMap()
+            film("discover-map") {
+                thumbTap(button("Open the map"))
+                sleep(1)
+                XCTAssertTrue(button("Close the map").exists, "The map should open nearly full screen")
+                shot("04e-discover-map")
+                closeMap()
+            }
+            // Two small cards in a row, and back to one large one.
             film("discover-grid") {
                 thumbTap(button("Grid"))
                 sleep(1)
-                if let dinner = card("Tasting menu for two"), let brunch = card("Sunday Brunch Club") {
+                if let dinner = anyCard("Tasting menu for two"), let brunch = anyCard("Sunday Brunch Club") {
                     XCTAssertEqual(dinner.frame.minY, brunch.frame.minY, accuracy: 2, "The grid puts two cards side by side")
                 }
                 shot("04d-discover-grid")
@@ -98,7 +113,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             // photo, its upper part, which is clear of the bar.
             XCTAssertTrue(text(containing: "Tasting menu for two").waitForExistence(timeout: 20), "Discover should list the tasting menu")
             shot("04b-discover-card")
-            card("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            anyCard("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
             // Some dates are booked at once: the button then says so.
             let request = app.buttons.matching(NSPredicate(format: "label ==[c] 'Request a spot' OR label ==[c] 'Book a spot'")).firstMatch
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
@@ -130,10 +145,10 @@ final class CreatorJourneyTests: JourneyTestCase {
         step("Today's booking") {
             openTab("Bookings")
             segment("Upcoming").tap()
-            let booking = text(containing: "Sunday Brunch Club")
-            XCTAssertTrue(booking.waitForExistence(timeout: 20))
+            let booking = waitForCard("Sunday Brunch Club")
+            XCTAssertNotNil(booking, "Today's booking should be listed")
             shot("07-bookings")
-            booking.tap()
+            booking?.tap()
             XCTAssertTrue(button("Open card").waitForExistence(timeout: 20), "Today's booking shows the card")
             shot("08-booking-today")
 
@@ -156,12 +171,13 @@ final class CreatorJourneyTests: JourneyTestCase {
             let discard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Discard'")).firstMatch
             if discard.waitForExistence(timeout: 2) { discard.tap() }
 
-            let change = button("Change date")
+            let change = button("Propose another date")
             scrollTo(change)
             let option = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] '11:00'")).firstMatch
             // Retried: a system prompt can interrupt the first tap.
             tap(change, until: option, "Another date should be offered")
             option.tap()
+            backFromConversation("A proposed date should lead to the conversation")
             XCTAssertTrue(button("Withdraw").waitForExistence(timeout: 20), "The proposal should be pending")
             shot("11-new-date-proposed")
             back()
@@ -169,11 +185,12 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 5. Deliver content and rate.
         step("Deliver and rate") {
-            segment("Delivery").tap()
-            let booking = text(containing: "Wine pairing night")
-            XCTAssertTrue(booking.waitForExistence(timeout: 20))
-            booking.tap()
-            let submit = button("Submit delivery")
+            segment("Now").tap()
+            let booking = waitForCard("Wine pairing night")
+            XCTAssertNotNil(booking, "What is to be delivered stands under Now")
+            shot("11-now")
+            booking?.tap()
+            let submit = button("Deliver content")
             XCTAssertTrue(submit.waitForExistence(timeout: 20))
             XCTAssertTrue(title("This is advertising").exists, "What the law asks stands on the booking")
             shot("11b-advertising")
@@ -199,6 +216,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             marked.tap()
             shot("12-delivery-sheet")
             button("Send").tap()
+            backFromConversation("Delivering should lead to the conversation")
             XCTAssertTrue(text(containing: "ci-journey").waitForExistence(timeout: 20), "The delivery should show on the booking")
             let picture = button("Picture 1")
             scrollTo(picture)
@@ -208,7 +226,14 @@ final class CreatorJourneyTests: JourneyTestCase {
             sleep(1)
             shot("12c-picture")
             button("Close").tap()
+            back()
+            // Rated once it is completed (user decision 2026-12-30): the brunch of three days ago.
+            let rate = button(beginning: "Rate your collaboration, ")
+            XCTAssertTrue(rate.waitForExistence(timeout: 20), "A completed booking asks for its rating")
+            scrollTo(rate)
+            rate.tap()
             let stars = button("5 of 5 stars")
+            XCTAssertTrue(stars.waitForExistence(timeout: 20), "The rating should open")
             scrollTo(stars)
             stars.tap()
             let send = button("Send rating")
@@ -227,22 +252,23 @@ final class CreatorJourneyTests: JourneyTestCase {
         // 5b. Every list opens its bookings (the requested one included).
         step("Every bookings tab") {
             openTab("Bookings")
-            swipeThrough(["Upcoming": "Upcoming bookings", "Requests": "Requests", "Delivery": "Delivery", "Past": "Past bookings"], shot: "13a-swiped")
-            for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
-                segment(scope).tap()
+            swipeThrough(["Now": "Now", "Upcoming": "Upcoming", "Requests": "Requests"], shot: "13a-swiped")
+            for scope in ["Requests", "Upcoming", "Now", "Past"] {
+                // Past is a page of its own, behind the round button (user decision 2026-12-30).
+                if scope == "Past" { button("Past").tap() } else { segment(scope).tap() }
                 sleep(2)
-                let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting' OR label CONTAINS[c] 'Brunch' OR label CONTAINS[c] 'Wine'")).firstMatch
-                guard row.waitForExistence(timeout: 10) else {
+                guard let row = card("Tasting") ?? card("Brunch") ?? card("Wine") ?? card("Sunset") else {
                     // A date with Instant Book confirms the request at once, so it
                     // may sit in Upcoming rather than Requests; Upcoming always has one.
                     XCTAssertNotEqual(scope, "Upcoming", "Upcoming should list a booking")
                     shot("13b-\(scope.lowercased())-empty")
                     continue
                 }
-                tap(row, until: button("Conversation"), "\(scope): the booking should open")
+                tap(row, until: scope == "Past" ? button("Open conversation") : button("Conversation"), "\(scope): the booking should open")
                 assertRunning("\(scope) booking")
                 shot("13b-\(scope.lowercased())-booking")
                 back()
+                if scope == "Past" { shot("13c-past"); back() }
             }
         }
 
@@ -262,12 +288,13 @@ final class CreatorJourneyTests: JourneyTestCase {
             let row = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The inbox should list a conversation")
             shot("14-inbox")
-            // One list, and pills that choose from it (user decision 2026-12-30).
-            thumbTap(chip("Past"))
-            sleep(1)
-            XCTAssertTrue(chip("Past").isSelected, "One tap should choose the past ones")
-            shot("14a-inbox-past")
-            thumbTap(chip("All"))
+            // One list in tabs (user decision 2026-12-30).
+            for scope in ["Unread", "Upcoming", "Requests", "All"] {
+                thumbTap(segment(scope))
+                sleep(1)
+                XCTAssertTrue(segment(scope).isSelected, "One tap should open \(scope)")
+                shot("14a-inbox-\(scope.lowercased())")
+            }
             // What happened is behind the bell on Home.
             openTab("Home")
             button(beginning: "Notifications").tap()
@@ -342,7 +369,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("17b-my-profile-about")
             scrollTo(known)
             known.swipeLeft()
-            XCTAssertTrue(text(containing: "Recent collaborations").waitForExistence(timeout: 10), "A swipe leads to Collaborations")
+            XCTAssertTrue(text(containing: "Past collaborations").waitForExistence(timeout: 10), "A swipe leads to Collaborations")
             sleep(1)
             XCTAssertTrue(segment("Collaborations").isSelected, "The slider follows the swipe")
             // One's own photo asks first; seen large they are swiped through.
@@ -567,7 +594,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             // Leaving the tab and coming back starts at its list again.
             openTab("Home")
             openTab("Bookings")
-            expectHeading("Upcoming bookings")
+            XCTAssertTrue(segment("Upcoming").waitForExistence(timeout: 10), "On the lists")
         }
 
         step("A notice with the app closed") {

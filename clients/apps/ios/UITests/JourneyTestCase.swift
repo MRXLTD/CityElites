@@ -133,6 +133,29 @@ class JourneyTestCase: XCTestCase {
         XCTFail(message)
     }
 
+    /// A booking's or an invitation's card, never its button or the map pin with the same title.
+    func card(_ words: String...) -> XCUIElement? {
+        let all = NSCompoundPredicate(andPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
+        return app.buttons.matching(all).allElementsBoundByIndex.first { $0.frame.height > 100 && $0.isHittable }
+    }
+
+    /// The same, once the list has loaded.
+    func waitForCard(_ words: String...) -> XCUIElement? {
+        for _ in 0 ..< 40 {
+            let all = NSCompoundPredicate(andPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
+            if let found = app.buttons.matching(all).allElementsBoundByIndex.first(where: { $0.frame.height > 100 && $0.isHittable }) { return found }
+            usleep(500_000)
+        }
+        return nil
+    }
+
+    /// What the conversation shows leads there (user decision 2026-12-30): one step back is the booking.
+    func backFromConversation(_ why: String) {
+        XCTAssertTrue(app.textFields["Write a message"].waitForExistence(timeout: 20), why)
+        sleep(1)
+        back()
+    }
+
     /// A page title, large or in the bar.
     func title(_ value: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", value)).firstMatch

@@ -70,12 +70,12 @@ final class BrandJourneyTests: JourneyTestCase {
         // 3. Leo's request: conversation, then accept.
         step("Answer a request") {
             openTab("Bookings")
-            let row = text(containing: "Leo Eats")
-            XCTAssertTrue(row.waitForExistence(timeout: 20))
+            segment("Requests").tap()
+            guard let row = waitForCard("Leo Eats", "Tasting") else { return XCTFail("Leo's request should be listed") }
             shot("07-requests")
             tap(row, until: button("Accept"), "The request should open")
             shot("08-request")
-            let start = button("Start conversation")
+            let start = button("Write to Leo first")
             scrollTo(start)
             start.tap()
             // Straight into the chat, whose first notice shows the invitation.
@@ -89,18 +89,17 @@ final class BrandJourneyTests: JourneyTestCase {
             app.swipeDown()
             scrollTo(accept)
             accept.tap()
-            XCTAssertTrue(text(containing: "Booking confirmed").waitForExistence(timeout: 20))
+            backFromConversation("Accepting should lead to the conversation")
+            XCTAssertTrue(button("Cancel this booking").waitForExistence(timeout: 20), "It is a booking now")
             shot("09-confirmed")
             back()
         }
 
         // 4. Content: send it back, and every list opens.
         step("Delivery and lists") {
-            // What follows the visit is in Past, the content waiting for an answer first (user decision 2026-12-25).
-            segment("Past").tap()
-            // Mia, checked in a moment ago, is in this list too.
-            let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' AND label CONTAINS[c] 'Wine'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 20), "Leo's delivered content should be listed")
+            // What is going on is under Now (user decision 2026-12-30); Mia, checked in a moment ago, too.
+            segment("Now").tap()
+            guard let row = waitForCard("Leo Eats", "Wine") else { return XCTFail("Leo's delivered content should be listed") }
             tap(row, until: button("Request changes"), "The delivery should open")
             shot("10-delivery")
             let changes = button("Request changes")
@@ -109,16 +108,28 @@ final class BrandJourneyTests: JourneyTestCase {
             fill("What should change?", "Please tag the restaurant in the first line.")
             shot("11-request-changes")
             button("Send back").tap()
+            backFromConversation("Asking for changes should lead to the conversation")
             XCTAssertTrue(text(containing: "You asked for changes").waitForExistence(timeout: 20))
             shot("12-changes-sent")
             back()
-            swipeThrough(["Upcoming": "Upcoming bookings", "Requests": "Requests", "Sent": "Sent invitations", "Past": "Past bookings"], shot: "13a-swiped")
-            for scope in ["Upcoming", "Requests", "Sent", "Past"] {
+            swipeThrough(["Now": "Now", "Upcoming": "Upcoming", "Requests": "Requests"], shot: "13a-swiped")
+            for scope in ["Incoming", "Sent", "All"] {
+                thumbTap(chip(scope))
+                sleep(1)
+                XCTAssertTrue(chip(scope).isSelected, "One tap should choose \(scope)")
+                shot("13b-requests-\(scope.lowercased())")
+            }
+            for scope in ["Now", "Upcoming"] {
                 segment(scope).tap()
                 sleep(2)
                 shot("13-\(scope.lowercased())")
                 assertRunning(scope)
             }
+            button("Past").tap()
+            sleep(2)
+            shot("13-past")
+            assertRunning("Past")
+            back()
         }
 
     }
@@ -126,7 +137,7 @@ final class BrandJourneyTests: JourneyTestCase {
     func test3InvitationsAndClub() throws {
         try stillIn(as: address, until: text(containing: "The Club"))
 
-        // 5. Invitations: open one, pause it, add a date, edit it.
+        // 5. Invitations: open one, change it, one thing at a time.
         step("An invitation") {
             openTab("Invitations")
             swipeThrough(["Live": "Live invitations", "Ended": "Ended invitations", "All": "All invitations"], shot: "14a-invitations-swiped")
@@ -138,32 +149,34 @@ final class BrandJourneyTests: JourneyTestCase {
             cards.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
             XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
             shot("15-invitation")
-            let add = button("Add a date")
-            scrollTo(add)
-            add.tap()
-            XCTAssertTrue(button("Add this date").waitForExistence(timeout: 10))
-            shot("16-add-date")
-            button("Add this date").tap()
-            XCTAssertTrue(button("Add this date").waitForNonExistence(timeout: 20), "The date should be saved")
-            // Places for later today (user decision 2026-12-25).
-            let offer = button(beginning: "Offer places tonight")
-            scrollTo(offer)
-            offer.tap()
-            XCTAssertTrue(button("Offer tonight").waitForExistence(timeout: 10))
-            sleep(1)
-            shot("16b-tonight")
-            button("Cancel").tap()
-            XCTAssertTrue(button("Offer tonight").waitForNonExistence(timeout: 10))
             button("Edit").tap()
-            XCTAssertTrue(title("Edit invitation").waitForExistence(timeout: 10))
+            let name = button(beginning: "Name")
+            XCTAssertTrue(name.waitForExistence(timeout: 20), "Edit shows what can be changed, in three groups")
+            shot("16-edit")
+            let dates = button(beginning: "Dates and places")
+            scrollTo(dates)
+            dates.tap()
+            let add = button("Add a date")
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            shot("16b-dates")
+            add.tap()
+            XCTAssertTrue(app.navigationBars["Add a date"].waitForExistence(timeout: 10))
+            sleep(1)
+            shot("16c-add-date")
+            app.buttons.matching(NSPredicate(format: "label == 'Add a date'")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
+            XCTAssertTrue(app.navigationBars["Add a date"].waitForNonExistence(timeout: 20), "The date should be saved")
+            button("Close").tap()
+            sleep(1)
+            app.swipeDown()
+            name.tap()
             fill("Name", " tonight")
-            shot("17-edit")
-            let save = button("Save changes")
-            app.swipeUp()
-            scrollTo(save)
-            save.tap()
-            XCTAssertTrue(title("Edit invitation").waitForNonExistence(timeout: 20), "The changes should save")
-            XCTAssertTrue(text(containing: "tonight").waitForExistence(timeout: 10))
+            shot("17-edit-name")
+            hideKeyboard()
+            button("Save").tap()
+            XCTAssertTrue(button("Saved").waitForExistence(timeout: 20), "It should say that it is saved")
+            button("Close").tap()
+            back()
+            XCTAssertTrue(text(containing: "tonight").waitForExistence(timeout: 20), "The new name should show")
             back()
         }
 
@@ -179,27 +192,34 @@ final class BrandJourneyTests: JourneyTestCase {
             button("Use this photo").tap()
             XCTAssertTrue(button("Add a photo").waitForExistence(timeout: 20), "The cover should upload")
             fill("Name", "Journey supper")
-            fill("What you need from the creator", "Show the counter, the fire and at least two plates of the menu.")
+            hideKeyboard()
+            shot("19b-builder-first")
+            step(to: "Next: what they receive")
+            button("Experience").tap()
             fill("Experience", "Dinner for two at the counter, drinks included, on the date you book.")
             hideKeyboard()
-            // Everything else has its usual choice and waits under More options.
-            let more = button(beginning: "More options")
-            scrollTo(more)
-            more.tap()
-            // Something on top from the Club up.
-            let club = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Club'")).element(boundBy: 1)
-            scrollTo(club)
-            club.tap()
-            XCTAssertTrue(app.steppers.matching(NSPredicate(format: "label CONTAINS[c] 'More guests'")).firstMatch.waitForExistence(timeout: 5), "Choosing a status should ask what it gets")
-            shot("20b-perks")
-            let days = button("30 days")
+            let videos = button(beginning: "Videos")
+            scrollTo(videos)
+            videos.tap()
+            fill("What to show", "Show the counter, the fire and at least two plates of the menu.")
+            hideKeyboard()
+            let days = button("14 days")
             scrollTo(days)
             days.tap()
             XCTAssertTrue(days.isSelected, "A tap should choose the deadline")
+            shot("20-builder-second")
+            step(to: "Next: who, when and where")
+            tap(button("Add a date"), until: app.navigationBars["Add a date"], "A date is written on its own")
+            sleep(1)
+            app.buttons.matching(NSPredicate(format: "label == 'Add a date'")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
+            XCTAssertTrue(app.navigationBars["Add a date"].waitForNonExistence(timeout: 10), "The date should be there")
             let niche = button(beginning: "Food")
             scrollTo(niche)
             niche.tap()
-            shot("20-builder-filled")
+            shot("20b-builder-third")
+            step(to: "Next: look at it")
+            sleep(2)
+            shot("20c-builder-look")
             let publish = button("Publish invitation")
             scrollTo(publish)
             XCTAssertTrue(publish.isEnabled, "Nothing should be missing")
@@ -254,6 +274,16 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("27-invited")
         }
 
+    }
+
+    /// The builder's own button to the next of its four steps.
+    private func step(to label: String) {
+        let next = button(label)
+        scrollTo(next)
+        XCTAssertTrue(next.isEnabled, "Nothing should be missing before \(label)")
+        next.tap()
+        XCTAssertTrue(next.waitForNonExistence(timeout: 10), "\(label) should lead on")
+        sleep(1)
     }
 
     func test4InboxAndMe() throws {
@@ -315,18 +345,24 @@ final class BrandJourneyTests: JourneyTestCase {
 
             button(beginning: "Manage locations").tap()
             XCTAssertTrue(text(containing: "Your locations").waitForExistence(timeout: 20))
-            let search = app.textFields.firstMatch
+            let search = field("Search an address")
             scrollTo(search)
             search.tap()
             search.typeText("Rua Augusta")
-            let result = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta'")).firstMatch
+            let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta'")).firstMatch
             XCTAssertTrue(result.waitForExistence(timeout: 20), "The address search should answer")
             shot("34-locations-search")
             hideKeyboard()
             scrollTo(result)
             result.tap()
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Remove' AND label CONTAINS[c] 'Augusta'")).firstMatch.waitForExistence(timeout: 20), "The location should be added")
+            let added = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta' AND label CONTAINS[c] 'opening hours'")).firstMatch
+            XCTAssertTrue(added.waitForExistence(timeout: 20), "The location should be added")
             shot("35-locations")
+            // Each opens on its own: its address, its hours, moving it away (user decision 2026-12-30).
+            scrollTo(added)
+            tap(added, until: button("Change the address"), "A location should open")
+            shot("35b-location")
+            button("Close").tap()
             back()
 
             button(beginning: "App settings").tap()
