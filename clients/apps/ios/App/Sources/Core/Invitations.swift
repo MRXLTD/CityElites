@@ -149,6 +149,11 @@ struct Invitation: Decodable, Sendable, Identifiable {
     /// A date that books at once (the "Instant" tag).
     var isInstant: Bool { slots.contains { $0.instantBook && $0.remaining > 0 } }
     var isTonight: Bool { slots.contains { $0.isTonight && $0.remaining > 0 } }
+    /// The next date that still has a place; what has none comes last.
+    var nextOpen: Date {
+        let days: [Date] = slots.filter { $0.remaining > 0 }.compactMap { BookingText.parse($0.startsAt) }
+        return days.filter { $0 > Date() }.min() ?? .distantFuture
+    }
     /// Every date is taken.
     var isFull: Bool { !slots.isEmpty && slots.allSatisfy { $0.remaining <= 0 } }
 

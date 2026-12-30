@@ -194,8 +194,8 @@ spec is not in the repo: ask the user.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
   tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
 - **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**,
-  always in a bank card's proportions (8:5), never higher than wide, in two sizes: `large` (one in
-  a row on phones: Discover, bookings) and `small`, two in a row where more must fit (Discover's grid, Home, past
+  never higher than wide, in two sizes: `large` (one in a row on phones: Discover, bookings; flat, 2:1, as 8:5
+  was still too large) and `small` (a bank card's 8:5), two in a row where more must fit (Discover's grid, Home, past
   collaborations, a brand's own Invitations; on a desktop's profile four). A tag stands
   top left, always on glass in the colour of what it says, a heart top right; with the other side's photo (left) the tag moves right.
 - **No row runs across a desktop with a gap in its middle (U 2026-12-30)**: from 72rem on, pages stand in
@@ -630,7 +630,7 @@ spec is not in the repo: ask the user.
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small
-  menu (Near you / Latest / Earliest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
+  menu (Near you / Soonest: the next date with a place left / Newest / Oldest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
   All: always visible, never behind a button, and no trips (U 2026-12-26); no search. Tags (U 2026-12-30): New in our lime whatever the accent (token `brand`), Instant green, on dark glass in every theme (`ch-photo-tag`). Ineligible invitations are greyscale:
   "By request" (the message in orange) where one may still ask, "By invitation" (dim white) where only the brand can ask them (U 2026-12-30: never "Not eligible", never red). A brand may
   invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.

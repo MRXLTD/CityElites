@@ -27,7 +27,7 @@ const line = (className: string) => <span className={cx('block max-w-full rounde
 /** An invitation or a booking to come (`PhotoCard`). */
 export function SkeletonCard({ small }: { small?: boolean }) {
   return (
-    <Slab className={cx('ch-card-photo flex flex-col justify-end', small ? 'gap-2 p-3' : 'gap-2.5 p-4 md:p-5')}>
+    <Slab className={cx('ch-card-photo flex flex-col justify-end', small ? 'gap-2 p-3' : 'ch-card-wide gap-2.5 p-4')}>
       {small ? null : line('h-2.5 w-24')}
       {line(small ? 'h-3.5 w-2/3' : 'h-5 w-1/2')}
       {line(small ? 'h-2.5 w-1/2' : 'h-3 w-1/3')}

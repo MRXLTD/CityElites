@@ -43,14 +43,14 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
       />
       <div className="px-5 pt-6 md:px-8">
         {query.isPending ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="ch-bookings">
             {[0, 1].map((i) => <SkeletonCard key={i} />)}
           </div>
         ) : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {items.length > 0 ? (
           // The invitation's photo with everything on it, one in a row on phones (user decision 2026-12-30).
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="ch-bookings">
             {items.map((c) => {
               const brand = c.my_role === 'brand';
               const other = brand ? c.creator : c.brand;

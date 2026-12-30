@@ -4,12 +4,12 @@ import SwiftUI
 /// 2026-12-30), the web's PhotoCard. `muted` greys the photo (an invitation the
 /// member is not eligible for).
 public struct PhotoCard: View {
-    /// `large`: one in a row. `small`: the same shape two in a row, where more
-    /// must fit. No card is ever higher than it is wide.
+    /// `large`: one in a row, twice as wide as high. `small`: two in a row, where
+    /// more must fit, a bank card's shape. No card is ever higher than it is wide.
     public enum Shape: Sendable { case large, small }
 
-    /// A bank card's proportions, for both.
-    private static let ratio: CGFloat = 8 / 5
+    /// The flat one lets three stand on a screen (user decision 2026-12-30).
+    private var ratio: CGFloat { isSmall ? 8 / 5 : 2 }
 
     /// What else there is to know, with its icon.
     public struct Fact: Hashable, Sendable {
@@ -52,7 +52,7 @@ public struct PhotoCard: View {
 
     public var body: some View {
         Color.clear
-            .aspectRatio(Self.ratio, contentMode: .fit)
+            .aspectRatio(ratio, contentMode: .fit)
             .overlay { PhotoCarousel(images: isSmall ? Array(images.prefix(1)) : images, seed: seed, muted: muted, dotsOnTop: true) }
             .overlay { shade }
             .overlay(alignment: .topLeading) { corner }
@@ -100,12 +100,17 @@ public struct PhotoCard: View {
         .allowsHitTesting(false)
     }
 
-    /// Beside each other; below each other where they do not fit.
+    /// One line: what does not fit beside the others is left out, the first ones matter most.
     private var factLines: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) { ForEach(facts, id: \.self) { line($0) } }
-            VStack(alignment: .leading, spacing: 4) { ForEach(facts, id: \.self) { line($0) } }
+            factRow(facts.count)
+            factRow(2)
+            factRow(1)
         }
+    }
+
+    private func factRow(_ count: Int) -> some View {
+        HStack(spacing: 16) { ForEach(Array(facts.prefix(count)), id: \.self) { line($0) } }
     }
 
     private func line(_ fact: Fact) -> some View {

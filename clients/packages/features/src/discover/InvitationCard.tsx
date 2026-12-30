@@ -27,9 +27,9 @@ export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: 
   const dates = datesLine(inv.slots, small);
   const facts: { icon: IconName; text: string }[] = [
     ...(dates ? [{ icon: 'calendar' as const, text: dates }] : []),
-    ...(small ? [] : [{ icon: 'gift' as const, text: rewardsLine(inv.rewards) }]),
     // Only when they are about to be gone.
     ...(small || !inv.slots.length || left > 3 ? [] : [{ icon: 'users' as const, text: left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full') }]),
+    ...(small ? [] : [{ icon: 'gift' as const, text: rewardsLine(inv.rewards) }]),
   ];
   const { username, name } = inv.brand;
   // On a narrow card a long name is cut off, never the distance.

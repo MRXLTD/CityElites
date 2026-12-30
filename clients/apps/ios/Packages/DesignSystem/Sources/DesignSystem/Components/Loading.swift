@@ -119,7 +119,7 @@ public struct LoadingCards: View {
     }
 
     private var card: some View {
-        BoneCard(ratio: 8 / 5, padding: isSmall ? 12 : 18) {
+        BoneCard(ratio: isSmall ? 8 / 5 : 2, padding: isSmall ? 12 : 16) {
             VStack(alignment: .leading, spacing: isSmall ? 7 : 10) {
                 if !isSmall { Bone(110, height: 10) }
                 Bone(isSmall ? 104 : 210, height: isSmall ? 14 : 20)

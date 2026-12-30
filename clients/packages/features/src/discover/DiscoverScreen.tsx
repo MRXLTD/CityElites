@@ -8,9 +8,13 @@ import { useJoinOptions } from '../join/queries';
 import { InvitationCard } from './InvitationCard';
 import { SaveButton } from '../house/SaveButton';
 import { useSavePreferences } from '../settings/queries';
-import { useInvitations, useSavedBrands } from './queries';
+import { useInvitations, useSavedBrands, type Invitation } from './queries';
 
-type Sort = 'near' | 'newest' | 'oldest';
+type Sort = 'near' | 'soonest' | 'newest' | 'oldest';
+
+/** The next date that still has a place; what has none comes last. */
+const nextOpen = (inv: Invitation) =>
+  Math.min(...inv.slots.filter((s) => s.remaining > 0).map((s) => new Date(s.starts_at).getTime()).filter((at) => at > Date.now()), Number.MAX_SAFE_INTEGER);
 type View = 'grid' | 'list';
 type Show = 'eligible' | 'all' | 'saved';
 type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
@@ -18,7 +22,7 @@ type Located = 'asking' | 'device' | 'home' | 'none';
 
 /**
  * Discover, as in the original app: a map of every brand location, then
- * two rows of pills: the order (near me / newest / oldest) and what to show (for
+ * two rows of pills: the order (near me / soonest date / newest / oldest) and what to show (for
  * me first and by default / all / those of the brands one has saved, with the brands above); then the niches, one's own under For you, every one under All. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in
  * on the way up); desktop splits the list and a sticky map side by side.
@@ -105,6 +109,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
     });
     const time = (s?: string) => (s ? new Date(s).getTime() : 0);
     if (sort === 'near' && where) shown.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+    else if (sort === 'soonest') shown.sort((a, b) => nextOpen(a.inv) - nextOpen(b.inv) || time(b.inv.created_at) - time(a.inv.created_at));
     else if (sort === 'oldest') shown.sort((a, b) => time(a.inv.created_at) - time(b.inv.created_at));
     else shown.sort((a, b) => time(b.inv.created_at) - time(a.inv.created_at));
     return shown;
@@ -119,10 +124,12 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   // and 2026-12-24). Nothing to say while the device is still being located: its
   // line is kept all the same.
   const locationLine =
-    sort === 'oldest'
-      ? t('discover.showingEarliest')
+    sort === 'soonest'
+      ? t('discover.showingSoonest')
+      : sort === 'oldest'
+      ? t('discover.showingOldest')
       : sort === 'newest' || located === 'none'
-        ? t('discover.showingLatest')
+        ? t('discover.showingNewest')
         : located === 'device'
           ? t('discover.nearYou')
           : located === 'home' && home
@@ -196,6 +203,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
                     onValueChange={setSort}
                     options={[
                       { value: 'near', label: t('discover.sortNear') },
+                      { value: 'soonest', label: t('discover.sortSoonest') },
                       { value: 'newest', label: t('discover.sortNewest') },
                       { value: 'oldest', label: t('discover.sortOldest') },
                     ]}

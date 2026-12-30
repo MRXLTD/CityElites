@@ -59,7 +59,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             let order = button("Sort by")
             let place = order.frame.minY
             film("discover-sort") {
-                for (name, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near you", false)] {
+                for (name, dinnerFirst) in [("Newest", true), ("Soonest", false), ("Oldest", false), ("Near you", false)] {
                     order.tap()
                     let choice = app.buttons.matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch
                     XCTAssertTrue(choice.waitForExistence(timeout: 5), "The menu should offer \(name)")

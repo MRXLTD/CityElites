@@ -13,10 +13,12 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## 0.19.1
 
+- Discover's order menu says Near you, Soonest, Newest and Oldest. Soonest is new: the invitation with the nearest open date comes first.
+- The large cards in Discover and Bookings are a fifth lower, so more of them stand on a screen. On a desktop bookings stand four in a row.
 - Discover: the list button stands before the grid button, as the list is what everybody starts with.
 - Discover's tags: New is in our own lime whatever accent you chose, Instant is green, and "Not eligible" is now "By invitation", in a quiet white instead of red. Tags on photos are dark glass in light mode too.
 - Desktop pages use their width: bookings, both sides of an invitation, a new invitation, Your profile, App settings, Privacy & security, Card settings, Locations, Team, Scan, Support and Notifications stand in two columns instead of long rows with a gap in the middle. An invitation opens in a wider window, with the dates beside its photo.
-- Every card of an invitation or a booking has the proportions of a bank card, in two sizes, large and small; the tall ones are gone. The large ones are lower, so more fit on a screen. On a desktop, profiles show four in a row.
+- Every card of an invitation or a booking is wider than high, in two sizes, large and small; the tall ones are gone. The large ones are lower, so more fit on a screen. On a desktop, profiles show four in a row.
 - Every tag on a photo is glass, such as "1 request", "Early access" and "Main".
 - A brand's invitation says "Open" instead of "Live" on its own page.
 - iPhone: what is chosen is the accent colour on glass, never a solid block of it: the sliders of tabs and every pill, in Discover and everywhere else. Buttons and ticks stay solid, and so does the website.

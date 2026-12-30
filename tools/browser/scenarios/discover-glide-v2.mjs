@@ -12,6 +12,9 @@ const made = [
     ['Resort weekend', 5, 'brand-resort', 11],
 ];
 
+/** Days until its next date: an order of its own. */
+const soon = (i) => [4, 9, 2, 7, 12, 3][i];
+
 export default async function ({ as, shot, step, expect }) {
     const open = async () => {
         const page = await as('influencer');
@@ -27,6 +30,7 @@ export default async function ({ as, shot, step, expect }) {
                 images: [`/gfx/images/site/${photo}.webp`],
                 cover_url: `/gfx/images/site/${photo}.webp`,
                 created_at: new Date(Date.now() - days * 86400000).toISOString(),
+                slots: [{ ...one.slots[0], remaining: 2, starts_at: new Date(Date.now() + soon(i) * 86400000).toISOString() }],
                 my_collaboration: null,
                 locations: [{ ...one.locations[0], lat: 38.7223 + km / 111, lng: -9.1393 }],
                 eligibility: { ...one.eligibility, eligible: i % 3 !== 2 },
@@ -63,7 +67,7 @@ export default async function ({ as, shot, step, expect }) {
     };
     const by = (key) => [...made].sort((a, b) => a[key] - b[key]).map(([title]) => title).join();
 
-    const orders = { Latest: by(1), Earliest: [...made].sort((a, b) => b[1] - a[1]).map(([title]) => title).join(), 'Near you': by(3) };
+    const orders = { Soonest: made.map(([title], i) => [soon(i), title]).sort((a, b) => a[0] - b[0]).map(([, title]) => title).join(), Newest: by(1), Oldest: [...made].sort((a, b) => b[1] - a[1]).map(([title]) => title).join(), 'Near you': by(3) };
     for (const [order, wanted] of Object.entries(orders)) {
         step(`${order}: the cards glide into the new order`);
         const [before, place] = [await titles(), await map()];
@@ -127,7 +131,7 @@ export default async function ({ as, shot, step, expect }) {
         const { user } = await answer.json();
         await route.fulfill({ response: answer, json: { user: home ? user : { ...user, home: null } } });
     });
-    for (const [where, said] of [['at the device\u2019s place', 'Showing invitations near you'], ['at the saved city', /Showing invitations near (?!you)/], ['without any place', 'Showing the latest invitations']]) {
+    for (const [where, said] of [['at the device\u2019s place', 'Showing invitations near you'], ['at the saved city', /Showing invitations near (?!you)/], ['without any place', 'Showing the newest invitations']]) {
         step(`sorting ${where}: the page above the cards stays as it is`);
         if (where.includes('device')) {
             await mia.context().grantPermissions(['geolocation']);
@@ -140,7 +144,7 @@ export default async function ({ as, shot, step, expect }) {
         const near = mia.getByLabel('Sort by');
         const top = async () => Math.round((await near.boundingBox()).y);
         const start = await top();
-        for (const order of ['Latest', 'Earliest', 'Near you']) {
+        for (const order of ['Newest', 'Soonest', 'Oldest', 'Near you']) {
             await near.selectOption({ label: order });
             await mia.waitForTimeout(150);
             expect((await top()) === start, `${order} leaves it at ${start} (${await top()})`);
@@ -151,7 +155,7 @@ export default async function ({ as, shot, step, expect }) {
     step('members who asked for less motion see no glide');
     const calm = await open();
     await calm.emulateMedia({ reducedMotion: 'reduce' });
-    await calm.getByLabel('Sort by').selectOption({ label: 'Latest' });
+    await calm.getByLabel('Sort by').selectOption({ label: 'Newest' });
     const running = await calm.evaluate((which) => [...document.querySelectorAll(which)].flatMap((c) => c.getAnimations()).filter((a) => a.playState === 'running' && !(a instanceof CSSTransition)).length, CARDS);
     expect(running === 0, 'no card is animated');
 }

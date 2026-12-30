@@ -348,6 +348,13 @@
 .ch-faces > :nth-child(6) { left: 21%; top: 60%; width: 1.75rem; height: 1.75rem; }
 /* Invitations and bookings: a photo with its words on it, dark enough under them on any photo. */
 .ch-card-photo { aspect-ratio: 8 / 5; container-type: inline-size; }
+/* The large one, one in a row on phones: flatter, so three stand on a screen (user decision 2026-12-30). */
+.ch-card-wide { aspect-ratio: var(--ch-card-ratio, 2 / 1); }
+/* Bookings: four in a row on a desktop, narrow enough there for a bank card's own shape. */
+.ch-bookings { display: grid; gap: 1rem; }
+@media (min-width: 48rem) { .ch-bookings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .ch-bookings { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .ch-bookings { grid-template-columns: repeat(4, minmax(0, 1fr)); --ch-card-ratio: 8 / 5; } }
 .ch-card-title { font-size: max(min(8.6cqi, 1rem), min(6.5cqi, 1.5rem)); line-height: 1.2; }
 .ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
 /* Past work: two, three, and on a desktop four in a row (useWide.ts). */

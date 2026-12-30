@@ -85,9 +85,9 @@ struct InvitationCard: View {
         var out: [PhotoCard.Fact] = []
         if let dates = invitation.dates(short: small) { out.append(.init(dates, systemImage: "calendar")) }
         guard !small else { return out }
-        out.append(.init(invitation.rewardsLine, systemImage: "gift"))
         // Only when they are about to be gone.
         if let places = invitation.placesLine { out.append(.init(places, systemImage: "person.2")) }
+        out.append(.init(invitation.rewardsLine, systemImage: "gift"))
         return out
     }
 }

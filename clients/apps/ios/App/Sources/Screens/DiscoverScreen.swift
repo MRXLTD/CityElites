@@ -23,13 +23,14 @@ struct DiscoverScreen: View {
     }
 
     enum Sort: String, CaseIterable, Identifiable {
-        case near, newest, oldest
+        case near, soonest, newest, oldest
         var id: String { rawValue }
         var label: String {
             switch self {
             case .near: return "Near you"
-            case .newest: return "Latest"
-            case .oldest: return "Earliest"
+            case .soonest: return "Soonest"
+            case .newest: return "Newest"
+            case .oldest: return "Oldest"
             }
         }
     }
@@ -289,6 +290,13 @@ struct DiscoverScreen: View {
         switch sort {
         case .near where point != nil:
             list.sort { ($0.km ?? .infinity) < ($1.km ?? .infinity) }
+        case .soonest:
+            let dates: [String: Date] = Dictionary(list.map { ($0.item.code, $0.item.nextOpen) }, uniquingKeysWith: { first, _ in first })
+            list.sort { a, b in
+                let one: Date = dates[a.item.code] ?? .distantFuture
+                let two: Date = dates[b.item.code] ?? .distantFuture
+                return one == two ? a.item.createdAt > b.item.createdAt : one < two
+            }
         case .oldest:
             list.sort { $0.item.createdAt < $1.item.createdAt }
         default:
@@ -301,13 +309,14 @@ struct DiscoverScreen: View {
     /// sort, so the list never jumps (user decisions 2026-12-19 and
     /// 2026-12-24); nil only while the phone is still being located.
     private var locationLine: String? {
-        if sort == .newest { return "Showing the latest invitations" }
-        if sort == .oldest { return "Showing the earliest invitations" }
+        if sort == .soonest { return "Showing the soonest dates" }
+        if sort == .newest { return "Showing the newest invitations" }
+        if sort == .oldest { return "Showing the oldest invitations" }
         guard let origin else { return nil }
         switch origin {
         case .device: return "Showing invitations near you"
         case .city(let city, _, _): return "Showing invitations near \(city)"
-        case .none: return "Showing the latest invitations"
+        case .none: return "Showing the newest invitations"
         }
     }
 
