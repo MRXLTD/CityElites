@@ -472,13 +472,13 @@ class PlansTest extends TestCase
     public function test_the_link_is_remembered_while_the_address_is_confirmed(): void
     {
         $sent = null;
-        $this->postJson('/api/v1/join/brand', ['business_name' => 'Casa Verde', 'name' => 'Rui', 'email' => 'rui@example.test', 'from' => strtolower($this->brand->user->code)])->assertStatus(202);
+        $this->postJson('/api/v1/join/brand', ['city_id' => \App\Models\Location::forceCreate(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'population' => 1, 'latitude' => 57, 'longitude' => 24, 'provider' => 'test', 'external_id' => 'riga'])->id, 'business_name' => 'Casa Verde', 'name' => 'Rui', 'email' => 'rui@example.test', 'from' => strtolower($this->brand->user->code)])->assertStatus(202);
         Mail::assertSent(JoinCodeMail::class, function ($m) use (&$sent) {
             $sent = $m->code;
 
             return true;
         });
-        $this->postJson('/api/v1/join/brand/verify', ['email' => 'rui@example.test', 'code' => $sent, 'device_name' => 'test'])->assertOk();
+        $this->postJson('/api/v1/join/verify', ['email' => 'rui@example.test', 'code' => $sent, 'device_name' => 'test'])->assertOk();
         $this->assertSame($this->brand->id, BrandProfile::query()->where('business_name', 'Casa Verde')->sole()->referred_by_id);
     }
 

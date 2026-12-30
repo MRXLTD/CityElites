@@ -63,8 +63,8 @@ class SettingsController extends Controller
             if ($rule && ! array_key_exists($key, $current) && $value === $rule['default']) {
                 continue; // Still the default: no line needed.
             }
-            if ($rule && $rule['type'] === 'int' && (! ctype_digit($value) || (int) $value < 1)) {
-                $problems["env.$key"] = $rule['label'].' is a whole number of at least 1.';
+            if ($rule && $rule['type'] === 'int' && (! ctype_digit($value) || (int) $value < ($rule['min'] ?? 1))) {
+                $problems["env.$key"] = $rule['label'].' is a whole number of at least '.($rule['min'] ?? 1).'.';
             }
             if ($rule && $rule['type'] === 'bool' && ! in_array(strtolower($value), ['true', 'false', '1', '0'], true)) {
                 $problems["env.$key"] = $rule['label'].' is on or off.';

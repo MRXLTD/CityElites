@@ -18,6 +18,7 @@ use App\Domain\Team\TeamInvite;
 use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
+use App\Domain\Membership\MembershipService;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
 use App\Models\BrandLocation;
@@ -219,10 +220,19 @@ class UserController extends Controller
     }
 
     /** Approve a member, or step their account back. Admin accounts have no status. */
-    public function updateStatus(Request $request, User $user): RedirectResponse
+    public function updateStatus(Request $request, User $user, MembershipService $membership): RedirectResponse
     {
+        $admin = $request->user();
         abort_if($user->account_type === 'admin', 404);
         $status = (int) $request->validate(['account_status' => ['required', 'integer', Rule::in(array_keys(self::ACCOUNT_STATUSES))]])['account_status'];
+
+        // Whoever waits under review is approved by their request, with the welcome that belongs to it.
+        $asked = $status >= 2 && ! $user->isApproved() ? $user->membershipRequest() : null;
+        if ($asked && in_array($asked->status, ['pending', 'waitlisted'], true)) {
+            $membership->approve($asked, $admin);
+
+            return back()->with('admin_success', 'Approved. The welcome with the card number was emailed.');
+        }
 
         // Not fillable on purpose (see User); this is the one admin action that sets it.
         $user->forceFill([

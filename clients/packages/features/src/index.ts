@@ -26,7 +26,7 @@ export { HomeScreen } from './shell/HomeScreen';
 export { DeskLoading } from './shell/DeskLoading';
 export { MeScreen } from './shell/MeScreen';
 export { JoinScreen } from './join/JoinScreen';
-export { ReceivedScreen } from './join/ReceivedScreen';
+export { RequestAccessScreen } from './join/RequestAccessScreen';
 export { InboxScreen } from './inbox/InboxScreen';
 export { NotificationsScreen } from './activity/NotificationsScreen';
 export { ThreadScreen } from './inbox/ThreadScreen';

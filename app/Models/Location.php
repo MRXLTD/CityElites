@@ -29,13 +29,13 @@ class Location extends Model
     }
 
     /**
-     * Cities whose name begins like that, the largest first.
+     * Cities whose name begins like that, the largest first; in one country when given.
      *
      * @return list<array{id: int, name: string, country: string|null}>
      */
-    public static function startingWith(string $text): array
+    public static function startingWith(string $text, ?string $country = null): array
     {
-        return self::query()->where('name', 'ilike', addcslashes($text, '%_\\').'%')
+        return self::query()->when($country, fn ($q) => $q->where('country_code', $country))->where('name', 'ilike', addcslashes($text, '%_\\').'%')
             ->orderByDesc('population')->limit(10)->get(['id', 'name', 'country'])
             ->map(fn (self $l) => ['id' => (int) $l->id, 'name' => (string) $l->name, 'country' => $l->country === null ? null : (string) $l->country])
             ->all();

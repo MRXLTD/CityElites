@@ -169,6 +169,8 @@ class FollowerSync
         $rows = DB::table('influencer_social_accounts as a')
             ->leftJoin('social_lookups as l', fn ($j) => $j->on('l.platform', '=', 'a.platform')->whereRaw('l.handle = lower(a.username)'))
             ->whereIn('a.platform', $platforms)
+            // Members alone: an application is counted when it comes in.
+            ->whereIn('a.influencer_profile_id', fn ($q) => $q->select('p.id')->from('influencer_profiles as p')->join('users as u', 'u.id', '=', 'p.user_id')->where('u.account_status', '>=', 2))
             ->where(function ($q) use ($platforms) {
                 $q->whereNull('l.id');
                 foreach ($platforms as $p) { // each platform's own freshness (paid sources refresh less often)

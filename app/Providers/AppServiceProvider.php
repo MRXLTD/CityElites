@@ -85,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('login-code-m:'.$request->ip()),
             Limit::perHour(30)->by('login-code-h:'.$request->ip()),
         ]);
-        RateLimiter::for('join', fn (Request $request) => Limit::perHour(5)->by('join:'.$request->ip()));
+        RateLimiter::for('join', fn (Request $request) => Limit::perHour(10)->by('join:'.$request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by('contact:'.$request->ip()));
         RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(40)->by('geocode:'.($request->user()?->id ?? $request->ip())));
     }

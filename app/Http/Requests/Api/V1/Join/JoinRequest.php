@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Api\V1\Join;
 
+use App\Domain\Identity\Languages;
+use App\Domain\Membership\Countries;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Models\InfluencerProfile;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,25 +17,31 @@ class JoinRequest extends FormRequest
     }
 
     /**
-     * A creator's request: the least we need to check them (user decision
-     * 2026-12-18). Brands register themselves (POST /join/brand).
+     * A creator's request: the least we need to check them. Brands register
+     * themselves (POST /join/brand).
      */
     public function rules(): array
     {
+        return ['email' => ['required', 'email', 'max:255']] + self::creator();
+    }
+
+    /** What we ask a creator, the first time and when they ask again. @return array<string, mixed> */
+    public static function creator(): array
+    {
         return [
-            'type' => ['sometimes', 'in:creator'],
-            'email' => ['required', 'email', 'max:255'],
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'city' => ['required', 'string', 'max:120'],
+            /** From GET /join/cities, in one of the countries of GET /join/options. */
+            'city_id' => Countries::cityRules(),
             /** Only our team sees it. Members are 18 or older. */
             'born_on' => ['required', ...AccountController::birthday()],
-            'socials' => ['required', 'array', 'min:1', 'max:5'],
+            'socials' => ['required', 'array', 'min:'.config('membership.min_platforms'), 'max:5'],
             'socials.*.platform' => ['required', 'distinct', Rule::in(AccountController::PLATFORMS)],
             'socials.*.username' => ['required', 'string', 'max:60'],
             'niche_ids' => ['required', 'array', 'min:1', 'max:'.InfluencerProfile::MAX_NICHES],
             'niche_ids.*' => ['integer', 'distinct', 'exists:content_niches,id'],
-            /** Optional: a screenshot of your audience statistics. */
-            'proof' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+            /** The languages they make content in. */
+            'languages' => ['required', 'array', 'min:1', 'max:'.Languages::MAX],
+            'languages.*' => ['string', 'distinct', Rule::in(array_keys(Languages::NAMES))],
         ];
     }
 }

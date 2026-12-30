@@ -51,7 +51,7 @@ export function TextField({ label, icon, hint, error, hideLabel, className, chil
         />
         {children}
       </div>
-      <FieldFoot id={hintId} message={message} error={Boolean(error)} count={rest.minLength ? { value: String(rest.value ?? ''), min: rest.minLength, max: rest.maxLength } : null} />
+      <FieldFoot id={hintId} message={message} error={Boolean(error)} count={(rest.minLength ?? 0) > 3 ? { value: String(rest.value ?? ''), min: rest.minLength, max: rest.maxLength } : null} />
     </div>
   );
 }

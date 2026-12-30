@@ -1,8 +1,8 @@
-// Joining, end to end: a creator applies, a brand registers on its own page
-// with an emailed code and sets up its account at once; an admin approves the
-// creator, whose welcome email carries the card number, and the card activates
-// the membership. What both fill in then: setup-v2. The sandbox logs mail (MAIL_MAILER=log), so
-// codes and card numbers are read from the log.
+// Joining, end to end (user decisions 2026-12-30): Request access from the login, a creator
+// asks with a country and a city, confirms the email and waits under review; the page opens by
+// itself once an admin approves, and the emailed card number activates too. Another one is
+// declined and reads from when they may ask again. A brand registers and sets itself up.
+// Codes and card numbers are read from the mail log.
 import { readFileSync } from 'node:fs';
 
 const LOG = new URL('../../../storage/logs/laravel.log', import.meta.url);
@@ -10,29 +10,39 @@ const last = (re) => [...readFileSync(LOG, 'utf8').matchAll(re)].at(-1)?.[1];
 
 export default async function ({ as, go, shot, step, expect }) {
     const guest = await as('guest');
+    const apply = async (page, name, email, handle) => {
+        await page.getByLabel('Your name').fill(name);
+        await page.getByLabel('Email').fill(email);
+        expect(await page.getByRole('radio', { name: 'Latvia' }).getAttribute('aria-checked') === 'true', 'the first country is chosen');
+        await page.getByRole('radio', { name: 'Estonia' }).click();
+        await page.getByRole('textbox', { name: 'City' }).fill('Tal');
+        await page.getByRole('group', { name: 'Cities that fit' }).getByRole('button', { name: 'Tallinn' }).click();
+        await page.getByLabel('Date of birth').fill('20.05.1998');
+        await page.getByLabel('Instagram handle').fill(handle);
+        await page.getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'Latvian' });
+        const niches = page.locator('fieldset').filter({ has: page.getByText('Niches', { exact: true }) });
+        await niches.getByRole('button').first().click();
+        const send = page.getByRole('button', { name: 'Send request' });
+        expect(await send.isDisabled(), 'two profiles at least');
+        await page.getByLabel('TikTok handle').fill('@' + handle);
+        expect(await page.getByLabel('TikTok handle').inputValue() === handle, 'the @ stands there already');
+        await shot(page, 'j-1-request');
+        await send.click();
+        await page.getByText(/We sent a 6-digit code/).waitFor();
+        await page.getByLabel('Confirmation code').fill(last(/(\d{6}) is your [^\n]* confirmation code/g));
+        await page.getByRole('heading', { name: 'Under review' }).waitFor();
+    };
 
-    step('a creator applies from the landing page');
-    await guest.goto('/');
-    expect(await guest.getByRole('banner').getByRole('button', { name: 'Request membership' }).count() === 0, 'no Request membership in the top menu');
-    await guest.getByRole('button', { name: 'Request membership' }).first().click();
-    await guest.getByLabel('Your name').fill('Elena Vasiljeva');
-    await guest.getByLabel('Email').fill('elena@example.test');
-    await guest.getByRole('textbox', { name: 'City' }).fill('Riga');
-    await guest.getByLabel('Date of birth').fill('1998-05-20');
-    // Every platform is a field of its own; empty means none (user decision 2026-12-30).
-    expect(await guest.getByRole('group', { name: 'Platform', exact: true }).count() === 0, 'no platform pills');
-    await guest.getByLabel('Instagram handle').fill('elena.v');
-    await guest.getByLabel('TikTok handle').fill('@elena.tt');
-    expect(await guest.getByLabel('TikTok handle').inputValue() === 'elena.tt', 'the @ stands there already');
-    expect(await guest.getByRole('button', { name: /TikTok/ }).count() === 0, 'no plus and no minus');
-    expect(await guest.getByLabel('Followers').count() === 0, 'nobody types a follower count');
-    expect(await guest.getByLabel('Username').count() === 0, 'no username on the form');
-    const niches = guest.locator('fieldset').filter({ has: guest.getByText('Niches', { exact: true }) });
-    await niches.getByRole('button').first().click();
-    await shot(guest, 'j-1-request');
-    await guest.getByRole('button', { name: 'Send request' }).click();
-    await guest.getByRole('heading', { name: 'Request received' }).waitFor();
-    await shot(guest, 'j-2-received');
+    step('a creator asks for access from the login');
+    await guest.goto('/login');
+    await guest.getByRole('button', { name: 'Request access' }).click();
+    await guest.getByRole('heading', { name: 'Request access' }).waitFor();
+    await shot(guest, 'j-0-access');
+    await guest.getByRole('button', { name: 'I’m a creator' }).click();
+    await apply(guest, 'Elena Vasiljeva', 'elena@example.test', 'elena.v');
+    await shot(guest, 'j-2-review');
+    await guest.goto('/bookings');
+    await guest.getByRole('heading', { name: 'Under review' }).waitFor();
 
     step('a brand registers on its own page and is in with the emailed code');
     const brand = await as('guest');
@@ -41,6 +51,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await brand.getByLabel('Business name').fill('Maison Verde');
     await brand.getByLabel('Your name').fill('Laura Ozola');
     await brand.getByLabel('Email').fill('laura@example.test');
+    await brand.getByRole('textbox', { name: 'City' }).click();
+    await brand.getByRole('button', { name: 'Riga', exact: true }).click();
     await shot(brand, 'j-3-brand');
     await brand.getByRole('button', { name: 'Submit request' }).click();
     await brand.getByText(/We sent a 6-digit code/).waitFor();
@@ -60,6 +72,25 @@ export default async function ({ as, go, shot, step, expect }) {
     await admin.getByText(/Approved\. The account is open/).waitFor();
     const number = last(/Your card number: (\d{4} ?\d{4})/g)?.replace(' ', '');
     expect(number, 'the welcome email carried the card number');
+
+    step('Under review opens by itself');
+    await guest.reload();
+    await guest.getByRole('heading', { name: /Welcome, Elena/ }).waitFor();
+    await shot(guest, 'j-7-welcome');
+
+    step('another one is declined, kindly, with the day from which they may ask again');
+    const anna = await as('guest');
+    await anna.goto('/join');
+    await apply(anna, 'Anna Tamm', 'anna@example.test', 'annatamm');
+    await go(admin, '/admin/membership');
+    await admin.getByRole('row', { name: /Anna Tamm/ }).getByRole('link', { name: /Review/ }).click();
+    await admin.getByRole('button', { name: 'Decline', exact: true }).click();
+    await admin.getByText(/They may ask again from/).waitFor();
+    await anna.reload();
+    await anna.getByRole('heading', { name: 'Thank you for asking' }).waitFor();
+    await anna.getByText(/warmly welcome to ask again from \d\d\.\d\d\.\d{4}/).waitFor();
+    expect(await anna.getByRole('button', { name: 'Ask again' }).count() === 0, 'not before that day');
+    await shot(anna, 'j-8-declined');
 
     step('the creator activates the card');
     const member = await as('guest');

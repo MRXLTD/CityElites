@@ -22,6 +22,7 @@ final class JobRuns
         'collaborations:sweep' => 'Bookings that wait for time',
         'collaborations:send-reminders' => 'Reminders before a visit',
         'members:sweep-paused' => 'Paused cards',
+        'membership:ask-again' => 'Welcome to apply again',
         'messages:email-unread' => 'Emails about unread messages',
         'invitations:announce' => 'Alerts about new invitations',
         'invitations:weekly-email' => 'The weekly email about invitations',

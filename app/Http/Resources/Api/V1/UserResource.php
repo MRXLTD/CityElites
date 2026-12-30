@@ -35,6 +35,9 @@ class UserResource extends JsonResource
         $brand = $me->account_type === 'brand' ? $me->brandProfile : null;
         $creator = $me->account_type === 'influencer' ? $me->influencerProfile : null;
 
+        $request = ($brand !== null ? $brand->declined_at !== null : ! $me->isApproved()) ? $me->membershipRequest() : null;
+        $refused = $request?->status === 'declined' ? $request : null;
+
         return [
             'id' => (int) $me->id,
             'code' => (string) $me->code,
@@ -46,7 +49,7 @@ class UserResource extends JsonResource
             'email' => (string) $login->email,
             'account_type' => $me->isBrandSide() ? 'brand' : (string) $me->account_type,
             'email_verified' => (int) $login->account_status >= 1,
-            /** Reviewed by the team; until then the app only shows that the account is waiting. */
+            /** Reviewed by the team; until then the app only shows that the account is under review. */
             'approved' => $me->isApproved(),
             /** The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
             'suspended' => $me->isSuspended() || $login->isSuspended(),
@@ -64,8 +67,10 @@ class UserResource extends JsonResource
             'setup_steps' => Setup::steps($me),
             /** A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
-            /** A brand we didn't take: the app shows only this reason, with Get support and Log out. */
-            'declined' => $brand?->declined_at !== null ? (string) $brand->decline_reason : null,
+            /** Somebody we couldn't take: the app shows only this reason, with Get support and Log out. */
+            'declined' => $refused === null ? null : (string) ($brand->decline_reason ?? $refused->decision_reason),
+            /** From when they may ask again; null when they may now (POST /me/request), or when nobody declined them. */
+            'ask_again_at' => $refused?->ask_again_at?->isFuture() ? $refused->ask_again_at->toIso8601String() : null,
             /** Our team has approved them: the app welcomes them once, before the first setup (POST /me/welcomed). */
             'welcome' => $me->greet_at !== null && $me->isApproved(),
             /** Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */

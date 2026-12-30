@@ -1,30 +1,29 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, CodeInput, DateField, Icon, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { SocialFields, toSocials, type Handles } from '../account/SocialFields';
 import { errorMessage, fieldError } from '../errors';
 import { PLATFORMS } from '../format';
 import { usePriceList } from '../plans/queries';
 import { LegalNote } from '../site/LegalNote';
-import { CityField } from './CityField';
-import { useConfirmBrand, useJoinOptions, useRegisterBrand, useSubmitJoin } from './queries';
+import { LanguagePicker } from '../account/LanguagePicker';
+import { CityField, type ChosenCity } from './CityField';
+import { useAskAgainWith, useConfirmJoin, useJoinOptions, useMyRequest, useRegisterBrand, useSubmitJoin, type CreatorForm as CreatorFields } from './queries';
 
 /**
- * Joining: two separate pages (user decisions 2026-12-18 and 2026-12-25), no
- * switch between them. `/join`: creators ask with the least we need to check
- * them (name, email, city, birthday, handles, niches) and wait for a review;
- * approval emails their card. `/join/brand`: brands register, confirm the
- * email with a code and set up their account at once; publishing and inviting
- * wait until our team has looked at them.
+ * Joining: two separate pages, no switch between them. `/join`: creators ask
+ * with the least we need to check them. `/join/brand`: brands register. Both
+ * confirm their email with a code, which opens their account (user decision
+ * 2026-12-30): a creator's waits under review, a brand sets itself up first.
  */
-export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator', from }: { onSent: () => void; onRegistered: () => void; onLogin: () => void; type?: 'creator' | 'brand'; /** Whose link they came with. */ from?: string }) {
+export function JoinScreen({ onIn, onLogin, type = 'creator', from }: { /** Signed in: under review, or the first setup. */ onIn: () => void; onLogin: () => void; type?: 'creator' | 'brand'; /** Whose link they came with. */ from?: string }) {
   return (
-    <AuthPage long={type === 'creator'}>
+    <AuthPage long>
       <div className="flex flex-col gap-8">
         <AuthHeading title={type === 'brand' ? t('join.brandTitle') : t('join.title')}>{type === 'brand' ? t('join.brandSubtitle') : t('join.subtitle')}</AuthHeading>
 
-        {type === 'creator' ? <CreatorForm onSent={onSent} /> : <BrandForm from={from} onRegistered={onRegistered} />}
+        {type === 'creator' ? <CreatorJoin onIn={onIn} /> : <BrandForm from={from} onIn={onIn} />}
 
         <p className="text-sm text-fg-muted">
           {t('join.haveAccount')}{' '}
@@ -37,34 +36,86 @@ export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator', fr
   );
 }
 
-function CreatorForm({ onSent }: { onSent: () => void }) {
+/** A creator we could not take asks again, with what they said the last time filled in. */
+export function AskAgainForm({ onSent }: { onSent: () => void }) {
+  const mine = useMyRequest();
   const options = useJoinOptions();
+  const send = useAskAgainWith();
+  if (!mine.data || !options.data) return mine.error ? <Banner>{errorMessage(mine.error)}</Banner> : <Skeleton className="h-40 rounded-lg" />;
+  const m = mine.data;
+  const here = m.city && options.data.countries.some((c) => c.code === m.city?.country_code) ? m.city : null;
+  return (
+    <CreatorForm
+      start={{ name: m.name, born_on: m.born_on ?? '', country: here?.country_code ?? '', city: here ? { id: here.id, name: here.name } : null, handles: Object.fromEntries(m.socials.map((s) => [s.platform, s.username])), languages: m.languages, niches: m.niche_ids }}
+      busy={send.isPending}
+      error={send.error}
+      onSend={(form) => send.mutate(form, { onSuccess: onSent })}
+    />
+  );
+}
+
+function CreatorJoin({ onIn }: { onIn: () => void }) {
   const submit = useSubmitJoin();
-  const [f, setF] = useState({ name: '', email: '', city: '', born_on: '' });
+  const [email, setEmail] = useState('');
+  const [form, setForm] = useState<CreatorFields | null>(null);
+  const [sent, setSent] = useState(false);
+  const send = (fields: CreatorFields) => { setForm(fields); submit.mutate({ ...fields, email }, { onSuccess: () => setSent(true) }); };
+
+  return (
+    <>
+      {sent && form ? <CodeStep email={email} busy={submit.isPending} onAgain={() => send(form)} onBack={() => setSent(false)} onIn={onIn} /> : null}
+      {/* Kept while the code is entered: Change details brings everything back as it was. */}
+      <div hidden={sent}>
+        <CreatorForm busy={submit.isPending} error={submit.error} onSend={send} note={<LegalNote text="join.privacy" />}>
+          <TextField label={t('join.email')} icon="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+        </CreatorForm>
+      </div>
+    </>
+  );
+}
+
+type Start = { name: string; born_on: string; country: string; city: ChosenCity | null; handles: Handles; languages: string[]; niches: number[] };
+
+function CreatorForm({ start, busy, error, onSend, note, children }: { start?: Start; busy: boolean; error: unknown; onSend: (form: CreatorFields) => void; note?: ReactNode; /** Below the name. */ children?: ReactNode }) {
+  const options = useJoinOptions();
+  const [name, setName] = useState(start?.name ?? '');
+  const [born_on, setBorn] = useState(start?.born_on ?? '');
+  const [chosen, setCountry] = useState(start?.country ?? '');
+  const [city, setCity] = useState<ChosenCity | null>(start?.city ?? null);
   // Every platform listed once; empty = not added (user decision 2026-12-18).
-  const [handles, setHandles] = useState<Handles>({});
-  const [niches, setNiches] = useState<number[]>([]);
+  const [handles, setHandles] = useState<Handles>(start?.handles ?? {});
+  const [languages, setLanguages] = useState<string[]>(start?.languages ?? []);
+  const [niches, setNiches] = useState<number[]>(start?.niches ?? []);
+  const country = chosen || (options.data?.countries[0]?.code ?? '');
   const platforms = (options.data?.platforms ?? [...PLATFORMS]).map(String);
   const socials = toSocials(platforms, handles);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const max = options.data?.max_niches ?? 4;
+  const least = options.data?.min_platforms ?? 2;
 
   const send = (e: FormEvent) => {
     e.preventDefault();
-    submit.mutate({ ...f, socials, niche_ids: niches }, { onSuccess: onSent });
+    if (city) onSend({ name, born_on, city_id: city.id, socials, languages, niche_ids: niches });
   };
 
   return (
     <form onSubmit={send} className="flex flex-col gap-6">
-      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
-      <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
-      <CityField value={f.city} onChange={(city) => setF((x) => ({ ...x, city }))} />
-      <DateField label={t('join.birthday')} hint={t('join.birthdayHint')} wrong={t('common.dateWrong')} min="1900-01-02" value={f.born_on} onChange={(born_on) => setF((v) => ({ ...v, born_on }))} error={fieldError(submit.error, 'born_on')} required autoComplete="bday" />
+      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} autoComplete="name" />
+      {children}
+      <CityField country={country} city={city} onChange={(c, x) => { setCountry(c); setCity(x); }} />
+      <DateField label={t('join.birthday')} hint={t('join.birthdayHint')} wrong={t('common.dateWrong')} min="1900-01-02" value={born_on} onChange={setBorn} error={fieldError(error, 'born_on')} required autoComplete="bday" />
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>
-        <p className="px-1 text-sm text-fg-muted">{t('join.platformsHint')}</p>
+        <legend className="mb-1 flex w-full items-baseline justify-between px-1 text-fg-muted">
+          <span className="ch-caps text-2xs">{t('join.platforms')}</span>
+          <span className="text-sm">{t('join.atLeast', { n: least })}</span>
+        </legend>
         <SocialFields platforms={platforms} handles={handles} onChange={setHandles} />
+        <p className="px-1 text-sm text-fg-muted">{t('join.platformsHint')}</p>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 ch-caps px-1 text-2xs text-fg-muted">{t('join.languages')}</legend>
+        <LanguagePicker languages={options.data?.languages ?? []} chosen={languages} max={options.data?.max_languages ?? 8} onChange={setLanguages} />
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
@@ -87,12 +138,45 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
         <p className="px-1 text-sm text-fg-muted">{t('join.nichesHint', { max })}</p>
       </fieldset>
 
-      {submit.isError && !fieldError(submit.error, 'born_on') ? <Banner>{errorMessage(submit.error)}</Banner> : null}
-      <LegalNote text="join.privacy" />
-      <Button type="submit" size="lg" disabled={submit.isPending || niches.length === 0 || socials.length === 0}>
-        {submit.isPending ? t('join.sending') : t('join.submit')}
+      {error && !fieldError(error, 'born_on') ? <Banner>{errorMessage(error)}</Banner> : null}
+      {note}
+      <Button type="submit" size="lg" disabled={busy || !city || niches.length === 0 || languages.length === 0 || socials.length < least}>
+        {busy ? t('join.sending') : t('join.submit')}
       </Button>
     </form>
+  );
+}
+
+/** The emailed code opens the account and signs in. */
+function CodeStep({ email, busy, onAgain, onBack, onIn }: { email: string; busy: boolean; onAgain: () => void; onBack: () => void; onIn: () => void }) {
+  const confirm = useConfirmJoin();
+  const [code, setCode] = useState('');
+  const [wrong, setWrong] = useState(0);
+  return (
+    <div className="ch-step-in flex flex-col gap-6">
+      <p className="text-fg-muted">{t('join.codeSent', { email })}</p>
+      {confirm.error ? <Banner>{errorMessage(confirm.error)}</Banner> : null}
+      <CodeInput
+        key={wrong}
+        label={t('join.codeLabel')}
+        value={code}
+        onChange={setCode}
+        onComplete={(value) => confirm.mutate({ email, code: value }, { onSuccess: onIn, onError: () => { setWrong((n) => n + 1); setCode(''); } })}
+        disabled={confirm.isPending || confirm.isSuccess}
+        invalid={wrong > 0 && code === ''}
+        focusOnMount
+      />
+      <p className="text-center text-sm text-fg-muted" aria-live="polite">
+        {confirm.isPending || confirm.isSuccess ? <span className="text-accent">{t('join.opening')}</span> : (
+          <button type="button" disabled={busy} onClick={() => { setCode(''); onAgain(); }} className="text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+            {t('auth.resend')}
+          </button>
+        )}
+      </p>
+      <Button variant="secondary" size="lg" arrow={false} onClick={onBack}>
+        {t('join.changeDetails')}
+      </Button>
+    </div>
   );
 }
 
@@ -114,58 +198,29 @@ function BrandStart({ from }: { from?: string }) {
   );
 }
 
-function BrandForm({ from, onRegistered }: { from?: string; onRegistered: () => void }) {
+function BrandForm({ from, onIn }: { from?: string; onIn: () => void }) {
   const register = useRegisterBrand();
-  const confirm = useConfirmBrand();
+  const options = useJoinOptions();
   const [f, setF] = useState({ business_name: '', name: '', email: '' });
+  const [chosen, setCountry] = useState('');
+  const [city, setCity] = useState<ChosenCity | null>(null);
   const [sent, setSent] = useState(false);
-  const [code, setCode] = useState('');
-  const [wrong, setWrong] = useState(0);
+  const country = chosen || (options.data?.countries[0]?.code ?? '');
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const send = () => { if (city) register.mutate({ ...f, city_id: city.id, ...(from ? { from } : {}) }, { onSuccess: () => setSent(true) }); };
 
-  const send = (e?: FormEvent) => {
-    e?.preventDefault();
-    register.mutate(from ? { ...f, from } : f, { onSuccess: () => { setCode(''); setSent(true); } });
-  };
-
-  if (sent) {
-    return (
-      <div className="ch-step-in flex flex-col gap-6">
-        <p className="text-fg-muted">{t('join.codeSent', { email: f.email })}</p>
-        {confirm.error ? <Banner>{errorMessage(confirm.error)}</Banner> : null}
-        <CodeInput
-          key={wrong}
-          label={t('join.codeLabel')}
-          value={code}
-          onChange={setCode}
-          onComplete={(value) => confirm.mutate({ email: f.email, code: value }, { onSuccess: onRegistered, onError: () => { setWrong((n) => n + 1); setCode(''); } })}
-          disabled={confirm.isPending}
-          invalid={wrong > 0 && code === ''}
-          focusOnMount
-        />
-        <p className="text-center text-sm text-fg-muted" aria-live="polite">
-          {confirm.isPending ? <span className="text-accent">{t('join.opening')}</span> : (
-            <button type="button" disabled={register.isPending} onClick={() => send()} className="text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-              {t('auth.resend')}
-            </button>
-          )}
-        </p>
-        <Button variant="secondary" size="lg" arrow={false} onClick={() => setSent(false)}>
-          {t('join.changeDetails')}
-        </Button>
-      </div>
-    );
-  }
+  if (sent) return <CodeStep email={f.email} busy={register.isPending} onAgain={send} onBack={() => setSent(false)} onIn={onIn} />;
 
   return (
-    <form onSubmit={send} className="flex flex-col gap-6">
+    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex flex-col gap-6">
       <BrandStart from={from} />
-      <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required autoComplete="organization" />
-      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
+      <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required minLength={2} autoComplete="organization" />
+      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required minLength={2} autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
+      <CityField country={country} city={city} onChange={(c, x) => { setCountry(c); setCity(x); }} />
       {register.isError ? <Banner>{errorMessage(register.error)}</Banner> : null}
       <LegalNote text="join.privacy" />
-      <Button type="submit" size="lg" disabled={register.isPending}>
+      <Button type="submit" size="lg" disabled={register.isPending || !city}>
         {t('join.register')}
       </Button>
     </form>

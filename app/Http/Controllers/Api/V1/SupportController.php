@@ -90,7 +90,7 @@ class SupportController extends Controller
     {
         $account = $request->user();
         $member = Acting::login($request);
-        abort_unless($account->isSuspended() || $member->isSuspended() || $account->brandProfile?->declined_at !== null || Setup::open($account) !== [], 404);
+        abort_unless($account->isSuspended() || $member->isSuspended() || $account->brandProfile?->declined_at !== null || ! $account->isApproved() || Setup::open($account) !== [], 404);
         $data = $request->validate(['message' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
 
         $open = SupportTicket::query()->where('user_id', $member->id)->whereNull('closed_at')->latest('id')->first();

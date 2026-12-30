@@ -12,6 +12,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+use App\Domain\Membership\MembershipRequest;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use Illuminate\Support\Str;
@@ -227,6 +228,12 @@ class User extends Authenticatable
         return $this->hasOne(InfluencerProfile::class);
     }
 
+    /** What they last asked us with. */
+    public function membershipRequest(): ?MembershipRequest
+    {
+        return MembershipRequest::query()->where('user_id', $this->id)->latest('id')->first();
+    }
+
     /**
      * Brand profile belonging to this user.
      */
@@ -363,7 +370,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'download', 'about', 'about-us', 'contact', 'terms', 'privacy', 'emails', 'team', 'brands', 'plans', 'stripe', 'share', 'connect', 'past', 'open',
+        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'access', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'download', 'about', 'about-us', 'contact', 'terms', 'privacy', 'emails', 'team', 'brands', 'plans', 'stripe', 'share', 'connect', 'past', 'open',
     ];
 
     /**

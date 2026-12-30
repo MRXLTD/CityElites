@@ -47,11 +47,11 @@ function useFilledOnLoad(form: RefObject<HTMLFormElement | null>) {
 export function LoginScreen({
     onDone,
     onForgot,
-    onActivate,
+    onAccess,
 }: {
     onDone: () => void;
     onForgot?: () => void;
-    onActivate?: () => void;
+    onAccess?: () => void;
 }) {
     const [step, setStep] = useState<Step>("email");
     const [email, setEmail] = useState("");
@@ -198,16 +198,16 @@ export function LoginScreen({
                             {entering ? t("auth.signingIn") : t("common.continue")}
                         </Button>
                         {/* Links, not buttons (user decision 2026-12-18): beside Forgot password. */}
-                        {onActivate || onForgot ? (
+                        {onAccess || onForgot ? (
                             <div className="flex items-center justify-between">
                                 {onForgot ? (
                                     <button type="button" onClick={onForgot} className={link}>
                                         {t("auth.forgot")}
                                     </button>
                                 ) : <span />}
-                                {onActivate ? (
-                                    <button type="button" onClick={onActivate} className={link}>
-                                        {t("auth.activateCard")}
+                                {onAccess ? (
+                                    <button type="button" onClick={onAccess} className={link}>
+                                        {t("auth.requestAccess")}
                                     </button>
                                 ) : null}
                             </div>

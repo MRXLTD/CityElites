@@ -3,11 +3,13 @@
 namespace Tests\Feature\Membership;
 
 use App\Domain\Membership\MembershipRequest;
+use App\Mail\AskAgainMail;
 use App\Mail\MembershipDecision;
 use App\Mail\JoinCodeMail;
 use App\Mail\LoginCodeMail;
 use App\Mail\MembershipWelcome;
 use App\Models\ContentNiche;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -24,12 +26,16 @@ class MembershipTest extends TestCase
 
     private ContentNiche $niche;
 
+    private Location $riga;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutDefer();
         Mail::fake();
         Storage::fake('local');
         RateLimiter::clear('join:127.0.0.1');
+        $this->riga = Location::forceCreate(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'population' => 600000, 'latitude' => 56.95, 'longitude' => 24.1, 'provider' => 'test', 'external_id' => 'riga']);
         $this->niche = ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]);
     }
 
@@ -38,9 +44,10 @@ class MembershipTest extends TestCase
         return array_merge([
             'email' => 'elena@studio.test',
             'name' => 'Elena Vasiljeva',
-            'city' => 'Riga',
+            'city_id' => $this->riga->id,
             'born_on' => '1995-03-14',
-            'socials' => [['platform' => 'instagram', 'username' => '@Elena.V', 'followers' => 12400]], // a typed number is ignored
+            'socials' => [['platform' => 'instagram', 'username' => '@Elena.V', 'followers' => 12400], ['platform' => 'tiktok', 'username' => 'elena']], // a typed number is ignored
+            'languages' => ['lv', 'en'],
             'niche_ids' => [$this->niche->id],
         ], $o);
     }
@@ -54,11 +61,28 @@ class MembershipTest extends TestCase
         ]);
     }
 
-    private function request(): MembershipRequest
+    private function request(array $o = []): MembershipRequest
     {
-        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202);
+        $this->confirm($this->creatorForm($o));
 
-        return MembershipRequest::query()->sole();
+        return MembershipRequest::query()->latest('id')->firstOrFail();
+    }
+
+    /** Sends the form and enters the emailed code. */
+    private function confirm(array $form, string $path = ''): User
+    {
+        Mail::fake();
+        $this->postJson('/api/v1/join'.$path, $form)->assertStatus(202)->assertJsonPath('status', 'sent');
+        $code = null;
+        Mail::assertSent(JoinCodeMail::class, function (JoinCodeMail $m) use (&$code) {
+            $code = $m->code;
+
+            return true;
+        });
+        $id = $this->postJson('/api/v1/join/verify', ['email' => $form['email'], 'code' => $code])->assertOk()->json('user.id');
+        auth()->forgetGuards();
+
+        return User::query()->findOrFail($id);
     }
 
     /** Approves as an admin; returns the new member. */
@@ -77,37 +101,61 @@ class MembershipTest extends TestCase
         $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('niches.0.name', 'Food')->assertJsonPath('max_niches', 4);
     }
 
-    public function test_a_creator_asks_with_name_email_city_handles_and_niches(): void
+    public function test_a_creator_asks_confirms_the_email_and_waits_under_review(): void
     {
-        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202)->assertJsonPath('status', 'received');
+        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202)->assertJsonPath('status', 'sent');
+        $this->assertSame([0, 0], [User::query()->count(), MembershipRequest::query()->count()]);
+        $this->travel(1)->minutes();
 
-        $r = MembershipRequest::query()->sole();
-        $this->assertSame('pending', $r->status);
-        $this->assertSame('creator', $r->type);
-        // The username they start with comes from their first handle.
-        $this->assertSame('elena-v', $r->handle);
-        $this->assertSame('elena.v', $r->details['socials'][0]['username']);
-        $this->assertSame(0, User::query()->count());
+        $r = $this->request();
+        $this->assertSame(['pending', 'creator', 'elena-v', 'elena.v', 'Riga, Latvia', ['lv', 'en']], [$r->status, $r->type, $r->handle, $r->details['socials'][0]['username'], $r->details['city'], $r->details['languages']]);
+        $user = $r->user;
+        $this->assertFalse($user->isApproved());
+        // Signed in, they see that they are under review; the app and their profile stay shut.
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/me')->assertOk()->assertJsonPath('approved', false)->assertJsonPath('declined', null)->assertJsonPath('setup', []);
+        $this->getJson('/api/v1/invitations')->assertForbidden()->assertJsonPath('error.code', 'membership_pending');
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->getJson('/api/v1/profiles/elena-v')->assertNotFound();
+    }
+
+    public function test_the_countries_and_their_cities(): void
+    {
+        $lisbon = Location::forceCreate(['name' => 'Lisbon', 'country' => 'Portugal', 'country_code' => 'PT', 'population' => 500000, 'latitude' => 38.7, 'longitude' => -9.1, 'provider' => 'test', 'external_id' => 'lisbon']);
+        $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('countries', [['code' => 'LV', 'name' => 'Latvia']])->assertJsonPath('min_platforms', 2);
+        $this->getJson('/api/v1/join/cities?country=LV')->assertOk()->assertJsonPath('data.0.id', $this->riga->id);
+        $this->getJson('/api/v1/join/cities?country=PT&q=li')->assertOk()->assertJsonPath('data', []);
+        $this->postJson('/api/v1/join', $this->creatorForm(['city_id' => $lisbon->id]))->assertJsonValidationErrors('city_id');
+
+        config(['membership.countries' => 'PT, LV']);
+        $this->getJson('/api/v1/join/options')->assertJsonPath('countries.0.code', 'PT')->assertJsonPath('countries.1.code', 'LV');
+        $this->postJson('/api/v1/join', $this->creatorForm(['city_id' => $lisbon->id]))->assertStatus(202);
     }
 
     public function test_the_form_is_validated(): void
     {
         $this->postJson('/api/v1/join', $this->creatorForm(['socials' => []]))->assertStatus(422)->assertJsonValidationErrors('socials');
+        $this->postJson('/api/v1/join', $this->creatorForm(['socials' => [['platform' => 'x', 'username' => 'a']]]))->assertStatus(422)->assertJsonValidationErrors('socials');
+        $this->postJson('/api/v1/join', $this->creatorForm(['languages' => []]))->assertStatus(422)->assertJsonValidationErrors('languages');
         $this->postJson('/api/v1/join', $this->creatorForm(['niche_ids' => []]))->assertStatus(422)->assertJsonValidationErrors('niche_ids');
-        $this->postJson('/api/v1/join', $this->creatorForm(['city' => '']))->assertStatus(422)->assertJsonValidationErrors('city');
-        $this->postJson('/api/v1/join', $this->creatorForm(['type' => 'brand']))->assertStatus(422)->assertJsonValidationErrors('type');
+        $this->postJson('/api/v1/join', $this->creatorForm(['city_id' => null]))->assertStatus(422)->assertJsonValidationErrors('city_id');
         $this->assertSame(0, MembershipRequest::query()->count());
     }
 
-    public function test_existing_emails_are_not_revealed_and_one_request_stays_open(): void
+    public function test_existing_emails_are_not_revealed(): void
     {
         $existing = $this->makeUser('influencer', ['email' => 'someone@members.test']);
-        $this->postJson('/api/v1/join', $this->creatorForm(['email' => $existing->email]))->assertStatus(202);
+        $this->postJson('/api/v1/join', $this->creatorForm(['email' => $existing->email]))->assertStatus(202)->assertJsonPath('status', 'sent');
+        Mail::assertSent(LoginCodeMail::class);
         $this->assertSame(0, MembershipRequest::query()->count());
+    }
 
-        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202);
-        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202);
-        $this->assertSame(1, MembershipRequest::query()->count());
+    /** Who asked before accounts came with the request keeps their place. */
+    public function test_an_older_request_without_an_account_is_taken_over(): void
+    {
+        $old = MembershipRequest::query()->create(['type' => 'creator', 'email' => 'elena@studio.test', 'name' => 'Elena', 'handle' => 'elena', 'details' => ['city' => 'Riga', 'socials' => [['platform' => 'x', 'username' => 'e']], 'niche_ids' => [$this->niche->id]]]);
+        $this->assertTrue($this->request()->is($old));
+        $this->assertNotNull($old->refresh()->user_id);
     }
 
     public function test_a_taken_username_gets_a_suffix(): void
@@ -118,11 +166,11 @@ class MembershipTest extends TestCase
 
     public function test_requests_are_rate_limited_per_address(): void
     {
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $this->postJson('/api/v1/join', $this->creatorForm(['email' => "c$i@studio.test"]))->assertStatus(202);
         }
 
-        $this->postJson('/api/v1/join', $this->creatorForm(['email' => 'c9@studio.test']))->assertStatus(429);
+        $this->postJson('/api/v1/join', $this->creatorForm(['email' => 'c99@studio.test']))->assertStatus(429);
     }
 
     // ---- review ------------------------------------------------------
@@ -138,8 +186,8 @@ class MembershipTest extends TestCase
 
     public function test_the_queue_shows_evidence_and_the_private_proof_only_to_admins(): void
     {
-        $this->post('/api/v1/join', $this->creatorForm(['proof' => UploadedFile::fake()->image('stats.png')]), ['Accept' => 'application/json']);
-        $r = MembershipRequest::query()->firstOrFail();
+        $r = $this->request();
+        $r->forceFill(['proof_path' => UploadedFile::fake()->image('stats.png')->store('membership-proofs', 'local')])->save(); // from before 0.21
         $admin = $this->makeUser('admin');
 
         $this->actingAs($admin)->get('/admin/membership')->assertOk()->assertSee('Elena Vasiljeva');
@@ -163,10 +211,87 @@ class MembershipTest extends TestCase
         $this->actingAs($admin)->post("/admin/membership/{$r->id}/approve")->assertSessionHas('admin_error');
         $this->assertSame('declined', $r->fresh()->status);
 
-        // A declined applicant may ask again.
+    }
+
+    public function test_a_declined_creator_may_ask_again_from_the_date_the_page_names(): void
+    {
+        $r = $this->request();
+        $user = $r->user;
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin)->post("/admin/membership/{$r->id}/decline", ['reason' => 'Not the right fit.']);
+        $day = now()->addMonthsNoOverflow(3)->format('d.m.Y');
+        Mail::assertSent(MembershipDecision::class, fn ($m) => str_contains($m->render(), 'apply again from '.$day));
+        $this->actingAs($admin)->get("/admin/membership/{$r->id}")->assertSee('They may ask again from '.$day);
+
         auth()->forgetGuards();
-        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202);
-        $this->assertSame(2, MembershipRequest::query()->count());
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/me')->assertJsonPath('declined', 'Not the right fit.')->assertJsonPath('ask_again_at', $r->refresh()->ask_again_at->toIso8601String());
+        $this->postJson('/api/v1/support/suspended', ['message' => 'Could you look at it once more, please?'])->assertStatus(202);
+        $again = array_diff_key($this->creatorForm(['name' => 'Elena V', 'languages' => ['et'], 'socials' => [['platform' => 'youtube', 'username' => 'elenav'], ['platform' => 'x', 'username' => 'elenav']]]), ['email' => 1]);
+        $this->postJson('/api/v1/me/request', $again)->assertStatus(422)->assertJsonPath('error.code', 'too_soon');
+
+        $this->travelTo(now()->addMonthsNoOverflow(3)->addDay()->setTime(12, 0));
+        $this->getJson('/api/v1/me')->assertJsonPath('ask_again_at', null)->assertJsonPath('declined', 'Not the right fit.');
+        $this->getJson('/api/v1/me/request')->assertOk()->assertJsonPath('name', 'Elena Vasiljeva')->assertJsonPath('city.country_code', 'LV')->assertJsonPath('languages', ['lv', 'en'])->assertJsonPath('socials.0.username', 'elena.v');
+        $this->postJson('/api/v1/me/request', $again)->assertOk()->assertJsonPath('declined', null)->assertJsonPath('approved', false);
+        $next = $user->membershipRequest();
+        $this->assertSame(['pending', 'Elena V'], [$next->status, $next->name]);
+        $this->assertSame(['x', 'youtube'], $user->influencerProfile->socials()->orderBy('platform')->pluck('platform')->all());
+
+        auth()->forgetGuards();
+        $this->assertTrue($this->approve($next)->is($user));
+        $this->assertTrue($user->refresh()->isApproved());
+    }
+
+    /** Once, on that day, by day where they are; not when they have asked again already. */
+    public function test_declined_applicants_hear_once_that_they_are_welcome_to_apply_again(): void
+    {
+        $admin = $this->makeUser('admin');
+        [$waits, $asked] = [$this->request(), $this->request(['email' => 'anna@studio.test'])];
+        $older = $this->brandRequest(); // without an account
+        foreach ([$waits, $asked, $older] as $r) {
+            $this->actingAs($admin)->post("/admin/membership/{$r->id}/decline", ['reason' => 'Not the right fit.']);
+        }
+        config(['mail.reserved_addresses' => true]);
+        $told = fn () => tap(null, function () { Mail::fake(); $this->artisan('membership:ask-again'); });
+        $told();
+        Mail::assertNothingSent();
+
+        $this->travelTo(now()->addMonthsNoOverflow(3)->addDay()->setTime(22, 0)); // midnight in Riga
+        app(\App\Domain\Membership\MembershipService::class)->askAgain($asked->user, array_diff_key($this->creatorForm(), ['email' => 1]));
+        $told();
+        Mail::assertNothingSent();
+
+        $this->travelTo(now()->addDay()->setTime(10, 0));
+        $told();
+        Mail::assertSentCount(2);
+        Mail::assertSent(AskAgainMail::class, fn ($m) => $m->hasTo('elena@studio.test') && str_contains($m->render(), 'Apply again'));
+        Mail::assertSent(AskAgainMail::class, fn ($m) => $m->hasTo('laura@maison.test') && str_contains($m->render(), '/join/brand'));
+        $told();
+        Mail::assertNothingSent();
+        $this->actingAs($admin)->get("/admin/membership/{$waits->id}")->assertSee('Told that they are welcome to apply again');
+    }
+
+    public function test_a_declined_brand_asks_again_through_its_first_setup(): void
+    {
+        $user = $this->makeBrand()->user;
+        $user->forceFill(['setup_completed_at' => now(), 'setup_done' => ['password', 'photo', 'location', 'contact']])->save();
+        $user->brandProfile->forceFill(['approved_at' => null])->save();
+        app(\App\Domain\Membership\MembershipService::class)->askForBrand($user);
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin)->post('/admin/membership/'.$user->membershipRequest()->id.'/decline', ['reason' => 'Not the right fit.']);
+        auth()->forgetGuards();
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/request')->assertStatus(422);
+        $this->travel(4)->months();
+        $this->postJson('/api/v1/me/request')->assertOk()->assertJsonPath('declined', null)->assertJsonPath('brand_waiting', true)->assertJsonPath('setup', ['photo', 'location', 'contact']);
+    }
+
+    /** Approved from the member's own page: as from the queue. */
+    public function test_the_status_on_a_members_page_answers_their_request(): void
+    {
+        $r = $this->request();
+        $this->actingAs($this->makeUser('admin', ['admin_role' => 'owner']))->post("/admin/users/{$r->user->code}/status", ['account_status' => 2])->assertSessionHas('admin_success');
+        $this->assertSame('approved', $r->refresh()->status);
+        Mail::assertSent(MembershipWelcome::class);
     }
 
     // ---- approval and the card -----------------------------------------
@@ -302,7 +427,7 @@ class MembershipTest extends TestCase
 
     public function test_a_brand_registers_with_an_emailed_code_and_starts_at_once(): void
     {
-        $this->postJson('/api/v1/join/brand', ['business_name' => 'Maison Verde', 'name' => 'Laura Ozola', 'email' => 'Laura@Maison.test'])->assertStatus(202);
+        $this->postJson('/api/v1/join/brand', ['city_id' => $this->riga->id, 'business_name' => 'Maison Verde', 'name' => 'Laura Ozola', 'email' => 'Laura@Maison.test'])->assertStatus(202);
         $this->assertSame(0, User::query()->count());
         $code = null;
         Mail::assertSent(JoinCodeMail::class, function (JoinCodeMail $m) use (&$code) {
@@ -311,8 +436,8 @@ class MembershipTest extends TestCase
             return $m->hasTo('laura@maison.test') && str_contains($m->render(), 'Confirm your email');
         });
 
-        $this->postJson('/api/v1/join/brand/verify', ['email' => 'laura@maison.test', 'code' => '000000' === $code ? '111111' : '000000'])->assertStatus(422);
-        $this->postJson('/api/v1/join/brand/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertOk()->assertJsonPath('user.account_type', 'brand');
+        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => '000000' === $code ? '111111' : '000000'])->assertStatus(422);
+        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertOk()->assertJsonPath('user.account_type', 'brand');
 
         $user = User::query()->where('email', 'laura@maison.test')->sole();
         $this->assertTrue($user->isApproved());
@@ -323,13 +448,13 @@ class MembershipTest extends TestCase
 
         // The code works once.
         auth()->forgetGuards();
-        $this->postJson('/api/v1/join/brand/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertStatus(422);
+        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertStatus(422);
     }
 
     public function test_registering_with_a_members_email_sends_a_login_code_instead(): void
     {
         $member = $this->makeUser('influencer', ['email' => 'mia@members.test']);
-        $this->postJson('/api/v1/join/brand', ['business_name' => 'Mia Cafe', 'name' => 'Mia', 'email' => 'mia@members.test'])->assertStatus(202);
+        $this->postJson('/api/v1/join/brand', ['city_id' => $this->riga->id, 'business_name' => 'Mia Cafe', 'name' => 'Mia', 'email' => 'mia@members.test'])->assertStatus(202);
         Mail::assertNotSent(JoinCodeMail::class);
         $code = null;
         Mail::assertSent(LoginCodeMail::class, function ($m) use (&$code) {
@@ -338,13 +463,13 @@ class MembershipTest extends TestCase
             return true;
         });
 
-        $this->postJson('/api/v1/join/brand/verify', ['email' => 'mia@members.test', 'code' => $code])->assertOk()->assertJsonPath('user.id', $member->id);
+        $this->postJson('/api/v1/join/verify', ['email' => 'mia@members.test', 'code' => $code])->assertOk()->assertJsonPath('user.id', $member->id);
         $this->assertSame(1, User::query()->count());
     }
 
     public function test_five_wrong_codes_spend_a_brand_registration(): void
     {
-        $this->postJson('/api/v1/join/brand', ['business_name' => 'Maison Verde', 'name' => 'Laura Ozola', 'email' => 'laura@maison.test']);
+        $this->postJson('/api/v1/join/brand', ['city_id' => $this->riga->id, 'business_name' => 'Maison Verde', 'name' => 'Laura Ozola', 'email' => 'laura@maison.test']);
         $code = null;
         Mail::assertSent(JoinCodeMail::class, function ($m) use (&$code) {
             $code = $m->code;
@@ -353,9 +478,9 @@ class MembershipTest extends TestCase
         });
         $wrong = $code === '123456' ? '654321' : '123456';
         for ($i = 0; $i < 5; $i++) {
-            $this->postJson('/api/v1/join/brand/verify', ['email' => 'laura@maison.test', 'code' => $wrong])->assertStatus(422);
+            $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $wrong])->assertStatus(422);
         }
-        $this->postJson('/api/v1/join/brand/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertStatus(422);
+        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertStatus(422);
         $this->assertSame(0, User::query()->count());
     }
 
@@ -386,7 +511,8 @@ class MembershipTest extends TestCase
 
         $this->actingAs($admin)->post("/admin/membership/{$r->id}/reopen")->assertSessionHas('admin_success');
         $this->assertSame('pending', $r->refresh()->status);
-        Mail::assertSentCount(1);
+        $this->assertNull($r->ask_again_at);
+        Mail::assertSent(MembershipDecision::class, 1);
 
         $this->actingAs($admin)->post("/admin/membership/{$r->id}/note", ['admin_note' => 'Met at the fair'])->assertSessionHas('admin_success');
         $this->assertSame('Met at the fair', $r->refresh()->admin_note);
@@ -394,21 +520,12 @@ class MembershipTest extends TestCase
 
     public function test_admin_deletes_a_request_with_its_screenshot(): void
     {
-        $this->post('/api/v1/join', $this->creatorForm(['proof' => UploadedFile::fake()->image('stats.png')]), ['Accept' => 'application/json'])->assertStatus(202);
-        $r = MembershipRequest::query()->sole();
+        $r = $this->request();
+        $r->forceFill(['proof_path' => UploadedFile::fake()->image('stats.png')->store('membership-proofs', 'local')])->save();
         Storage::disk('local')->assertExists($r->proof_path);
         $this->actingAs($this->makeUser('admin'))->delete("/admin/membership/{$r->id}")->assertRedirect('/admin/membership');
         Storage::disk('local')->assertMissing($r->proof_path);
-        $this->assertSame(0, MembershipRequest::query()->count());
-    }
-
-    public function test_the_city_in_the_request_becomes_the_home_city(): void
-    {
-        foreach ([['Riga', 'Latvia', 600000, 'a'], ['Riga', 'United States', 900000, 'b']] as [$name, $country, $population, $id]) {
-            \App\Models\Location::forceCreate(['name' => $name, 'country' => $country, 'country_code' => strtoupper(substr($country, 0, 2)), 'population' => $population, 'latitude' => 1, 'longitude' => 1, 'provider' => 'test', 'external_id' => $id]);
-        }
-        $this->postJson('/api/v1/join', $this->creatorForm(['city' => 'riga, Latvia']))->assertStatus(202);
-        $user = $this->approve(MembershipRequest::query()->sole());
-        $this->assertSame('Latvia', $user->influencerProfile->locations()->with('location')->sole()->location->country);
+        // The account that only waited for it goes along.
+        $this->assertSame([0, 0], [MembershipRequest::query()->count(), User::query()->where('account_type', 'influencer')->count()]);
     }
 }

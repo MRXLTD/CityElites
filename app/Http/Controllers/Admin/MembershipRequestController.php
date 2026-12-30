@@ -59,7 +59,7 @@ class MembershipRequestController extends Controller
     {
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:2000']]);
 
-        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), $membershipRequest->user_id ? 'Approved. The brand can publish and invite now, and was told.' : 'Approved. The account is open and a welcome'.($membershipRequest->isCreator() ? ' with the card number' : '').' was emailed to '.$membershipRequest->email.'.');
+        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), $membershipRequest->user_id && ! $membershipRequest->isCreator() ? 'Approved. The brand can publish and invite now, and was told.' : 'Approved. The account is open and a welcome'.($membershipRequest->isCreator() ? ' with the card number' : '').' was emailed to '.$membershipRequest->email.'.');
     }
 
     public function waitlist(Request $request, MembershipRequest $membershipRequest): RedirectResponse

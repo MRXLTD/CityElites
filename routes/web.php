@@ -55,7 +55,7 @@ if (config('app.spa_build')) {
 // The picture of a link preview (Site\LinkPreview).
 Route::get('/share/{code}.jpg', SharePictureController::class)->where('code', '[BEM][A-Z]{4}')->middleware('throttle:120,1')->name('share.picture');
 
-foreach (['/', '/how-it-works', '/download', '/about', '/contact', '/terms', '/privacy', '/login', '/login/link/{token}', '/join', '/join/{any}', '/open', '/activate', '/activate/{any}', '/password/forgot', '/password/reset/{token}', '/discover', '/discover/{any}', '/card', '/club', '/invitations', '/invitations/{any}', '/invitations/{any}/edit', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/past/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/notifications', '/settings', '/settings/{any}', '/gallery', '/emails/{any}', '/team/{token}'] as $spaPath) {
+foreach (['/', '/how-it-works', '/download', '/about', '/contact', '/terms', '/privacy', '/login', '/login/link/{token}', '/join', '/join/{any}', '/access', '/open', '/activate', '/activate/{any}', '/password/forgot', '/password/reset/{token}', '/discover', '/discover/{any}', '/card', '/club', '/invitations', '/invitations/{any}', '/invitations/{any}/edit', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/past/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/notifications', '/settings', '/settings/{any}', '/gallery', '/emails/{any}', '/team/{token}'] as $spaPath) {
     $route = Route::get($spaPath, SpaController::class)->where('any', '.*');
     if ($spaPath === '/login') {
         $route->name('login');

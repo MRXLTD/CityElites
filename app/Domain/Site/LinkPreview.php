@@ -86,7 +86,7 @@ final class LinkPreview
     {
         return User::query()
             ->when(PublicCode::isCode($name), fn ($q) => $q->where('code', $name), fn ($q) => $q->where('username', strtolower($name)))
-            ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->whereNull('paused_at')
+            ->whereIn('account_type', ['influencer', 'brand'])->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at')
             ->where(fn ($q) => $q->where('account_type', 'influencer')->orWhereHas('brandProfile', fn ($b) => $b->whereNotNull('approved_at')))
             ->with('influencerProfile.locations.location', 'brandProfile.locations')->first();
     }

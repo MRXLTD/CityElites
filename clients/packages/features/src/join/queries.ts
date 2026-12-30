@@ -1,5 +1,5 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { ApiFailure, unwrap, useApi } from '../api';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { unwrap, useApi } from '../api';
 import { useSignedIn } from '../session';
 
 export function useJoinOptions() {
@@ -7,65 +7,65 @@ export function useJoinOptions() {
   return useQuery({ queryKey: ['join', 'options'], queryFn: async () => unwrap(await api.GET('/join/options')), staleTime: 10 * 60_000 });
 }
 
-/** Cities that begin like this, the largest first. */
-export function useCityNames(q: string) {
+/** Cities of a country that begin like this, the largest first; without a word, its largest. */
+export function useCityNames(country: string, q: string, enabled: boolean) {
   const api = useApi();
   return useQuery({
-    queryKey: ['join', 'cities', q.toLowerCase()],
-    queryFn: async () => unwrap(await api.GET('/join/cities', { params: { query: { q } } })),
-    enabled: q.length >= 2,
+    queryKey: ['join', 'cities', country, q.toLowerCase()],
+    queryFn: async () => unwrap(await api.GET('/join/cities', { params: { query: { country, ...(q ? { q } : {}) } } })),
+    enabled: enabled && country !== '',
     placeholderData: keepPreviousData,
     staleTime: 10 * 60_000,
   });
 }
 
-/** A creator's request (brands register with useRegisterBrand). */
-export type JoinForm = {
-  email: string;
+/** What a creator asks with (POST /join adds their email). */
+export type CreatorForm = {
   name: string;
-  city: string;
+  born_on: string;
+  city_id: number;
   socials: { platform: string; username: string }[];
+  languages: string[];
   niche_ids: number[];
 };
 
-/** Laravel reads nested arrays from bracket names: socials[0][platform]. */
-function toFormData(form: JoinForm): FormData {
-  const fd = new FormData();
-  const add = (key: string, value: unknown) => {
-    if (value === undefined || value === null || value === '') return;
-    if (value instanceof File) fd.append(key, value);
-    else if (Array.isArray(value)) value.forEach((v, i) => (typeof v === 'object' ? Object.entries(v as object).forEach(([k, x]) => add(`${key}[${i}][${k}]`, x)) : add(`${key}[${i}]`, v)));
-    else fd.append(key, String(value));
-  };
-  Object.entries(form).forEach(([k, v]) => add(k, v));
-  return fd;
-}
-
+/** A creator's request: a code is emailed to confirm the address. */
 export function useSubmitJoin() {
   const api = useApi();
-  return useMutation({
-    mutationFn: async (form: JoinForm) =>
-      unwrap(await api.POST('/join', { body: form as never, bodySerializer: () => toFormData(form), headers: { 'Content-Type': null as never } })),
-  });
+  return useMutation({ mutationFn: async (body: CreatorForm & { email: string }) => unwrap(await api.POST('/join', { body: body as never })) });
 }
 
-/** A brand registers: a code is emailed to confirm the address. */
+/** A brand registers: the same code. */
 export function useRegisterBrand() {
   const api = useApi();
   return useMutation({
     /** `from`: the code in the link of the brand that brings them in. */
-    mutationFn: async (body: { business_name: string; name: string; email: string; from?: string }) => unwrap(await api.POST('/join/brand', { body })),
+    mutationFn: async (body: { business_name: string; name: string; email: string; city_id: number; from?: string }) => unwrap(await api.POST('/join/brand', { body })),
   });
 }
 
-/** The emailed code opens the brand account and signs in. */
-export function useConfirmBrand() {
+/** The emailed code opens the account and signs in. */
+export function useConfirmJoin() {
   const api = useApi();
   const enter = useSignedIn();
   return useMutation({
-    mutationFn: async (body: { email: string; code: string }) => unwrap(await api.POST('/join/brand/verify', { body })),
+    mutationFn: async (body: { email: string; code: string }) => unwrap(await api.POST('/join/verify', { body })),
     onSuccess: (data) => enter(data.user),
   });
 }
 
-export { ApiFailure };
+/** What a creator asked with the last time. */
+export function useMyRequest() {
+  const api = useApi();
+  return useQuery({ queryKey: ['my-request'], queryFn: async () => unwrap(await api.GET('/me/request')), staleTime: Infinity });
+}
+
+/** Asking again: a creator with the form, a brand with nothing (its first setup opens again). */
+export function useAskAgainWith() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreatorForm | null) => unwrap(await api.POST('/me/request', { body: (body ?? {}) as never })),
+    onSuccess: (user) => qc.setQueryData(['me'], user),
+  });
+}

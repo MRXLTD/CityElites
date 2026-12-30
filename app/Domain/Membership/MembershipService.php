@@ -2,6 +2,8 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Collaboration\Removal;
+use App\Domain\Identity\Languages;
 use App\Domain\Notices\AdminAlerts;
 use App\Mail\MembershipDecision;
 use App\Mail\MembershipWelcome;
@@ -10,72 +12,127 @@ use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Creators join by request (brands register themselves: BrandSignup). A
- * creator asks with the least we need to check them (name, email, city,
- * handles, niches), a human reviews, and approval creates the account at
- * once and emails a welcome with their card number, which activates the
- * account once (AuthController::activate; user decision 2026-12-18).
+ * Who gets into the club. Creators ask with the least we need to check them
+ * (name, city, handles, languages, niches); once they have confirmed their
+ * email (Signup) their account is there and waits "under review" (user
+ * decision 2026-12-30). A human reviews; approval opens the app and emails a
+ * welcome with their card number, which activates the account once
+ * (AuthController::activate). Brands set themselves up first (askForBrand).
  */
 class MembershipService
 {
     /**
-     * Stores a request. Returns null (silently, so callers cannot probe which
-     * emails are members) when the address already has an account or an open request.
+     * A creator's request, with the account that waits for our answer.
      *
-     * @param  array<string, mixed>  $data  validated form data
+     * @param  array<string, mixed>  $data  the validated form (JoinRequest)
      */
-    public function submit(array $data, ?UploadedFile $proof, ?string $ip): ?MembershipRequest
+    public function submit(array $data, ?string $ip = null): User
     {
         $email = Str::lower(trim($data['email']));
-
-        if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()
-            || MembershipRequest::query()->whereRaw('lower(email) = ?', [$email])->whereIn('status', MembershipRequest::OPEN)->whereNull('accepted_at')->exists()) {
-            return null;
-        }
-
-        $socials = collect($data['socials'])->map(fn ($s) => [
-            'platform' => $s['platform'],
-            'username' => ltrim(Str::lower(trim($s['username'])), '@'),
-        ])->values()->all();
-        $details = [
-            'city' => $data['city'],
-            'born_on' => $data['born_on'] ?? null,
-            'socials' => $socials,
-            'niche_ids' => array_map('intval', $data['niche_ids']),
-        ];
-
-        $request = MembershipRequest::query()->create([
-            'type' => 'creator',
-            'email' => $email,
-            'name' => trim($data['name']),
+        [$user, $request] = DB::transaction(function () use ($data, $email, $ip) {
+            if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
+                throw MembershipException::emailTaken();
+            }
+            // Somebody who asked before accounts came with the request keeps their place in the queue.
+            $request = MembershipRequest::query()->whereRaw('lower(email) = ?', [$email])->where('type', 'creator')->whereNull('user_id')->whereIn('status', ['pending', 'waitlisted'])->oldest('id')->first()
+                ?? new MembershipRequest(['type' => 'creator', 'email' => $email]);
+            $request->forceFill(['name' => trim($data['name']), 'details' => self::details($data), 'ip' => $ip]);
             // The username they will start with: their first handle; they may choose another in the first setup.
-            'handle' => self::usernameFrom($socials[0]['username'] ?? '', $data['name']),
-            'business_name' => null,
-            'details' => $details,
-            'proof_path' => $proof ? $proof->store('membership-proofs', 'local') : null,
-            'ip' => $ip,
-        ]);
+            $request->handle = self::usernameFrom($request->details['socials'][0]['username'] ?? '', $request->name);
+            $user = $this->createCreator($request, 1);
+            $request->user_id = $user->id;
+            $request->save();
 
-        // Reviewers see real follower counts, not only handles.
-        \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($details['socials']));
-        AdminAlerts::application($request);
+            return [$user, $request];
+        });
+        $this->tellReviewers($request);
 
-        return $request;
+        return $user;
     }
 
-    /** Approves: the account is created now and the welcome email carries the card number. */
+    /** Whether a member we could not take may ask again now. */
+    public static function mayAskAgain(?MembershipRequest $request): bool
+    {
+        return $request?->status === 'declined' && ($request->ask_again_at === null || $request->ask_again_at->isPast());
+    }
+
+    /**
+     * Asking again, from the date the declined page named. A creator looks over
+     * the same form; a brand goes through its first setup again, whose last
+     * step asks us (user decision 2026-12-30).
+     *
+     * @param  array<string, mixed>|null  $data  a creator's form
+     */
+    public function askAgain(User $user, ?array $data = null): void
+    {
+        $request = $user->membershipRequest();
+        if (! self::mayAskAgain($request)) {
+            throw MembershipException::tooSoon();
+        }
+        if ($user->account_type === 'brand') {
+            $request->forceFill(['ask_again_at' => null, 'welcomed_again_at' => null])->save();
+            $user->brandProfile->forceFill(['declined_at' => null, 'decline_reason' => null])->save();
+            foreach (array_diff(Setup::BRAND, ['password']) as $step) {
+                Setup::reopen($user, $step);
+            }
+
+            return;
+        }
+        $next = DB::transaction(function () use ($user, $request, $data) {
+            $request->forceFill(['ask_again_at' => null, 'welcomed_again_at' => null])->save();
+            $next = MembershipRequest::query()->create([
+                'type' => 'creator', 'email' => Str::lower((string) $user->email), 'name' => trim($data['name']), 'handle' => $user->username,
+                'details' => self::details($data), 'ip' => $request->ip, 'user_id' => $user->id,
+            ]);
+            $user->forceFill(['name' => $next->name])->save();
+            $this->fillCreator($user->influencerProfile, $next->details);
+
+            return $next;
+        });
+        $this->tellReviewers($next);
+    }
+
+    /** @param array<string, mixed> $data @return array<string, mixed> */
+    private static function details(array $data): array
+    {
+        $city = Location::query()->find((int) $data['city_id']);
+
+        return [
+            'city' => $city ? trim($city->name.', '.$city->country, ', ') : '',
+            'city_id' => $city?->id,
+            'born_on' => $data['born_on'] ?? null,
+            'socials' => collect($data['socials'])->map(fn ($s) => [
+                'platform' => $s['platform'],
+                'username' => ltrim(Str::lower(trim($s['username'])), '@'),
+            ])->values()->all(),
+            'languages' => array_values($data['languages'] ?? []),
+            'niche_ids' => array_map('intval', $data['niche_ids']),
+        ];
+    }
+
+    /** Reviewers see real follower counts, not only handles. */
+    private function tellReviewers(MembershipRequest $request): void
+    {
+        \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($request->details['socials']));
+        AdminAlerts::application($request);
+    }
+
+    /** Approves: the app opens, and the welcome email carries a creator's card number. */
     public function approve(MembershipRequest $request, User $admin, ?string $note = null): User
     {
         $this->review($request, $admin, 'approved', null, $note);
 
-        return $request->user ? $this->admit($request) : $this->welcome($request);
+        return match (true) {
+            $request->user === null => $this->welcome($request),
+            $request->isCreator() => $this->admitCreator($request),
+            default => $this->admit($request),
+        };
     }
 
     /** A brand that registered and set itself up waits for our answer (user decision 2026-12-25): until then it can look around, not publish or invite. */
@@ -95,6 +152,17 @@ class MembershipService
             'details' => ['city' => $places->pluck('city')->filter()->unique()->implode(', '), 'phone' => $brand->contact_phone, 'address' => $places->first()?->formatted_address],
             'user_id' => $user->id,
         ]));
+    }
+
+    /** The account that waited is a member's now. */
+    private function admitCreator(MembershipRequest $request): User
+    {
+        $user = $request->user;
+        $user->forceFill(['account_status' => 2, 'greet_at' => now()])->save();
+        $user->cardNumber();
+        $request->forceFill(['accepted_at' => now()])->save();
+
+        return $this->welcome($request);
     }
 
     private function admit(MembershipRequest $request): User
@@ -133,6 +201,7 @@ class MembershipService
     public function decline(MembershipRequest $request, User $admin, string $reason, ?string $note = null): void
     {
         $this->review($request, $admin, 'declined', config("membership.decline_reasons.$reason", $reason), $note);
+        $request->forceFill(['ask_again_at' => now()->addMonthsNoOverflow(config('membership.ask_again_months')), 'welcomed_again_at' => null])->save();
         // A brand that is here already gets the page that says so (`/me` → declined).
         $request->user?->brandProfile?->forceFill(['declined_at' => now(), 'decline_reason' => $request->decision_reason])->save();
         Mail::to($request->email)->send(new MembershipDecision($request));
@@ -158,11 +227,13 @@ class MembershipService
             'reviewed_at' => now(),
             'decision_reason' => null,
             'invited_at' => null,
+            'ask_again_at' => null,
+            'welcomed_again_at' => null,
         ])->save();
         $request->user?->brandProfile?->forceFill(['declined_at' => null, 'decline_reason' => null])->save();
     }
 
-    /** Removes a request and its private screenshot (spam, or the applicant asked). An account it created stays. */
+    /** Removes a request (spam, or the applicant asked), with the account that waited for it. A member's account stays. */
     public function delete(MembershipRequest $request): void
     {
         // Without its request a brand would wait for ever.
@@ -171,6 +242,12 @@ class MembershipService
         }
         if ($request->proof_path) {
             Storage::disk('local')->delete($request->proof_path);
+        }
+        $user = $request->user;
+        if ($user && ! $user->isApproved()) {
+            app(Removal::class)->user($user);
+
+            return;
         }
         $request->delete();
     }
@@ -203,7 +280,7 @@ class MembershipService
             if (User::query()->whereRaw('lower(email) = ?', [Str::lower($request->email)])->exists()) {
                 throw MembershipException::emailTaken();
             }
-            $user = $request->isCreator() ? $this->createCreator($request) : $this->createBrand($request);
+            $user = $request->isCreator() ? $this->createCreator($request, 2) : $this->createBrand($request);
             $user->cardNumber();
             $request->forceFill([
                 'accepted_at' => now(),
@@ -225,24 +302,24 @@ class MembershipService
     }
 
     /**
-     * A brand that registered on the site (BrandSignup proved the email): it
+     * A brand that registered (Signup proved the email): it
      * sets itself up in the app, then our team looks at it (askForBrand).
      */
-    public function registerBrand(string $email, string $name, string $businessName, ?BrandProfile $referredBy = null): User
+    public function registerBrand(string $email, string $name, string $businessName, ?BrandProfile $referredBy = null, ?int $cityId = null): User
     {
-        return DB::transaction(function () use ($email, $name, $businessName, $referredBy) {
+        return DB::transaction(function () use ($email, $name, $businessName, $referredBy, $cityId) {
             if (User::query()->whereRaw('lower(email) = ?', [Str::lower($email)])->exists()) {
                 throw MembershipException::emailTaken();
             }
             $user = $this->newUser(Str::lower($email), 'brand', User::generateUsernameFrom($businessName), $name);
-            BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => $businessName, 'contact_name' => $name, 'referred_by_id' => $referredBy?->id]);
+            BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => $businessName, 'contact_name' => $name, 'referred_by_id' => $referredBy?->id, 'city_id' => $cityId]);
 
             return $user;
         });
     }
 
     /** No password: members log in with an emailed code (they may set one with Forgot password). */
-    private function newUser(string $email, string $type, string $username, string $name, ?string $password = null): User
+    private function newUser(string $email, string $type, string $username, string $name, int $status = 2): User
     {
         $user = new User;
         $user->forceFill([
@@ -251,11 +328,10 @@ class MembershipService
             'username_selected_at' => now(),
             'email' => $email,
             'email_verified_at' => now(),
-            'password' => $password ?? Str::random(48),
-            'password_set_at' => $password === null ? null : now(),
+            'password' => Str::random(48),
             'account_type' => $type,
-            // 2 = approved (see CLAUDE.md). The emailed code or card proves the address.
-            'account_status' => 2,
+            // 1 = under review, 2 = a member. The emailed code or card proves the address.
+            'account_status' => $status,
         ])->save();
 
         return $user;
@@ -269,32 +345,38 @@ class MembershipService
         return User::generateUsernameFrom(strlen($slug) >= 3 ? Str::limit($slug, 26, '') : $name);
     }
 
-    private function createCreator(MembershipRequest $request, ?string $password = null): User
+    private function createCreator(MembershipRequest $request, int $status): User
     {
         $username = $request->handle ?: self::usernameFrom('', $request->name);
         while (User::query()->where('username', $username)->exists() || in_array($username, User::reservedUsernames(), true)) {
             $username = Str::limit($username, 26, '').'-'.random_int(100, 999);
         }
 
-        $user = $this->newUser($request->email, 'influencer', $username, $request->name, $password);
-        $user->forceFill(['greet_at' => now()])->save();
-        $details = $request->details;
+        $user = $this->newUser($request->email, 'influencer', $username, $request->name, $status);
+        $user->forceFill(['greet_at' => $status >= 2 ? now() : null])->save();
 
         // Brands find them once they have finished the first setup (Setup), where all of this is theirs to confirm.
-        $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'born_on' => $details['born_on'] ?? null]);
-        // The city they gave becomes their home city when the city list knows it (they can change it in Account).
-        if ($city = self::findCity((string) ($details['city'] ?? ''))) {
+        $this->fillCreator(InfluencerProfile::forceCreate(['user_id' => $user->id]), $request->details);
+
+        return $user;
+    }
+
+    /** What they said in the form is what their profile begins with. @param array<string, mixed> $details */
+    private function fillCreator(InfluencerProfile $profile, array $details): void
+    {
+        $known = array_values(array_intersect((array) ($details['languages'] ?? []), array_keys(Languages::NAMES)));
+        $profile->forceFill(['born_on' => $details['born_on'] ?? null, 'languages' => $known ?: $profile->languages])->save();
+        $city = Location::query()->find((int) ($details['city_id'] ?? 0)) ?? self::findCity((string) ($details['city'] ?? ''));
+        if ($city) {
+            $profile->locations()->delete();
             $profile->locations()->create(['location_id' => $city->id, 'sort_order' => 1]);
         }
-        foreach (collect($details['socials'])->unique('platform') as $s) {
-            // Handles only: counts are crawled (older requests' typed followers are ignored).
-            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username']]);
-        }
+        // Handles only: counts are crawled (older requests' typed followers are ignored).
+        $profile->syncSocials(collect($details['socials'])->unique('platform')->values()->all());
+        $profile->niches()->delete();
         foreach (array_unique($details['niche_ids']) as $nicheId) {
             $profile->niches()->create(['content_niche_id' => $nicheId]);
         }
-
-        return $user;
     }
 
     /** "Riga", "Riga, Latvia": the largest city of that name (in that country, when one is given). */
@@ -309,9 +391,9 @@ class MembershipService
         return filled($country) ? $named()->whereRaw('lower(country) = ?', [Str::lower($country)])->first() : $named()->first();
     }
 
-    private function createBrand(MembershipRequest $request, ?string $password = null): User
+    private function createBrand(MembershipRequest $request): User
     {
-        $user = $this->newUser($request->email, 'brand', User::generateUsernameFrom($request->business_name ?: $request->name), $request->name, $password);
+        $user = $this->newUser($request->email, 'brand', User::generateUsernameFrom($request->business_name ?: $request->name), $request->name);
 
         // Locations and a profile picture finish the setup (not collected in the request).
         BrandProfile::forceCreate([

@@ -62,7 +62,7 @@ Route::get('collaborations/{collaboration:code}/calendar/{party}', [Collaboratio
 Route::post('reports', ReportController::class)->middleware('throttle:10,60')->name('api.v1.reports.store');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
 Route::post('join/brand', [JoinController::class, 'brand'])->middleware('throttle:join')->name('api.v1.join.brand');
-Route::post('join/brand/verify', [JoinController::class, 'brandVerify'])->middleware('throttle:20,1')->name('api.v1.join.brand.verify');
+Route::post('join/verify', [JoinController::class, 'verify'])->middleware('throttle:20,1')->name('api.v1.join.verify');
 Route::get('team/invitation/{token}', [TeamInviteController::class, 'show'])->middleware('throttle:30,1')->name('api.v1.team.invitation');
 Route::post('team/accept', [TeamInviteController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.team.accept');
 // From an email's foot, without logging in; and what broke in a browser or on an iPhone.
@@ -85,6 +85,8 @@ Route::middleware(['auth:sanctum', 'acting', 'active'])->group(function () {
     Route::post('me/brands', [BrandController::class, 'store'])->middleware('throttle:10,60')->name('api.v1.me.brands.store');
     Route::post('me/leave-team', [BrandController::class, 'leave'])->name('api.v1.me.leave-team');
     Route::post('me/welcomed', [PreferencesController::class, 'welcomed'])->name('api.v1.me.welcomed');
+    Route::get('me/request', [JoinController::class, 'mine'])->name('api.v1.me.request.show');
+    Route::post('me/request', [JoinController::class, 'again'])->middleware('throttle:10,60')->name('api.v1.me.request.store');
     Route::post('support/suspended', [SupportController::class, 'suspended'])->middleware('throttle:10,60')->name('api.v1.support.suspended');
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
     Route::post('me/devices', [DeviceController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.me.devices.store');

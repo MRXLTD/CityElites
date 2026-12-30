@@ -35,7 +35,7 @@ import {
   ForgotPasswordScreen,
   ResetPasswordScreen,
   MeScreen,
-  ReceivedScreen,
+  RequestAccessScreen,
   PendingScreen,
   SuspendedScreen,
   DeclinedScreen,
@@ -179,7 +179,8 @@ function WorksOffline() {
   const missing = useMissing();
   const told = useRef(false);
   useKeepForOffline(me.data, useCallback(() => void refetch(), [refetch]));
-  const isCreator = me.data?.account_type === 'influencer' && me.data.approved && !me.data.suspended;
+  // Not before they are in: a card that was fetched no longer activates from the welcome email.
+  const isCreator = me.data?.account_type === 'influencer' && me.data.approved && !me.data.suspended && !me.data.welcome && me.data.setup.length === 0;
   const signedIn = !!me.data;
 
   useEffect(() => {
@@ -278,7 +279,7 @@ function JoinRoute() {
   const back = returnPath(location.search);
   // The link of a brand that brings in another one.
   const from = new URLSearchParams(location.search).get('from') ?? '';
-  return <JoinScreen key={as} type={as} from={/^B[A-Z]{4}$/i.test(from) ? from : undefined} onSent={() => { if (back) keepReturn(back, 30); navigate('/join/received'); }} onRegistered={() => navigate(back ?? '/', { replace: true })} onLogin={() => navigate(back ? loginFrom(back) : '/login')} />;
+  return <JoinScreen key={as} type={as} from={/^B[A-Z]{4}$/i.test(from) ? from : undefined} onIn={() => { if (back && as === 'creator') keepReturn(back, 30); navigate((as === 'brand' ? back : null) ?? '/', { replace: true }); }} onLogin={() => navigate(back ? loginFrom(back) : '/login')} />;
 }
 
 /** A path of this site, never another one's address. */
@@ -333,8 +334,8 @@ function Door({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   if (!me.data) return <Splash />;
   if (me.data.suspended) return <Shut page={SuspendedScreen} />;
-  if (!me.data.approved) return <Pending />;
   if (me.data.declined !== null) return <Shut page={DeclinedScreen} />;
+  if (!me.data.approved) return <Pending />;
   // A brand may be in the middle of its first invitation when the answer comes: it is welcomed on Home.
   if (me.data.welcome && (me.data.setup.length > 0 || pathname === '/')) return <WelcomeScreen />;
   if (me.data.setup.length > 0) return <Shut page={SetupScreen} />;
@@ -410,7 +411,7 @@ function GuestProfile() {
 /** Not approved yet: the only screen there is. */
 function Pending() {
   const navigate = useNavigate();
-  return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} onContact={() => navigate('/contact')} />;
+  return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} />;
 }
 
 /** Suspended, not taken or not set up yet: the only screen there is, at every address of the app. */
@@ -567,7 +568,7 @@ function Login() {
   const from = (location.state as { from?: string } | null)?.from ?? returnPath(location.search) ?? '/';
   // Kept for a day, for whoever takes the email's link or sets a new password instead.
   useEffect(() => { if (from !== '/') keepReturn(from, 1); }, [from]);
-  return <LoginScreen onDone={() => { takeReturn(); navigate(from, { replace: true }); }} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
+  return <LoginScreen onDone={() => { takeReturn(); navigate(from, { replace: true }); }} onForgot={() => navigate('/password/forgot')} onAccess={() => navigate('/access')} />;
 }
 
 /** Which page each step of this window's history was, as far as this visit knows. */
@@ -904,6 +905,7 @@ export function App() {
         <Route path="/login/link/:token" element={<LoginLink />} />
         <Route path="/emails/off" element={<EmailsOff />} />
         <Route path="/open" element={<OpenRoute />} />
+        <Route path="/access" element={<RequestAccessScreen onActivate={() => navigate('/activate')} onCreator={() => navigate('/join')} onBrand={() => navigate('/join/brand')} onLogin={() => navigate('/login')} />} />
         <Route path="/activate" element={<Activate />} />
         <Route path="/activate/:number" element={<Activate />} />
         <Route path="/how-it-works" element={<SitePage page="how" />} />
@@ -914,7 +916,6 @@ export function App() {
         <Route path="/privacy" element={<Legal page="privacy" />} />
         <Route path="/join" element={<JoinRoute />} />
         <Route path="/join/brand" element={<JoinRoute />} />
-        <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
         <Route path="/team/:token" element={<TeamInviteRoute />} />
         <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} onDone={() => navigate(takeReturn(), { replace: true })} />} />
         <Route path="/password/reset/:token" element={<ResetRoute />} />

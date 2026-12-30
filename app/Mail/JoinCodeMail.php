@@ -2,15 +2,15 @@
 
 namespace App\Mail;
 
-use App\Domain\Membership\BrandSignup;
+use App\Domain\Membership\Signup;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** The code a brand enters to confirm its email when registering (the login email's look, no button). */
+/** The code somebody enters to confirm their email when they join (the login email's look, no button). */
 class JoinCodeMail extends Mailable
 {
-    public function __construct(public string $email, public string $code) {}
+    public function __construct(public string $email, public string $code, public string $type = 'creator') {}
 
     public function envelope(): Envelope
     {
@@ -21,11 +21,11 @@ class JoinCodeMail extends Mailable
     {
         return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
             'heading' => 'Confirm your email',
-            'intro' => 'Enter this code on the website to open your brand account.',
-            'minutes' => BrandSignup::MINUTES,
+            'intro' => $this->type === 'brand' ? 'Enter this code to open your brand account.' : 'Enter this code to send us your request.',
+            'minutes' => Signup::MINUTES,
             'action' => null,
             'note' => 'Didn’t ask for this? You can ignore it: no account is opened without the code.',
-            'sent' => 'Sent because someone registered a brand with '.$this->email.'.',
+            'sent' => 'Sent because someone asked to join with '.$this->email.'.',
         ]);
     }
 }

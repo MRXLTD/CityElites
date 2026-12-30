@@ -21,6 +21,8 @@ class MembershipRequest extends Model
             'reviewed_at' => 'datetime',
             'invited_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'ask_again_at' => 'datetime',
+            'welcomed_again_at' => 'datetime',
         ];
     }
 

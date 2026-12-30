@@ -25,14 +25,14 @@ class MembershipDecision extends Mailable
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
             'heading' => 'Hello '.$this->request->name,
             'lines' => array_values(array_filter([
-                'Thank you for asking to join '.config('app.name').'.',
-                $waitlisted ? 'We have placed your request on our waitlist.' : 'We are not able to offer you a membership at the moment.',
+                $waitlisted ? 'Thank you for asking to join '.config('app.name').'. We have placed your request on our waitlist.'
+                    : 'Thank you for asking to join '.config('app.name').'. It means a lot that you’d like to be part of it, and we’re sorry that we can’t offer you a membership right now.',
                 $reason,
                 match (true) {
                     $waitlisted && $here => 'You can’t publish or invite yet. We will email you as soon as a place opens up.',
                     $waitlisted => 'We will email you as soon as a place opens up.',
-                    $here => 'If something has changed, log in and write to us with Get support.',
-                    default => 'You are welcome to apply again later.',
+                    $this->request->ask_again_at?->isFuture() => 'You’re warmly welcome to apply again from '.$this->request->ask_again_at->format('d.m.Y').'. We’ll remind you when the day has come.',
+                    default => 'You’re warmly welcome to apply again.',
                 },
             ])),
             'sent' => 'Sent to '.$this->request->email.' about your membership request.',

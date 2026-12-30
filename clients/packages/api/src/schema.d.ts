@@ -1759,7 +1759,7 @@ export interface paths {
         };
         /**
          * Join options
-         * @description Niches and limits for the request form.
+         * @description What the forms offer: countries, languages, niches, platforms, and their limits.
          */
         get: operations["v1.join.options"];
         put?: never;
@@ -1779,7 +1779,8 @@ export interface paths {
         };
         /**
          * Find a city
-         * @description For the request form, while somebody types: names that begin like `q`, the largest city first.
+         * @description For the forms, while somebody types: names in that country that begin like
+         *     `q`, the largest city first. Without `q`: its largest cities.
          */
         get: operations["v1.join.cities"];
         put?: never;
@@ -1801,9 +1802,10 @@ export interface paths {
         put?: never;
         /**
          * Request membership
-         * @description Always answers 202, whether the request was stored or the address
-         *     already has an account or an open request, so nobody can probe who is a
-         *     member. Five requests an hour per address.
+         * @description A creator's request. Emails a 6-digit code to confirm the address;
+         *     nothing is stored until it is entered (POST /join/verify). Always answers
+         *     202, the same for any address (one that already has an account gets a
+         *     login code), so nobody can probe who is a member.
          */
         post: operations["v1.join.store"];
         delete?: never;
@@ -1823,9 +1825,8 @@ export interface paths {
         put?: never;
         /**
          * Register a brand
-         * @description Emails a 6-digit code to confirm the address; nothing is stored until
-         *     it is entered (POST /join/brand/verify). Always answers 202, the same for
-         *     any address (one that already has an account gets a login code).
+         * @description As Request membership, for a brand: the code opens its account, and the
+         *     first setup follows.
          */
         post: operations["v1.join.brand"];
         delete?: never;
@@ -1834,7 +1835,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/join/brand/verify": {
+    "/join/verify": {
         parameters: {
             query?: never;
             header?: never;
@@ -1844,11 +1845,37 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirm a brand's email
-         * @description Opens the brand account and signs in (as Log in; `device_name` for a
-         *     bearer token). Five wrong tries spend the code.
+         * Confirm the email
+         * @description Opens the account and signs in (as Log in; `device_name` for a bearer
+         *     token). Five wrong tries spend the code.
          */
-        post: operations["v1.join.brand.verify"];
+        post: operations["v1.join.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What I asked with
+         * @description A creator's last request, to look over before they ask again.
+         */
+        get: operations["v1.me.request.show"];
+        put?: never;
+        /**
+         * Ask again
+         * @description Once `ask_again_at` has passed. A creator sends the form once more (the
+         *     fields of Request membership, without the email); a brand sends nothing
+         *     and goes through its first setup again.
+         */
+        post: operations["v1.me.request.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3654,16 +3681,11 @@ export interface components {
         };
         /** JoinRequest */
         JoinRequest: {
-            /** @enum {string} */
-            type?: "creator";
             /** Format: email */
             email: string;
             name: string;
-            city: string;
-            /**
-             * Format: date
-             * @description Only our team sees it. Members are 18 or older.
-             */
+            city_id: number;
+            /** Format: date */
             born_on: string;
             socials: {
                 /** @enum {string} */
@@ -3671,11 +3693,7 @@ export interface components {
                 username: string;
             }[];
             niche_ids: number[];
-            /**
-             * Format: binary
-             * @description Optional: a screenshot of your audience statistics.
-             */
-            proof?: string | null;
+            languages: ("ar" | "hy" | "az" | "eu" | "be" | "bn" | "bs" | "bg" | "ca" | "zh" | "hr" | "cs" | "da" | "nl" | "en" | "et" | "fi" | "fr" | "gl" | "ka" | "de" | "el" | "he" | "hi" | "hu" | "is" | "id" | "ga" | "it" | "ja" | "kk" | "ko" | "lv" | "lt" | "lb" | "mk" | "ms" | "mt" | "no" | "fa" | "pl" | "pt" | "ro" | "ru" | "sr" | "sk" | "sl" | "es" | "sw" | "sv" | "tl" | "ta" | "th" | "tr" | "uk" | "ur" | "uz" | "vi" | "cy")[];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -3968,7 +3986,7 @@ export interface components {
             email: string;
             account_type: string;
             email_verified: boolean;
-            /** @description Reviewed by the team; until then the app only shows that the account is waiting. */
+            /** @description Reviewed by the team; until then the app only shows that the account is under review. */
             approved: boolean;
             /** @description The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
             suspended: boolean;
@@ -3978,8 +3996,10 @@ export interface components {
             setup_steps: string[];
             /** @description A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             brand_waiting: boolean;
-            /** @description A brand we didn't take: the app shows only this reason, with Get support and Log out. */
+            /** @description Somebody we couldn't take: the app shows only this reason, with Get support and Log out. */
             declined: string | null;
+            /** @description From when they may ask again; null when they may now (POST /me/request), or when nobody declined them. */
+            ask_again_at: string | null;
             /** @description Our team has approved them: the app welcomes them once, before the first setup (POST /me/welcomed). */
             welcome: boolean;
             /** @description Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
@@ -8666,12 +8686,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        countries: {
+                            code: string;
+                            name: string;
+                        }[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        max_languages: number;
                         niches: {
                             id: number;
                             name: string;
                         }[];
                         max_niches: number;
                         platforms: string[];
+                        min_platforms: number;
                     };
                 };
             };
@@ -8680,7 +8710,9 @@ export interface operations {
     "v1.join.cities": {
         parameters: {
             query: {
-                q: string;
+                /** @description A two-letter code from GET /join/options. */
+                country: string;
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -8726,7 +8758,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["JoinRequest"];
+                "application/json": components["schemas"]["JoinRequest"];
             };
         };
         responses: {
@@ -8768,6 +8800,8 @@ export interface operations {
                     name: string;
                     /** Format: email */
                     email: string;
+                    /** @description From GET /join/cities, in one of the countries of GET /join/options. */
+                    city_id: number;
                     /** @description The code of the brand whose link they came with (`/join/brand?from=…`); an unknown one is ignored. */
                     from?: string | null;
                 };
@@ -8797,7 +8831,7 @@ export interface operations {
             };
         };
     };
-    "v1.join.brand.verify": {
+    "v1.join.verify": {
         parameters: {
             query?: never;
             header?: never;
@@ -8826,6 +8860,97 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.request.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        born_on: string | null;
+                        city: {
+                            id: number;
+                            name: string;
+                            country_code: string | null;
+                        } | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                        }[];
+                        languages: string[];
+                        niche_ids: number[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.me.request.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description From GET /join/cities, in one of the countries of GET /join/options. */
+                    city_id: number;
+                    /**
+                     * Format: date
+                     * @description Only our team sees it. Members are 18 or older.
+                     */
+                    born_on: string;
+                    socials: {
+                        /** @enum {string} */
+                        platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
+                        username: string;
+                    }[];
+                    niche_ids: number[];
+                    /** @description The languages they make content in. */
+                    languages: ("ar" | "hy" | "az" | "eu" | "be" | "bn" | "bs" | "bg" | "ca" | "zh" | "hr" | "cs" | "da" | "nl" | "en" | "et" | "fi" | "fr" | "gl" | "ka" | "de" | "el" | "he" | "hi" | "hu" | "is" | "id" | "ga" | "it" | "ja" | "kk" | "ko" | "lv" | "lt" | "lb" | "mk" | "ms" | "mt" | "no" | "fa" | "pl" | "pt" | "ro" | "ru" | "sr" | "sk" | "sl" | "es" | "sw" | "sv" | "tl" | "ta" | "th" | "tr" | "uk" | "ur" | "uz" | "vi" | "cy")[];
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

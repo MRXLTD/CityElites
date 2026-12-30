@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { cx } from '../cx';
+import { playsAsPicture, useStill } from './Film';
 
 export interface MarqueeProps {
   /** The phrases, in order; they scroll past endlessly. */
@@ -9,15 +9,6 @@ export interface MarqueeProps {
   className?: string;
 }
 
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/**
- * iPhones and iPads (every browser there is Safari's engine) may lay their own
- * player over a video that never asked for controls. The same clip as a picture
- * plays there too, silent and endless, and has no player (user report 2026-12-24).
- */
-const playsAsPicture = () => typeof navigator !== 'undefined' && navigator.vendor.startsWith('Apple') && navigator.maxTouchPoints > 0;
-
 /**
  * A full-width strip of uppercase phrases scrolling right to left over a
  * looping video (the Rawtracks "text marquee, video background" section).
@@ -26,14 +17,7 @@ const playsAsPicture = () => typeof navigator !== 'undefined' && navigator.vendo
  * reduced motion nothing moves and the video stays on its first frame.
  */
 export function Marquee({ items, videoSrc, className }: MarqueeProps) {
-  const [still, setStill] = useState(reducedMotion);
-  useEffect(() => {
-    const q = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!q) return;
-    const on = () => setStill(q.matches);
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
-  }, []);
+  const still = useStill();
 
   const run = (copy: number) => (
     <ul key={copy} className="ch-marquee-run" aria-hidden={copy > 0 || undefined}>

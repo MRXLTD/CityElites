@@ -197,7 +197,7 @@ class FirstSetupTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($admin)->post(route('admin.membership.decline', $request), ['reason' => config('membership.decline_reasons.business')])->assertSessionHas('admin_success');
-        Mail::assertSent(MembershipDecision::class, fn ($m) => $m->hasTo($user->email) && str_contains($m->render(), 'Get support'));
+        Mail::assertSent(MembershipDecision::class, fn ($m) => $m->hasTo($user->email) && str_contains($m->render(), 'apply again from'));
         Sanctum::actingAs($user->fresh());
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('declined', config('membership.decline_reasons.business'))->assertJsonPath('brand_waiting', false);
         $this->postJson('/api/v1/support/suspended', ['message' => 'Here is our registration.'])->assertSuccessful();

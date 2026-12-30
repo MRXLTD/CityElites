@@ -10,17 +10,19 @@ namespace App\Support;
 final class AppSettings
 {
     /**
-     * key => [label, help, type, default (as written in .env)].
+     * key => [label, help, type, default (as written in .env), min (of a number; 1 when not given)].
      *
-     * @var array<string, array{label: string, help: string, type: string, default: string}>
+     * @var array<string, array{label: string, help: string, type: string, default: string, min?: int}>
      */
     public const RULES = [
         'DESCRIPTION_MIN_LENGTH' => ['label' => 'Shortest description (characters)', 'help' => 'For descriptions, briefs and rewards.', 'type' => 'int', 'default' => '30'],
         'DESCRIPTION_MAX_LENGTH' => ['label' => 'Longest description (characters)', 'help' => 'For descriptions and briefs (a reward may have 1,000).', 'type' => 'int', 'default' => '500'],
-        'EARLY_ACCESS_CITY_ELITE' => ['label' => 'City Elite see new invitations (hours before everyone else)', 'help' => 'Everyone else sees an invitation this many hours after it was published, or two days before its first date if that is sooner. 0 in all three: everybody at once.', 'type' => 'int', 'default' => '24'],
-        'EARLY_ACCESS_CLUB' => ['label' => 'Club members see them (hours before everyone else)', 'help' => 'Not more than City Elite.', 'type' => 'int', 'default' => '12'],
-        'EARLY_ACCESS_INSIDER' => ['label' => 'Insiders see them (hours before everyone else)', 'help' => 'Not more than Club.', 'type' => 'int', 'default' => '6'],
+        'EARLY_ACCESS_CITY_ELITE' => ['label' => 'City Elite see new invitations (hours before everyone else)', 'help' => 'Everyone else sees an invitation this many hours after it was published, or two days before its first date if that is sooner. 0 in all three: everybody at once.', 'type' => 'int', 'default' => '24', 'min' => 0],
+        'EARLY_ACCESS_CLUB' => ['label' => 'Club members see them (hours before everyone else)', 'help' => 'Not more than City Elite.', 'type' => 'int', 'default' => '12', 'min' => 0],
+        'EARLY_ACCESS_INSIDER' => ['label' => 'Insiders see them (hours before everyone else)', 'help' => 'Not more than Club.', 'type' => 'int', 'default' => '6', 'min' => 0],
         'COLLAB_AUTO_RELEASE_DAYS' => ['label' => 'Silence approves after (days)', 'help' => 'A delivery the brand never answers completes by itself.', 'type' => 'int', 'default' => '7'],
+        'JOIN_COUNTRIES' => ['label' => 'Countries people can join from', 'help' => 'Two-letter codes, comma-separated, in the order the form lists them: LV,EE,LT,FI. Empty: every country.', 'type' => 'text', 'default' => 'LV,EE,LT,FI'],
+        'ASK_AGAIN_MONTHS' => ['label' => 'A declined applicant may ask again after (months)', 'help' => 'The declined page names the date, and they are told once when it has come. 0: at once.', 'type' => 'int', 'default' => '3', 'min' => 0],
         'SOCIALS_ENABLED' => ['label' => 'Follower crawler', 'help' => 'Counts followers on public pages, daily and after a handle changes.', 'type' => 'bool', 'default' => 'true'],
         'SOCIALS_PROXY_PLATFORMS' => ['label' => 'Platforms crawled through the proxy', 'help' => 'Comma-separated: instagram,x. Empty turns those two off.', 'type' => 'text', 'default' => 'instagram,x'],
         'SEVERAL_BRANDS' => ['label' => 'Several brands with one login', 'help' => 'Brands can open another brand and change between them (Your brands), and somebody can be in the teams of several. Off: one login, one brand.', 'type' => 'bool', 'default' => 'false'],

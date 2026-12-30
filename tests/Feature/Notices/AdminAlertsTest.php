@@ -9,7 +9,9 @@ use App\Domain\Notices\NoticeKind;
 use App\Mail\AdminNoticeMail;
 use App\Mail\SupportTicketMail;
 use App\Models\BrandProfile;
+use App\Domain\Membership\MembershipService;
 use App\Models\ContentNiche;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -44,10 +46,11 @@ class AdminAlertsTest extends TestCase
         $suspended = $this->makeUser('admin', ['admin_role' => 'owner', 'suspended_at' => now()]);
 
         $niche = ContentNiche::query()->firstOrCreate(['slug' => 'food'], ['name' => 'Food', 'sort_order' => 1]);
-        $this->postJson('/api/v1/join', [
-            'name' => 'Elena Berzina', 'email' => 'elena@example.test', 'city' => 'Riga', 'born_on' => '1995-03-14', 'niche_ids' => [$niche->id],
-            'socials' => [['platform' => 'instagram', 'username' => 'elena']],
-        ])->assertSuccessful();
+        $riga = Location::forceCreate(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'population' => 1, 'latitude' => 57, 'longitude' => 24, 'provider' => 'test', 'external_id' => 'riga']);
+        app(MembershipService::class)->submit([
+            'name' => 'Elena Berzina', 'email' => 'elena@example.test', 'city_id' => $riga->id, 'born_on' => '1995-03-14', 'niche_ids' => [$niche->id], 'languages' => ['lv'],
+            'socials' => [['platform' => 'instagram', 'username' => 'elena'], ['platform' => 'x', 'username' => 'elena']],
+        ]);
         Mail::assertSent(AdminNoticeMail::class, function (AdminNoticeMail $mail) {
             $html = $mail->render();
             $this->assertStringContainsString('/admin/membership/', $html);

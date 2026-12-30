@@ -60,14 +60,13 @@
                     </div>
                     <div class="card-body border-top">
                         <strong>Niches:</strong> {{ $niches->implode(', ') ?: '—' }}
+                        @if (! empty($r->details['languages']))<div class="mt-1"><strong>Languages:</strong> {{ \App\Domain\Identity\Languages::named($r->details['languages']) }}</div>@endif
                         @if ($r->proof_path)
                             <div class="mt-3">
                                 <a href="{{ route('admin.membership.proof', $r) }}" target="_blank" rel="noopener noreferrer">
                                     <img src="{{ route('admin.membership.proof', $r) }}" alt="Audience statistics screenshot" class="img-fluid rounded border" style="max-height: 360px;">
                                 </a>
                             </div>
-                        @else
-                            <div class="text-secondary mt-2">No audience screenshot attached.</div>
                         @endif
                     </div>
                 </div>
@@ -81,7 +80,7 @@
                     <div class="card-body d-flex flex-column gap-3">
                         <form method="POST" action="{{ route('admin.membership.approve', $r) }}">
                             @csrf
-                            <button class="btn btn-success w-100" type="submit"><i class="ti ti-check"></i> {{ $r->user ? 'Approve' : 'Approve and send the card' }}</button>
+                            <button class="btn btn-success w-100" type="submit"><i class="ti ti-check"></i> {{ $r->isCreator() ? 'Approve and send the card' : 'Approve' }}</button>
                         </form>
 
                         <form method="POST" action="{{ route('admin.membership.waitlist', $r) }}" class="d-flex flex-column gap-2">
@@ -111,6 +110,11 @@
                     <div class="card-body">
                         <p class="mb-1">{{ ucfirst($r->status) }} by {{ $r->reviewer?->name ?? 'an admin' }} @if ($r->reviewed_at)on @include('admin.partials.when', ['at' => $r->reviewed_at])@endif.</p>
                         @if ($r->decision_reason)<p class="text-secondary">{{ $r->decision_reason }}</p>@endif
+                        @if ($r->status === 'declined')
+                            @if ($r->welcomed_again_at)<p class="mb-1">Told that they are welcome to apply again @include('admin.partials.when', ['at' => $r->welcomed_again_at]).</p>
+                            @elseif ($r->ask_again_at)<p class="mb-1">They may ask again from {{ $r->ask_again_at->format('d.m.Y') }}, and are told so once on that day.</p>
+                            @elseif ($r->user)<p class="mb-1">They have asked again since.</p>@endif
+                        @endif
                         @if ($r->status === 'approved' && ! $r->accepted_at)
                             <form method="POST" action="{{ route('admin.membership.resend', $r) }}">@csrf<button class="btn btn-outline-secondary" type="submit">Create the account and send the welcome</button></form>
                         @elseif ($r->accepted_at)
@@ -139,7 +143,7 @@
                 </form>
             </div>
 
-            <form method="POST" action="{{ route('admin.membership.destroy', $r) }}" class="mt-3" onsubmit="return confirm('Delete this request and its screenshot? An account it created stays.')">
+            <form method="POST" action="{{ route('admin.membership.destroy', $r) }}" class="mt-3" onsubmit="return confirm('{{ $r->user && ! $r->user->isApproved() ? 'Delete this request and the account that waits for it?' : 'Delete this request? The member’s account stays.' }}')">
                 @csrf @method('DELETE')
                 <button class="btn btn-outline-danger w-100" type="submit"><i class="ti ti-trash me-1"></i> Delete request</button>
             </form>

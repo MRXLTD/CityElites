@@ -190,7 +190,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await rui.reload();
     await rui.getByText(/As soon as your brand is approved/).waitFor({ state: 'detached' });
     await go(rui, '/');
-    await rui.getByRole('heading', { name: /^Welcome to/ }).waitFor();
+    await rui.getByRole('heading', { name: /^Welcome, / }).waitFor();
     await shot(rui, 'setup-19-welcome');
     await rui.getByRole('button', { name: 'Let’s begin' }).click();
     await rui.getByRole('heading', { name: 'Casa Verde' }).waitFor();

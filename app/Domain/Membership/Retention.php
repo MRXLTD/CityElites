@@ -3,6 +3,7 @@
 namespace App\Domain\Membership;
 
 use App\Domain\Collaboration\DeliveryItem;
+use App\Domain\Collaboration\Removal;
 use App\Domain\Trust\Report;
 use App\Models\CancelledCard;
 use App\Models\ContactMessage;
@@ -50,6 +51,10 @@ final class Retention
         CancelledCard::query()->where('cancelled_at', '<', now()->subYears(self::CANCELLED_YEARS))->where('email', '!=', '')
             ->update(['name' => 'A former member', 'email' => '', 'username' => null, 'reason' => null]);
         self::deleteApplications(MembershipRequest::query()->whereNull('user_id')->whereIn('status', ['declined', 'waitlisted'])->where('reviewed_at', '<', now()->subYears(self::APPLICATION_YEARS)));
+        // Somebody whose account waited for that answer goes with it.
+        MembershipRequest::query()->whereNotNull('user_id')->where('status', 'declined')->where('reviewed_at', '<', now()->subYears(self::APPLICATION_YEARS))->with('user.brandProfile')->get()
+            ->filter(fn (MembershipRequest $r) => $r->user && $r->user->membershipRequest()?->is($r) && ($r->user->brandProfile ? $r->user->brandProfile->declined_at !== null : ! $r->user->isApproved()))
+            ->each(fn (MembershipRequest $r) => app(Removal::class)->user($r->user));
         ContactMessage::query()->where('created_at', '<', now()->subYears(self::CONTACT_YEARS))->delete();
         Report::query()->where('decided_at', '<', now()->subYears(self::REPORT_YEARS))->delete();
         DB::table('login_codes')->where('created_at', '<', now()->subDays(30))->delete();

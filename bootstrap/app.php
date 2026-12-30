@@ -39,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
         $schedule->command('collaborations:send-reminders')->dailyAt('09:00');
         $schedule->command('members:sweep-paused')->dailyAt('10:00');
+        $schedule->command('membership:ask-again')->hourly()->withoutOverlapping();
         // Emails and alerts (config/notices.php): unread messages, new invitations, the week's overview.
         $schedule->command('messages:email-unread')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('invitations:announce')->everyTenMinutes()->withoutOverlapping();

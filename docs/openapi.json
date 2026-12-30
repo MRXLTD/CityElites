@@ -12487,7 +12487,7 @@
         "/join/options": {
             "get": {
                 "operationId": "v1.join.options",
-                "description": "Niches and limits for the request form.",
+                "description": "What the forms offer: countries, languages, niches, platforms, and their limits.",
                 "summary": "Join options",
                 "tags": [
                     "Join"
@@ -12500,6 +12500,45 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "countries": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "max_languages": {
+                                            "type": "integer"
+                                        },
                                         "niches": {
                                             "type": "array",
                                             "items": {
@@ -12526,36 +12565,56 @@
                                             "items": {
                                                 "type": "string"
                                             }
+                                        },
+                                        "min_platforms": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
+                                        "countries",
+                                        "languages",
+                                        "max_languages",
                                         "niches",
                                         "max_niches",
-                                        "platforms"
+                                        "platforms",
+                                        "min_platforms"
                                     ]
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": []
             }
         },
         "/join/cities": {
             "get": {
                 "operationId": "v1.join.cities",
-                "description": "For the request form, while somebody types: names that begin like `q`, the largest city first.",
+                "description": "For the forms, while somebody types: names in that country that begin like\n`q`, the largest city first. Without `q`: its largest cities.",
                 "summary": "Find a city",
                 "tags": [
                     "Join"
                 ],
                 "parameters": [
                     {
-                        "name": "q",
+                        "name": "country",
                         "in": "query",
                         "required": true,
+                        "description": "A two-letter code from GET /join/options.",
                         "schema": {
                             "type": "string",
                             "minLength": 2,
+                            "maxLength": 2
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "maxLength": 100
                         }
                     }
@@ -12623,13 +12682,14 @@
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
-                }
+                },
+                "security": []
             }
         },
         "/join": {
             "post": {
                 "operationId": "v1.join.store",
-                "description": "Always answers 202, whether the request was stored or the address\nalready has an account or an open request, so nobody can probe who is a\nmember. Five requests an hour per address.",
+                "description": "A creator's request. Emails a 6-digit code to confirm the address;\nnothing is stored until it is entered (POST /join/verify). Always answers\n202, the same for any address (one that already has an account gets a\nlogin code), so nobody can probe who is a member.",
                 "summary": "Request membership",
                 "tags": [
                     "Join"
@@ -12637,7 +12697,7 @@
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "multipart/form-data": {
+                        "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/JoinRequest"
                             }
@@ -12678,13 +12738,14 @@
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
-                }
+                },
+                "security": []
             }
         },
         "/join/brand": {
             "post": {
                 "operationId": "v1.join.brand",
-                "description": "Emails a 6-digit code to confirm the address; nothing is stored until\nit is entered (POST /join/brand/verify). Always answers 202, the same for\nany address (one that already has an account gets a login code).",
+                "description": "As Request membership, for a brand: the code opens its account, and the\nfirst setup follows.",
                 "summary": "Register a brand",
                 "tags": [
                     "Join"
@@ -12712,6 +12773,10 @@
                                         "format": "email",
                                         "maxLength": 255
                                     },
+                                    "city_id": {
+                                        "type": "integer",
+                                        "description": "From GET /join/cities, in one of the countries of GET /join/options."
+                                    },
                                     "from": {
                                         "type": [
                                             "string",
@@ -12724,7 +12789,8 @@
                                 "required": [
                                     "business_name",
                                     "name",
-                                    "email"
+                                    "email",
+                                    "city_id"
                                 ]
                             }
                         }
@@ -12764,14 +12830,15 @@
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
-                }
+                },
+                "security": []
             }
         },
-        "/join/brand/verify": {
+        "/join/verify": {
             "post": {
-                "operationId": "v1.join.brand.verify",
-                "description": "Opens the brand account and signs in (as Log in; `device_name` for a\nbearer token). Five wrong tries spend the code.",
-                "summary": "Confirm a brand's email",
+                "operationId": "v1.join.verify",
+                "description": "Opens the account and signs in (as Log in; `device_name` for a bearer\ntoken). Five wrong tries spend the code.",
+                "summary": "Confirm the email",
                 "tags": [
                     "Join"
                 ],
@@ -12854,6 +12921,300 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/me/request": {
+            "get": {
+                "operationId": "v1.me.request.show",
+                "description": "A creator's last request, to look over before they ask again.",
+                "summary": "What I asked with",
+                "tags": [
+                    "Join"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "city": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "country_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "country_code"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username"
+                                                ]
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "name",
+                                        "born_on",
+                                        "city",
+                                        "socials",
+                                        "languages",
+                                        "niche_ids"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.me.request.store",
+                "description": "Once `ask_again_at` has passed. A creator sends the form once more (the\nfields of Request membership, without the email); a brand sends nothing\nand goes through its first setup again.",
+                "summary": "Ask again",
+                "tags": [
+                    "Join"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 255
+                                    },
+                                    "city_id": {
+                                        "type": "integer",
+                                        "description": "From GET /join/cities, in one of the countries of GET /join/options."
+                                    },
+                                    "born_on": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "Only our team sees it. Members are 18 or older."
+                                    },
+                                    "socials": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "platform": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "instagram",
+                                                        "tiktok",
+                                                        "youtube",
+                                                        "facebook",
+                                                        "x"
+                                                    ]
+                                                },
+                                                "username": {
+                                                    "type": "string",
+                                                    "maxLength": 60
+                                                }
+                                            },
+                                            "required": [
+                                                "platform",
+                                                "username"
+                                            ]
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 5,
+                                        "uniqueItems": true
+                                    },
+                                    "niche_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "uniqueItems": true
+                                    },
+                                    "languages": {
+                                        "type": "array",
+                                        "description": "The languages they make content in.",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "ar",
+                                                "hy",
+                                                "az",
+                                                "eu",
+                                                "be",
+                                                "bn",
+                                                "bs",
+                                                "bg",
+                                                "ca",
+                                                "zh",
+                                                "hr",
+                                                "cs",
+                                                "da",
+                                                "nl",
+                                                "en",
+                                                "et",
+                                                "fi",
+                                                "fr",
+                                                "gl",
+                                                "ka",
+                                                "de",
+                                                "el",
+                                                "he",
+                                                "hi",
+                                                "hu",
+                                                "is",
+                                                "id",
+                                                "ga",
+                                                "it",
+                                                "ja",
+                                                "kk",
+                                                "ko",
+                                                "lv",
+                                                "lt",
+                                                "lb",
+                                                "mk",
+                                                "ms",
+                                                "mt",
+                                                "no",
+                                                "fa",
+                                                "pl",
+                                                "pt",
+                                                "ro",
+                                                "ru",
+                                                "sr",
+                                                "sk",
+                                                "sl",
+                                                "es",
+                                                "sw",
+                                                "sv",
+                                                "tl",
+                                                "ta",
+                                                "th",
+                                                "tr",
+                                                "uk",
+                                                "ur",
+                                                "uz",
+                                                "vi",
+                                                "cy"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 8,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "city_id",
+                                    "born_on",
+                                    "socials",
+                                    "niche_ids",
+                                    "languages"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -23912,12 +24273,6 @@
             "JoinRequest": {
                 "type": "object",
                 "properties": {
-                    "type": {
-                        "type": "string",
-                        "enum": [
-                            "creator"
-                        ]
-                    },
                     "email": {
                         "type": "string",
                         "format": "email",
@@ -23928,14 +24283,12 @@
                         "minLength": 2,
                         "maxLength": 255
                     },
-                    "city": {
-                        "type": "string",
-                        "maxLength": 120
+                    "city_id": {
+                        "type": "integer"
                     },
                     "born_on": {
                         "type": "string",
-                        "format": "date",
-                        "description": "Only our team sees it. Members are 18 or older."
+                        "format": "date"
                     },
                     "socials": {
                         "type": "array",
@@ -23962,7 +24315,7 @@
                                 "username"
                             ]
                         },
-                        "minItems": 1,
+                        "minItems": 2,
                         "maxItems": 5,
                         "uniqueItems": true
                     },
@@ -23975,23 +24328,85 @@
                         "maxItems": 4,
                         "uniqueItems": true
                     },
-                    "proof": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "binary",
-                        "contentMediaType": "application/octet-stream",
-                        "description": "Optional: a screenshot of your audience statistics."
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "ar",
+                                "hy",
+                                "az",
+                                "eu",
+                                "be",
+                                "bn",
+                                "bs",
+                                "bg",
+                                "ca",
+                                "zh",
+                                "hr",
+                                "cs",
+                                "da",
+                                "nl",
+                                "en",
+                                "et",
+                                "fi",
+                                "fr",
+                                "gl",
+                                "ka",
+                                "de",
+                                "el",
+                                "he",
+                                "hi",
+                                "hu",
+                                "is",
+                                "id",
+                                "ga",
+                                "it",
+                                "ja",
+                                "kk",
+                                "ko",
+                                "lv",
+                                "lt",
+                                "lb",
+                                "mk",
+                                "ms",
+                                "mt",
+                                "no",
+                                "fa",
+                                "pl",
+                                "pt",
+                                "ro",
+                                "ru",
+                                "sr",
+                                "sk",
+                                "sl",
+                                "es",
+                                "sw",
+                                "sv",
+                                "tl",
+                                "ta",
+                                "th",
+                                "tr",
+                                "uk",
+                                "ur",
+                                "uz",
+                                "vi",
+                                "cy"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "uniqueItems": true
                     }
                 },
                 "required": [
                     "email",
                     "name",
-                    "city",
+                    "city_id",
                     "born_on",
                     "socials",
-                    "niche_ids"
+                    "niche_ids",
+                    "languages"
                 ],
                 "title": "JoinRequest"
             },
@@ -25120,7 +25535,7 @@
                     },
                     "approved": {
                         "type": "boolean",
-                        "description": "Reviewed by the team; until then the app only shows that the account is waiting."
+                        "description": "Reviewed by the team; until then the app only shows that the account is under review."
                     },
                     "suspended": {
                         "type": "boolean",
@@ -25149,7 +25564,14 @@
                             "string",
                             "null"
                         ],
-                        "description": "A brand we didn't take: the app shows only this reason, with Get support and Log out."
+                        "description": "Somebody we couldn't take: the app shows only this reason, with Get support and Log out."
+                    },
+                    "ask_again_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "From when they may ask again; null when they may now (POST /me/request), or when nobody declined them."
                     },
                     "welcome": {
                         "type": "boolean",
@@ -25328,6 +25750,7 @@
                     "setup_steps",
                     "brand_waiting",
                     "declined",
+                    "ask_again_at",
                     "welcome",
                     "welcome_back",
                     "profile_complete",

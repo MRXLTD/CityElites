@@ -13,6 +13,7 @@ use App\Mail\AdminNoticeMail;
 use App\Mail\ConfirmCodeMail;
 use App\Mail\ConfirmEmailMail;
 use App\Mail\JoinCodeMail;
+use App\Mail\AskAgainMail;
 use App\Mail\LoginCodeMail;
 use App\Mail\MembershipDecision;
 use App\Mail\MembershipWelcome;
@@ -61,6 +62,7 @@ class EmailDesignTest extends TestCase
             new AdminEmailChangedMail('new@example.test'),
             new MembershipWelcome($user),
             new MembershipDecision($request),
+            new AskAgainMail($request),
             new PausedCardWarningMail($user, now()->addWeek()),
             new SupportReplyMail($contact),
             new SupportTicketMail($ticket, $message, true),

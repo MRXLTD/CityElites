@@ -61,3 +61,5 @@ export { WaySteps } from './components/WaySteps';
 export { FoldRows, type FoldRow } from './components/FoldRows';
 export { StepBars, Stepper } from './components/Stepper';
 export { OfflineNote } from './components/OfflineNote';
+export { Film } from './components/Film';
+export { LogoMark } from './components/LogoMark';
