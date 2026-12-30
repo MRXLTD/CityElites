@@ -21,7 +21,7 @@ class Subscription extends Model
 
     protected function casts(): array
     {
-        return ['live' => 'boolean', 'price_cents' => 'integer', 'renews_at' => 'datetime', 'ends_at' => 'datetime', 'past_due_since' => 'datetime', 'synced_at' => 'datetime'];
+        return ['live' => 'boolean', 'price_cents' => 'integer', 'sale_cents' => 'integer', 'sale_until' => 'datetime', 'renews_at' => 'datetime', 'ends_at' => 'datetime', 'past_due_since' => 'datetime', 'synced_at' => 'datetime'];
     }
 
     public function brand(): BelongsTo
@@ -32,6 +32,22 @@ class Subscription extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function discount(): BelongsTo
+    {
+        return $this->belongsTo(Discount::class);
+    }
+
+    /** What the next payment is, with a discount that runs. */
+    public function pays(): int
+    {
+        return $this->hasSale() ? (int) $this->sale_cents : (int) $this->price_cents;
+    }
+
+    public function hasSale(): bool
+    {
+        return $this->sale_cents !== null && ($this->sale_until === null || $this->sale_until->gt($this->renews_at ?? now()));
     }
 
     /** It exists at Stripe and isn't over. */

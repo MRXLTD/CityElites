@@ -70,12 +70,12 @@ class AdminPlansTest extends TestCase
         $this->assertFalse(Plans::allows($this->brand, Feature::Club));
         $this->assertSame('plans.update', AdminAction::query()->latest('id')->value('action'));
 
-        // The free plan has no price, whatever is sent, and is always there.
-        $form['plans'][$free]['price'] = '5';
+        // The free plan is always there; what happens when it gets a price is in DiscountsTest.
+        unset($form['plans'][$free]['offered']);
         $this->post(route('admin.plans.update'), $form);
         $this->assertSame([0, true], [$this->plan('free')->price_cents, $this->plan('free')->offered]);
         $this->post(route('admin.plans.update'), $this->form(['plus' => ['name' => '']]))->assertSessionHasErrors();
-        $this->post(route('admin.plans.update'), $this->form(['plus' => ['price' => '0']]))->assertSessionHasErrors();
+        $this->post(route('admin.plans.update'), $this->form(['plus' => ['price' => '0.50']]))->assertSessionHasErrors();
         $this->post(route('admin.plans.update'), $this->form(['plus' => ['features' => ['team' => ['limit' => '0']]]]))->assertSessionHasErrors();
     }
 

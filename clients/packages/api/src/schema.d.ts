@@ -2260,7 +2260,9 @@ export interface paths {
          *     features in the same order in every plan. `welcome` is what a new brand
          *     starts with for free. With `from`, the code in the link
          *     of a brand that brings in another one, `referral` says whose it is and how
-         *     many free months both get.
+         *     many free months both get. `sale` is what a new brand pays instead: `off`
+         *     is "20%" or "€10", `months` how many payments it is for (null = all of
+         *     them), `until` the last moment to choose it.
          */
         get: operations["v1.plans"];
         put?: never;
@@ -9758,6 +9760,12 @@ export interface operations {
                                 text: string;
                                 included: boolean;
                             }[];
+                            sale: {
+                                price_cents: number;
+                                off: string;
+                                months: number | null;
+                                until: string | null;
+                            } | null;
                         }[];
                         same: boolean;
                         welcome: {
@@ -9826,6 +9834,10 @@ export interface operations {
                             status: string;
                             renews_at: string | null;
                             ends_at: string | null;
+                            sale: {
+                                price_cents: number;
+                                until: string | null;
+                            } | null;
                             card: string | null;
                         } | null;
                         plans: {
@@ -9838,6 +9850,12 @@ export interface operations {
                                 text: string;
                                 included: boolean;
                             }[];
+                            sale: {
+                                price_cents: number;
+                                off: string;
+                                months: number | null;
+                                until: string | null;
+                            } | null;
                             buyable: boolean;
                             first_charge_at: string | null;
                         }[];
@@ -9947,6 +9965,10 @@ export interface operations {
                             status: string;
                             renews_at: string | null;
                             ends_at: string | null;
+                            sale: {
+                                price_cents: number;
+                                until: string | null;
+                            } | null;
                             card: string | null;
                         } | null;
                         plans: {
@@ -9959,6 +9981,12 @@ export interface operations {
                                 text: string;
                                 included: boolean;
                             }[];
+                            sale: {
+                                price_cents: number;
+                                off: string;
+                                months: number | null;
+                                until: string | null;
+                            } | null;
                             buyable: boolean;
                             first_charge_at: string | null;
                         }[];

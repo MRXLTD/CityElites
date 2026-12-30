@@ -42,15 +42,12 @@
                         @endforeach
                     </tr>
                     <tr>
-                        <th class="text-wrap">Price a month<div class="text-secondary small fw-normal">In euros, without VAT. A new price is for those who choose the plan from now on.</div></th>
+                        <th class="text-wrap">Price a month<div class="text-secondary small fw-normal">In euros, without VAT. A new price is for those who choose the plan from now on. One plan can cost nothing.</div></th>
                         @foreach ($plans as $plan)
                             <td>
-                                @if ($plan->isFree())
-                                    €0
-                                @else
-                                    <div class="input-group"><span class="input-group-text">€</span><input type="number" step="0.01" min="1" max="10000" name="plans[{{ $plan->id }}][price]" value="{{ old("plans.{$plan->id}.price", rtrim(rtrim(number_format($plan->price_cents / 100, 2, '.', ''), '0'), '.')) }}" required class="form-control" aria-label="{{ $plan->name }}: price a month"></div>
+                                    <div class="input-group"><span class="input-group-text">€</span><input type="number" step="0.01" min="0" max="10000" name="plans[{{ $plan->id }}][price]" value="{{ old("plans.{$plan->id}.price", rtrim(rtrim(number_format($plan->price_cents / 100, 2, '.', ''), '0'), '.')) }}" required class="form-control" aria-label="{{ $plan->name }}: price a month"></div>
                                     @if ($oldPrices[$plan->id] ?? 0)<div class="text-secondary small mt-1">{{ $oldPrices[$plan->id] }} {{ $oldPrices[$plan->id] === 1 ? 'brand pays' : 'brands pay' }} an earlier price.</div>@endif
-                                @endif
+                                    @if ($plan->isFree())<div class="text-secondary small mt-1">With a price, no plan is free any more: brands on it keep it for another month, then they have to choose one. Everything they have stays.</div>@endif
                             </td>
                         @endforeach
                     </tr>
@@ -68,7 +65,7 @@
                     </tr>
                     <tr>
                         <th class="text-wrap">Brands on it now</th>
-                        @foreach ($plans as $plan)<td>{{ $on[$plan->id] ?? 0 }}</td>@endforeach
+                        @foreach ($plans as $plan)<td>{{ $on[$plan->id] ?? 0 }}@if ($loop->first && ($on[0] ?? 0))<div class="text-secondary small">{{ $on[0] }} without a plan</div>@endif</td>@endforeach
                     </tr>
                     @foreach ($features as $feature)
                         <tr>
@@ -104,13 +101,15 @@
         @unless ($plan->isFree())<form method="POST" action="{{ route('admin.plans.destroy', $plan) }}" id="remove-{{ $plan->id }}">@csrf @method('DELETE')</form>@endunless
     @endforeach
 
+    @include('admin.plans.discounts')
+
     <div class="row row-cards">
         <div class="col-lg-6">
             <form method="POST" action="{{ route('admin.plans.options') }}" class="card mb-4">
                 @csrf
                 <div class="card-header"><h3 class="card-title">Free months</h3></div>
                 <div class="card-body">
-                    @foreach (['welcome' => ['A new brand', 'From the day we let it in, without a card. Then it is on '.$plans->first()->name.', unless it chooses a plan.'], 'referral' => ['Bringing in a business', 'For both, once the new one has paid for the first time. Who pays already keeps their own plan for the free time.']] as $key => [$title, $hint])
+                    @foreach (['welcome' => ['A new brand', 'From the day we let it in, without a card. Then '.($plans->first()->isFree() ? 'it is on '.$plans->first()->name.', unless it chooses a plan.' : 'it has to choose a plan.')], 'referral' => ['Bringing in a business', 'For both, once the new one has paid for the first time. Who pays already keeps their own plan for the free time.']] as $key => [$title, $hint])
                         <div class="{{ $loop->last ? '' : 'mb-4' }}">
                             <div class="fw-bold">{{ $title }}</div>
                             <div class="text-secondary small mb-2">{{ $hint }}</div>
@@ -130,7 +129,7 @@
         </div>
 
         <div class="col-lg-6">
-            <form method="POST" action="{{ route('admin.plans.connect') }}" class="card mb-4">
+            <form method="POST" action="{{ route('admin.plans.connect') }}" class="card mb-4" onsubmit="return !/_live_/.test(this.secret.value) || confirm('Switch to real payments? Brands are charged from now on. Subscriptions and invoices made with the test account are removed here.');">
                 @csrf
                 <div class="card-header">
                     <h3 class="card-title">Payments with Stripe</h3>
@@ -138,7 +137,7 @@
                 </div>
                 <div class="card-body">
                     @if ($connected)
-                        <p>{{ $connected['live'] ? 'Brands can pay.' : 'Everything works as it will later, but no money moves: pay with the card number 4242 4242 4242 4242. Paste the live key here when you are ready; what was tried out goes then.' }}</p>
+                        <p>{{ $connected['live'] ? 'Brands can pay.' : 'Everything works as it will later, but no money moves: pay with the card number 4242 4242 4242 4242. A payment that is declined: 4000 0000 0000 0341. When you are ready for real payments, paste the live key (sk_live_…) here: plans, prices and discounts are set up in the live account by themselves, and what was tried out goes.' }}</p>
                     @else
                         <p>Until Stripe is connected, plans are shown and nobody can pay for one. Paste the secret key of your account (Stripe → Developers → API keys). Products, prices, the invoice pages and the messages back to us are then set up by themselves.</p>
                     @endif

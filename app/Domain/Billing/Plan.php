@@ -13,6 +13,9 @@ class Plan extends Model
 {
     public const MAX = 6;
 
+    /** Never the short name of a real one. */
+    private const NONE = 'none';
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -37,6 +40,27 @@ class Plan extends Model
         return $this->price_cents === 0;
     }
 
+    /**
+     * Where a brand is that pays nothing while every plan has a price (user
+     * decision 2026-12-30: the free one may get one). What it has stays, and it
+     * can finish its first setup; anything new needs a plan.
+     */
+    public static function none(): self
+    {
+        $features = [];
+        foreach (Feature::cases() as $f) {
+            $one = in_array($f, [Feature::Locations, Feature::Team], true);
+            $features[$f->value] = ['on' => $one, 'limit' => $one ? 1 : null];
+        }
+
+        return new self(['slug' => self::NONE, 'name' => 'No plan', 'price_cents' => 0, 'features' => $features, 'offered' => false]);
+    }
+
+    public function isNone(): bool
+    {
+        return $this->slug === self::NONE;
+    }
+
     public function includes(Feature $feature): bool
     {
         return (bool) ($this->features[$feature->value]['on'] ?? true);
@@ -48,6 +72,12 @@ class Plan extends Model
         $limit = $this->features[$feature->value]['limit'] ?? null;
 
         return $limit === null || ! $feature->isCounted() ? null : (int) $limit;
+    }
+
+    /** Why something more isn't possible. */
+    public function refusal(Feature $feature): string
+    {
+        return $this->isNone() ? 'This isn’t possible while your brand is without a plan.' : $feature->refusal((string) $this->name, $this->limit($feature));
     }
 
     /** Whether it leaves nothing out. */

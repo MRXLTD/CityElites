@@ -11,6 +11,7 @@ use App\Support\Options;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * A brand's subscription. Stripe holds the truth: after every change, and for
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Billing
 {
-    public function __construct(private readonly Stripe $stripe) {}
+    public function __construct(private readonly Stripe $stripe, private readonly Discounts $discounts) {}
 
     /** Whether a plan can be paid for at all. */
     public function isOpen(): bool
@@ -51,6 +52,8 @@ class Billing
                 }
             }
             $code = (string) $brand->user->code;
+            $first = $this->firstCharge($brand, $plan);
+            $discount = Discounts::forBrand($brand, $plan);
             $session = $this->stripe->post('checkout/sessions', [
                 'mode' => 'subscription',
                 'customer' => $subscription->stripe_customer_id,
@@ -63,13 +66,25 @@ class Billing
                 'tax_id_collection' => ['enabled' => true],
                 'customer_update' => ['name' => 'auto', 'address' => 'auto'],
                 'automatic_tax' => ['enabled' => (bool) config('services.stripe.tax')],
-                'subscription_data' => array_filter(['metadata' => ['brand' => $code], 'trial_end' => $this->firstCharge($brand, $plan)?->timestamp]),
+                ...($discount === null ? [] : [
+                    'discounts' => [['coupon' => $this->discounts->coupon($discount, $discount->lasts($first ?? now()))]],
+                    'custom_text' => ['submit' => ['message' => self::agreed($plan, $discount, $first ?? now())]],
+                ]),
+                'subscription_data' => array_filter(['metadata' => ['brand' => $code], 'trial_end' => $first?->timestamp]),
                 'metadata' => ['brand' => $code],
             ]);
             $subscription->forceFill(['checkout_id' => $session['id']])->save();
 
             return (string) $session['url'];
         });
+    }
+
+    /** What they agree to, in full: Stripe only says for how many months the discount is, free ones included. */
+    private static function agreed(Plan $plan, Discount $discount, Carbon $first): string
+    {
+        $price = Plan::money($discount->price($plan->price_cents)).' a month from '.$first->format('d.m.Y');
+
+        return $discount->months === null ? "{$price}, without VAT." : "{$price}. From ".$first->copy()->addMonthsNoOverflow($discount->months)->format('d.m.Y').' it’s '.Plan::money($plan->price_cents).' a month. Prices are without VAT.';
     }
 
     /** When the first month is paid: after the free time. Stripe wants at least two days' notice. */
@@ -102,12 +117,16 @@ class Billing
         $has = $this->running($brand);
 
         return $this->ask(function () use ($brand, $plan, $has) {
+            // One they have and that is for this plan too goes on by itself.
+            $discount = Discounts::forBrand($brand, $plan);
+            $new = $discount !== null && ! ($has->hasSale() && $discount->id === $has->discount_id) ? $discount : null;
             // Paid for already, and only given back for later: nothing more to pay.
             $kept = PlanGrant::query()->where('brand_profile_id', $brand->id)->where('reason', 'paid')->where('plan_id', $plan->id)->where('ends_at', '>', now())->first();
             if ($plan->price_cents > (int) $has->price_cents && $has->status !== 'trialing' && $kept === null) {
                 return $this->portal($brand, [
                     'type' => 'subscription_update_confirm',
-                    'subscription_update_confirm' => ['subscription' => $has->stripe_subscription_id, 'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripe_price_id, 'quantity' => 1]]],
+                    'subscription_update_confirm' => ['subscription' => $has->stripe_subscription_id, 'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripe_price_id, 'quantity' => 1]],
+                        ...($new === null ? [] : ['discounts' => [['coupon' => $this->discounts->coupon($new, $new->lasts(now()))]]])],
                     'after_completion' => ['type' => 'redirect', 'redirect' => ['return_url' => self::page().'?changed=1']],
                 ], 'stripe.portal_change');
             }
@@ -116,6 +135,7 @@ class Billing
                 'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripe_price_id]],
                 'proration_behavior' => 'none',
                 'cancel_at_period_end' => false,
+                ...($new === null ? [] : ['discounts' => [['coupon' => $this->discounts->coupon($new, $new->lasts($has->renews_at ?? now()))]]]),
             ]);
             if ($kept !== null) {
                 $kept->delete();
@@ -190,7 +210,12 @@ class Billing
 
         return $this->ask(function () use ($brand, $has, $months, $reason, $by, $note, $fromBrandId) {
             $from = $has->renews_at;
+            // Payments that wait take their discount along.
+            $left = $has->hasSale() && $has->sale_until && $has->discount ? max(1, (int) round($from->diffInMonths($has->sale_until))) : null;
             $this->stripe->post("subscriptions/{$has->stripe_subscription_id}", ['trial_end' => $from->copy()->addMonthsNoOverflow($months)->timestamp, 'proration_behavior' => 'none']);
+            if ($left !== null) {
+                $this->discounts->put($has, $has->discount, $left, $from->copy()->addMonthsNoOverflow($months));
+            }
             $this->sync($brand);
 
             return Plans::grant($brand, $has->plan, $months, $reason, $by, $note, $fromBrandId, $from);
@@ -204,7 +229,7 @@ class Billing
         if (! $row?->stripe_customer_id) {
             return $row;
         }
-        $all = $this->stripe->get('subscriptions', ['customer' => $row->stripe_customer_id, 'status' => 'all', 'limit' => 20, 'expand' => ['data.default_payment_method', 'data.customer.invoice_settings.default_payment_method']])['data'] ?? [];
+        $all = $this->stripe->get('subscriptions', ['customer' => $row->stripe_customer_id, 'status' => 'all', 'limit' => 20, 'expand' => ['data.discounts.source.coupon', 'data.default_payment_method', 'data.customer.invoice_settings.default_payment_method']])['data'] ?? [];
         $price = fn (array $s) => (int) ($s['items']['data'][0]['price']['unit_amount'] ?? 0);
         $going = array_values(array_filter($all, fn (array $s) => in_array($s['status'], ['active', 'trialing', 'past_due', 'unpaid', 'paused'], true)));
         if (count($going) > 1) {
@@ -223,24 +248,60 @@ class Billing
         $periodEnd = $time($item['current_period_end'] ?? $s['current_period_end'] ?? null);
         $method = is_array($s['default_payment_method'] ?? null) ? $s['default_payment_method'] : ($s['customer']['invoice_settings']['default_payment_method'] ?? null);
         $product = $item['price']['product'] ?? null;
+        $plan = Plan::query()->where('stripe_product_id', is_array($product) ? $product['id'] : $product)->first();
+        $next = $s['status'] === 'trialing' ? $time($s['trial_end'] ?? null) ?? $periodEnd : $periodEnd;
+        $sale = $this->sale($s, $plan, $price($s), $next);
         $row->forceFill([
-            'plan_id' => Plan::query()->where('stripe_product_id', is_array($product) ? $product['id'] : $product)->value('id') ?? $row->plan_id,
+            'plan_id' => $plan->id ?? $row->plan_id,
             'live' => (bool) ($s['livemode'] ?? false),
             'stripe_subscription_id' => $s['id'],
             'stripe_item_id' => $item['id'] ?? null,
             'checkout_id' => null,
             'status' => $s['status'],
             'price_cents' => $price($s),
+            'discount_id' => $sale['discount']->id ?? null,
+            'sale_cents' => $sale['cents'] ?? null,
+            'sale_until' => $sale['until'] ?? null,
             // While nothing is charged yet, the first payment is due when that time is over.
-            'renews_at' => $s['status'] === 'trialing' ? $time($s['trial_end'] ?? null) ?? $periodEnd : $periodEnd,
+            'renews_at' => $next,
             'ends_at' => $time($s['ended_at'] ?? null) ?? $time($s['cancel_at'] ?? null) ?? (($s['cancel_at_period_end'] ?? false) ? $periodEnd : null),
             'past_due_since' => $s['status'] === 'past_due' ? ($row->past_due_since ?? now()) : null,
             'card_brand' => is_array($method) ? ($method['card']['brand'] ?? $method['type'] ?? null) : null,
             'card_last4' => is_array($method) ? ($method['card']['last4'] ?? $method['sepa_debit']['last4'] ?? null) : null,
             'synced_at' => now(),
         ])->save();
+        if (isset($sale['discount'])) {
+            Discounts::used($sale['discount'], $brand);
+        }
 
-        return $row->load('plan');
+        return $row->load('plan', 'discount');
+    }
+
+    /**
+     * The discount on a subscription: ours, or one put on by hand at Stripe.
+     *
+     * @param  array<string, mixed>  $s
+     * @return array{discount: Discount|null, cents: int, until: Carbon|null}|null
+     */
+    private function sale(array $s, ?Plan $plan, int $price, ?Carbon $next): ?array
+    {
+        $on = $s['discounts'][0] ?? null;
+        $coupon = is_array($on) ? ($on['source']['coupon'] ?? $on['coupon'] ?? null) : null;
+        if (! is_array($coupon)) {
+            return null;
+        }
+        $discount = Discount::query()->where('code', Str::beforeLast((string) $coupon['id'], '-'))->first();
+        if ($discount !== null && $plan !== null && ! $discount->covers($plan)) {
+            return null;
+        }
+        $cents = max(0, isset($coupon['percent_off']) ? $price - (int) round($price * $coupon['percent_off'] / 100) : $price - (int) ($coupon['amount_off'] ?? 0));
+        if (! isset($on['end']) || $next === null) {
+            return ['discount' => $discount, 'cents' => $cents, 'until' => null];
+        }
+        // The first payment after its end is the first one in full.
+        for ($n = 0; $next->copy()->addMonthsNoOverflow($n)->timestamp < $on['end']; $n++);
+
+        return $n === 0 ? null : ['discount' => $discount, 'cents' => $cents, 'until' => $next->copy()->addMonthsNoOverflow($n)];
     }
 
     // ---- what Stripe tells us ----------------------------------------
@@ -298,8 +359,8 @@ class Billing
 
     private function over(BrandProfile $brand): void
     {
-        $free = Plans::of($brand)->plan;
-        AppNotification::send($brand->user, 'plan_ended', "You’re on {$free->name} now", 'Your subscription is over. Confirmed bookings stay as they are.', '/settings/plan');
+        $now = Plans::of($brand)->plan;
+        AppNotification::send($brand->user, 'plan_ended', $now->isNone() ? 'Your plan is over' : "You’re on {$now->name} now", 'Your subscription is over. Confirmed bookings stay as they are.', '/settings/plan');
     }
 
     /** @param array<string, mixed> $invoice */

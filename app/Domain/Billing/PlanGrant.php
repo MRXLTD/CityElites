@@ -16,6 +16,7 @@ class PlanGrant extends Model
         'welcome' => 'First months',
         'referral' => 'Brought in a business',
         'gift' => 'From the team',
+        'notice' => 'Was free until then',
         'paid' => 'Paid until then',
     ];
 

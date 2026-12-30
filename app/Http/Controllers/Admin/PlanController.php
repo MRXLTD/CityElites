@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Billing\Discount;
+use App\Domain\Billing\Discounts;
 use App\Domain\Billing\Feature;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\PlanGrant;
@@ -28,8 +30,10 @@ class PlanController extends Controller
     {
         return view('admin.plans.index', [
             'plans' => Plan::query()->inOrder()->get(),
+            'discounts' => Discount::query()->latest('id')->get(),
+            'usedBy' => Discounts::counts(),
             'features' => Feature::cases(),
-            'on' => BrandProfile::query()->whereNotNull('approved_at')->get()->countBy(fn (BrandProfile $b) => Plans::of($b)->plan->id),
+            'on' => BrandProfile::query()->whereNotNull('approved_at')->get()->countBy(fn (BrandProfile $b) => (int) Plans::of($b)->plan->id),
             'income' => self::income(),
             'oldPrices' => Subscription::query()->with('plan')->whereIn('status', ['active', 'trialing', 'past_due'])->get()->filter(fn (Subscription $s) => $s->plan && $s->price_cents !== $s->plan->price_cents)->countBy('plan_id'),
             'rules' => [
@@ -49,7 +53,7 @@ class PlanController extends Controller
             'paying' => $all->where('status', 'active')->count(),
             'later' => $all->where('status', 'trialing')->count(),
             'failing' => $all->where('status', 'past_due')->count(),
-            'cents' => (int) $all->where('status', 'active')->sum('price_cents'),
+            'cents' => (int) $all->where('status', 'active')->sum(fn (Subscription $s) => $s->pays()),
         ];
     }
 
@@ -63,20 +67,37 @@ class PlanController extends Controller
         ], attributes: ['plans.*.name' => 'name', 'plans.*.price' => 'price', 'plans.*.tagline' => 'line below the name', 'plans.*.features.*.limit' => 'limit']);
 
         $plans = Plan::query()->whereKey(array_keys($data['plans']))->get();
-        DB::transaction(function () use ($plans, $data, $request) {
+        $price = fn (Plan $p) => (int) round(((float) ($data['plans'][$p->id]['price'] ?? $p->price_cents / 100)) * 100);
+        $free = $plans->filter(fn (Plan $p) => $price($p) === 0);
+        if ($free->count() > 1) {
+            return back()->withInput()->with('admin_error', 'Only one plan can cost nothing.');
+        }
+        foreach ($free as $plan) {
+            if (! $plan->isFree() && Subscription::query()->where('plan_id', $plan->id)->get()->contains(fn (Subscription $s) => $s->isRunning())) {
+                return back()->withInput()->with('admin_error', "Brands pay for {$plan->name}, so it can’t cost nothing. Untick “Offered” and add another plan instead.");
+            }
+        }
+        $wasFree = $plans->first(fn (Plan $p) => $p->isFree() && $price($p) > 0);
+        DB::transaction(function () use ($plans, $data, $request, $price) {
             foreach ($plans as $plan) {
                 $row = $data['plans'][$plan->id];
                 $plan->forceFill([
                     'name' => $row['name'],
                     'tagline' => $row['tagline'] ?? null,
-                    'offered' => $plan->isFree() || $request->boolean("plans.{$plan->id}.offered"),
-                    'price_cents' => $plan->isFree() ? 0 : (int) round(((float) ($row['price'] ?? $plan->price_cents / 100)) * 100),
+                    'offered' => $price($plan) === 0 || ($plan->isFree() && $price($plan) > 0) || $request->boolean("plans.{$plan->id}.offered"),
+                    'price_cents' => $price($plan),
                     'features' => self::features($request, $plan->id) ?: null,
                 ])->save();
             }
         });
 
-        return $this->tellStripe($plans->all(), 'Plans saved. They apply to every brand from now on.');
+        $done = 'Plans saved. They apply to every brand from now on.';
+        if ($wasFree !== null) {
+            $n = Plans::endFree($wasFree);
+            $done .= ' No plan is free now: '.($n === 1 ? '1 brand keeps' : "{$n} brands keep")." {$wasFree->name} for another month, and they have been told.";
+        }
+
+        return $this->tellStripe($plans->all(), $done);
     }
 
     /** Another plan, with everything in it. */
@@ -85,6 +106,7 @@ class PlanController extends Controller
         abort_if(Plan::query()->count() >= Plan::MAX, 422);
         $data = $request->validate(['price' => ['required', 'decimal:0,2', 'min:1', 'max:10000']] + self::rules());
         $base = Str::limit(Str::slug($data['name'], '_'), 26, '') ?: 'plan';
+        $base = $base === 'none' ? 'plan' : $base;
         for ($slug = $base, $n = 2; Plan::query()->where('slug', $slug)->exists(); $n++) {
             $slug = $base.'_'.$n;
         }
@@ -165,8 +187,16 @@ class PlanController extends Controller
         return [
             $prefix.'name' => ['required', 'string', 'max:40'],
             $prefix.'tagline' => ['nullable', 'string', 'max:160'],
-            ...($prefix === '' ? [] : [$prefix.'price' => ['nullable', 'decimal:0,2', 'min:1', 'max:10000']]),
+            ...($prefix === '' ? [] : [$prefix.'price' => ['nullable', 'decimal:0,2', 'min:0', 'max:10000', self::notPennies(...)]]),
         ];
+    }
+
+    /** Nothing at all, or at least a euro: Stripe takes no less than 50 cents. */
+    private static function notPennies(string $field, mixed $value, callable $fail): void
+    {
+        if ((float) $value > 0 && (float) $value < 1) {
+            $fail('A price is 0 or at least €1.');
+        }
     }
 
     /** Only what a plan leaves out or limits is kept. @return array<string, array{on: bool, limit: int|null}> */

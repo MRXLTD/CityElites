@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\MembershipRequestController;
 use App\Http\Controllers\Admin\OfferController;
+use App\Http\Controllers\Admin\DiscountController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\PushSubscriptionController;
 use App\Http\Controllers\Admin\ReportController;
@@ -116,6 +117,8 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/plans/new', [PlanController::class, 'store'])->name('plans.store');
     Route::post('/plans/free-months', [PlanController::class, 'options'])->name('plans.options');
     Route::post('/plans/stripe', [PlanController::class, 'connect'])->middleware('throttle:10,1')->name('plans.connect');
+    Route::post('/plans/discounts', [DiscountController::class, 'store'])->name('plans.discounts.store');
+    Route::delete('/plans/discounts/{discount}', [DiscountController::class, 'end'])->name('plans.discounts.end');
     Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
     Route::post('/users/{user:code}/plan', [BrandPlanController::class, 'give'])->name('users.plan.give');
     Route::delete('/users/{user:code}/plan/{grant}', [BrandPlanController::class, 'end'])->withoutScopedBindings()->name('users.plan.end');

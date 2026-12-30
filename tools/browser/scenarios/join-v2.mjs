@@ -42,7 +42,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await brand.getByLabel('Your name').fill('Laura Ozola');
     await brand.getByLabel('Email').fill('laura@example.test');
     await shot(brand, 'j-3-brand');
-    await brand.getByRole('button', { name: 'Register' }).click();
+    await brand.getByRole('button', { name: 'Submit request' }).click();
     await brand.getByText(/We sent a 6-digit code/).waitFor();
     const code = last(/(\d{6}) is your [^\n]* confirmation code/g);
     expect(code, 'a confirmation code was logged');

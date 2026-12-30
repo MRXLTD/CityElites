@@ -46,8 +46,11 @@ class FakeStripe extends Stripe
     public function post(string $path, array $data = []): array
     {
         $this->note('post', $path, $data);
-        if (in_array($path, ['products', 'prices', 'customers', 'webhook_endpoints', 'billing_portal/configurations'], true)) {
-            return $this->put($data + ['id' => $this->id($path), 'object' => Str::singular($path), 'secret' => 'whsec_'.Str::random(24)]);
+        if (in_array($path, ['products', 'prices', 'customers', 'webhook_endpoints', 'billing_portal/configurations', 'coupons'], true)) {
+            if (isset($data['id'], $this->all()[$data['id']])) {
+                throw new StripeException('Coupon already exists.', 400, 'resource_already_exists');
+            }
+            return $this->put($data + ['id' => $data['id'] ?? $this->id($path), 'object' => Str::singular($path), 'secret' => 'whsec_'.Str::random(24)]);
         }
         if ($path === 'checkout/sessions') {
             return $this->pay($data);
@@ -56,7 +59,7 @@ class FakeStripe extends Stripe
             $flow = $data['flow_data'] ?? null;
             if (($flow['type'] ?? null) === 'subscription_update_confirm') {
                 $wants = $flow['subscription_update_confirm'];
-                $this->put(['items' => $this->item($wants['items'][0]['price'])] + $this->find("subscriptions/{$wants['subscription']}"));
+                $this->put(['items' => $this->item($wants['items'][0]['price'])] + (isset($wants['discounts']) ? ['discounts' => $this->discounts($wants['discounts'])] : []) + $this->find("subscriptions/{$wants['subscription']}"));
             }
 
             return ['url' => $flow['after_completion']['redirect']['return_url'] ?? $data['return_url']];
@@ -68,6 +71,9 @@ class FakeStripe extends Stripe
         $thing = $this->find($path);
         if (isset($data['items'][0]['price'])) {
             $data['items'] = $this->item($data['items'][0]['price'], $thing['items']['data'][0]['current_period_end']);
+        }
+        if (isset($data['discounts'])) {
+            $data['discounts'] = $this->discounts($data['discounts']);
         }
         if (isset($data['trial_end'])) {
             $data += ['status' => 'trialing'];
@@ -101,12 +107,22 @@ class FakeStripe extends Stripe
         $this->put([
             'id' => $this->id('subscriptions'), 'object' => 'subscription', 'customer' => $data['customer'], 'livemode' => false,
             'status' => $trial ? 'trialing' : 'active', 'trial_end' => $trial, 'cancel_at_period_end' => false, 'cancel_at' => null, 'ended_at' => null,
-            'items' => $this->item($data['line_items'][0]['price'], $trial),
+            'items' => $this->item($data['line_items'][0]['price'], $trial), 'discounts' => $this->discounts($data['discounts'] ?? []),
             'default_payment_method' => ['id' => 'pm_1', 'type' => 'card', 'card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2030]],
         ]);
         $id = $this->id('checkout/sessions');
 
         return $this->put(['id' => $id, 'object' => 'checkout.session', 'customer' => $data['customer'], 'status' => 'complete', 'url' => str_replace('{CHECKOUT_SESSION_ID}', $id, $data['success_url'])]);
+    }
+
+    /** @param list<array{coupon: string}> $of @return list<array<string, mixed>> */
+    private function discounts(array $of): array
+    {
+        return array_map(function (array $d) {
+            $coupon = $this->find("coupons/{$d['coupon']}");
+
+            return ['id' => 'di_1', 'object' => 'discount', 'source' => ['type' => 'coupon', 'coupon' => $coupon], 'end' => isset($coupon['duration_in_months']) ? now()->addMonthsNoOverflow($coupon['duration_in_months'])->timestamp : null];
+        }, $of);
     }
 
     /** @return array{data: list<array<string, mixed>>} */

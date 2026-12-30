@@ -15,13 +15,17 @@ class PlanSweep
 {
     public const WARN_DAYS_BEFORE = 14;
 
-    public function __construct(private readonly Billing $billing) {}
+    public function __construct(private readonly Billing $billing, private readonly Discounts $discounts) {}
 
     /** @return array{warned: int, ended: int, read: int} */
     public function run(): array
     {
         // First what Stripe knows, in case one of its events never arrived.
         $read = $this->readAll();
+        // A discount that is there for the brands that pay, and didn't reach one of them.
+        foreach (Discount::query()->open()->where('for_existing', true)->get() as $discount) {
+            $this->discounts->giveToPaying($discount, $this->billing);
+        }
         $done = ['warned' => $this->warn(), 'ended' => $this->ended(), 'read' => $read];
         DB::table('stripe_events')->where('created_at', '<', now()->subDays(60))->delete();
 
@@ -57,7 +61,7 @@ class PlanSweep
             if (! $now->isFreeTime() || $now->until?->ne($grant->ends_at) || Plans::subscription($grant->brand)?->counts() || $grant->starts_at->diffInDays($grant->ends_at) < 27) {
                 continue;
             }
-            $this->tell($grant->brand, 'plan_ending', "Your free time on {$grant->plan->name} ends on ".$grant->ends_at->format('d.m.Y'), 'After that you’re on '.Plans::free()->name.', unless you choose a plan.', PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
+            $this->tell($grant->brand, 'plan_ending', "Your free time on {$grant->plan->name} ends on ".$grant->ends_at->format('d.m.Y'), Plans::free()->isNone() ? 'Choose a plan before that date to go on.' : 'After that you’re on '.Plans::free()->name.', unless you choose a plan.', PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
             $n++;
         }
 
@@ -74,7 +78,7 @@ class PlanSweep
             if ($now->source !== 'free' || $grant->ends_at->lt(now()->subDays(7))) {
                 continue;
             }
-            $this->tell($grant->brand, 'plan_ended', "You’re on {$now->plan->name} now", 'Your free time is over. Confirmed bookings and live invitations stay as they are.', PlanMail::ended($grant->brand, $now->plan));
+            $this->tell($grant->brand, 'plan_ended', $now->plan->isNone() ? 'Your free time is over' : "You’re on {$now->plan->name} now", $now->plan->isNone() ? 'Choose a plan to go on. Confirmed bookings and live invitations stay as they are.' : 'Your free time is over. Confirmed bookings and live invitations stay as they are.', PlanMail::ended($grant->brand, $now->plan));
             $n++;
         }
 

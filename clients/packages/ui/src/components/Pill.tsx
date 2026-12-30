@@ -23,6 +23,8 @@ const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-con
     tone: {
       neutral: 'bg-surface-raised text-fg',
       accent: 'bg-accent-soft text-accent',
+      /** Something off a price: it has to be seen. */
+      solid: 'bg-action text-action-fg',
       /** Brighter than the neutral pills (a status beside niche tags). */
       muted: 'bg-fg/20 text-fg',
       /** How something stands (a booking, an invitation): the same glass as a photo's quiet label (user decision 2026-12-26). */

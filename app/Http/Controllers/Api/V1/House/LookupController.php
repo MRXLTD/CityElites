@@ -59,7 +59,7 @@ class LookupController extends Controller
             'statuses' => array_map(fn (string $s) => ['status' => $s, 'label' => Reputation::andUp($s)], Offer::PERK_STATUSES),
             'plan' => [
                 'name' => (string) $plan->name,
-                'full' => Plans::allows($brand, Feature::LiveInvitations) ? null : Feature::LiveInvitations->refusal($plan->name, $plan->limit(Feature::LiveInvitations)),
+                'full' => Plans::allows($brand, Feature::LiveInvitations) ? null : $plan->refusal(Feature::LiveInvitations),
                 'instant_book' => Plans::allows($brand, Feature::InstantBook),
                 'invites' => Plans::allows($brand, Feature::Invites),
             ],

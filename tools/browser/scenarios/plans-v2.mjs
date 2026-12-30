@@ -14,7 +14,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const guest = await as('guest');
     guest.setDefaultTimeout(8_000);
     await go(guest, '/download');
-    await guest.getByRole('heading', { name: 'Plans', exact: true }).scrollIntoViewIfNeeded();
+    await guest.getByRole('heading', { name: 'Plans for brands' }).scrollIntoViewIfNeeded();
     for (const words of ['€0', '€69', '€99', '3 months free', 'Included in every plan']) await guest.getByText(words, { exact: true }).waitFor();
     await settled(guest);
     await shot(guest, 'plans-1-download', { full: true });
@@ -74,7 +74,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByText('Plans saved.').waitFor();
     await go(brand, '/invitations/new');
     await main(brand).getByText(/^Pro includes 1 live invitation at a time\./).waitFor();
-    expect(await main(brand).getByRole('button', { name: 'Publish' }).isDisabled(), 'nothing more can be published');
+    // Said on the first of the four steps; that nothing more goes out is in PlansTest.
+    await main(brand).getByRole('button', { name: 'See plans' }).waitFor();
     await settled(brand);
     await shot(brand, 'plans-8-full');
     await go(brand, '/club');
@@ -101,6 +102,26 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByLabel('Note for the team').fill('For the photos');
     await admin.getByRole('button', { name: 'Give' }).click();
     await admin.getByText('For the photos').waitFor();
+
+    step('a discount for new brands shows on the price list and on Home');
+    await go(admin, '/admin/plans');
+    await admin.getByRole('button', { name: 'New discount' }).click();
+    await admin.getByLabel('Name', { exact: true }).first().waitFor();
+    await admin.locator('#d-name').fill('Opening offer');
+    await admin.getByText('€69 → €55.20').waitFor();
+    await admin.getByRole('button', { name: 'Start discount' }).click();
+    await admin.getByText('Opening offer runs now.').waitFor();
+    for (const path of ['/download', '/']) {
+        await go(guest, path);
+        await guest.getByRole('heading', { name: 'Plans for brands' }).scrollIntoViewIfNeeded();
+        for (const words of ['€55.20', '€79.20']) await guest.getByText(words, { exact: true }).waitFor();
+        await guest.getByText('20% off').first().waitFor();
+    }
+    await settled(guest);
+    await shot(guest, 'plans-13-discount', { full: true });
+    admin.once('dialog', (d) => d.accept());
+    await admin.getByRole('button', { name: 'End', exact: true }).click();
+    await admin.getByText('Opening offer is over.').waitFor();
 
     step('its link says who invites');
     await go(guest, link.replace(/^[^/]+/, ''));

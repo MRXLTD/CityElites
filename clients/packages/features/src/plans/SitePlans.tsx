@@ -18,6 +18,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
   const start = list.data?.welcome;
   const accent = list.data?.plans.find((p) => p.name === start?.plan)?.slug;
   const free = list.data?.plans.find((p) => p.price_cents === 0)?.name ?? '';
+  const welcome = !start ? '' : free ? (start.months === 1 ? t('plans.welcomeOne', { plan: start.plan, free }) : t('plans.welcome', { months: start.months, plan: start.plan, free })) : start.months === 1 ? t('plans.welcomePayOne', { plan: start.plan }) : t('plans.welcomePay', { months: start.months, plan: start.plan });
   const brand = me.data?.account_type === 'brand';
 
   return (
@@ -42,7 +43,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
       )}
       <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
         <p className="max-w-2xl text-fg-muted">
-          {start ? `${start.months === 1 ? t('plans.welcomeOne', { plan: start.plan, free }) : t('plans.welcome', { months: start.months, plan: start.plan, free })} ` : ''}
+          {welcome ? `${welcome} ` : ''}
           {t('plans.vat')}
         </p>
         {/* A creator who is signed in has nothing to choose here. */}

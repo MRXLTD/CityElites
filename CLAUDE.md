@@ -578,6 +578,11 @@ spec is not in the repo: ask the user.
   `plans:sweep` (daily) reads again what a webhook missed, warns a week before free time
   ends and says when it has ended. `STRIPE_FAKE=true` (sandbox) answers without Stripe.
   VAT is off until the accountant says how (`STRIPE_TAX`).
+- **Discounts (U 2026-12-30)** (`Billing\Discount(s)`, Admin → Plans): for new sign-ups, first upgrades or existing brands, each
+  brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
+  (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
+  brands runs, the plans stand on the site's Home too. Visitors can't choose a plan, only "Request brand access" (U).
+- **The free plan may get a price (U 2026-12-30)**: then nobody pays nothing (`Plan::none()`, slug `none`); brands on it keep it a month.
 
 ## Inbox, updates, support
 

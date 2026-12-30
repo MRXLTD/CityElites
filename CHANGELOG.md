@@ -13,6 +13,10 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## On the website since 0.19.1
 
+- Discounts on plans, made in the admin: a percentage or an amount, for some payments or for good, for new brands, for a first paid plan or for brands that pay already. Stripe takes them off by itself. The price lists show the new price large and the old one struck through; while one runs for new brands, the plans also stand on Home. Free months come first and don't use a discount up.
+- The free plan can have another name and a price. Brands on it then keep it for another month and are told; what they have stays.
+- Admin → Plans: pasting the live Stripe key moves plans, prices and discounts over and clears what was tried out in the test account.
+- The website says "Plans for brands", "Request brand access" and "Submit request", as we look at every brand first.
 - Upcoming bookings stand under their days (Today, Tomorrow, then the date) as soon as there is more than one, and past ones under how they ended: Completed, No-show, Cancelled and so on. A brand's past still begins with what it has to approve. More than fifty load with Show more. In the iPhone app with its next build.
 - A page that was open while a new version was published updates itself: the next page its member goes to is loaded anew, never one in the middle of something. Until now a login could flash "Something broke" with a button for a moment in such a page.
 - Once we approve somebody, the app welcomes them warmly, once, with a button that leads into what is left of their profile. The page that waits for our answer opens by itself within a minute. In the iPhone app with its next build.

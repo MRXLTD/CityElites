@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, cx, useToast, SkeletonRows } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, cx, useToast, QuietLink, SkeletonRows } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, money } from '../format';
@@ -17,13 +17,14 @@ function standsAt(d: HousePlan): string {
   const { current: now, subscription: sub } = d;
   const free = freeName(d);
   const until = now.until ? formatDay(now.until) : '';
-  if (!sub) return now.until ? t('plan.free', { date: until, free }) : t('plan.nothing');
+  if (!sub) return now.until ? (free ? t('plan.free', { date: until, free }) : t('plan.freeNone', { date: until })) : now.slug === 'none' ? t('plan.none') : t('plan.nothing');
   if (owes(d)) return t('plan.owed');
-  if (sub.ends_at) return t('plan.ending', { date: until || formatDay(sub.ends_at), free });
-  const price = money(sub.price_cents);
-  if (now.slug !== sub.slug && until) return t('plan.then', { date: until, next: sub.plan, price });
+  if (sub.ends_at) return free ? t('plan.ending', { date: until || formatDay(sub.ends_at), free }) : t('plan.endingNone', { date: until || formatDay(sub.ends_at) });
+  const price = money(sub.sale?.price_cents ?? sub.price_cents);
+  const later = sub.sale?.until ? ` ${t('plan.saleUntil', { date: formatDay(sub.sale.until), price: money(sub.price_cents) })}` : '';
+  if (now.slug !== sub.slug && until) return t('plan.then', { date: until, next: sub.plan, price }) + later;
   const date = sub.renews_at ? formatDay(sub.renews_at) : '';
-  return t(sub.status === 'trialing' ? 'plan.firstPayment' : 'plan.renews', { price, date });
+  return t(sub.status === 'trialing' ? 'plan.firstPayment' : 'plan.renews', { price, date }) + later;
 }
 
 /**
@@ -66,7 +67,7 @@ function Ours({ d }: { d: HousePlan }) {
   const billing = useBillingPage();
   const keep = useKeepPlan();
   const toast = useToast();
-  const [chosen, setChosen] = useState<OurPlan | null>(null);
+  const [chosen, setChosen] = useState<OurPlan | 'end' | null>(null);
   const sub = d.subscription;
   const ends = !!sub?.ends_at;
   const go = { onSuccess: (url: string) => window.location.assign(url) };
@@ -125,7 +126,7 @@ function Ours({ d }: { d: HousePlan }) {
       <section className="flex flex-col gap-3" aria-labelledby="plan-all">
         <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
         {d.open ? null : <p className="text-fg-muted">{t('plan.closed')}</p>}
-        <PlanPanel plans={d.plans} same={d.same} accent={d.current.slug} foot={(p, on) => foot(p as OurPlan, on)} />
+        <PlanPanel plans={d.plans} same={d.same} accent={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
         <p className="text-sm text-fg-muted">{t('plans.vat')}</p>
       </section>
 
@@ -148,7 +149,10 @@ function Ours({ d }: { d: HousePlan }) {
         </section>
       ) : null}
 
-      <ChangeSheet key={chosen?.slug ?? ''} d={d} to={chosen} onClose={() => setChosen(null)} />
+      {/* Without a free plan to change to, this is the way out. */}
+      {sub && !ends && !freeName(d) ? <QuietLink onClick={() => setChosen('end')}>{t('plan.endLink')}</QuietLink> : null}
+
+      <ChangeSheet key={chosen === 'end' ? 'end' : (chosen?.slug ?? '')} d={d} to={chosen} onClose={() => setChosen(null)} />
     </>
   );
 }
@@ -162,49 +166,52 @@ const Mark = ({ children }: { children: ReactNode }) => (
 const Small = ({ onAccent, children }: { onAccent: boolean; children: ReactNode }) => <p className={cx('text-sm', !onAccent && 'text-fg-muted')}>{children}</p>;
 
 /** Before a subscription changes: when the other plan starts and what happens until then. */
-function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | null; onClose: () => void }) {
+function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | 'end' | null; onClose: () => void }) {
   const change = useChangePlan();
   const end = useEndPlan();
   const toast = useToast();
   const sub = d.subscription;
   if (!to || !sub) return null;
-  const leaves = to.price_cents === 0;
   const until = sub.renews_at ? formatDay(sub.renews_at) : '';
-  const price = money(to.price_cents);
+  if (to === 'end' || to.price_cents === 0) {
+    const go = () => end.mutate(undefined, { onSuccess: (r) => { toast.show(t('plan.ended', { date: r.ends_at ? formatDay(r.ends_at) : until })); onClose(); } });
+    return (
+      <Sheet open onOpenChange={(on) => (on ? undefined : onClose())} title={t('plan.endTitle')} closeLabel={t('common.close')}>
+        <Ask body={to === 'end' ? t('plan.endBodyNone', { plan: sub.plan, date: until }) : t('plan.endBody', { plan: sub.plan, date: until, free: to.name })} error={end.error} busy={end.isPending} yes={t('plan.endDo')} no={t('plan.keep', { plan: sub.plan })} onYes={go} onNo={onClose} />
+      </Sheet>
+    );
+  }
+  const price = money(to.sale?.price_cents ?? to.price_cents);
+  const full = money(to.price_cents);
+  const later = !to.sale ? '' : to.sale.months ? (to.sale.months === 1 ? t('plan.saleOne', { price: full }) : t('plan.saleMonths', { months: to.sale.months, price: full })) : sub.sale?.until ? t('plan.saleUntil', { date: formatDay(sub.sale.until), price: full }) : '';
   const waits = sub.status === 'trialing';
   const dearer = to.price_cents > sub.price_cents;
-  const body = leaves
-    ? t('plan.endBody', { plan: sub.plan, date: until, free: to.name })
-    : waits
-      ? t('plan.changeFree', { plan: to.name, price, date: until })
-      : dearer
-        ? t('plan.changeUp')
-        : t('plan.changeLater', { now: sub.plan, date: until, plan: to.name, price });
-  const busy = change.isPending || end.isPending;
-  const error = change.error ?? end.error;
+  const body = waits ? t('plan.changeFree', { plan: to.name, price, date: until }) : dearer ? t('plan.changeUp') : t('plan.changeLater', { now: sub.plan, date: until, plan: to.name, price });
   const go = () =>
-    leaves
-      ? end.mutate(undefined, { onSuccess: (r) => { toast.show(t('plan.ended', { date: r.ends_at ? formatDay(r.ends_at) : until })); onClose(); } })
-      : change.mutate(to.slug, {
-          onSuccess: (url) => {
-            if (url) return window.location.assign(url);
-            toast.show(t('plan.changed', { plan: to.name }));
-            onClose();
-          },
-        });
+    change.mutate(to.slug, {
+      onSuccess: (url) => {
+        if (url) return window.location.assign(url);
+        toast.show(t('plan.changed', { plan: to.name }));
+        onClose();
+      },
+    });
   return (
-    <Sheet open onOpenChange={(on) => (on ? undefined : onClose())} title={leaves ? t('plan.endTitle') : t('plan.changeTitle', { plan: to.name })} closeLabel={t('common.close')}>
-      <div className="flex flex-col gap-5">
-        <p className="text-fg-muted">{body}</p>
-        {error ? <Banner>{errorMessage(error)}</Banner> : null}
-        <div className="flex flex-wrap gap-3 [&>button]:grow">
-          <Button disabled={busy} onClick={go}>{leaves ? t('plan.endDo') : dearer && !waits ? t('plan.continue') : t('plan.change', { plan: to.name })}</Button>
-          <Button variant="secondary" disabled={busy} onClick={onClose}>{t('plan.keep', { plan: sub.plan })}</Button>
-        </div>
-      </div>
+    <Sheet open onOpenChange={(on) => (on ? undefined : onClose())} title={t('plan.changeTitle', { plan: to.name })} closeLabel={t('common.close')}>
+      <Ask body={later ? `${body} ${later}` : body} error={change.error} busy={change.isPending} yes={dearer && !waits ? t('plan.continue') : t('plan.change', { plan: to.name })} no={t('plan.keep', { plan: sub.plan })} onYes={go} onNo={onClose} />
     </Sheet>
   );
 }
+
+const Ask = ({ body, error, busy, yes, no, onYes, onNo }: { body: string; error: Error | null; busy: boolean; yes: string; no: string; onYes: () => void; onNo: () => void }) => (
+  <div className="flex flex-col gap-5">
+    <p className="text-fg-muted">{body}</p>
+    {error ? <Banner>{errorMessage(error)}</Banner> : null}
+    <div className="flex flex-wrap gap-3 [&>button]:grow">
+      <Button disabled={busy} onClick={onYes}>{yes}</Button>
+      <Button variant="secondary" disabled={busy} onClick={onNo}>{no}</Button>
+    </div>
+  </div>
+);
 
 /** Their link for another business: both get free time once that one has paid (user decision 2026-12-25). */
 function Refer({ referral: r }: { referral: NonNullable<HousePlan['referral']> }) {

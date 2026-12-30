@@ -43,7 +43,7 @@ class StripeSetup
                 $this->publish($plan);
             }
             $this->pages();
-            $webhook = $this->webhook();
+            [$webhookId, $webhook] = $this->webhook();
         } catch (\Throwable $e) {
             config(['services.stripe.secret' => $before]);
             throw $e;
@@ -53,6 +53,10 @@ class StripeSetup
             $this->env->write(['STRIPE_SECRET' => (string) config('services.stripe.secret'), 'STRIPE_WEBHOOK_SECRET' => $webhook]);
         }
         config(['services.stripe.webhook_secret' => $webhook]);
+        if ($secret !== null && filled($before) && $before !== $secret) {
+            $this->partFrom((string) $before);
+        }
+        Options::set('stripe.webhook', $webhookId);
         Options::set('stripe.connected_at', now()->toIso8601String());
     }
 
@@ -64,6 +68,17 @@ class StripeSetup
     public function publish(Plan $plan): void
     {
         if ($plan->isFree()) {
+            // It had a price before: nobody can pay for it any more.
+            if ($plan->stripe_product_id && $plan->stripe_price_id) {
+                try {
+                    $this->stripe->post("products/{$plan->stripe_product_id}", ['active' => false]);
+                } catch (StripeException $e) {
+                    if (! $e->isMissing()) {
+                        throw $e;
+                    }
+                }
+            }
+
             return;
         }
         $product = array_filter(['name' => config('app.name').' '.$plan->name, 'description' => $plan->tagline, 'metadata' => ['plan' => $plan->slug]]);
@@ -144,8 +159,26 @@ class StripeSetup
         Options::set($option, $this->stripe->post('billing_portal/configurations', $data)['id']);
     }
 
-    /** Where Stripe sends its events. Its secret is only said once, so an old address of ours is replaced. */
-    private function webhook(): string
+    /** The account from before, usually the sandbox: it sends us nothing any more. */
+    private function partFrom(string $key): void
+    {
+        $id = Options::get('stripe.webhook');
+        if ($id === null) {
+            return;
+        }
+        $now = config('services.stripe.secret');
+        config(['services.stripe.secret' => $key]);
+        try {
+            $this->stripe->delete("webhook_endpoints/{$id}");
+        } catch (StripeException) {
+            // Its key may be gone already; what it sends is refused anyway.
+        } finally {
+            config(['services.stripe.secret' => $now]);
+        }
+    }
+
+    /** Where Stripe sends its events. Its secret is only said once, so an old address of ours is replaced. @return array{string, string} its id and secret */
+    private function webhook(): array
     {
         $url = $this->url('/api/v1/stripe/webhook');
         foreach ($this->stripe->get('webhook_endpoints', ['limit' => 100])['data'] ?? [] as $endpoint) {
@@ -154,7 +187,9 @@ class StripeSetup
             }
         }
 
-        return (string) $this->stripe->post('webhook_endpoints', ['url' => $url, 'enabled_events' => self::EVENTS, 'api_version' => Stripe::VERSION, 'description' => (string) config('app.name')])['secret'];
+        $made = $this->stripe->post('webhook_endpoints', ['url' => $url, 'enabled_events' => self::EVENTS, 'api_version' => Stripe::VERSION, 'description' => (string) config('app.name')]);
+
+        return [(string) $made['id'], (string) $made['secret']];
     }
 
     /** From the test account to the live one: what was tried out goes. Brands that really pay are never given up. */

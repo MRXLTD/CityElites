@@ -16,6 +16,6 @@ final readonly class CurrentPlan
 
     public function isFreeTime(): bool
     {
-        return in_array($this->source, ['welcome', 'referral', 'gift'], true);
+        return in_array($this->source, ['welcome', 'referral', 'gift', 'notice'], true);
     }
 }

@@ -27,7 +27,7 @@ class PlanMail extends Mailable
         ], [
             'Amount' => Plan::money($invoice->total_cents),
             'Date' => $invoice->issued_at->format('d.m.Y'),
-        ], ['label' => 'See the invoice', 'url' => (string) ($invoice->page_url ?: self::page())], "You get this because invoices of {$brand->business_name} go to this address. Change it under Your plan, Billing details.");
+        ], ['label' => 'See the invoice', 'url' => (string) ($invoice->page_url ?: self::page())], "You get this because invoices of {$brand->business_name} go to this address. Change it under Your plan, Card and billing.");
     }
 
     public static function failed(BrandProfile $brand, Invoice $invoice): self
@@ -44,16 +44,16 @@ class PlanMail extends Mailable
         $day = $until->format('d.m.Y');
 
         return new self("Your free time on {$plan->name} ends on {$day}", [
-            "{$brand->business_name} has {$plan->name} for free until {$day}. After that it’s on {$then->name}, unless you choose a plan.",
+            "{$brand->business_name} has {$plan->name} for free until {$day}. ".($then->isNone() ? 'Choose a plan before that date to go on.' : "After that it’s on {$then->name}, unless you choose a plan."),
             'You decide, and nothing is charged by itself. Whatever happens, your confirmed bookings stay as they are.',
         ], [], ['label' => 'See the plans', 'url' => self::page()], self::because($brand));
     }
 
     public static function ended(BrandProfile $brand, Plan $now): self
     {
-        return new self("{$brand->business_name} is on {$now->name} now", [
-            "Your time on a paid plan is over, so {$brand->business_name} is on {$now->name}. Confirmed bookings and live invitations stay as they are.",
-            'You can choose a plan again whenever you like.',
+        return new self($now->isNone() ? "The free time of {$brand->business_name} is over" : "{$brand->business_name} is on {$now->name} now", [
+            ($now->isNone() ? "The free time of {$brand->business_name} is over." : "Your time on a paid plan is over, so {$brand->business_name} is on {$now->name}.").' Confirmed bookings and live invitations stay as they are.',
+            $now->isNone() ? 'For new invitations and bookings, choose a plan whenever you like.' : 'You can choose a plan again whenever you like.',
         ], [], ['label' => 'See the plans', 'url' => self::page()], self::because($brand));
     }
 

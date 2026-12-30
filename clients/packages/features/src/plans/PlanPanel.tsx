@@ -1,8 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Icon, cx } from '@collabhub/ui';
+import { Icon, Pill, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { folds, type artwork } from '../folds';
-import { money } from '../format';
+import { formatDay, money } from '../format';
 import type { Plan } from './queries';
 
 /** Next to each other from a desktop up; four and more in rows of two and three. */
@@ -21,13 +21,41 @@ function Features({ of: features, wide }: { of: Plan['features']; wide?: boolean
   );
 }
 
+/** For how long the lower price is, in words. */
+export function saleFor(sale: NonNullable<Plan['sale']>, runsUntil?: string | null): string {
+  if (runsUntil) return t('plans.offUntil', { date: formatDay(runsUntil) });
+  if (sale.months === null) return t('plans.offAlways');
+  return sale.months === 1 ? t('plans.offOne') : t('plans.offMonths', { months: sale.months });
+}
+
+/** What it costs, large; with a discount the old price small and struck through below it (user decision 2026-12-30). */
+function Price({ of: p, on, small, runsUntil }: { of: Plan; on: boolean; small: boolean; runsUntil?: string | null }) {
+  const quiet = on ? undefined : 'text-fg-muted';
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="flex items-baseline gap-2">
+        <span className={cx('font-display leading-none tracking-tight tabular-nums', small ? 'text-6xl lg:text-5xl 2xl:text-6xl' : 'text-6xl')}>{money(p.sale?.price_cents ?? p.price_cents)}</span>
+        <span className={cx('whitespace-nowrap', quiet)}>{t('plans.month')}</span>
+      </p>
+      {p.sale ? (
+        <p className={cx('flex flex-wrap items-center gap-x-3 gap-y-2 text-sm', quiet)}>
+          <span><span className="sr-only">{t('plans.was')} </span><s className="font-display text-lg tabular-nums">{money(p.price_cents)}</s></span>
+          <Pill tone={on ? 'neutral' : 'solid'}>{t('plans.off', { off: p.sale.off })}</Pill>
+          <span>{saleFor(p.sale, runsUntil)}</span>
+        </p>
+      ) : null}
+      {p.sale?.until ? <p className={cx('text-sm', quiet)}>{t('plans.offBy', { date: formatDay(p.sale.until) })}</p> : null}
+    </div>
+  );
+}
+
 /**
  * The plans side by side, on the site and in a brand's settings: name, price,
  * what it is for and what it includes. While every plan includes everything,
  * that is said once, below them. One of them stands on the site's artwork, in
  * the accent colour (user decision 2026-12-26).
  */
-export function PlanPanel({ plans, same, accent, art = folds, tag, foot }: {
+export function PlanPanel({ plans, same, accent, art = folds, tag, foot, saleUntil }: {
   plans: readonly Plan[];
   same: boolean;
   /** The plan that stands out. */
@@ -36,7 +64,11 @@ export function PlanPanel({ plans, same, accent, art = folds, tag, foot }: {
   art?: typeof folds | typeof artwork;
   tag?: (plan: Plan) => ReactNode;
   foot?: (plan: Plan, onAccent: boolean) => ReactNode;
+  /** A discount they have already runs until then. */
+  saleUntil?: string | null;
 }) {
+  // Three prices with cents side by side need a smaller size.
+  const cents = plans.some((p) => (p.sale?.price_cents ?? p.price_cents) % 100 !== 0);
   return (
     <div className="overflow-hidden rounded-lg bg-surface ring-1 ring-border">
       <ul className={cx('grid divide-y divide-border lg:divide-x lg:divide-y-0', COLUMNS[plans.length])}>
@@ -48,10 +80,7 @@ export function PlanPanel({ plans, same, accent, art = folds, tag, foot }: {
                 <h3 className="font-display text-2xl">{p.name}</h3>
                 {tag?.(p)}
               </div>
-              <p className="flex items-baseline gap-2">
-                <span className="font-display text-6xl leading-none tracking-tight tabular-nums">{money(p.price_cents)}</span>
-                <span className={on ? undefined : 'text-fg-muted'}>{t('plans.month')}</span>
-              </p>
+              <Price of={p} on={on} small={cents} runsUntil={p.sale && !p.sale.months ? saleUntil : null} />
               {p.tagline ? <p className={cx('leading-relaxed', !on && 'text-fg-muted')}>{p.tagline}</p> : null}
               {same ? null : <Features of={p.features} />}
               {foot ? <div className="mt-auto pt-1">{foot(p, on)}</div> : null}

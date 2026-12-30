@@ -16,7 +16,7 @@ class PlanException extends RuntimeException
     /** The brand's plan doesn't include it, or not another one. */
     public static function limit(Feature $feature, Plan $plan, ?int $limit): self
     {
-        return new self('plan_limit', $feature->refusal($plan->name, $limit), 403, ['feature' => $feature->value, 'limit' => $limit, 'plan' => $plan->name]);
+        return new self('plan_limit', $plan->refusal($feature), 403, ['feature' => $feature->value, 'limit' => $limit, 'plan' => $plan->name]);
     }
 
     public static function notOpen(): self

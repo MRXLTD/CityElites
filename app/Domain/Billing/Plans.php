@@ -5,6 +5,7 @@ namespace App\Domain\Billing;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Team\TeamInvite;
 use App\Domain\Team\TeamMember;
+use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\Offer;
 use App\Support\Options;
@@ -32,9 +33,10 @@ final class Plans
         return self::all()->where('offered', true)->values();
     }
 
+    /** Where everybody is who pays nothing: the plan without a price, or none at all while there isn't one. */
     public static function free(): Plan
     {
-        return self::all()->firstWhere('price_cents', 0);
+        return self::all()->firstWhere('price_cents', 0) ?? Plan::none();
     }
 
     /** What new brands start with, or null when the admin has switched it off. @return array{plan: Plan, months: int}|null */
@@ -122,7 +124,7 @@ final class Plans
     public static function hasInstantBook(BrandProfile $brand): bool
     {
         // As long as every plan has it, nobody's plan has to be looked up.
-        return self::all()->every(fn (Plan $p) => $p->includes(Feature::InstantBook)) || self::allows($brand, Feature::InstantBook);
+        return (! self::free()->isNone() && self::all()->every(fn (Plan $p) => $p->includes(Feature::InstantBook))) || self::allows($brand, Feature::InstantBook);
     }
 
     /** @return Collection<int, Plan> */
@@ -173,6 +175,27 @@ final class Plans
             return;
         }
         self::grant($brand, $gift['plan'], $gift['months'], 'welcome');
+    }
+
+    /**
+     * The plan without a price has got one. Whoever is on it keeps it for a month
+     * more and hears about it, so that nobody is without a plan overnight.
+     *
+     * @return int how many brands
+     */
+    public static function endFree(Plan $was): int
+    {
+        $n = 0;
+        foreach (BrandProfile::query()->whereNotNull('approved_at')->with('user')->get() as $brand) {
+            if (self::of($brand)->source !== 'free') {
+                continue;
+            }
+            $until = self::grant($brand, $was, 1, 'notice')->ends_at->format('d.m.Y');
+            AppNotification::send($brand->user, 'plan_ending', "{$was->name} costs ".Plan::money($was->price_cents)." a month from {$until}", 'Until then nothing changes for you, and nothing is charged by itself. Choose a plan before that date to go on.', '/settings/plan');
+            $n++;
+        }
+
+        return $n;
     }
 
     /** Time on a plan, after what the brand already has of it. */

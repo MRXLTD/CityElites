@@ -1,5 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Button, Card, Marquee, Pill } from '@collabhub/ui';
+import { SitePlans } from '../plans/SitePlans';
+import { usePriceList } from '../plans/queries';
 import { OPENING_PHOTOS, Reveal } from '../site/blocks';
 import { SiteLayout, type SiteNav } from '../site/SiteLayout';
 
@@ -18,8 +20,11 @@ const BRANDS_PHOTO = '/gfx/images/landing/Banner-img-1.jpg';
  * how it works, the selective positioning, and the way in.
  */
 export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: SiteNav) {
+  const nav = { onNavigate, onJoin, onJoinBrand, onLogin };
+  // The plans stand here while they cost less for a new brand (user decision 2026-12-30).
+  const sale = usePriceList().data?.plans.some((p) => p.sale);
   return (
-    <SiteLayout current="home" nav={{ onNavigate, onJoin, onJoinBrand, onLogin }} cta={false}>
+    <SiteLayout current="home" nav={nav} cta={false}>
         {/* The hero photo runs up under the clear header and fades into the page behind the words. */}
         <div className="relative isolate -mt-16 overflow-hidden lg:-mt-20">
           <img src={OPENING_PHOTOS.home} alt="" aria-hidden="true" decoding="sync" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
@@ -84,6 +89,8 @@ export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: Site
         </section>
 
         {/* The selective block runs edge to edge on its own photo (cropped past the file's black bars); the words keep to the column. */}
+        {sale ? <SitePlans {...nav} /> : null}
+
         <section className="relative isolate overflow-hidden">
           <img src={SELECTIVE_PHOTO} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full scale-125 object-cover grayscale" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/90 via-bg/45 to-transparent" />

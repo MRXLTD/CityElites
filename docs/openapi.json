@@ -15410,7 +15410,7 @@
         "/plans": {
             "get": {
                 "operationId": "v1.plans",
-                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get.",
+                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it.",
                 "summary": "Plans for brands",
                 "tags": [
                     "Plan"
@@ -15480,6 +15480,38 @@
                                                                 "included"
                                                             ]
                                                         }
+                                                    },
+                                                    "sale": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "price_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "off": {
+                                                                "type": "string"
+                                                            },
+                                                            "months": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "until": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "price_cents",
+                                                            "off",
+                                                            "months",
+                                                            "until"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
@@ -15487,7 +15519,8 @@
                                                     "name",
                                                     "tagline",
                                                     "price_cents",
-                                                    "features"
+                                                    "features",
+                                                    "sale"
                                                 ]
                                             }
                                         },
@@ -15697,6 +15730,27 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "sale": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "price_cents": {
+                                                            "type": "integer"
+                                                        },
+                                                        "until": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "price_cents",
+                                                        "until"
+                                                    ]
+                                                },
                                                 "card": {
                                                     "type": [
                                                         "string",
@@ -15711,6 +15765,7 @@
                                                 "status",
                                                 "renews_at",
                                                 "ends_at",
+                                                "sale",
                                                 "card"
                                             ]
                                         },
@@ -15756,6 +15811,38 @@
                                                             ]
                                                         }
                                                     },
+                                                    "sale": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "price_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "off": {
+                                                                "type": "string"
+                                                            },
+                                                            "months": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "until": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "price_cents",
+                                                            "off",
+                                                            "months",
+                                                            "until"
+                                                        ]
+                                                    },
                                                     "buyable": {
                                                         "type": "boolean"
                                                     },
@@ -15772,6 +15859,7 @@
                                                     "tagline",
                                                     "price_cents",
                                                     "features",
+                                                    "sale",
                                                     "buyable",
                                                     "first_charge_at"
                                                 ]
@@ -16075,6 +16163,27 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "sale": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "price_cents": {
+                                                            "type": "integer"
+                                                        },
+                                                        "until": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "price_cents",
+                                                        "until"
+                                                    ]
+                                                },
                                                 "card": {
                                                     "type": [
                                                         "string",
@@ -16089,6 +16198,7 @@
                                                 "status",
                                                 "renews_at",
                                                 "ends_at",
+                                                "sale",
                                                 "card"
                                             ]
                                         },
@@ -16134,6 +16244,38 @@
                                                             ]
                                                         }
                                                     },
+                                                    "sale": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "price_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "off": {
+                                                                "type": "string"
+                                                            },
+                                                            "months": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "until": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "price_cents",
+                                                            "off",
+                                                            "months",
+                                                            "until"
+                                                        ]
+                                                    },
                                                     "buyable": {
                                                         "type": "boolean"
                                                     },
@@ -16150,6 +16292,7 @@
                                                     "tagline",
                                                     "price_cents",
                                                     "features",
+                                                    "sale",
                                                     "buyable",
                                                     "first_charge_at"
                                                 ]

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1\House;
 
 use App\Domain\Billing\Billing;
+use App\Domain\Billing\Discount;
+use App\Domain\Billing\Discounts;
 use App\Domain\Billing\Feature;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\Plans;
 use App\Domain\Billing\Referrals;
+use App\Domain\Billing\Subscription;
 use App\Http\Controllers\Api\V1\PlanController as PublicPlanController;
 use App\Http\Controllers\Controller;
 use App\Models\BrandProfile;
@@ -30,7 +33,7 @@ class PlanController extends Controller
      * the plans to choose from; its invoices; and its link for bringing in
      * other businesses. `open` is false as long as nobody can pay yet.
      *
-     * @return array{current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, status: string, renews_at: string|null, ends_at: string|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, url: string|null}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
+     * @return array{current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, status: string, renews_at: string|null, ends_at: string|null, sale: array{price_cents: int, until: string|null}|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, url: string|null}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
      */
     public function show(Request $request): array
     {
@@ -59,7 +62,7 @@ class PlanController extends Controller
      * Reads the subscription there again. `session` is what the address came
      * back with after paying; leave it out after any other page there.
      *
-     * @return array{current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, status: string, renews_at: string|null, ends_at: string|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, url: string|null}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
+     * @return array{current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, status: string, renews_at: string|null, ends_at: string|null, sale: array{price_cents: int, until: string|null}|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, url: string|null}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
      */
     public function refresh(Request $request): array
     {
@@ -133,6 +136,14 @@ class PlanController extends Controller
         return $request->user()->brandProfile;
     }
 
+    /** What this brand would pay instead; one that runs goes on, so nothing has to be chosen by a day. @return array{price_cents: int, off: string, months: int|null, until: string|null}|null */
+    private function sale(?Subscription $has, Plan $plan, ?Discount $discount): ?array
+    {
+        $sale = PublicPlanController::sale($plan, $discount);
+
+        return $sale !== null && $has?->hasSale() && $has->discount_id === $discount?->id ? ['months' => null, 'until' => null] + $sale : $sale;
+    }
+
     private function plan(string $slug): Plan
     {
         return Plan::query()->where('slug', $slug)->firstOrFail();
@@ -167,9 +178,12 @@ class PlanController extends Controller
                 'renews_at' => $paid->renews_at?->toIso8601String(),
                 /** They have ended it: the plan stays until then. */
                 'ends_at' => $paid->ends_at?->toIso8601String(),
+                /** What is paid instead of `price_cents`; `until` is the first payment in full again. */
+                'sale' => $paid->hasSale() ? ['price_cents' => (int) $paid->sale_cents, 'until' => $paid->sale_until?->toIso8601String()] : null,
                 'card' => $paid->card_last4 === null ? null : ucfirst((string) $paid->card_brand).' •••• '.$paid->card_last4,
             ] : null,
             'plans' => $offered->map(fn (Plan $p) => PublicPlanController::describe($p) + [
+                'sale' => $this->sale($paid, $p, Discounts::forBrand($brand, $p)),
                 'buyable' => $this->billing->isOpen() && $p->canBeBought(),
                 /** When the first month would be paid, if they chose it now; null = at once. */
                 'first_charge_at' => $p->isFree() ? null : $this->billing->firstCharge($brand, $p)?->toIso8601String(),
