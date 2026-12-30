@@ -61,7 +61,7 @@ struct SetupScreen: View {
             if help == .page {
                 page
             } else {
-                LoginPage(step: help) { WriteToUs(email: me.email, step: $help) }
+                LoginPage(step: help, plain: true) { WriteToUs(email: me.email, step: $help) }
             }
         }
         .environment(\.theme, theme)
@@ -517,43 +517,18 @@ private struct BirthdayStep: View {
         self.account = account
         self.last = last
         self.changed = changed
-        _day = State(initialValue: account.bornOn.flatMap { Self.format.date(from: $0) })
+        _day = State(initialValue: account.bornOn.flatMap { BirthdayField.format.date(from: $0) })
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Date of birth").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                    Spacer(minLength: 8)
-                    if let day { Text(BookingText.numbers(day)).font(.subheadline).monospacedDigit().foregroundStyle(theme.fg) }
-                }
-                Card(padding: 8) {
-                    DatePicker("Date of birth", selection: Binding(get: { day ?? Self.start }, set: { day = $0 }), in: Self.first ... Date(), displayedComponents: .date)
-                        .datePickerStyle(.wheel)
-                        .labelsHidden()
-                        .environment(\.locale, Locale(identifier: "en_GB"))
-                        .frame(maxWidth: .infinity)
-                }
-            }
+            BirthdayField(day: $day)
             NextStep(step: .birthday, last: last, ready: day != nil) {
                 guard let day else { return }
-                changed(try await AccountAPI.update(AccountPatch(bornOn: Self.format.string(from: day)), session))
+                changed(try await AccountAPI.update(AccountPatch(bornOn: BirthdayField.format.string(from: day)), session))
             }
         }
     }
-
-    /// The server's "1996-04-12", whatever calendar the phone shows.
-    private static let format: DateFormatter = {
-        let format = DateFormatter()
-        format.calendar = Calendar(identifier: .gregorian)
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.dateFormat = "yyyy-MM-dd"
-        return format
-    }()
-
-    private static let start = format.date(from: "2000-01-01") ?? Date()
-    private static let first = format.date(from: "1900-01-02") ?? .distantPast
 }
 
 private struct PhoneStep: View {

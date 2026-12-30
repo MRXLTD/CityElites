@@ -14,8 +14,23 @@ final class Session {
         case starting
         case signedOut
         /// The token is good but the server cannot be reached right now.
-        case offline(String)
+        case offline(Trouble)
         case signedIn(Me)
+    }
+
+    /// Why no page can be shown, though somebody is signed in.
+    enum Trouble: Equatable {
+        /// This phone has no connection.
+        case offline
+        /// The server says it will be right back.
+        case away
+        /// Something else went wrong on our side.
+        case broken
+
+        init(_ error: Error) {
+            guard let error = error as? APIError else { self = .broken; return }
+            self = error.isOffline ? .offline : error.isSilence ? .away : .broken
+        }
     }
 
     private(set) var state: State
@@ -28,6 +43,8 @@ final class Session {
     private(set) var isWorking = false
     /// The card number of a welcome email's link that opened the app, until `ActivateCardScreen` takes it.
     var activation: String?
+    /// The page of the app that an email's link named ("/bookings/CXXXX"), until the tabs open it.
+    var linked: String?
 
     @ObservationIgnored let api: APIClient?
     @ObservationIgnored private let appearance: AppearanceStore
@@ -53,12 +70,13 @@ final class Session {
         return nil
     }
 
-    /// The login and the pages in its look (suspended, the first setup, welcome
-    /// back) are always dark, the clock and the keyboard with them.
+    /// The login and the pages on its film or in its look (the welcome, the first setup) are always
+    /// dark, the clock and the keyboard with them. The other pages that stand alone follow the
+    /// member's appearance (user decision 2026-12-30).
     var isInLoginLook: Bool {
-        if state == .signedOut || LaunchOptions.door != nil { return true }
-        guard let door = me?.door else { return false }
-        return door != .pending
+        if let door = LaunchOptions.door { return ["welcome", "setup"].contains(door) }
+        if state == .signedOut { return true }
+        return me?.door == .welcome || me?.door == .setup
     }
 
     /// On launch: a saved token signs straight in.
@@ -76,7 +94,7 @@ final class Session {
             api.tokens.clear()
             state = .signedOut
         } catch {
-            state = .offline(error.localizedDescription)
+            state = .offline(Trouble(error))
         }
     }
 
@@ -176,6 +194,14 @@ final class Session {
         }
     }
 
+    /// The code that confirms the email address somebody asked to join with: their account is there, under review.
+    @discardableResult
+    func confirmJoin(email: String, code: String) async -> Bool {
+        await authenticate { api in
+            try await api.post("join/verify", LoginCodeVerify(email: Self.clean(email), code: code, deviceName: Self.deviceName))
+        }
+    }
+
     /// Links from our emails: the sign-in button `<scheme>://login/<token>`
     /// (only while signed out) and the welcome email's `<scheme>://activate/<card
     /// number>`, which leads through Activate your card straight into the first
@@ -183,6 +209,11 @@ final class Session {
     /// registered for: whoever installs it may have given it another bundle id.
     func open(_ url: URL) {
         guard let scheme = url.scheme?.lowercased(), AppConfig.urlSchemes.contains(scheme) else { return }
+        // "Open in the app": the very page the email was about (user decision 2026-12-30).
+        if url.host() == "open" {
+            linked = url.path() + (url.query().map { "?\($0)" } ?? "")
+            return
+        }
         let value = url.lastPathComponent
         guard !value.isEmpty, value != "/" else { return }
         switch url.host() {

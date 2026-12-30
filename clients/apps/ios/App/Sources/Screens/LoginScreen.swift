@@ -7,16 +7,15 @@ import UIKit
 /// code (the keyboard offers it from Mail or Messages; it signs in by itself
 /// once the last digit is in), or the password instead. The email's button
 /// opens the app and signs in (`Session.open`). A saved login from AutoFill
-/// signs in at once, with one look (user decision 2026-12-24). On the web's backdrop with
-/// the photo; no app name. Joining is on the web only; a newly approved
-/// creator activates their card here (`ActivateCardScreen`).
+/// signs in at once, with one look (user decision 2026-12-24). On the film; no app name.
+/// Request access leads to a card to activate and to joining (`AccessScreen`).
 struct LoginScreen: View {
     private enum Field { case email, password }
     enum Step: String { case email, choose, code, password }
 
     @Environment(Session.self) private var session
     @Environment(\.theme) private var appTheme
-    /// The login is always dark (it sits on a dark photo).
+    /// The login is always dark (it sits on a dark film).
     private var theme: Theme { appTheme.dark }
     @State private var path: [AuthRoute] = LaunchOptions.authRoute.map { [$0] } ?? []
     @State private var step: Step = LaunchOptions.loginStep
@@ -31,7 +30,7 @@ struct LoginScreen: View {
     @FocusState private var focus: Field?
 
     var body: some View {
-        // Always dark: the login sits on a dark photo whatever the appearance.
+        // Always dark: the login sits on a dark film whatever the appearance.
         content
             .environment(\.theme, theme)
             .environment(\.colorScheme, .dark)
@@ -44,6 +43,9 @@ struct LoginScreen: View {
                     switch route {
                     case .forgot: ForgotPasswordScreen()
                     case .activate: ActivateCardScreen()
+                    case .access: AccessScreen(open: { path.append($0) }, toLogin: { path = [] })
+                    case .creator: JoinScreen(isBrand: false) { path = [] }
+                    case .brand: JoinScreen(isBrand: true) { path = [] }
                     }
                 }
         }
@@ -96,7 +98,7 @@ struct LoginScreen: View {
                 HStack {
                     Button("Forgot password?") { path.append(.forgot) }
                     Spacer()
-                    Button("Activate your card") { path.append(.activate) }
+                    Button("Request access") { path.append(.access) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)
@@ -303,12 +305,14 @@ struct LoginScreen: View {
     }
 }
 
-/// The frame of the login and of the pages that look like it (suspended, welcome
-/// back): the photo fills the top; the title and the step sit at the bottom, where
-/// it has faded to black (the keyboard scrolls them into view).
+/// The frame of the login, of the welcome and of every page that stands alone: the title and
+/// the step sit at the bottom left, where the film has faded to black (the keyboard scrolls
+/// them into view). `plain`: no film, only black, or white in light mode (user decision 2026-12-30).
 struct LoginPage<Step: Equatable, Content: View>: View {
     let step: Step
+    var plain = false
     @ViewBuilder let content: Content
+    @Environment(\.theme) private var theme
 
     var body: some View {
         GeometryReader { geo in
@@ -328,7 +332,7 @@ struct LoginPage<Step: Equatable, Content: View>: View {
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(LoginBackdrop())
+        .background { if plain { theme.bg.ignoresSafeArea() } else { LoginBackdrop() } }
     }
 }
 
@@ -357,7 +361,7 @@ struct LoginHeading: View {
     }
 }
 
-/// The login's background: the photo across the top, fading to black under
+/// The login's background: the film across the top, fading to black under
 /// the form, with the accent's glow in the bottom corner (as `AuthBackdrop`).
 struct LoginBackdrop: View {
     @Environment(\.theme) private var theme
@@ -369,12 +373,7 @@ struct LoginBackdrop: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.black
-            Image("LoginPhoto")
-                .resizable()
-                .scaledToFill()
-                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-                .clipped()
-                .accessibilityHidden(true)
+            FilmView()
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0.30),
@@ -385,7 +384,7 @@ struct LoginBackdrop: View {
             )
             // The whole photo dims, not only the part behind the form.
             Color.black.opacity(keyboardUp ? 0.7 : 0)
-            RadialGradient(colors: [theme.action.opacity(0.07), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 360)
+            RadialGradient(colors: [theme.action.opacity(0.06), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 360)
         }
         .ignoresSafeArea()
         .animation(.easeOut(duration: 0.25), value: keyboardUp)

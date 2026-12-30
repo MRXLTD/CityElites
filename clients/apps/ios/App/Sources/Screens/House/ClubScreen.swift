@@ -473,7 +473,7 @@ struct InviteSheet: View {
 
     private func load() async {
         do {
-            let list = try await HouseAPI.invitations("live", session).filter { $0.isLive && !Self.open($0).isEmpty }
+            let list = try await HouseAPI.invitations("live", session).filter { $0.isLive != false && !Self.open($0).isEmpty }
             invitations = list
             if list.count == 1 { choose(list[0]) }
         } catch {

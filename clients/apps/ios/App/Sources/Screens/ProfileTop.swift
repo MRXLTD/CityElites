@@ -178,7 +178,8 @@ struct ProfileTop: View {
     /// The platforms on one line over the whole width (one or two stand together at its
     /// beginning): the logo
     /// and its rounded count, as large as fits (the web's `.ch-accounts`; user decisions
-    /// 2026-12-26). A brand's have their names; five are the logos alone.
+    /// 2026-12-26). One not counted yet is its logo alone, never
+    /// the platform's name (user decision 2026-12-30).
     private var accounts: some View {
         ViewThatFits(in: .horizontal) {
             accounts(size: 17)
@@ -202,8 +203,7 @@ struct ProfileTop: View {
 
     /// What stands beside the logo.
     private func words(_ social: Profile.Social) -> String? {
-        if let followers = social.followers { return StandingText.short(followers) }
-        return p.socials.count < 5 ? Platform.name(social.platform) : nil
+        social.followers.map { StandingText.short($0) }
     }
 
     private func account(_ social: Profile.Social, size: CGFloat) -> some View {

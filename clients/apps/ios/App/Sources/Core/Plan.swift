@@ -35,6 +35,25 @@ struct HousePlan: Decodable, Sendable {
         let status: String
         let renewsAt: String?
         let endsAt: String?
+        /// `month` or `year`.
+        var period: String? = nil
+        /// What a paid year goes on with, by the month.
+        var next: Next? = nil
+        var card: String? = nil
+
+        struct Next: Decodable, Sendable { let plan: String }
+    }
+
+    struct Invoice: Decodable, Sendable, Identifiable {
+        let number: String?
+        let issuedAt: String
+        let totalCents: Int
+        let currency: String
+        let url: String?
+        var id: String { (number ?? "") + issuedAt }
+
+        /// "€69.00"
+        var total: String { (Double(totalCents) / 100).formatted(.currency(code: currency.uppercased()).locale(Locale(identifier: "en_GB"))) }
     }
 
     struct Choice: Decodable, Sendable {
@@ -52,6 +71,7 @@ struct HousePlan: Decodable, Sendable {
     let subscription: Subscription?
     let plans: [Choice]
     let referral: Referral?
+    var invoices: [Invoice]? = nil
 }
 
 /// The same sentences as the web's page, without a price.
@@ -62,18 +82,23 @@ extension HousePlan {
     var isFreeForNow: Bool { subscription == nil && current.until != nil }
 
     /// The plan without a price: where a brand is that pays for none.
-    private var freeName: String { plans.first { $0.priceCents == 0 }?.name ?? "" }
+    private var freeName: String? { plans.first { $0.priceCents == 0 }?.name }
+
+    /// Every plan may have a price: then nothing comes after this one.
+    private var after: String { freeName.map { "After that you’re on \($0)." } ?? "After that you’re without a plan." }
 
     var standing: String {
         let until = current.until.map { BookingText.day($0) } ?? ""
         guard let subscription else {
-            return until.isEmpty ? "You pay nothing, for as long as you like." : "Free until \(until). After that you’re on \(freeName)."
+            if current.slug == "none" { return "You’re without a plan right now. Everything you have stays; new invitations and bookings need a plan." }
+            return until.isEmpty ? "You pay nothing, for as long as you like." : "Free until \(until). \(after)"
         }
         if isOwed { return "Your last payment didn’t go through. We try again over the next days." }
-        if let ends = subscription.endsAt { return "Until \(until.isEmpty ? BookingText.day(ends) : until). After that you’re on \(freeName)." }
+        if let ends = subscription.endsAt { return "Until \(until.isEmpty ? BookingText.day(ends) : until). \(after)" }
         if current.slug != subscription.slug, !until.isEmpty { return "Until \(until). Then \(subscription.plan)." }
         guard let next = subscription.renewsAt.map({ BookingText.day($0) }) else { return "" }
-        return subscription.status == "trialing" ? "Nothing to pay until \(next)." : "The next month begins on \(next)."
+        if let then = subscription.next { return "Paid until \(next). From then on it’s \(then.plan), paid monthly." }
+        return subscription.status == "trialing" ? "Nothing to pay until \(next)." : "The next payment is on \(next)."
     }
 }
 
@@ -84,5 +109,18 @@ enum PlanAPI {
             throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
         }
         return try await api.get("house/plan")
+    }
+
+    /// The plan page of our website, already signed in, once and for two minutes (user decision
+    /// 2026-12-30: choosing and paying are there, and it leads back here).
+    static func website(_ session: Session) async throws -> URL {
+        struct Body: Encodable, Sendable { let appScheme: String? }
+        struct Answer: Decodable, Sendable { let url: String }
+        guard let api = session.api, session.me != nil else {
+            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+        }
+        let answer: Answer = try await api.post("house/plan/website", Body(appScheme: AppConfig.urlScheme))
+        guard let url = URL(string: answer.url) else { throw APIError(status: 0, code: "unknown", message: "Something went wrong. Please try again.") }
+        return url
     }
 }

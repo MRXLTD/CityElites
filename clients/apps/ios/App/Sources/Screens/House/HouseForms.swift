@@ -140,27 +140,35 @@ struct RewardsEditor: View {
     }
 }
 
-/// A text that grows over several lines, held to its longest length.
+/// A text that grows over several lines, held to its longest length. `counts`: how much is
+/// typed stands below it, of the least that is needed (`min`) or of the most there may be.
 struct LongField: View {
     let label: String
     let hint: String
     @Binding var text: String
     let limit: Int
+    var min = 0
+    var counts = false
 
-    init(_ label: String, hint: String = "", text: Binding<String>, limit: Int) {
+    init(_ label: String, hint: String = "", text: Binding<String>, limit: Int, min: Int = 0, counts: Bool = false) {
         self.label = label
         self.hint = hint
         _text = text
         self.limit = limit
+        self.min = min
+        self.counts = counts
     }
 
     var body: some View {
-        FilledField(label, multiline: true) {
-            TextField(hint, text: $text, axis: .vertical)
-                .lineLimit(3 ... 10)
-                .padding(.vertical, 12)
-                .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
-                .accessibilityLabel(label)
+        VStack(spacing: 6) {
+            FilledField(label, multiline: true) {
+                TextField(hint, text: $text, axis: .vertical)
+                    .lineLimit(3 ... 10)
+                    .padding(.vertical, 12)
+                    .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
+                    .accessibilityLabel(label)
+            }
+            if counts { CountLine(text: text, min: min, max: limit) }
         }
     }
 }
@@ -315,18 +323,24 @@ struct GalleryEditor: View {
 /// One date in a form.
 struct SlotDraft: Identifiable, Equatable {
     var id = UUID()
+    /// The day, and the time where one is set.
     var date: Date
-    var anyTime = false
+    /// Any time that day, between two hours or all day.
+    var anyTime = true
+    var from: String?
+    var until: String?
     var capacity = 2
     var instantBook = false
     /// Booked at once from this status up; nil: everyone.
     var instantStatus: String?
 
-    /// Tomorrow evening.
-    static var fresh: SlotDraft {
+    /// Tomorrow, with the hours one is open then.
+    static func fresh(_ places: [HouseHours.Place], _ week: HouseHours.Week?) -> SlotDraft {
         let calendar = Calendar.current
         let day = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-        return SlotDraft(date: calendar.date(bySettingHour: 19, minute: 0, second: 0, of: day) ?? day)
+        var draft = SlotDraft(date: calendar.date(bySettingHour: 19, minute: 0, second: 0, of: day) ?? day)
+        draft.takeHours(places, week)
+        return draft
     }
 
     init(id: UUID = UUID(), date: Date) {
@@ -337,6 +351,8 @@ struct SlotDraft: Identifiable, Equatable {
     init(_ slot: HouseInvitation.Slot) {
         date = BookingText.parse(slot.startsAt) ?? Date()
         anyTime = slot.anyTime
+        from = slot.anyFrom
+        until = slot.anyUntil
         capacity = slot.capacity
         instantBook = slot.instantBook
         instantStatus = slot.instantStatus
@@ -347,15 +363,34 @@ struct SlotDraft: Identifiable, Equatable {
         }
     }
 
+    /// "Any time" begins with the opening hours of that day.
+    mutating func takeHours(_ places: [HouseHours.Place], _ week: HouseHours.Week?) {
+        let usual = HouseHours.usual(places, week, date)
+        from = usual?.from
+        until = usual?.until
+    }
+
+    /// Both hours or neither.
+    var isReady: Bool { !anyTime || (from == nil) == (until == nil) && (from == nil || from != until) }
+
+    /// To hold against a place's own hours.
+    var chosen: HouseHours.Chosen {
+        guard anyTime else { return .init(day: date, at: HouseHours.clock.string(from: date)) }
+        guard let from, let until else { return .init(day: date) }
+        return .init(day: date, range: .init(from: from, until: until))
+    }
+
+    var label: String { "\(BookingText.numbers(date)) · \(anyTime ? BookingText.anyTime(from, until) : BookingText.time(date))" }
+
     func body(party: Int) -> SlotBody {
-        SlotBody(startsAt: SlotBody.moment(date, anyTime: anyTime), anyTime: anyTime, capacity: capacity, partySizeMax: party, instantBook: instantBook,
-                 instantStatus: instantBook ? instantStatus : nil)
+        SlotBody(startsAt: SlotBody.moment(date, anyTime: anyTime), anyTime: anyTime, anyFrom: anyTime ? from : nil, anyUntil: anyTime ? until : nil,
+                 capacity: capacity, partySizeMax: party, instantBook: instantBook, instantStatus: instantBook ? instantStatus : nil)
     }
 }
 
 /// A day, always dd.mm.yyyy (user decision 2026-12-26): Apple's own small picker writes
 /// it with the month's name. A tap anywhere in the row opens Apple's calendar below it.
-private struct DayRow: View {
+struct DayRow: View {
     @Environment(\.isEnabled) private var isEnabled
     private let label: String
     @Binding private var day: Date
@@ -446,45 +481,46 @@ private struct PickerRow: View {
     }
 }
 
-/// Date, an optional time, places and Instant Book.
+/// The date, any time between two hours or at one, and how many can come (user decision
+/// 2026-12-30; the web's `SlotSheet`).
 struct SlotFields: View {
     @Environment(\.theme) private var theme
     @Binding var draft: SlotDraft
+    /// The chosen places, and the brand's usual week: what "Any time" begins with.
+    var places: [HouseHours.Place] = []
+    var week: HouseHours.Week?
     /// Someone is booked or waiting: the day and time stay.
     var dateFixed = false
     var minPlaces = 1
-    /// The brand's plan may leave it out; a date that has it can still lose it.
-    var hasInstantBook = true
-    /// Offered for tonight: always booked at once.
-    var isTonight = false
-    /// Who may be booked at once; none: no such choice.
+    /// Each date has its own Instant Book, but one switch for all while the invitation is written.
+    var asksInstant = true
+    /// Who may be booked at once.
     var statuses: [HouseOptions.Status] = []
+    /// Hours somebody has set stay when the day changes.
+    @State private var ownHours = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            DayRow("Date", day: $draft.date, from: Calendar.current.startOfDay(for: Date()))
-                .disabled(dateFixed)
-                .padding(.vertical, 8)
-            line
-            Toggle("Any time", isOn: $draft.anyTime).tint(theme.switchOn).disabled(dateFixed).padding(.vertical, 10)
-            line
-            if !draft.anyTime {
-                TimeRow("Time", time: $draft.date)
-                    .disabled(dateFixed)
-                    .padding(.vertical, 8)
-                line
+        VStack(alignment: .leading, spacing: 14) {
+            if !dateFixed {
+                TabSlider("Time", selection: $draft.anyTime, options: [(value: true, label: "Any time"), (value: false, label: "At a set time")])
             }
-            Stepper("Places: \(draft.capacity)", value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
-            if !isTonight, hasInstantBook || draft.instantBook {
-                line
-                Toggle("Instant Book", isOn: $draft.instantBook).tint(theme.switchOn).padding(.vertical, 10)
-                if draft.instantBook, !statuses.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Booked at once").font(.footnote).foregroundStyle(theme.fgMuted)
-                        StatusPills("Everyone", statuses: statuses, status: $draft.instantStatus)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    DayRow("Date", day: $draft.date, from: Calendar.current.startOfDay(for: Date())).disabled(dateFixed).padding(.vertical, 8)
+                    line
+                    if draft.anyTime { hours } else { TimeRow("Time", time: $draft.date).disabled(dateFixed).padding(.vertical, 8) }
+                    line
+                    Stepper("Places: \(draft.capacity)", value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+            }
+            if draft.anyTime, !dateFixed {
+                Text("They come whenever they like between these two. Filled in from your opening hours.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 4)
+            }
+            if asksInstant {
+                SwitchCard("Instant Book", hint: "Without asking you first", isOn: $draft.instantBook) {
+                    InstantFor(statuses: statuses, status: $draft.instantStatus)
                 }
             }
         }
@@ -492,6 +528,38 @@ struct SlotFields: View {
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
         .environment(\.locale, Locale(identifier: "en_GB"))
+        .onChange(of: draft.date) { old, new in
+            if draft.anyTime, !ownHours, !dateFixed, !Calendar.current.isDate(old, inSameDayAs: new) { draft.takeHours(places, week) }
+        }
+        .onAppear { ownHours = draft.from != nil && draft.from != HouseHours.usual(places, week, draft.date)?.from }
+    }
+
+    @ViewBuilder
+    private var hours: some View {
+        if draft.from != nil || draft.until != nil {
+            TimeRow("From", time: clock(\.from, "12:00")).disabled(dateFixed).padding(.vertical, 8)
+            line
+            TimeRow("Until", time: clock(\.until, "22:00")).disabled(dateFixed).padding(.vertical, 8)
+        } else if dateFixed {
+            HStack { Text("Time"); Spacer(); Text("Any time").foregroundStyle(theme.fgMuted) }.frame(minHeight: 34).padding(.vertical, 8)
+        } else {
+            Button {
+                ownHours = true
+                draft.from = "12:00"
+                draft.until = "22:00"
+            } label: {
+                Label("Between two hours", systemImage: "plus").foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 34, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func clock(_ which: WritableKeyPath<SlotDraft, String?>, _ usual: String) -> Binding<Date> {
+        Binding(get: { HouseHours.clock.date(from: draft[keyPath: which] ?? usual) ?? Date() }, set: { new in
+            ownHours = true
+            draft[keyPath: which] = HouseHours.clock.string(from: new)
+        })
     }
 
     private var line: some View { Divider().overlay(theme.border) }

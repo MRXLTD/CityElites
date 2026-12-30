@@ -1,16 +1,25 @@
 import AVFoundation
 import UIKit
 
-/// The web's message chime (App Settings → Sound). Ambient, so the ring/silent
-/// switch mutes it and it never stops the member's music.
+/// The web's two chimes (App Settings → Sound, user decision 2026-12-30): one for what
+/// people write, one for everything else that happens. Ambient, so the ring/silent
+/// switch mutes them and they never stop the member's music.
 @MainActor
-enum Chime {
-    private static var player: AVAudioPlayer?
+enum Chime: String {
+    case conversation = "ChimeConversation"
+    case update = "ChimeUpdate"
 
-    static func play() {
-        guard let asset = NSDataAsset(name: "ChimeChat") else { return }
+    private static var player: AVAudioPlayer?
+    private static var last: [Chime: Date] = [:]
+
+    /// `asked`: the member turned the sound on and wants to hear it.
+    func play(asked: Bool = false) {
+        // An open conversation and the red numbers may both notice the same message.
+        if !asked, let last = Self.last[self], Date().timeIntervalSince(last) < 2.5 { return }
+        Self.last[self] = Date()
+        guard let asset = NSDataAsset(name: rawValue) else { return }
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
-        player = try? AVAudioPlayer(data: asset.data)
-        player?.play()
+        Self.player = try? AVAudioPlayer(data: asset.data)
+        Self.player?.play()
     }
 }

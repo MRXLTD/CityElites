@@ -4,45 +4,34 @@ import SwiftUI
 /// Where a page without an Inbox stands: itself, a message to the team, or that it is sent.
 enum HelpStep: String { case page, write, sent }
 
-/// All that is left of the app for somebody we shut out, in the login's look
-/// without its crown (user decisions 2026-12-25): what happened in two words, Log
-/// out and Get support, in that order. No Inbox: what they write is answered by
-/// email. Once the team lets them back in, the app opens by itself.
-private struct ShutPage: View {
+/// All that is left of the app for somebody we shut out (user decisions 2026-12-25 and 30): what
+/// happened in two words, Log out and Get support, in that order. No Inbox: what they write is
+/// answered by email. Once the team lets them back in, the app opens by itself.
+private struct ShutPage<First: View>: View {
     let me: Me
     let title: String
     let lead: String
+    /// What they can do before anything else.
+    var leads = false
+    @ViewBuilder let first: First
 
     @Environment(Session.self) private var session
-    @Environment(\.theme) private var appTheme
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.theme) private var theme
     @State private var step: HelpStep = LaunchOptions.helpStep
 
-    private var theme: Theme { appTheme.dark }
-
     var body: some View {
-        LoginPage(step: step) {
+        LoginPage(step: step, plain: true) {
             if step == .page { page } else { WriteToUs(email: me.email, step: $step) }
         }
-        .environment(\.theme, theme)
-        .environment(\.colorScheme, .dark)
-        .task {
-            while (try? await Task.sleep(for: .seconds(60))) != nil {
-                await session.reloadMe()
-            }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await session.reloadMe() } }
-        }
+        .modifier(AsksAgain())
     }
 
     private var page: some View {
         VStack(alignment: .leading, spacing: 28) {
             LoginHeading(title: title, lead: lead)
             VStack(spacing: 12) {
-                Button("Log out") { Task { await session.logOut() } }
-                    .buttonStyle(.primary)
-                    .disabled(session.isWorking)
+                first
+                logOut
                 Button("Get support") { step = .write }
                     .buttonStyle(.secondary)
                 ChangeBrand()
@@ -52,6 +41,12 @@ private struct ShutPage: View {
             }
         }
     }
+
+    @ViewBuilder
+    private var logOut: some View {
+        let button = Button("Log out") { Task { await session.logOut() } }.disabled(session.isWorking)
+        if leads { button.buttonStyle(.secondary) } else { button.buttonStyle(.primary) }
+    }
 }
 
 /// "Card deactivated", or a brand's membership.
@@ -60,17 +55,49 @@ struct SuspendedScreen: View {
 
     var body: some View {
         ShutPage(me: me, title: me.isBrand ? "Membership deactivated" : "Card deactivated",
-                 lead: "You can’t use \(AppConfig.displayName) for now. If you have a question, write to us.")
+                 lead: "You can’t use \(AppConfig.displayName) for now. If you have a question, write to us.") { EmptyView() }
     }
 }
 
-/// A brand that registered and that we didn't take: the reason, in our words.
+/// Somebody we couldn't take, kindly: the reason, and from when they may ask again (user decision
+/// 2026-12-30). Creators look over what they said, brands go through their first setup again.
 struct DeclinedScreen: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
     let me: Me
+    @State private var asking = false
+    @State private var working = false
+    @State private var failure: String?
+
+    private var lead: String {
+        let from: String = me.askAgainAt.map { "You’re warmly welcome to ask again from \(BookingText.day($0))." } ?? "You’re warmly welcome to ask again."
+        return ["It means a lot that you’d like to be part of \(AppConfig.displayName), and we’re sorry that we can’t offer you a membership right now.", me.declined ?? "", from]
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
 
     var body: some View {
-        ShutPage(me: me, title: "Not approved",
-                 lead: ["We can’t offer your brand a membership at the moment.", me.declined ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
+        ShutPage(me: me, title: "Thank you for asking", lead: lead, leads: me.askAgainAt == nil) {
+            if let failure { FormMessage(failure) }
+            if me.askAgainAt == nil {
+                Button("Ask again") { if me.isBrand { Task { await askAsBrand() } } else { asking = true } }
+                    .buttonStyle(.primary)
+                    .disabled(working)
+            }
+        }
+        .sheet(isPresented: $asking) { AskAgainSheet().boxed() }
+    }
+
+    private func askAsBrand() async {
+        guard let api = session.api else { return }
+        working = true
+        defer { working = false }
+        do {
+            let me: Me = try await api.post("me/request", Empty())
+            session.update(me)
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
     }
 }
 
@@ -160,7 +187,7 @@ struct WriteToUs: View {
 }
 
 /// Between the login and the app, once: logging in ended their pause (user
-/// decision 2026-12-25). In the same look as the suspended page.
+/// decision 2026-12-25). Plain, as every page that stands alone.
 struct WelcomeBackScreen: View {
     let me: Me
 
@@ -170,12 +197,13 @@ struct WelcomeBackScreen: View {
             lead: me.isBrand
                 ? "Your membership is active again, and creators can see your invitations."
                 : "Your card is active again, and brands can find you in the Club.",
-            action: "Continue"
+            action: "Continue",
+            plain: true
         )
     }
 }
 
-/// Between the login and the app, once: our team has approved them (user decision 2026-12-30).
+/// Once, when our team has approved them: an occasion, on the film (user decision 2026-12-30).
 /// What is left of the first setup follows.
 struct WelcomeScreen: View {
     let me: Me
@@ -183,37 +211,43 @@ struct WelcomeScreen: View {
     private var left: Bool { me.setup?.isEmpty == false }
 
     private var lead: String {
+        let hello = "We’re so happy to have you at \(AppConfig.displayName)."
         if me.isBrand {
-            let hello = "We’re so happy to have \(me.displayName) with us. Your brand is approved"
-            return left ? hello + ". All that’s left is to finish your profile." : hello + ", and creators can’t wait to hear from you."
+            return left ? "\(hello) Your brand is approved. All that’s left is to finish your profile."
+                : "\(hello) Your brand is approved, and creators can’t wait to hear from you."
         }
-        let first = me.name.split(separator: " ").first.map(String.init) ?? me.displayName
-        let hello = "We’re so happy to have you, \(first). Your membership is approved and your card is waiting for you."
-        return left ? hello + " All that’s left is to finish your profile." : hello
+        let card = "\(hello) Your membership is approved and your card is waiting for you."
+        return left ? "\(card) All that’s left is to finish your profile." : card
     }
 
     var body: some View {
-        Greeting(title: "Welcome to \(AppConfig.displayName)", lead: lead, action: left ? "Finish setting up my profile" : "Let’s begin")
+        let name: String = me.isBrand ? me.displayName : me.name.split(separator: " ").first.map(String.init) ?? me.displayName
+        Greeting(title: "Welcome, \(name)", lead: lead, action: left ? "Finish setting up my profile" : "Let’s begin", eyebrow: "You’re in")
     }
 }
 
-/// A few kind words on black and one button, seen once.
+/// A few kind words and one button, seen once.
 private struct Greeting: View {
     let title: String
     let lead: String
     let action: String
+    var eyebrow: String?
+    var plain = false
 
     @Environment(Session.self) private var session
     @Environment(\.theme) private var appTheme
     @State private var working = false
     @State private var failure: String?
 
-    private var theme: Theme { appTheme.dark }
+    private var theme: Theme { plain ? appTheme : appTheme.dark }
 
     var body: some View {
-        LoginPage(step: 0) {
+        let page = LoginPage(step: 0, plain: plain) {
             VStack(alignment: .leading, spacing: 28) {
-                LoginHeading(title: title, lead: lead)
+                VStack(alignment: .leading, spacing: 10) {
+                    if let eyebrow { Text(eyebrow).controlLabel(size: 11).foregroundStyle(theme.accent) }
+                    LoginHeading(title: title, lead: lead)
+                }
                 if let failure {
                     FormMessage(failure)
                 }
@@ -224,8 +258,11 @@ private struct Greeting: View {
                 .disabled(working)
             }
         }
-        .environment(\.theme, theme)
-        .environment(\.colorScheme, .dark)
+        if plain {
+            page
+        } else {
+            page.environment(\.theme, theme).environment(\.colorScheme, .dark)
+        }
     }
 
     /// The app opens as soon as the account says they have been welcomed.

@@ -41,6 +41,9 @@ public final class AppearanceStore {
         }
     }
 
+    /// Nobody is signed in: our own lime on every page, while the member's choice (and the icon) stay as they are (user decision 2026-12-30).
+    public var showsOurs = false
+
     @ObservationIgnored private let defaults: UserDefaults
     private static let modeKey = "appearance.mode"
     private static let accentKey = "appearance.accent"
@@ -53,7 +56,7 @@ public final class AppearanceStore {
     }
 
     public var accent: AccentTokens {
-        Tokens.accents.first { $0.name == accentName } ?? Tokens.accents[0]
+        showsOurs ? Tokens.accents[0] : Tokens.accents.first { $0.name == accentName } ?? Tokens.accents[0]
     }
 
     /// For `.preferredColorScheme`: nil lets the phone decide.
@@ -88,5 +91,7 @@ public struct Themed<Content: View>: View {
         content
             .environment(\.theme, theme)
             .tint(theme.accent)
+            // Another colour fades in (user decision 2026-12-30).
+            .animation(.easeInOut(duration: 0.45), value: store.accent.name)
     }
 }

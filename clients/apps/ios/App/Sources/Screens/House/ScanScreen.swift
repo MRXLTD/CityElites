@@ -18,6 +18,8 @@ struct ScanScreen: View {
     @State private var typed = false
     @State private var found: ScannedCard?
     @State private var done: Booking?
+    /// Asked in at the door: they agree on their own phone first (user decision 2026-12-30).
+    @State private var guest: Booking?
     @State private var notCard = false
     @State private var working = false
     @State private var failure: String?
@@ -27,6 +29,8 @@ struct ScanScreen: View {
             VStack(alignment: .leading, spacing: 22) {
                 if let done {
                     part { checkedIn(done) }
+                } else if let guest {
+                    part { waiting(guest) }
                 } else if let found {
                     part { confirm(found) }
                 } else {
@@ -39,9 +43,10 @@ struct ScanScreen: View {
         .topGlass()
         .background(theme.bg)
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle(found == nil ? "Scan a card" : "Check in")
+        .navigationTitle(guest != nil && done == nil ? "Walk-in" : found == nil ? "Scan a card" : "Check in")
         .navigationBarTitleDisplayMode(.inline)
         .task { await start() }
+        .task(id: guest?.code) { await follow() }
         .onDisappear { camera.stop() }
     }
 
@@ -97,8 +102,15 @@ struct ScanScreen: View {
         Text("Check that this is the person in front of you.")
             .font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
         if let failure { FormMessage(failure) }
+        let others: [Booking] = card.others ?? []
+        let walkIns: [ScannedCard.WalkIn] = card.invitations ?? []
         if card.bookings.isEmpty {
-            Card { Text("\(card.member.name) has no booking with you today.").foregroundStyle(theme.fg).frame(maxWidth: .infinity, alignment: .leading) }
+            // Nothing for today: their booking of another day, or in as a walk-in.
+            if others.isEmpty, walkIns.isEmpty {
+                Notice("\(first(card)) has no booking with you today.", tone: .neutral)
+            } else {
+                Notice("\(first(card)) isn’t booked for today. You can still check them in.", tone: .warning)
+            }
         } else {
             SectionTitle("Today with you")
             ForEach(card.bookings) { booking in
@@ -114,9 +126,64 @@ struct ScanScreen: View {
                 }
             }
         }
+        if !others.isEmpty { part { anotherDay(others, card.member.code) } }
+        if !walkIns.isEmpty { part { walkIn(walkIns, card, only: card.bookings.isEmpty && others.isEmpty) } }
         VStack(spacing: 12) {
             Button("Scan another") { again() }.buttonStyle(.secondary)
             NavigationLink(value: AppRoute.profile(card.member.username)) { Text("Open profile") }.buttonStyle(.secondary)
+        }
+    }
+
+    private func first(_ card: ScannedCard) -> String { card.member.name.split(separator: " ").first.map(String.init) ?? card.member.name }
+
+    private func anotherDay(_ bookings: [Booking], _ card: String) -> some View {
+        FormGroup("Booked for another day") {
+            RaisedRows(items: bookings, inset: 16) { booking in
+                line(booking.offer.title, "\(booking.when). The date moves to today", "Check in", main: true) { Task { await checkIn(booking, card, today: true) } }
+            }
+        }
+    }
+
+    private func walkIn(_ invitations: [ScannedCard.WalkIn], _ card: ScannedCard, only: Bool) -> some View {
+        FormGroup(only ? "As a walk-in to" : "Or as a walk-in to", hint: "\(first(card)) agrees to the terms on their own phone.") {
+            RaisedRows(items: invitations, inset: 16) { one in
+                line(one.title, one.contentSummary, "Walk-in", main: false) { Task { await letIn(one, card.member.code) } }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func line(_ title: String, _ detail: String?, _ button: String, main: Bool, _ act: @escaping () -> Void) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+                if let detail { Text(detail).font(.footnote).foregroundStyle(theme.fgMuted) }
+            }
+            Spacer(minLength: 8)
+            if main {
+                Button(button, action: act).buttonStyle(.primaryCompact).accessibilityLabel("\(button), \(title)")
+            } else {
+                Button(button, action: act).buttonStyle(.secondaryCompact).accessibilityLabel("\(button) to \(title)")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .disabled(working)
+    }
+
+    /// What is offered is on their phone now: in once they have agreed.
+    @ViewBuilder
+    private func waiting(_ booking: Booking) -> some View {
+        let name: String = found.map(first) ?? booking.creatorName
+        let refused: Bool = booking.status != "requested"
+        part {
+            person(refused ? "\(name) would rather not" : "Waiting for \(name)", booking.creator.imageUrl,
+                   refused ? booking.offer.title : "What you offer is on \(name)’s phone now. Once they agree, they are checked in.", badge: nil, elite: booking.creator.isElite)
+        }
+        if refused {
+            Button("Scan another") { again() }.buttonStyle(.primary)
+        } else {
+            Button("Scan another") { again() }.buttonStyle(.secondary)
         }
     }
 
@@ -137,7 +204,7 @@ struct ScanScreen: View {
                 Text(title).displayFont(28).foregroundStyle(theme.fg).multilineTextAlignment(.center)
                 StatusTag(badge: badge)
             }
-            Text(line).font(.subheadline).foregroundStyle(theme.fgMuted)
+            Text(line).font(.subheadline).foregroundStyle(theme.fgMuted).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
@@ -189,12 +256,43 @@ struct ScanScreen: View {
         }
     }
 
-    private func checkIn(_ booking: Booking, _ card: String) async {
+    private func letIn(_ invitation: ScannedCard.WalkIn, _ card: String) async {
         working = true
         failure = nil
         defer { working = false }
         do {
-            done = try await HouseAPI.checkIn(booking, card: card, typed: typed, session)
+            took(try await HouseAPI.walkIn(invitation.code, card: card, session))
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+
+    /// Whoever had asked already is in at once.
+    private func took(_ booking: Booking) {
+        guest = booking
+        if ["checked_in", "completed"].contains(booking.status) {
+            done = booking
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    /// Asked again until they have answered.
+    private func follow() async {
+        guard let code = guest?.code else { return }
+        while !Task.isCancelled, done == nil, guest?.status == "requested" {
+            try? await Task.sleep(for: .milliseconds(2500))
+            guard !Task.isCancelled else { return }
+            if let now = try? await BookingsAPI.show(code, session: session), !Task.isCancelled { took(now) }
+        }
+    }
+
+    private func checkIn(_ booking: Booking, _ card: String, today: Bool = false) async {
+        working = true
+        failure = nil
+        defer { working = false }
+        do {
+            done = try await HouseAPI.checkIn(booking, card: card, typed: typed, today: today, session)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch {
             session.handle(error)
@@ -205,6 +303,7 @@ struct ScanScreen: View {
     private func again() {
         found = nil
         done = nil
+        guest = nil
         failure = nil
         notCard = false
         number = ""

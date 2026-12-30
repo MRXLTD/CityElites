@@ -84,7 +84,7 @@ struct AppSettingsScreen: View {
                 Toggle(isOn: Binding(get: { me.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Sound")
-                        Text("Play a chime when a new message arrives.")
+                        Text("One chime for new messages, another for everything else.")
                             .font(.footnote)
                             .foregroundStyle(theme.fgMuted)
                     }
@@ -99,7 +99,7 @@ struct AppSettingsScreen: View {
         do {
             _ = try await api.patch("me/preferences", PreferencesPatch(notificationSoundEnabled: on), as: Empty.self)
             await session.reloadMe()
-            if on { Chime.play() }
+            if on { Chime.conversation.play(asked: true) }
         } catch {
             session.handle(error)
         }

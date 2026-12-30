@@ -6,7 +6,7 @@ import SwiftUI
 /// Discover (the web's /discover): the map across the top, and the list
 /// sliding up over it as it scrolls (the map fades out as it is covered).
 /// Open invitations, eligible first, sorted near the member (device location,
-/// else the saved city), newest or oldest; those of the brands one has saved,
+/// else the saved city), latest or earliest; those of the brands one has saved,
 /// with the brands above. Two rows of pills choose: the order and what to show,
 /// then the niches (user decision 2026-12-30).
 struct DiscoverScreen: View {
@@ -23,14 +23,14 @@ struct DiscoverScreen: View {
     }
 
     enum Sort: String, CaseIterable, Identifiable {
-        case near, soonest, newest, oldest
+        /// By when they were published.
+        case near, newest, oldest
         var id: String { rawValue }
         var label: String {
             switch self {
             case .near: return "Near you"
-            case .soonest: return "Soonest"
-            case .newest: return "Newest"
-            case .oldest: return "Oldest"
+            case .newest: return "Latest"
+            case .oldest: return "Earliest"
             }
         }
     }
@@ -73,6 +73,9 @@ struct DiscoverScreen: View {
     /// How far the list has scrolled up over the map (0 at rest).
     @State private var scrolled: CGFloat = 0
     @State private var restY: CGFloat?
+    /// The map nearly fills the screen: the list was drawn down (user decision 2026-12-30).
+    @State private var mapOpen = false
+    @State private var canTurn = true
 
     /// How far the list's rounded top reaches over the map (the web's -mt-6).
     private let overlap: CGFloat = 24
@@ -84,13 +87,15 @@ struct DiscoverScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             GeometryReader { geo in
-                let mapHeight = geo.size.height * Self.mapShare + geo.safeAreaInsets.top
+                // Open, a little of the list stays in sight: it can be drawn up again.
+                let mapHeight: CGFloat = mapOpen ? geo.size.height + geo.safeAreaInsets.top - 110 : geo.size.height * Self.mapShare + geo.safeAreaInsets.top
                 PageScrollView {
                     VStack(spacing: 0) {
                         Color.clear.frame(height: 0)
                             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
                                 if restY == nil { restY = y }
                                 scrolled = max(0, (restY ?? y) - y)
+                                drawMap(by: y - (restY ?? y))
                             }
                         mapBlock(height: mapHeight, topInset: geo.safeAreaInsets.top)
                         sheet
@@ -120,8 +125,21 @@ struct DiscoverScreen: View {
             .task(id: sort) {
                 if sort == .near, origin == nil { await locate() }
             }
-            .refreshable { await load() }
         }
+    }
+
+    /// Drawn down from its rest the list opens the map, drawn up from the open map it closes it; one turn per touch.
+    private func drawMap(by pulled: CGFloat) {
+        if abs(pulled) < 4 { canTurn = true }
+        guard canTurn, mapOpen ? pulled < -30 : pulled > 70 else { return }
+        canTurn = false
+        turnMap()
+    }
+
+    private func turnMap() {
+        withAnimation(.spring(duration: 0.45, bounce: 0.1)) { mapOpen.toggle() }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Task { await load() }
     }
 
     private var title: some View {
@@ -156,6 +174,14 @@ struct DiscoverScreen: View {
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 16) {
+            Button { turnMap() } label: {
+                Capsule().fill(theme.borderStrong).frame(width: 36, height: 5).frame(width: 88, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(mapOpen ? "Close the map" : "Open the map")
+            .padding(.top, -overlap + 2)
+            .padding(.bottom, -18)
             VStack(alignment: .leading, spacing: 6) {
                 // Its line is kept while there is nothing to say yet, so the list never jumps.
                 Text(locationLine ?? " ")
@@ -180,12 +206,13 @@ struct DiscoverScreen: View {
             }
 
             // The pills keep room around them for the finger, so the rows need little.
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 FilterChips("Show", selection: $show.animation(Self.glide), options: Show.allCases.map { (value: $0, label: $0.label) }) {
                     ChipMenu("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
                 }
                 if !niches.isEmpty {
-                    FilterChips("Content niche", selection: $niche.animation(Self.glide), options: [(value: "", label: "All niches")] + niches.map { (value: $0, label: $0) })
+                    FoldChips(label: "Content niche", selection: $niche.animation(Self.glide), options: [(value: "", label: "All niches")] + niches.map { (value: $0, label: $0) })
+                        .padding(.horizontal, 20)
                 }
             }
             .padding(.horizontal, -20)
@@ -265,12 +292,13 @@ struct DiscoverScreen: View {
 
     // MARK: - Filtering and sorting
 
-    /// Eligible: "All niches" and the member's own; All: every niche
-    /// (user decision 2026-12-18).
+    /// For you: "All niches" and the member's own; All: every niche, their own first
+    /// (user decisions 2026-12-18 and 30).
     private var niches: [String] {
         let fromItems = Array(Set((items ?? []).flatMap(\.niches))).sorted()
         if show == .eligible { return session.me?.niches ?? fromItems }
-        return allNiches ?? fromItems
+        let own = session.me?.niches ?? []
+        return own + (allNiches ?? fromItems).filter { !own.contains($0) }
     }
 
     struct Entry: Identifiable {
@@ -290,13 +318,6 @@ struct DiscoverScreen: View {
         switch sort {
         case .near where point != nil:
             list.sort { ($0.km ?? .infinity) < ($1.km ?? .infinity) }
-        case .soonest:
-            let dates: [String: Date] = Dictionary(list.map { ($0.item.code, $0.item.nextOpen) }, uniquingKeysWith: { first, _ in first })
-            list.sort { a, b in
-                let one: Date = dates[a.item.code] ?? .distantFuture
-                let two: Date = dates[b.item.code] ?? .distantFuture
-                return one == two ? a.item.createdAt > b.item.createdAt : one < two
-            }
         case .oldest:
             list.sort { $0.item.createdAt < $1.item.createdAt }
         default:
@@ -309,14 +330,13 @@ struct DiscoverScreen: View {
     /// sort, so the list never jumps (user decisions 2026-12-19 and
     /// 2026-12-24); nil only while the phone is still being located.
     private var locationLine: String? {
-        if sort == .soonest { return "Showing the soonest dates" }
-        if sort == .newest { return "Showing the newest invitations" }
-        if sort == .oldest { return "Showing the oldest invitations" }
+        if sort == .newest { return "Showing the latest invitations" }
+        if sort == .oldest { return "Showing the earliest invitations" }
         guard let origin else { return nil }
         switch origin {
         case .device: return "Showing invitations near you"
         case .city(let city, _, _): return "Showing invitations near \(city)"
-        case .none: return "Showing the newest invitations"
+        case .none: return "Showing the latest invitations"
         }
     }
 

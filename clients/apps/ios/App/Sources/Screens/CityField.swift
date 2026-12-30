@@ -9,6 +9,8 @@ struct CityField: View {
     @Binding var city: AccountData.City?
     /// In a box with the label above it (the first setup), not a row of a list.
     var boxed = false
+    /// Where to look, other than among all cities (joining: those of a country, its largest ones at once).
+    var find: ((String) async -> [AccountData.City])?
 
     @State private var query = ""
     /// Nothing before the first search.
@@ -68,10 +70,11 @@ struct CityField: View {
 
     private func search() async {
         let text = query.trimmingCharacters(in: .whitespaces)
-        guard text.count >= 2 else { found = nil; return }
+        guard text.count >= 2 || find != nil else { found = nil; return }
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
-        let answer = (try? await AccountAPI.searchCities(text, session)) ?? []
+        let answer: [AccountData.City]
+        if let find { answer = await find(text) } else { answer = (try? await AccountAPI.searchCities(text, session)) ?? [] }
         if !Task.isCancelled { found = answer }
     }
 }

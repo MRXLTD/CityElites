@@ -245,7 +245,7 @@ enum AccountAPI {
     }
 
     /// What an emailed code confirms (the email says so).
-    enum Confirms: String, Encodable, Sendable { case leave, password }
+    enum Confirms: String, Encodable, Sendable { case leave, password, handover }
 
     /// The code that confirms Cancel my card, or a new password, without the one they have.
     static func sendCode(_ what: Confirms, _ session: Session) async throws {

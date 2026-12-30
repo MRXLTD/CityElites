@@ -37,6 +37,7 @@ enum Sample {
         switch scope {
         case "upcoming": return allBookings.filter { ["confirmed"].contains($0.status) }
         case "requests": return allBookings.filter { ["requested", "waitlisted"].contains($0.status) }
+        case "now": return allBookings.filter { $0.stage != nil }
         case "delivery": return allBookings.filter { ["checked_in", "delivered"].contains($0.status) }
         case "past": return allBookings.filter { ["completed", "declined", "cancelled", "expired", "no_show"].contains($0.status) }
         default: return allBookings
@@ -44,7 +45,8 @@ enum Sample {
     }
 
     static var bookingCounts: BookingCounts {
-        BookingCounts(requests: bookings("requests").count, today: 1, upcoming: bookings("upcoming").count, delivery: bookings("delivery").count, toApprove: nil)
+        BookingCounts(now: bookings("now").count, requests: bookings("requests").count, sent: 1, today: 1, upcoming: bookings("upcoming").count,
+                      delivery: bookings("delivery").count, toApprove: nil, toAnswer: 0)
     }
 
     static let allBookings: [Booking] = {
@@ -57,17 +59,19 @@ enum Sample {
             return date.formatted(.iso8601)
         }
         func booking(_ id: Int, _ code: String, _ status: String, _ title: String, _ brand: String, _ username: String,
-                     slot: String, anyTime: Bool = false, actions: [String], extra: String = "", calendar: String = "null") -> String {
+                     slot: String, stage: String? = nil, anyTime: Bool = false, actions: [String], extra: String = "", calendar: String = "null") -> String {
             let actionList = actions.map { "\"\($0)\"" }.joined(separator: ", ")
             return """
-            {"id": \(id), "code": "\(code)", "status": "\(status)", "initiated_by": "influencer", "my_role": "influencer",
+            {"id": \(id), "code": "\(code)", "status": "\(status)", "stage": \(stage.map { "\"\($0)\"" } ?? "null"), "initiated_by": "influencer", "my_role": "influencer",
              "party_size": 2, "intro_note": null,
              "offer": {"id": \(id), "code": "E\(code.dropFirst())", "title": "\(title)", "collaboration_type": "review", "reward_types": ["experience"], "cover_url": null,
                        "images": [], "description": "An evening at \(brand) with the team, for you and a guest.", "brief": null,
                        "rewards": [{"type": "experience", "details": "\(title) for two, with drinks."}],
-                       "deliver_days": 14, "content_reuse": "own"},
+                       "content": [{"kind": "video", "platform": "instagram", "platform_label": "Instagram", "format": "reel", "count": 1, "label": "1 Reel"}],
+                       "content_summary": "1 Reel on Instagram", "languages": [{"code": "en", "name": "English"}], "deliver_days": 14},
              "brand": {"id": \(id), "name": "\(brand)", "username": "\(username)", "image_url": null},
              "creator": {"id": 1, "name": "\(Sample.member)", "handle": "\(Sample.handle)", "image_url": null, "followers": 48200, "platforms": ["instagram"], "badge": null},
+             "deliver_by": "\(at(days: 13, hour: 23))", "remote": false,
              "slot": {"id": \(id), "starts_at": "\(slot)", "any_time": \(anyTime)},
              "location": {"id": \(id), "address": "Kalēju iela 10, Rīga", "lat": 56.9469, "lng": 24.1059},
              "confirmed_at": null, "checked_in_at": null, "delivered_at": null, "completed_at": null,
@@ -83,16 +87,16 @@ enum Sample {
         let confirmedEvent = #", {"type": "confirmed", "at": "\#(at(days: -5, hour: 9, minute: 5))", "to_status": "confirmed", "mine": false, "starts_at": null, "any_time": false, "note": null}"#
         let items = [
             booking(1, "CSPAM", "confirmed", "Spa morning", "Harbour Baths", "harbour-baths",
-                    slot: at(days: 0, hour: 10), actions: ["pass", "cancel"], extra: confirmedEvent,
+                    slot: at(days: 0, hour: 10), stage: "happening", actions: ["pass", "cancel"], extra: confirmedEvent,
                     calendar: #"{"title": "Spa morning", "starts_at": "\#(at(days: 0, hour: 10))", "ends_at": "\#(at(days: 0, hour: 12))", "all_day": false, "place": "Kalēju iela 10, Rīga", "note": "", "url": "https://example.com", "file": "https://example.com", "google": "https://example.com", "outlook": "https://example.com"}"#),
             booking(2, "CWINE", "confirmed", "Tasting menu for two", "Old Town Wine Room", "old-town-wine-room",
                     slot: at(days: 2, hour: 19, minute: 30), actions: ["reschedule", "cancel"], extra: confirmedEvent),
             booking(3, "CCHEF", "requested", "Chef’s table", "Kalnciema Kitchen", "kalnciema-kitchen",
                     slot: at(days: 22, hour: 20), actions: ["cancel"]),
             booking(4, "CLINE", "checked_in", "Autumn collection shoot", "Linen Atelier", "linen-atelier",
-                    slot: at(days: -1, hour: 14), actions: ["deliver"], extra: confirmedEvent),
+                    slot: at(days: -1, hour: 14), stage: "delivery", actions: ["deliver"], extra: confirmedEvent),
             booking(5, "CBRUN", "completed", "Sunday brunch", "Harbour Kitchen", "harbour-kitchen",
-                    slot: at(days: -12, hour: 11), actions: ["rate"], extra: confirmedEvent),
+                    slot: at(days: -12, hour: 11), stage: "completed", actions: ["rate"], extra: confirmedEvent),
             booking(6, "CCANC", "cancelled", "Terrace dinner", "Kalnciema Kitchen", "kalnciema-kitchen",
                     slot: at(days: -20, hour: 19), actions: []),
         ]
@@ -116,16 +120,15 @@ enum Sample {
         }
         func item(_ id: Int, _ code: String, _ title: String, _ brand: String, _ username: String, rewards: String,
                   lat: Double, lng: Double, city: String, niches: [String], created: Int, eligible: Bool = true,
-                  minFollowers: Int = 2000, guests: Int = 1, more: String = "") -> String {
-            let reasons = eligible
-                ? #"{"followers": {"ok": true, "need": \#(minFollowers), "have": 48200}, "niche": {"ok": true}, "platform": {"ok": true, "need": []}}"#
-                : #"{"followers": {"ok": false, "need": \#(minFollowers), "have": 48200}, "niche": {"ok": true}, "platform": {"ok": true, "need": []}}"#
+                  guests: Int = 1, more: String = "") -> String {
             return """
             {"id": \(id), "code": "\(code)", "title": "\(title)",
              "description": "An evening at \(brand), hosted by the team, for members who love to share good places.",
              "brief": null, "collaboration_type": "review", "cover_url": null, "images": [],
              "brand": {"id": \(id), "name": "\(brand)", "username": "\(username)", "image_url": null},
-             "rewards": \(rewards), "min_followers": \(minFollowers), "platforms": ["instagram"],
+             "rewards": \(rewards), "platforms": ["instagram"], "deliver_days": 14, "remote": false,
+             "content": [{"kind": "video", "platform": "instagram", "platform_label": "Instagram", "format": "reel", "count": 1, "label": "1 Reel"}],
+             "content_summary": "1 Reel on Instagram", "languages": [{"code": "en", "name": "English"}],
              "window_start": null, "window_end": null, "guests_allowed": \(guests),
              "locations": [{"id": \(id), "address": "Kaļķu iela \(id), \(city)", "city": "\(city)", "lat": \(lat), "lng": \(lng)}],
              "niches": [\(niches.map { "\"\($0)\"" }.joined(separator: ", "))],
@@ -135,7 +138,7 @@ enum Sample {
                {"id": \(id * 10 + 2), "starts_at": "\(at(days: 6, hour: 23))", "any_time": true, "capacity": 4, "remaining": 0, "party_size_max": \(guests + 1), "instant_book": false},
                {"id": \(id * 10 + 3), "starts_at": "\(at(days: 10, hour: 12))", "any_time": false, "capacity": 6, "remaining": 6, "party_size_max": \(guests + 1), "instant_book": true}
              ],
-             "eligibility": {"eligible": \(eligible), "may_request": \(eligible), "reasons": \(reasons)},
+             "eligibility": {"eligible": \(eligible), "may_request": \(eligible)},
              "my_collaboration": null\(more)}
             """
         }
@@ -145,13 +148,13 @@ enum Sample {
         let items = [
             item(1, "ETAST", "Tasting menu for two", "Old Town Wine Room", "old-town-wine-room", rewards: experience,
                  lat: 56.9475, lng: 24.1069, city: "Rīga", niches: ["Food & Drink"], created: 2,
-                 more: #", "min_status": {"status": "insider", "label": "Insider and up"}, "early": true, "early_as": "an Insider Member", "extra": {"status": "club", "label": "Club and up", "guests": 1, "details": "A welcome drink at the bar.", "yours": true}"#),
+                 more: #", "min_status": {"status": "insider", "label": "Insider and up"}, "early": true, "early_as": "an Insider Member""#),
             item(2, "ESPAM", "Spa morning", "Harbour Baths", "harbour-baths", rewards: withGift,
                  lat: 56.9611, lng: 24.1220, city: "Rīga", niches: ["Wellness"], created: 12),
             item(3, "ESHOT", "Autumn collection shoot", "Linen Atelier", "linen-atelier", rewards: product,
                  lat: 56.9532, lng: 24.1180, city: "Rīga", niches: ["Fashion", "Lifestyle"], created: 1),
             item(4, "ECHEF", "Chef’s table", "Kalnciema Kitchen", "kalnciema-kitchen", rewards: experience,
-                 lat: 56.9440, lng: 24.0700, city: "Rīga", niches: ["Food & Drink"], created: 20, eligible: false, minFollowers: 100_000),
+                 lat: 56.9440, lng: 24.0700, city: "Rīga", niches: ["Food & Drink"], created: 20, eligible: false),
         ]
         let json = "[" + items.joined(separator: ",") + "]"
         do {
@@ -355,5 +358,18 @@ enum Sample {
         ]}
         """
         return try! APIClient.decoder.decode(ActivityList.self, from: Data(json.utf8))
+    }
+
+    // MARK: - A past collaboration
+
+    static var past: PastCollaboration? {
+        let json = """
+        {"code": "CBRUN", "title": "Sunday brunch", "description": "A long table by the water, with everything the kitchen loves.", "images": [], "niches": ["Food & Drink"],
+         "date": "2026-12-12T11:00:00Z",
+         "brand": {"username": "harbour-baths", "name": "Harbour Baths", "image_url": null, "city": "Rīga", "audience": null, "status": "4.9/5", "elite": false},
+         "creator": {"username": "anna", "name": "Anna Berzina", "image_url": null, "city": "Rīga", "audience": 129000, "status": "City Elite", "elite": true},
+         "open_invitations": 1, "mine": false}
+        """
+        return try? APIClient.decoder.decode(PastCollaboration.self, from: Data(json.utf8))
     }
 }

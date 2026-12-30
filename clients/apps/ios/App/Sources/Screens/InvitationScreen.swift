@@ -33,10 +33,28 @@ struct InvitationScreen: View {
         if invitation == nil, let failure {
             PageScrollView { FormMessage(failure).padding(20) }.topGlass()
         } else {
-            PhotoPage(photos: invitation?.imageURLs ?? [], muted: invitation?.isIneligible == true, isReady: invitation != nil, title: invitation?.title ?? "", tag: invitation?.photoTag.map { AnyView($0) }) {
+            PhotoPage(photos: invitation?.imageURLs ?? [], muted: invitation?.isIneligible == true, isReady: invitation != nil, title: invitation?.title ?? "", tag: invitation?.photoTag.map { AnyView($0) }, eyebrow: whose, facts: invitation.map(facts) ?? []) {
                 if let invitation { content(invitation) }
             }
         }
+    }
+
+    private var whose: String {
+        [invitation?.brand.name, InvitationText.type(invitation?.collaborationType)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The same as on its card, and where.
+    private func facts(_ inv: Invitation) -> [PhotoCard.Fact] {
+        var out: [PhotoCard.Fact] = []
+        // The dates are off the photo (user decision 2026-12-30): their tile stands right below.
+        if inv.remote == true {
+            out.append(.init("Remote", systemImage: "point.topleft.down.to.point.bottomright.curvepath"))
+        } else if inv.locations.count == 1, inv.gift == nil || inv.gift?.by == "pickup" {
+            out.append(.init(inv.locations[0].label ?? inv.locations[0].address, systemImage: "mappin.and.ellipse"))
+        }
+        if let places = inv.placesLine { out.append(.init(places, systemImage: "person.2")) }
+        out.append(.init(inv.rewardsLine, systemImage: "gift"))
+        return out
     }
 
     /// The order of the web's phone page.

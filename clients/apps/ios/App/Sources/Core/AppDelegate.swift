@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler()
     }
 
-    /// The app is open: a banner without a sound (the Inbox has its own chime),
+    /// The app is open: a banner without a sound (the app has its own chimes),
     /// and none at all for the conversation on the screen.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let thread = notification.request.content.threadIdentifier

@@ -2,8 +2,9 @@ import DesignSystem
 import SwiftUI
 
 /// Manage team (the web's /house/team, user decision 2026-12-25): who works for
-/// the brand, each with a login of their own and the same access. Their
-/// locations decide which visits they hear about.
+/// the brand, each with a login of their own. Managers look after everything, staff after
+/// invitations and bookings (user decision 2026-12-30); their locations decide which
+/// visits they hear about.
 struct TeamScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -64,8 +65,8 @@ struct TeamScreen: View {
                         Avatar(name: one.name, size: 44)
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 8) {
-                                Text(one.name).lineLimit(1)
-                                if one.you { Pill("You", tone: .accent) } else if one.main { Pill("Main account") }
+                                Text(one.you ? "\(one.name) (you)" : one.name).lineLimit(1)
+                                Pill(Access.label(one.access), tone: one.main ? .accent : .neutral)
                             }
                             small(one.email)
                             if several { small(place(all: one.allLocations, one.places)) }
@@ -82,8 +83,8 @@ struct TeamScreen: View {
             Text("Your team · \(members.count)")
         } footer: {
             Text(several
-                ? "Everyone in your team has the same access. Their locations decide which visits they hear about."
-                : "Everyone in your team has the same access.")
+                ? "Managers look after everything, staff after invitations, bookings and conversations. Their locations decide which visits they hear about."
+                : "Managers look after everything, staff after invitations, bookings and conversations.")
         }
     }
 
@@ -95,7 +96,7 @@ struct TeamScreen: View {
                         Image(systemName: "envelope").foregroundStyle(theme.accent).frame(width: 44).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(invite.email).lineLimit(1)
-                            small(sent(invite))
+                            small("\(Access.label(invite.access)) · \(sent(invite))")
                             if several { small(place(all: invite.allLocations, invite.places)) }
                         }
                         Spacer(minLength: 8)
@@ -147,6 +148,40 @@ struct TeamScreen: View {
     }
 }
 
+/// What somebody may do for the brand; staff until it is said otherwise.
+private enum Access {
+    static let choices = ["staff", "manager"]
+
+    static func label(_ access: String) -> String {
+        switch access {
+        case "owner": return "Owner"
+        case "manager": return "Manager"
+        default: return "Staff"
+        }
+    }
+
+    static func hint(_ access: String) -> String {
+        access == "manager"
+            ? "Everything, also the profile, the team, the locations and the plan."
+            : "Home, bookings, scanning, the inbox, The Club and everything with invitations."
+    }
+}
+
+private struct AccessPicker: View {
+    @Environment(\.theme) private var theme
+    @Binding var access: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Access").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            HStack(spacing: 8) {
+                ForEach(Access.choices, id: \.self) { one in ChoicePill(Access.label(one), on: access == one) { access = one } }
+            }
+            Text(Access.hint(access)).font(.footnote).foregroundStyle(theme.fgMuted)
+        }
+    }
+}
+
 /// Where somebody works: nothing to choose with one location.
 private struct WhereTheyWork: View {
     @Environment(\.theme) private var theme
@@ -175,6 +210,7 @@ private struct TeamInviteSheet: View {
     let places: [HouseOptions.Location]
     let changed: @MainActor (TeamList) -> Void
     @State private var email = ""
+    @State private var access = "staff"
     @State private var chosen = ChosenPlaces()
     @State private var sending = false
     @State private var failure: String?
@@ -194,6 +230,7 @@ private struct TeamInviteSheet: View {
                             .autocorrectionDisabled()
                             .accessibilityLabel("Email")
                     }
+                    AccessPicker(access: $access)
                     WhereTheyWork(places: places, chosen: $chosen)
                     if let failure { FormMessage(failure) }
                     Button { Task { await send() } } label: {
@@ -219,7 +256,7 @@ private struct TeamInviteSheet: View {
         failure = nil
         defer { sending = false }
         do {
-            changed(try await TeamAPI.invite(address, chosen, session))
+            changed(try await TeamAPI.invite(address, access, chosen, session))
             dismiss()
         } catch {
             session.handle(error)
@@ -228,8 +265,8 @@ private struct TeamInviteSheet: View {
     }
 }
 
-/// One of the team: where they work, and out again. Whoever opened the brand
-/// stays; you leave by yourself.
+/// One of the team: what they may do, where they work, and out again. The owner stays, and can
+/// hand the brand on; you leave by yourself.
 private struct TeamMemberSheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -239,6 +276,8 @@ private struct TeamMemberSheet: View {
     let places: [HouseOptions.Location]
     let changed: @MainActor (TeamList) -> Void
     @State private var chosen: ChosenPlaces
+    @State private var access: String
+    @State private var handing = false
     @State private var working = false
     @State private var asks = false
     @State private var failure: String?
@@ -248,9 +287,12 @@ private struct TeamMemberSheet: View {
         self.places = places
         self.changed = changed
         _chosen = State(initialValue: ChosenPlaces(of: member))
+        _access = State(initialValue: member.access == "staff" ? "staff" : "manager")
     }
 
     private var brand: String { session.shown?.displayName ?? "" }
+    /// Nobody changes their own access, nor the owner's.
+    private var canChange: Bool { !member.you && !member.main }
 
     var body: some View {
         NavigationStack {
@@ -261,6 +303,7 @@ private struct TeamMemberSheet: View {
                         if let last = member.lastActiveAt { Text("Last here \(BookingText.ago(last))").font(.footnote) }
                     }
                     .foregroundStyle(theme.fgMuted)
+                    if canChange { AccessPicker(access: $access) }
                     WhereTheyWork(places: places, chosen: $chosen, isMe: member.you)
                     if let failure { FormMessage(failure) }
                     buttons
@@ -269,6 +312,7 @@ private struct TeamMemberSheet: View {
             }
             .topGlass()
             .background(theme.bg)
+            .navigationDestination(isPresented: $handing) { HandOver(member: member) { dismiss() } }
             .navigationTitle(member.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
@@ -284,8 +328,8 @@ private struct TeamMemberSheet: View {
 
     private var buttons: some View {
         VStack(spacing: 12) {
-            if places.count > 1 {
-                Button("Save") { Task { await run { try await TeamAPI.assign(member.id, chosen, session) } } }
+            if canChange || places.count > 1 {
+                Button("Save") { Task { await run { try await TeamAPI.assign(member.id, access: canChange ? access : nil, chosen, session) } } }
                     .buttonStyle(.primary)
             }
             if !member.main {
@@ -298,6 +342,9 @@ private struct TeamMemberSheet: View {
                     }
                 }
                 .buttonStyle(.secondary)
+            }
+            if session.me?.main == true, !member.main {
+                Button { handing = true } label: { QuietLabel("Make owner") }.buttonStyle(.plain)
             }
         }
         .disabled(working)
@@ -313,6 +360,86 @@ private struct TeamMemberSheet: View {
         } catch {
             session.handle(error)
             failure = error.localizedDescription
+        }
+    }
+}
+
+/// Only the owner sees this. Asks for the password, or for an emailed code where there is none.
+private struct HandOver: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    let member: TeamList.Member
+    let done: () -> Void
+    @State private var hasPassword: Bool?
+    @State private var password = ""
+    @State private var code = ""
+    @State private var codeSent = false
+    @State private var shakes = 0
+    @State private var working = false
+    @State private var failure: String?
+
+    var body: some View {
+        PageScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("\(member.name) can then pause, cancel or hand on \(session.shown?.displayName ?? ""), and you can’t any more. You stay in the team as a manager and may have to log in again.")
+                    .foregroundStyle(theme.fgMuted)
+                if hasPassword == true { part { byPassword } } else if hasPassword == false { part { byCode } }
+                if let failure { FormMessage(failure) }
+            }
+            .disabled(working)
+            .padding(20)
+        }
+        .topGlass()
+        .background(theme.bg)
+        .navigationTitle("Make \(member.name) the owner?")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { hasPassword = (try? await AccountAPI.load(session))?.hasPassword ?? true }
+    }
+
+    private var byPassword: some View {
+        VStack(spacing: 20) {
+            FilledField("Password") {
+                SecureField("", text: $password).textContentType(.password).autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityLabel("Password")
+            }
+            Button("Hand the brand on") { Task { await hand(password: password, code: nil) } }.buttonStyle(.primary).disabled(password.isEmpty)
+        }
+    }
+
+    @ViewBuilder
+    private var byCode: some View {
+        if codeSent {
+            Text("We sent a code to \(session.me?.email ?? "your email").").foregroundStyle(theme.fgMuted)
+            CodeField(code: $code, shakes: shakes, disabled: working) { typed in Task { await hand(password: nil, code: typed) } }
+        } else {
+            Button("Email me a code to confirm") { Task { await send() } }.buttonStyle(.primary)
+        }
+    }
+
+    private func send() async {
+        working = true
+        defer { working = false }
+        do {
+            try await AccountAPI.sendCode(.handover, session)
+            codeSent = true
+            failure = nil
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+
+    private func hand(password: String?, code: String?) async {
+        working = true
+        defer { working = false }
+        do {
+            let answer = try await TeamAPI.handOver(to: member.id, password: password, code: code, session)
+            if answer.signedIn { await session.reloadMe() } else { await session.logOut() }
+            done()
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+            shakes += 1
+            self.code = ""
         }
     }
 }

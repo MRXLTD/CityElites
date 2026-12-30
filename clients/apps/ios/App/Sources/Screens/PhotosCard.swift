@@ -129,6 +129,8 @@ struct PhotosCard: View {
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(TokenShape(theme.radius.md))
                 .overlay { TokenShape(theme.radius.md).strokeBorder(isOn ? theme.action : theme.border, lineWidth: isOn ? 2 : 1) }
+                // The photo everybody sees wears the crown here too (user decision 2026-12-30).
+                .overlay(alignment: .topTrailing) { if p.main, account.user.elite == true { EliteBubble(width: 20).offset(x: 5, y: -5) } }
         }
         .accessibilityLabel("Photo \(index + 1)")
         .accessibilityAddTraits(isOn ? .isSelected : [])

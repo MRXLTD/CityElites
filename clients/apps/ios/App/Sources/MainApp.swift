@@ -15,6 +15,7 @@ struct MainApp: App {
         // Room for the photos of the pages that can be read without internet.
         URLCache.shared = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 300 * 1024 * 1024)
         LastAnswers.tidy()
+        Film.shared.prepare()
         NavigationBarStyle.apply()
         CardLight.fixed = LaunchOptions.cardLight
         let appearance = AppearanceStore()
@@ -62,8 +63,12 @@ struct MainApp: App {
             // The home-screen icon's crown follows the accent colour when the
             // member asked for it (App Settings → Apply to app icon).
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { AccentIcon.follow(appearance.accentName) }
+                guard phase == .active else { return }
+                // Logging out and in again leaves the icon alone.
+                if session.me != nil { AccentIcon.follow(appearance.accentName) }
+                Film.shared.play()
             }
+            .onChange(of: session.state == .signedOut, initial: true) { _, out in appearance.showsOurs = out }
         }
     }
 }
@@ -80,7 +85,7 @@ struct SplashView: View {
         ZStack {
             Color.black
             RadialGradient(colors: [Color.white.opacity(0.12), .clear], center: UnitPoint(x: 1, y: 0), startRadius: 0, endRadius: 460)
-            RadialGradient(colors: [theme.action.opacity(0.22), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [theme.action.opacity(0.06), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 420)
             VStack(spacing: 22) {
                 LogoMark(crown: theme.action, bar: .white)
                     .frame(height: 64)
@@ -131,6 +136,9 @@ enum AppConfig {
         (apiBaseURL ?? URL(string: "https://example.com")!).appending(path: username)
     }
 
+    /// A page of the website.
+    static func page(_ path: String) -> URL? { apiBaseURL?.appending(path: path) }
+
     static var version: String {
         let short = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "?"
         let build = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "?"
@@ -149,8 +157,8 @@ enum LaunchOptions {
     static var holdsSplash: Bool { UserDefaults.standard.bool(forKey: "screenshot.splash") }
     static var showsCard: Bool { UserDefaults.standard.bool(forKey: "screenshot.card") }
     /// `-screenshot.bookings past` opens that list; `-screenshot.booking CSPAM` opens that booking.
-    static var bookingsScope: BookingsScreen.Scope {
-        BookingsScreen.Scope(rawValue: UserDefaults.standard.string(forKey: "screenshot.bookings") ?? "") ?? .upcoming
+    static var bookingsScope: BookingsScreen.Scope? {
+        BookingsScreen.Scope(rawValue: UserDefaults.standard.string(forKey: "screenshot.bookings") ?? "")
     }
     static var openBooking: String? { UserDefaults.standard.string(forKey: "screenshot.booking") }
     static var turnsSideways: Bool { UserDefaults.standard.bool(forKey: "screenshot.landscape") }

@@ -59,10 +59,15 @@ for mode in dark light; do
   shot "$mode-welcome-back" -appearance.mode "$mode" -screenshot.door welcomeBack
   shot "$mode-welcome" -appearance.mode "$mode" -screenshot.door welcome
   shot "$mode-declined" -appearance.mode "$mode" -screenshot.door declined
+  shot "$mode-pending" -appearance.mode "$mode" -screenshot.door pending
+  shot "$mode-away" -appearance.mode "$mode" -screenshot.door away
   for step in password photo name socials birthday phone logo location contact; do
     shot "$mode-setup-$step" -appearance.mode "$mode" -screenshot.door setup -screenshot.doorStep "$step"
   done
   shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
+  for page in access creator brand; do
+    shot "$mode-join-$page" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth "$page"
+  done
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
   # What passes behind a header.
@@ -96,6 +101,9 @@ for mode in dark light; do
     WAIT=6 shot "$mode-$page-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page" -screenshot.slidesIn YES -screenshot.scrolled 90
   done
   WAIT=6 shot "$mode-settings-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES -screenshot.slidesIn YES -screenshot.scrolled 60
+  for list in now upcoming requests; do
+    shot "$mode-bookings-$list" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.bookings "$list"
+  done
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 

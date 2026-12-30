@@ -185,6 +185,7 @@ struct ThreadScreen: View {
     @ViewBuilder
     private func bubble(_ m: ThreadMessage, by author: String?) -> some View {
         VStack(alignment: m.mine ? .trailing : .leading, spacing: 4) {
+            // Whoever writes, by first name (user decision 2026-12-30).
             if let author { Text(author).controlLabel(size: 10).foregroundStyle(theme.fgMuted) }
             // A picture is the bubble itself, never framed in the accent; words with it
             // have their own below (user decision 2026-12-30).
@@ -347,6 +348,7 @@ struct ThreadScreen: View {
 
                         TextField("Write a message", text: $draft, axis: .vertical)
                             .lineLimit(1...6)
+                            .sendsOnReturn { guard !sending, !empty else { return }; Task { await send() } }
                             .padding(.vertical, 12)
                             .frame(minHeight: 44)
 
@@ -442,6 +444,8 @@ struct ThreadScreen: View {
     }
 
     private func merge(_ state: ThreadState) {
+        // Heard while the conversation is open too (user decision 2026-12-30).
+        if thread != nil, session.me?.notificationSoundEnabled == true, state.messages.contains(where: { !$0.mine && $0.id > lastId }) { Chime.conversation.play() }
         if lastId == 0 { hasOlder = state.hasOlder == true }
         thread = state
         events = state.events
@@ -582,5 +586,17 @@ struct AttachmentPhoto: View {
         guard size.width > 0, size.height > 0 else { return CGSize(width: 200, height: 150) }
         let scale: CGFloat = min(260 / size.width, 320 / size.height)
         return CGSize(width: max(96, size.width * scale), height: max(96, size.height * scale))
+    }
+}
+
+extension View {
+    /// A keyboard's Return sends, with Shift or Control it begins a line (user decision 2026-12-30).
+    /// The phone's own Return is no such key: it always begins a line.
+    func sendsOnReturn(_ send: @escaping () -> Void) -> some View {
+        onKeyPress(keys: [.return], phases: .down) { press in
+            guard press.modifiers.isDisjoint(with: [.shift, .control]) else { return .ignored }
+            send()
+            return .handled
+        }
     }
 }

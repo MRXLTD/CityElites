@@ -1,0 +1,238 @@
+import DesignSystem
+import SwiftUI
+
+/// One of the brand's invitations as it sees it itself (user decision 2026-12-30, picture 3B;
+/// the web's `HouseInvitationScreen`): what has come of it first; what it says is behind Edit.
+struct HouseInvitationScreen: View {
+    /// Who is coming, on this page: the rest is under Bookings.
+    private static let most = 5
+
+    @Environment(\.theme) private var theme
+    @Environment(\.openRoute) private var openRoute
+    @Environment(\.openList) private var openList
+    @Environment(Session.self) private var session
+    let code: String
+
+    @State private var invitation: HouseInvitation?
+    @State private var coming: [Booking] = []
+    @State private var failure: String?
+    @State private var working = false
+    @State private var inviting = false
+    /// Publish it again: the builder with everything but the dates filled in (user decision 2026-12-25).
+    @State private var repeating = false
+
+    var body: some View {
+        page
+            .background(theme.bg)
+            .toolbar {
+                if invitation != nil {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Edit") { openRoute(.editInvitation(code)) } }
+                    ToolbarItem(placement: .topBarTrailing) { more }
+                }
+            }
+            // Back from Edit too.
+            .onAppear { Task { await load() } }
+            .refreshable { await load() }
+            .sheet(isPresented: $inviting) { InviteCreators(code: code) }
+            .fullScreenCover(isPresented: $repeating) {
+                BuilderScreen(repeating: invitation) { published in
+                    repeating = false
+                    openRoute(.houseInvitation(published.code))
+                }
+            }
+    }
+
+    private var more: some View {
+        Menu {
+            Button("Edit", systemImage: "pencil") { openRoute(.editInvitation(code)) }
+            Button("Publish it again with new dates", systemImage: "doc.on.doc") { repeating = true }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel("More")
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if invitation == nil, let failure {
+            PageScrollView { FormMessage(failure).padding(20) }.topGlass()
+        } else {
+            PhotoPage(photos: invitation?.imageURLs ?? [], isReady: invitation != nil, title: invitation?.title ?? "", tag: invitation.map { AnyView(tag($0)) }, eyebrow: InvitationText.type(invitation?.collaborationType) ?? "", facts: invitation.map(facts) ?? []) {
+                if let invitation { content(invitation) }
+            }
+        }
+    }
+
+    private func facts(_ i: HouseInvitation) -> [PhotoCard.Fact] {
+        [.init(i.rewards.map { InvitationText.reward($0.type) }.joined(separator: " + "), systemImage: "gift")]
+    }
+
+    private func tag(_ i: HouseInvitation) -> StatusPill {
+        if !i.isOn { return StatusPill("Paused", tone: .warning) }
+        return i.isLive == false ? StatusPill("Ended", tone: .neutral) : StatusPill("Open", tone: .positive)
+    }
+
+    @ViewBuilder
+    private func content(_ i: HouseInvitation) -> some View {
+        if let failure { FormMessage(failure) }
+        FactTiles([Fact("When", systemImage: "calendar", value: i.dates ?? "No dates ahead")])
+        part { numbers(i) }
+        SwitchCard("Open for requests", isOn: Binding(get: { i.isOn }, set: { on in Task { await set(on) } })).disabled(working)
+        if i.isLive != false, i.isOn {
+            Button { inviting = true } label: { Label("Invite creators", systemImage: "plus") }.buttonStyle(.secondary)
+        }
+        part { whoComes }
+        Button { repeating = true } label: { QuietLabel("Publish it again with new dates") }.buttonStyle(.plain).frame(maxWidth: .infinity)
+    }
+
+    private func numbers(_ i: HouseInvitation) -> some View {
+        LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
+            Button { openList(.requests) } label: { NumberTile(HouseText.figure(i.counts.requests), "Requests", systemImage: "bubble.left.and.bubble.right") }
+            Button { openList(.upcoming) } label: { NumberTile(HouseText.figure(i.counts.booked ?? i.counts.upcoming), "Booked", systemImage: "calendar") }
+            NumberTile(HouseText.figure(i.reach?.seen ?? 0), "Seen by", systemImage: "eye")
+            Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), "Eligible members", systemImage: "person.2") }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var whoComes: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle("Who’s coming")
+                Spacer(minLength: 8)
+                if coming.count > Self.most { Button("See all") { openList(.upcoming) }.font(.subheadline).foregroundStyle(theme.fgMuted).frame(minHeight: 44) }
+            }
+            if coming.isEmpty {
+                Text("Nobody is booked yet.").font(.subheadline).foregroundStyle(theme.fgMuted)
+            } else {
+                RaisedRows(items: Array(coming.prefix(Self.most)), inset: 72) { booking in
+                    NavigationLink(value: AppRoute.booking(booking.code)) { row(booking) }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func row(_ b: Booking) -> some View {
+        HStack(spacing: 12) {
+            Avatar(name: b.creatorName, imageURL: b.creator.imageUrl.url, size: 44, elite: b.creator.isElite)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(b.creatorName).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg).lineLimit(1)
+                Text(b.when).font(.footnote).foregroundStyle(theme.fgMuted)
+            }
+            Spacer(minLength: 8)
+            StatusPill(BookingText.status(b.status), tone: BookingText.tone(b.status))
+        }
+        .padding(14)
+        .contentShape(Rectangle())
+    }
+
+    private func set(_ on: Bool) async {
+        await run { try await HouseAPI.update(code, InvitationPatch(status: on ? "active" : "inactive"), session) }
+    }
+
+    private func load() async {
+        await run { try await HouseAPI.invitation(code, session) }
+        if let upcoming = try? await BookingsAPI.list("upcoming", session: session) { coming = upcoming.filter { $0.offer.code == code } }
+    }
+
+    private func run(_ call: () async throws -> HouseInvitation) async {
+        working = true
+        defer { working = false }
+        do {
+            invitation = try await call()
+            failure = nil
+        } catch {
+            guard !(error is CancellationError) else { return }
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+}
+
+/// Creators who fit, to tick and invite; everybody else is in The Club.
+private struct InviteCreators: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openRoute) private var openRoute
+    @Environment(Session.self) private var session
+    let code: String
+    @State private var options: HouseOptions?
+    @State private var people: [SuggestedCreator]?
+    @State private var chosen: [String] = []
+    @State private var working = false
+    @State private var failure: String?
+
+    var body: some View {
+        NavigationStack {
+            PageScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("They get the first date with a place, and may propose another.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                    part { list }
+                    if let failure { FormMessage(failure) }
+                    if people?.isEmpty == false {
+                        Button { Task { await send() } } label: {
+                            if working { ProgressView().tint(theme.actionFg) } else { Text(chosen.isEmpty ? "Invite" : "Invite \(chosen.count)") }
+                        }
+                        .buttonStyle(.primary)
+                        .disabled(chosen.isEmpty || working)
+                    }
+                    Button {
+                        dismiss()
+                        openRoute(.club)
+                    } label: { QuietLabel("Look in The Club") }.buttonStyle(.plain).frame(maxWidth: .infinity)
+                }
+                .padding(20)
+            }
+            .topGlass()
+            .background(theme.bg)
+            .navigationTitle("Invite creators")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task { await load() }
+        }
+        .presentationDetents([.large])
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        if let feature = ["invites", "suggestions"].first(where: { options?.upgrade($0) != nil }), let plan = options?.upgrade(feature) {
+            UpgradeCard(feature: feature, plan: plan, shape: .row)
+        } else if let people {
+            if people.isEmpty {
+                Text("Nobody new fits right now.").foregroundStyle(theme.fgMuted)
+            } else {
+                PeopleToInvite(people: people, chosen: $chosen)
+            }
+        } else if failure == nil {
+            LoadingRows(5, lead: .round, title: 120)
+        }
+    }
+
+    private func load() async {
+        do {
+            options = try await HouseAPI.options(session)
+            people = try await HouseAPI.suggestions(code, session)
+        } catch {
+            session.handle(error)
+            // The plan leaves them out: the card says so.
+            if (error as? APIError)?.code != "plan_limit" { failure = error.localizedDescription }
+        }
+    }
+
+    private func send() async {
+        working = true
+        failure = nil
+        defer { working = false }
+        do {
+            for username in chosen {
+                _ = try await HouseAPI.invite(username, to: code, session)
+                people?.removeAll { $0.username == username }
+                chosen.removeAll { $0 == username }
+            }
+            dismiss()
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+}

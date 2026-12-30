@@ -7,7 +7,9 @@ struct TeamList: Decodable, Sendable {
         let id: Int
         let name: String
         let email: String
-        /// Whoever opened the brand; can't be taken out.
+        /// `owner`, `manager` or `staff` (user decision 2026-12-30).
+        let access: String
+        /// The owner; can't be taken out.
         let main: Bool
         let you: Bool
         let allLocations: Bool
@@ -20,6 +22,7 @@ struct TeamList: Decodable, Sendable {
     struct Invite: Decodable, Sendable, Identifiable, Equatable {
         let id: Int
         let email: String
+        let access: String
         let allLocations: Bool
         let places: [String]
         let sentAt: String
@@ -33,16 +36,23 @@ struct TeamList: Decodable, Sendable {
 /// Settings → Manage team. The invited one joins on the web, by the emailed link.
 @MainActor
 enum TeamAPI {
-    private struct InviteBody: Encodable, Sendable { let email: String; let locationIds: [Int]? }
+    private struct InviteBody: Encodable, Sendable { let email: String; let access: String; let locationIds: [Int]? }
+    private struct OwnerBody: Encodable, Sendable { var password: String?; var code: String? }
+
+    /// `signedIn` false: they have to log in again, as a manager.
+    struct HandedOver: Decodable, Sendable { let handedOver: Bool; let signedIn: Bool }
 
     /// `null` stands for every location, and must be sent.
     private struct PlacesBody: Encodable, Sendable {
+        /// nil: as it is.
+        let access: String?
         let locationIds: [Int]?
 
-        enum CodingKeys: String, CodingKey { case locationIds }
+        enum CodingKeys: String, CodingKey { case access, locationIds }
 
         func encode(to encoder: Encoder) throws {
             var values = encoder.container(keyedBy: CodingKeys.self)
+            try values.encodeIfPresent(access, forKey: .access)
             try values.encode(locationIds, forKey: .locationIds)
         }
     }
@@ -56,8 +66,8 @@ enum TeamAPI {
 
     static func load(_ s: Session) async throws -> TeamList { try await server(s).get("house/team") }
 
-    static func invite(_ email: String, _ places: ChosenPlaces, _ s: Session) async throws -> TeamList {
-        try await server(s).post("house/team/invites", InviteBody(email: email, locationIds: places.asked))
+    static func invite(_ email: String, _ access: String, _ places: ChosenPlaces, _ s: Session) async throws -> TeamList {
+        try await server(s).post("house/team/invites", InviteBody(email: email, access: access, locationIds: places.asked))
     }
 
     static func sendAgain(_ invite: Int, _ s: Session) async throws -> TeamList {
@@ -68,8 +78,13 @@ enum TeamAPI {
         try await server(s).delete("house/team/invites/\(invite)")
     }
 
-    static func assign(_ member: Int, _ places: ChosenPlaces, _ s: Session) async throws -> TeamList {
-        try await server(s).patch("house/team/\(member)", PlacesBody(locationIds: places.asked))
+    static func assign(_ member: Int, access: String?, _ places: ChosenPlaces, _ s: Session) async throws -> TeamList {
+        try await server(s).patch("house/team/\(member)", PlacesBody(access: access, locationIds: places.asked))
+    }
+
+    /// The brand is theirs from then on: only its owner does this, with their password or an emailed code.
+    static func handOver(to member: Int, password: String?, code: String?, _ s: Session) async throws -> HandedOver {
+        try await server(s).post("house/team/\(member)/owner", OwnerBody(password: password, code: code))
     }
 
     static func remove(_ member: Int, _ s: Session) async throws -> TeamList {

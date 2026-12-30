@@ -27,24 +27,19 @@ public struct PhotoCard: View {
     private let title: String
     private let facts: [Fact]
     private let tag: PhotoTag?
-    private let person: Avatar?
-    private let isTagRight: Bool
     private let initials: String
     private let seed: Int
     private let images: [URL]
     private let muted: Bool
 
-    /// `eyebrow`: a short line above the title, below it on small cards. `person`:
-    /// whose it is, at the top left; the tag stands at the right then, or with
-    /// `tagRight`. `initialsOf`: whose initials stand there without a photo.
-    public init(_ shape: Shape, eyebrow: String = "", title: String, facts: [Fact] = [], tag: PhotoTag? = nil, person: Avatar? = nil, tagRight: Bool = false, initialsOf name: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false) {
+    /// `eyebrow`: a short line above the title, below it on small cards. `tag`:
+    /// at the top left, on every card. `initialsOf`: whose initials stand there without a photo.
+    public init(_ shape: Shape, eyebrow: String = "", title: String, facts: [Fact] = [], tag: PhotoTag? = nil, initialsOf name: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false) {
         self.shape = shape
         self.eyebrow = eyebrow
         self.title = title
         self.facts = facts
         self.tag = tag
-        self.person = person
-        isTagRight = tagRight || person != nil
         initials = (name ?? "").split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
         self.seed = seed
         self.images = images
@@ -75,7 +70,6 @@ public struct PhotoCard: View {
             .aspectRatio(ratio, contentMode: .fit)
             .overlay { GeometryReader { place in inside(place.size) } }
             .overlay(alignment: .topLeading) { corner(edge) }
-            .overlay(alignment: .topTrailing) { if isTagRight, let tag { tag.padding(edge) } }
             .clipShape(TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
@@ -148,7 +142,7 @@ public struct PhotoCard: View {
     /// On a narrow card a long tag gets smaller before it reaches the heart.
     @ViewBuilder
     private func corner(_ edge: CGFloat) -> some View {
-        if let person { person.padding(edge) } else if let tag, !isTagRight { tag.padding(edge).padding(.trailing, isSmall ? 40 : 0) }
+        if let tag { tag.padding(edge).padding(.trailing, isSmall ? 40 : 0) }
     }
 
     /// Dark enough under the words on any photo.
@@ -169,30 +163,10 @@ public struct PhotoCard: View {
                 .displayFont(21, relativeTo: .title3)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
-            if !facts.isEmpty { factLines }
+            if !facts.isEmpty { PhotoFacts(facts) }
         }
         .foregroundStyle(theme.onPhoto)
         .allowsHitTesting(false)
-    }
-
-    /// One line: what does not fit beside the others is left out, the first ones matter most.
-    private var factLines: some View {
-        ViewThatFits(in: .horizontal) {
-            factRow(facts.count)
-            factRow(2)
-            factRow(1)
-        }
-    }
-
-    private func factRow(_ count: Int) -> some View {
-        HStack(spacing: 16) { ForEach(Array(facts.prefix(count)), id: \.self) { line($0) } }
-    }
-
-    private func line(_ fact: Fact) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: fact.systemImage).font(.system(size: 13)).accessibilityHidden(true)
-            Text(fact.text).font(.subheadline).lineLimit(1)
-        }
     }
 
     /// Half a phone is too narrow for words on a photo: they stand below it.
@@ -209,6 +183,41 @@ public struct PhotoCard: View {
         .font(.subheadline)
         .foregroundStyle(theme.fgMuted)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Dates, places and rewards on a photo, each with its icon. One line: what does not fit beside the
+/// others is left out, the first ones matter most; `all`: below each other in that case.
+public struct PhotoFacts: View {
+    private let facts: [PhotoCard.Fact]
+    private let all: Bool
+
+    public init(_ facts: [PhotoCard.Fact], all: Bool = false) {
+        self.facts = facts
+        self.all = all
+    }
+
+    public var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row(facts.count)
+            if all {
+                VStack(alignment: .leading, spacing: 5) { ForEach(facts, id: \.self) { line($0) } }
+            } else {
+                row(2)
+                row(1)
+            }
+        }
+    }
+
+    private func row(_ count: Int) -> some View {
+        HStack(spacing: 16) { ForEach(Array(facts.prefix(count)), id: \.self) { line($0) } }
+    }
+
+    private func line(_ fact: PhotoCard.Fact) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: fact.systemImage).font(.system(size: 13)).accessibilityHidden(true)
+            Text(fact.text).font(.subheadline).lineLimit(1)
+        }
     }
 }
 

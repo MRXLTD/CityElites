@@ -52,10 +52,28 @@ struct BookingScreen: View {
         if booking == nil, let failure {
             PageScrollView { FormMessage(failure).padding(20) }.topGlass()
         } else {
-            PhotoPage(photos: booking?.offer.imageURLs ?? [], isReady: booking != nil, title: booking?.offer.title ?? "", detail: booking?.when, tag: tag) {
+            PhotoPage(photos: booking?.offer.imageURLs ?? [], isReady: booking != nil, title: booking?.offer.title ?? "", tag: tag, eyebrow: whose, facts: booking.map(facts) ?? []) {
                 if let booking { content(booking) }
             }
         }
+    }
+
+    private var whose: String {
+        [booking?.brand.name, InvitationText.type(booking?.offer.collaborationType)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func facts(_ c: Booking) -> [PhotoCard.Fact] {
+        // The date is off the photo (user decision 2026-12-30): its tile stands right below.
+        var out: [PhotoCard.Fact] = c.isGift ? [.init(c.when, systemImage: "gift")] : []
+        if c.isRemote {
+            out.append(.init("Remote", systemImage: "point.topleft.down.to.point.bottomright.curvepath"))
+        } else if let place = c.location {
+            out.append(.init(place.label ?? place.address, systemImage: "mappin.and.ellipse"))
+        }
+        if !c.isGift, let gives = c.offer.rewards, !gives.isEmpty {
+            out.append(.init(gives.map { InvitationText.reward($0.type) }.joined(separator: " + "), systemImage: "gift"))
+        }
+        return out
     }
 
     private var tag: AnyView? {

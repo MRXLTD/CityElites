@@ -158,12 +158,14 @@ enum InboxText {
 }
 
 /// The red numbers of the tab bar, the bell and Me, checked every 20 seconds (as
-/// on the web). A new message plays the chime when the member wants it; nothing
-/// else does.
+/// on the web). A new message plays one chime, anything else
+/// that is new another, when the member wants it.
 @MainActor
 @Observable
 final class InboxBadge {
     private(set) var total = 0
+    /// The first answer is no news.
+    private var knows = false
     private(set) var messages = 0
     /// Behind the bell on Home.
     private(set) var updates = 0
@@ -188,7 +190,11 @@ final class InboxBadge {
     func refresh(_ session: Session) async {
         guard let now = try? await InboxAPI.unread(session: session), !Task.isCancelled else { return }
         let count = now.messages ?? now.unread
-        if count > messages, session.me?.notificationSoundEnabled == true { Chime.play() }
+        let written = count + (now.support ?? 0)
+        if knows, session.me?.notificationSoundEnabled == true {
+            if written > messages + support { Chime.conversation.play() } else if (now.updates ?? 0) > updates { Chime.update.play() }
+        }
+        knows = true
         messages = count
         updates = now.updates ?? 0
         support = now.support ?? 0

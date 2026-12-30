@@ -26,6 +26,11 @@ targets:
     sources:
       - path: App/Sources
       - path: App/Assets.xcassets
+      # The login's film and its first picture, the website's own files.
+      - path: ../../../public/gfx/video/welcome.mp4
+        buildPhase: resources
+      - path: ../../../public/gfx/video/welcome.webp
+        buildPhase: resources
     dependencies:
       - package: DesignSystem
     # Push. Only a build signed with a paid account may have it; an unsigned one carries none

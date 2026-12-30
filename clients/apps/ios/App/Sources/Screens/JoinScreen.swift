@@ -1,0 +1,449 @@
+import DesignSystem
+import SwiftUI
+
+/// From the login: a card to activate, or the way to become a member (user decision 2026-12-30).
+struct AccessScreen: View {
+    @Environment(\.theme) private var theme
+    let open: (AuthRoute) -> Void
+    let toLogin: () -> Void
+
+    var body: some View {
+        AuthPage(title: "Request access", subtitle: "") {
+            VStack(alignment: .leading, spacing: 28) {
+                words("Received a welcome email?", "Your card number is in it.")
+                Button("Activate your card") { open(.activate) }.buttonStyle(.primary)
+                Divider().overlay(theme.border)
+                words("Request membership", "Tell us about yourself. We look at every request.")
+                VStack(spacing: 12) {
+                    Button("I’m a creator") { open(.creator) }.buttonStyle(.secondary)
+                    Button("I represent a brand") { open(.brand) }.buttonStyle(.secondary)
+                }
+                AlreadyMember(toLogin: toLogin)
+            }
+        }
+    }
+
+    private func words(_ title: String, _ line: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+            Text(line).foregroundStyle(theme.fgMuted)
+        }
+    }
+}
+
+private struct AlreadyMember: View {
+    @Environment(\.theme) private var theme
+    let toLogin: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Already a member?").foregroundStyle(theme.fgMuted)
+            Button("Log in", action: toLogin).foregroundStyle(theme.accent)
+        }
+        .font(.subheadline)
+        .frame(minHeight: 44)
+    }
+}
+
+/// Asking to join, then the emailed code, which opens the account (the web's `JoinScreen`).
+struct JoinScreen: View {
+    @Environment(Session.self) private var session
+    @Environment(\.theme) private var theme
+    let isBrand: Bool
+    let toLogin: () -> Void
+
+    @State private var options: JoinOptions?
+    @State private var failure: String?
+    @State private var working = false
+    /// Where the code went; the form stays as it was behind it.
+    @State private var sentTo: String?
+    @State private var creator = CreatorDraft()
+    @State private var brand = BrandDraft()
+    @State private var code = ""
+    @State private var shakes = 0
+
+    private struct BrandDraft {
+        var business = ""
+        var name = ""
+        var email = ""
+        var country = ""
+        var city: AccountData.City?
+
+        var isReady: Bool { trim(business).count > 1 && trim(name).count > 1 && email.contains("@") && city != nil }
+    }
+
+    var body: some View {
+        AuthPage(title: isBrand ? "Request brand access" : "Become a member", subtitle: subtitle) {
+            VStack(alignment: .leading, spacing: 28) {
+                if let sentTo {
+                    part { codeStep(sentTo) }
+                } else if let options {
+                    if isBrand { part { brandForm(options) } } else { part { creatorForm(options) } }
+                    AlreadyMember(toLogin: toLogin)
+                } else if let failure {
+                    FormMessage(failure)
+                } else {
+                    LoadingForm([1, 1, 2])
+                }
+            }
+        }
+        .task {
+            guard options == nil else { return }
+            do { options = try await JoinAPI.options(session) } catch { failure = error.localizedDescription }
+        }
+        .onAppear { session.loginError = nil }
+    }
+
+    private var subtitle: String {
+        if sentTo != nil { return "" }
+        return isBrand
+            ? "Tell us about your business. We look at every brand before its first invitation goes out."
+            : "\(AppConfig.displayName) is a private club. Tell us where you create and we will review your request by hand."
+    }
+
+    @ViewBuilder
+    private func creatorForm(_ options: JoinOptions) -> some View {
+        CreatorFields(options: options, draft: $creator, asksEmail: true)
+        foot("Send request", ready: creator.isReady(options)) {
+            try await JoinAPI.ask(creator.request(email: creator.email), session)
+            sentTo = trim(creator.email)
+        }
+    }
+
+    @ViewBuilder
+    private func brandForm(_ options: JoinOptions) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            JoinText("Business name", $brand.business, content: .organizationName)
+            JoinText("Your name", $brand.name, content: .name)
+            JoinText("Email", $brand.email, content: .emailAddress)
+            CountryAndCity(countries: options.countries, country: $brand.country, city: $brand.city)
+        }
+        foot("Submit request", ready: brand.isReady) {
+            guard let city = brand.city else { return }
+            try await JoinAPI.ask(BrandRequest(businessName: trim(brand.business), name: trim(brand.name), email: trim(brand.email), cityId: city.id), session)
+            sentTo = trim(brand.email)
+        }
+    }
+
+    @ViewBuilder
+    private func foot(_ title: String, ready: Bool, _ send: @escaping @MainActor () async throws -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let failure { FormMessage(failure) }
+            LegalNote()
+            Button { Task { await run(send) } } label: {
+                if working { ProgressView().tint(theme.actionFg) } else { Text(title) }
+            }
+            .buttonStyle(.primary)
+            .disabled(working || !ready)
+        }
+    }
+
+    @ViewBuilder
+    private func codeStep(_ email: String) -> some View {
+        Text("We sent a 6-digit code to \(email). Enter it to go on.").foregroundStyle(theme.fgMuted)
+        CodeField(code: $code, shakes: shakes, disabled: session.isWorking) { typed in
+            Task {
+                if await !session.confirmJoin(email: email, code: typed) {
+                    code = ""
+                    shakes += 1
+                }
+            }
+        }
+        if let error = session.loginError ?? failure { FormMessage(error) }
+        if session.isWorking {
+            Text("Opening your account").font(.subheadline).foregroundStyle(theme.accent).frame(maxWidth: .infinity)
+        } else {
+            Button("Send a new code") { Task { await run(again) } }
+                .font(.subheadline).foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 44).disabled(working)
+        }
+        Button("Change details") {
+            session.loginError = nil
+            sentTo = nil
+        }
+        .buttonStyle(.secondary)
+    }
+
+    private func again() async throws {
+        code = ""
+        session.loginError = nil
+        if isBrand, let city = brand.city {
+            try await JoinAPI.ask(BrandRequest(businessName: trim(brand.business), name: trim(brand.name), email: trim(brand.email), cityId: city.id), session)
+        } else {
+            try await JoinAPI.ask(creator.request(email: creator.email), session)
+        }
+    }
+
+    private func run(_ work: @MainActor () async throws -> Void) async {
+        working = true
+        failure = nil
+        defer { working = false }
+        do { try await work() } catch { failure = error.localizedDescription }
+    }
+}
+
+/// A creator we could not take asks again, with what they said the last time filled in.
+struct AskAgainSheet: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(Session.self) private var session
+    @State private var options: JoinOptions?
+    @State private var draft = CreatorDraft()
+    @State private var working = false
+    @State private var failure: String?
+
+    var body: some View {
+        NavigationStack {
+            PageScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("This is what you told us the last time. Change whatever is different now.").foregroundStyle(theme.fgMuted)
+                    if let options {
+                        part { CreatorFields(options: options, draft: $draft, asksEmail: false) }
+                        if let failure { FormMessage(failure) }
+                        Button { Task { await send() } } label: {
+                            if working { ProgressView().tint(theme.actionFg) } else { Text("Send request") }
+                        }
+                        .buttonStyle(.primary)
+                        .disabled(working || !draft.isReady(options, email: false))
+                    } else if let failure {
+                        FormMessage(failure)
+                    } else {
+                        LoadingForm([1, 1, 2])
+                    }
+                }
+                .padding(20)
+            }
+            .topGlass()
+            .background(theme.bg)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Ask again")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard options == nil else { return }
+        do {
+            let known = try await JoinAPI.options(session)
+            draft = CreatorDraft(try await JoinAPI.last(session), known)
+            options = known
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+
+    private func send() async {
+        working = true
+        failure = nil
+        defer { working = false }
+        do {
+            let me = try await JoinAPI.askAgain(draft.request(email: nil), session)
+            dismiss()
+            session.update(me)
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+}
+
+private func trim(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+struct CreatorDraft {
+    var name = ""
+    var email = ""
+    var country = ""
+    var city: AccountData.City?
+    var born: Date?
+    /// One handle per platform; empty = none.
+    var handles: [String: String] = [:]
+    var languages: [String] = []
+    var niches: [Int] = []
+
+    init() {}
+
+    init(_ last: LastRequest, _ options: JoinOptions) {
+        name = last.name
+        born = last.bornOn.flatMap { BirthdayField.format.date(from: $0) }
+        if let city = last.city, let code = city.countryCode, options.countries.contains(where: { $0.code == code }) {
+            country = code
+            self.city = AccountData.City(id: city.id, name: city.name, country: nil)
+        }
+        handles = Dictionary(last.socials.map { ($0.platform, $0.username) }, uniquingKeysWith: { first, _ in first })
+        languages = last.languages
+        niches = last.nicheIds
+    }
+
+    private var socials: [JoinSocial] {
+        Platform.all.compactMap { key in
+            let handle = trim(handles[key] ?? "")
+            return handle.isEmpty ? nil : JoinSocial(platform: key, username: handle)
+        }
+    }
+
+    func isReady(_ options: JoinOptions, email asksEmail: Bool = true) -> Bool {
+        guard trim(name).count > 1, city != nil, born != nil, !languages.isEmpty, !niches.isEmpty else { return false }
+        return socials.count >= options.minPlatforms && (!asksEmail || email.contains("@"))
+    }
+
+    func request(email: String?) -> CreatorRequest {
+        CreatorRequest(name: trim(name), email: email.map(trim), cityId: city?.id ?? 0, bornOn: born.map { BirthdayField.format.string(from: $0) } ?? "",
+                       socials: socials, nicheIds: niches, languages: languages)
+    }
+}
+
+private struct CreatorFields: View {
+    @Environment(\.theme) private var theme
+    let options: JoinOptions
+    @Binding var draft: CreatorDraft
+    let asksEmail: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            part { about }
+            part { accounts }
+            part { matters }
+        }
+    }
+
+    private var about: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            JoinText("Your name", $draft.name, content: .name)
+            if asksEmail { JoinText("Email", $draft.email, content: .emailAddress) }
+            CountryAndCity(countries: options.countries, country: $draft.country, city: $draft.city)
+            VStack(alignment: .leading, spacing: 8) {
+                BirthdayField(day: $draft.born)
+                Text("Members are 18 or older. Only our team sees it.").font(.footnote).foregroundStyle(theme.fgMuted)
+            }
+        }
+    }
+
+    private var accounts: some View {
+        FormGroup("Social media profiles", hint: "At least \(options.minPlatforms). We count your followers ourselves.") {
+            VStack(spacing: 0) {
+                ForEach(options.platforms, id: \.self) { key in
+                    if key != options.platforms.first { Divider().overlay(theme.border) }
+                    SocialField(platform: key, handle: Binding(get: { draft.handles[key] ?? "" }, set: { draft.handles[key] = $0 }))
+                        .frame(minHeight: 52)
+                        .padding(.horizontal, 16)
+                }
+            }
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+        }
+    }
+
+    private var matters: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            FormGroup("Languages you create in") {
+                LanguagePicker(languages: options.languages, max: options.maxLanguages, chosen: $draft.languages)
+            }
+            FormGroup("Niches", hint: "Up to \(options.maxNiches). The first you pick is your main one. Invitations are matched on them.") {
+                NichePicker(niches: options.niches.map { .init(id: $0.id, name: $0.name) }, max: options.maxNiches, chosen: $draft.niches)
+            }
+        }
+    }
+}
+
+/// The country, then a city of that country from the list (user decision 2026-12-30).
+private struct CountryAndCity: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    let countries: [JoinOptions.Country]
+    @Binding var country: String
+    @Binding var city: AccountData.City?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Country").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                FlowLayout(spacing: 8) {
+                    ForEach(countries) { one in
+                        ChoicePill(one.name, on: country == one.code) {
+                            guard country != one.code else { return }
+                            country = one.code
+                            city = nil
+                        }
+                    }
+                }
+            }
+            CityField(city: $city, boxed: true, find: { [country] q in await JoinAPI.cities(country, q, session) })
+                .id(country)
+        }
+        .onAppear { if country.isEmpty { country = countries.first?.code ?? "" } }
+    }
+}
+
+private struct JoinText: View {
+    let label: String
+    @Binding var text: String
+    let content: UITextContentType
+
+    init(_ label: String, _ text: Binding<String>, content: UITextContentType) {
+        self.label = label
+        _text = text
+        self.content = content
+    }
+
+    var body: some View {
+        FilledField(label) {
+            TextField("", text: $text)
+                .textContentType(content)
+                .keyboardType(content == .emailAddress ? .emailAddress : .default)
+                .textInputAutocapitalization(content == .emailAddress ? .never : .words)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .accessibilityLabel(label)
+        }
+    }
+}
+
+/// The day somebody was born, on the phone's own wheel; nothing until they have chosen.
+struct BirthdayField: View {
+    @Environment(\.theme) private var theme
+    @Binding var day: Date?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Date of birth").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Spacer(minLength: 8)
+                if let day { Text(BookingText.numbers(day)).font(.subheadline).monospacedDigit().foregroundStyle(theme.fg) }
+            }
+            Card(padding: 8) {
+                DatePicker("Date of birth", selection: Binding(get: { day ?? Self.start }, set: { day = $0 }), in: Self.first ... Date(), displayedComponents: .date)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "en_GB"))
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// The server's "1996-04-12", whatever calendar the phone shows.
+    static let format: DateFormatter = {
+        let format = DateFormatter()
+        format.calendar = Calendar(identifier: .gregorian)
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy-MM-dd"
+        return format
+    }()
+
+    private static let start = format.date(from: "2000-01-01") ?? Date()
+    private static let first = format.date(from: "1900-01-02") ?? .distantPast
+}
+
+/// Below a form that takes somebody's details.
+private struct LegalNote: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if let url = AppConfig.page("privacy") {
+            (Text("Our ") + Text("[Privacy policy](\(url.absoluteString))") + Text(" explains what we do with your details."))
+                .font(.footnote)
+                .foregroundStyle(theme.fgMuted)
+                .tint(theme.accent)
+        }
+    }
+}

@@ -333,6 +333,7 @@ struct SupportThreadScreen: View {
 
                         TextField("Write a message", text: $draft, axis: .vertical)
                             .lineLimit(1...6)
+                            .sendsOnReturn { guard !sending, !empty else { return }; Task { await send() } }
                             .padding(.vertical, 12)
                             .frame(minHeight: 44)
 
@@ -394,6 +395,8 @@ struct SupportThreadScreen: View {
     }
 
     private func merge(_ state: SupportThread) {
+        let last: Int = messages.last?.id ?? 0
+        if thread != nil, session.me?.notificationSoundEnabled == true, state.messages.contains(where: { !$0.mine && $0.id > last }) { Chime.conversation.play() }
         thread = state
         var byId = Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) })
         for m in state.messages { byId[m.id] = m }

@@ -152,18 +152,21 @@ struct NoticeChoices: View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsBlock("What we tell you about") {
                 VStack(spacing: 0) {
-                    HStack(spacing: 6) {
-                        Spacer(minLength: 0)
-                        ForEach(Channel.allCases, id: \.self) { channel in
-                            Text(channel.rawValue).controlLabel(size: 10).foregroundStyle(theme.fgMuted).fixedSize().frame(width: column)
-                        }
-                    }
-                    .accessibilityHidden(true)
                     ForEach(kinds) { kind in
                         row(kind)
                         if kind.id != kinds.last?.id { Divider().overlay(theme.border) }
                     }
                 }
+            }
+            // The two columns' names stand beside the block's own, above the card (user decision 2026-12-30).
+            .overlay(alignment: .topTrailing) {
+                HStack(spacing: 6) {
+                    ForEach(Channel.allCases, id: \.self) { channel in
+                        Text(channel.rawValue).controlLabel(size: 10).foregroundStyle(theme.fgMuted).fixedSize().frame(width: column)
+                    }
+                }
+                .padding(.trailing, 16)
+                .accessibilityHidden(true)
             }
             if let failure { FormMessage(failure) }
             Text("Push goes to every device you turned it on for.")

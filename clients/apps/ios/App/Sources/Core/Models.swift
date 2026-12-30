@@ -51,6 +51,10 @@ struct Me: Codable, Sendable, Equatable {
     var severalBrands: Bool? = nil
     /// They opened the brand shown, so only they pause or end its membership.
     var main: Bool? = nil
+    /// What they may do for the brand shown: `owner`, `manager` or `staff` (user decision 2026-12-30).
+    var access: String? = nil
+    /// Declined: from when they may ask again.
+    var askAgainAt: String? = nil
     /// A creator who has not said yet which languages they create in.
     var languagesMissing: Bool? = nil
     /// Discover's invitations: `list` (large cards) or `grid` (two tall ones in a row).

@@ -59,6 +59,10 @@ struct AboutData: Decodable, Sendable {
     let maxDetail: Int
     let maxLinks: Int
     let maxMore: Int
+    /// Brands: what they and their staff speak, chosen from a list (user decision 2026-12-30).
+    var languages: [String]? = nil
+    var languageChoices: [AccountData.Language]? = nil
+    var maxLanguages: Int? = nil
 }
 
 /// `PUT /account/about`: only the parts given are replaced.
@@ -74,8 +78,9 @@ struct AboutPatch: Encodable, Sendable {
     var clearsHours = false
     var links: [AboutData.Link]?
     var more: String?
+    var languages: [String]?
 
-    private enum CodingKeys: String, CodingKey { case intro, answers, details, hours, links, more }
+    private enum CodingKeys: String, CodingKey { case intro, answers, details, hours, links, more, languages }
 
     func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
@@ -85,6 +90,7 @@ struct AboutPatch: Encodable, Sendable {
         if clearsHours { try values.encodeNil(forKey: .hours) } else { try values.encodeIfPresent(hours, forKey: .hours) }
         try values.encodeIfPresent(links, forKey: .links)
         try values.encodeIfPresent(more, forKey: .more)
+        try values.encodeIfPresent(languages, forKey: .languages)
     }
 }
 

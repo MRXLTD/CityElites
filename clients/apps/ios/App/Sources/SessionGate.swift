@@ -23,7 +23,7 @@ struct SessionGate: View {
             // Seen only when the server is slow: the splash covers the first second.
             return LoadingHome().boxed()
         case .signedOut: return LoginScreen().boxed()
-        case let .offline(message): return OfflineScreen(message: message).boxed()
+        case let .offline(trouble): return OfflineScreen(trouble: trouble).boxed()
         case let .signedIn(me): return Self.first(for: me)
         }
     }
@@ -31,7 +31,7 @@ struct SessionGate: View {
     private static func first(for me: Me) -> AnyView {
         switch me.door {
         case .suspended: return SuspendedScreen(me: me).boxed()
-        case .pending: return PendingScreen().boxed()
+        case .pending: return PendingScreen(email: me.email).boxed()
         case .declined: return DeclinedScreen(me: me).boxed()
         case .welcome: return WelcomeScreen(me: me).boxed()
         case .setup: return SetupScreen(me: me).boxed()
@@ -42,6 +42,9 @@ struct SessionGate: View {
 
     private var preview: AnyView {
         switch LaunchOptions.door {
+        case "pending": return PendingScreen(email: Sample.me.email).boxed()
+        case "away": return OfflineScreen(trouble: .away).boxed()
+        case "broken": return OfflineScreen(trouble: .broken).boxed()
         case "suspended": return SuspendedScreen(me: Sample.me).boxed()
         case "declined": return DeclinedScreen(me: Sample.declined).boxed()
         case "setup": return SetupScreen(me: Sample.newcomer).boxed()
@@ -53,41 +56,89 @@ struct SessionGate: View {
     }
 }
 
-/// The membership is still in review (the web's PendingScreen).
-struct PendingScreen: View {
-    @Environment(Session.self) private var session
-    @Environment(\.scenePhase) private var scenePhase
+/// The one look of the pages that stand alone (the web's `DoorPage`, user decision 2026-12-30):
+/// plain black, or white in light mode, no logo, no photo, no icons, everything at the bottom left.
+struct DoorPage<Actions: View>: View {
+    let title: String
+    let lead: String
+    @ViewBuilder let actions: Actions
 
     var body: some View {
-        MessagePage(
-            systemImage: "hourglass",
-            title: "Almost there",
-            message: "Your membership is being reviewed. The club opens here once it is approved."
-        ) {
-            Button("Log out") { Task { await session.logOut() } }
-                .buttonStyle(.secondary)
-        }
-        // Opens by itself once they are approved.
-        .task {
-            while (try? await Task.sleep(for: .seconds(60))) != nil {
-                await session.reloadMe()
+        LoginPage(step: 0, plain: true) {
+            VStack(alignment: .leading, spacing: 28) {
+                LoginHeading(title: title, lead: lead)
+                VStack(spacing: 12) { actions }
             }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await session.reloadMe() } }
         }
     }
 }
 
-/// A saved login, but no answer from the server.
-struct OfflineScreen: View {
+/// While our team has to answer, the account is asked for again every minute, and when the app comes back.
+struct AsksAgain: ViewModifier {
     @Environment(Session.self) private var session
-    let message: String
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                while (try? await Task.sleep(for: .seconds(60))) != nil {
+                    await session.reloadMe()
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await session.reloadMe() } }
+            }
+    }
+}
+
+/// Under review, until our team has answered; the app opens from here by itself.
+struct PendingScreen: View {
+    @Environment(Session.self) private var session
+    let email: String
 
     var body: some View {
-        MessagePage(systemImage: "wifi.slash", title: "Can’t connect", message: message) {
-            Button("Try again") { Task { await session.restore() } }
+        DoorPage(title: "Under review", lead: "Thank you for asking to join. We look at every request ourselves, and will write to \(email) as soon as we have an answer.") {
+            Button("Log out") { Task { await session.logOut() } }
                 .buttonStyle(.primary)
+                .disabled(session.isWorking)
+        }
+        .modifier(AsksAgain())
+    }
+}
+
+/// A saved login, but no page: no connection, a server that will be right back, or something that broke.
+struct OfflineScreen: View {
+    @Environment(Session.self) private var session
+    let trouble: Session.Trouble
+    @State private var trying = false
+
+    private var title: String {
+        switch trouble {
+        case .offline: return "You’re offline"
+        case .away: return "We’ll be right back"
+        case .broken: return "Something broke"
+        }
+    }
+
+    private var lead: String {
+        switch trouble {
+        case .offline: return "The app opens by itself once you’re connected."
+        case .away: return "Something isn’t working on our side. This page tries again by itself."
+        case .broken: return "It’s our fault, not yours, and we have been told. Trying again usually helps."
+        }
+    }
+
+    var body: some View {
+        DoorPage(title: title, lead: lead) {
+            Button(trying ? "Trying again" : "Try again") {
+                trying = true
+                Task {
+                    await session.restore()
+                    trying = false
+                }
+            }
+            .buttonStyle(.primary)
+            .disabled(trying)
             Button("Log out") { Task { await session.logOut() } }
                 .buttonStyle(.secondary)
         }
@@ -101,36 +152,5 @@ struct OfflineScreen: View {
                 pause = min(60, pause * 2)
             }
         }
-    }
-}
-
-/// A centred icon, title, message and actions on the page background.
-struct MessagePage<Actions: View>: View {
-    @Environment(\.theme) private var theme
-    let systemImage: String
-    let title: String
-    let message: String
-    @ViewBuilder let actions: Actions
-
-    var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            Image(systemName: systemImage)
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(theme.accent)
-            Text(title)
-                .displayFont(34)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(theme.fg)
-            Text(message)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(theme.fgMuted)
-            Spacer()
-            VStack(spacing: 12) { actions }
-        }
-        .padding(24)
-        .frame(maxWidth: 520)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.bg)
     }
 }

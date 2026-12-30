@@ -14,6 +14,10 @@ struct PhotoPage<Content: View>: View {
     let title: String
     var detail: String?
     var tag: AnyView?
+    /// Whose it is and what kind, above the title.
+    var eyebrow = ""
+    /// What matters most, each with its icon, in place of `detail` (user decision 2026-12-30).
+    var facts: [PhotoCard.Fact] = []
     @ViewBuilder let content: () -> Content
 
     @State private var scroll = CoverScroll()
@@ -59,15 +63,17 @@ struct PhotoPage<Content: View>: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !photos.isEmpty { photo }
+            if let tag { tag.fixedSize() }
+            if !eyebrow.isEmpty { Text(eyebrow).controlLabel(size: 11).foregroundStyle(theme.fgMuted).lineLimit(1) }
             Text(title)
                 .displayFont(title.count > 26 ? 30 : 34, relativeTo: .largeTitle)
                 .foregroundStyle(theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if let detail { Text(detail).font(.body).foregroundStyle(theme.fg) }
-                Spacer(minLength: 0)
-                if let tag { tag.fixedSize() }
+            if !facts.isEmpty {
+                PhotoFacts(facts, all: true).foregroundStyle(theme.fg)
+            } else if let detail {
+                Text(detail).font(.body).foregroundStyle(theme.fg)
             }
         }
     }

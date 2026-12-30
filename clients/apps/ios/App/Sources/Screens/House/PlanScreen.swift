@@ -2,15 +2,19 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// Your plan (the web's /settings/plan, user decision 2026-12-25): which one,
-/// until when, what it includes and how much of it is used, and the link that
-/// brings in another business. Choosing and paying are on the website only.
+/// Your plan (the web's /settings/plan, user decisions 2026-12-25 and 30): which one, until
+/// when, what it includes and how much of it is used, the card, what was paid, and the link
+/// that brings in another business. Choosing and paying are on the website, which opens
+/// already signed in; the app names no price of a plan.
 struct PlanScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @State private var plan: HousePlan?
     @State private var failure: String?
     @State private var copied = false
+    @State private var opening = false
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -19,6 +23,7 @@ struct PlanScreen: View {
                 now(plan)
                 if !plan.current.usage.isEmpty { used(plan.current.usage) }
                 includes(plan.current.features)
+                if let paid = plan.invoices, !paid.isEmpty { payments(paid) }
                 if let referral = plan.referral { refer(referral) }
             } else if failure == nil {
                 VStack(spacing: 28) { LoadingRows(1, title: 110); LoadingRows(3, title: 90); LoadingRows(6, title: 130) }.inListRow()
@@ -32,6 +37,8 @@ struct PlanScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
+        // Back from the website: something may be another.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load() } } }
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
     }
 
@@ -48,10 +55,20 @@ struct PlanScreen: View {
             }
             .padding(.vertical, 8)
             .listRowBackground(theme.surface)
+            if let card = plan.subscription?.card {
+                LabeledContent("Card", value: card).listRowBackground(theme.surface)
+            }
+            Button { Task { await open() } } label: {
+                if opening { ProgressView().tint(theme.actionFg) } else { Label("Manage on the website", systemImage: "arrow.up.right") }
+            }
+            .buttonStyle(.primary)
+            .disabled(opening)
+            .padding(.vertical, 6)
+            .listRowBackground(theme.surface)
         } header: {
             Text(session.shown?.displayName ?? "")
         } footer: {
-            Text("Your plan can’t be changed in the app.")
+            Text("Your plan, your card and your receipts are looked after on our website. It opens with you logged in, and leads back here.")
         }
     }
 
@@ -91,6 +108,37 @@ struct PlanScreen: View {
                 .accessibilityElement(children: .combine)
             }
             .listRowBackground(theme.surface)
+        }
+    }
+
+    private func payments(_ invoices: [HousePlan.Invoice]) -> some View {
+        Section("Payments") {
+            ForEach(invoices) { one in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(BookingText.day(one.issuedAt))
+                        if let number = one.number { Text(number).font(.footnote).foregroundStyle(theme.fgMuted) }
+                    }
+                    Spacer(minLength: 8)
+                    Text(one.total).monospacedDigit().foregroundStyle(theme.fgMuted)
+                    if let url = one.url.flatMap(URL.init(string:)) {
+                        Button("Receipt") { openURL(url) }.buttonStyle(.secondaryCompact)
+                    }
+                }
+            }
+            .listRowBackground(theme.surface)
+        }
+    }
+
+    private func open() async {
+        opening = true
+        defer { opening = false }
+        do {
+            openURL(try await PlanAPI.website(session))
+            failure = nil
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
         }
     }
 

@@ -166,6 +166,7 @@ private struct AboutSheet: View {
         case .chooseQuestion: return AnyView(questions.navigationTitle("Choose a question").navigationBarTitleDisplayMode(.inline))
         case .chooseDetail: return AnyView(details.navigationTitle("Add a detail").navigationBarTitleDisplayMode(.inline))
         case .question(let key): return AnyView(AboutTextForm(about: about, key: key, isQuestion: true, done: done))
+        case .detail("languages") where about.languageChoices?.isEmpty == false: return AnyView(AboutLanguagesForm(about: about, done: done))
         case .detail(let key): return AnyView(AboutTextForm(about: about, key: key, isQuestion: false, done: done))
         case .hours: return AnyView(AboutHoursForm(about: about, done: done))
         case .links: return AnyView(AboutLinksForm(about: about, done: done))
@@ -346,7 +347,6 @@ private struct AboutTextForm: View {
 
 /// Seven days, each open or closed; the first one's hours can be used for all.
 private struct AboutHoursForm: View {
-    @Environment(\.theme) private var theme
     let about: AboutData
     let done: (AboutData) -> Void
     @State private var week: [AboutData.Day]
@@ -354,74 +354,36 @@ private struct AboutHoursForm: View {
     init(about: AboutData, done: @escaping (AboutData) -> Void) {
         self.about = about
         self.done = done
-        let kept = about.hours ?? []
-        _week = State(initialValue: (1 ... 7).map { day in kept.first { $0.day == day } ?? AboutData.Day(day: day, opens: nil, closes: nil) })
+        _week = State(initialValue: WeekFields.full(about.hours))
     }
-
-    private var first: AboutData.Day? { week.first { $0.opens != nil && $0.closes != nil } }
 
     var body: some View {
-        AboutForm(title: "Opening hours", ready: first != nil, removal: about.hours == nil ? nil : AboutPatch(clearsHours: true), patch: { AboutPatch(hours: week) }, done: done) {
-            VStack(spacing: 0) {
-                ForEach(week.indices, id: \.self) { i in
-                    if i > 0 { Divider().overlay(theme.border) }
-                    row(i)
-                }
-            }
-            if let first, let opens = first.opens, let closes = first.closes {
-                Button("Every day \(opens) to \(closes)") {
-                    week = week.map { AboutData.Day(day: $0.day, opens: opens, closes: closes) }
-                }
-                .buttonStyle(.secondaryCompact)
-            }
+        AboutForm(title: "Opening hours", ready: WeekFields.isReady(week), removal: about.hours == nil ? nil : AboutPatch(clearsHours: true), patch: { AboutPatch(hours: week) }, done: done) {
+            WeekFields(week: $week)
         }
     }
+}
 
-    private func row(_ i: Int) -> some View {
-        let name: String = AboutLook.day(week[i].day)
-        let isOpen: Bool = week[i].opens != nil
-        return HStack(spacing: 8) {
-            Toggle(name, isOn: Binding(get: { isOpen }, set: { open(i, $0) }))
-                .labelsHidden()
-                .tint(theme.switchOn)
-            Text(String(name.prefix(3))).padding(.leading, 6).accessibilityHidden(true)
-            Spacer(minLength: 4)
-            if isOpen {
-                time("\(name), opens at", Binding(get: { week[i].opens }, set: { week[i].opens = $0 }))
-                time("\(name), closes at", Binding(get: { week[i].closes }, set: { week[i].closes = $0 }))
-            } else {
-                Text("Closed").foregroundStyle(theme.fgMuted)
-            }
+/// The service's languages and the staff's, in one selector.
+private struct AboutLanguagesForm: View {
+    @Environment(\.theme) private var theme
+    let about: AboutData
+    let done: (AboutData) -> Void
+    @State private var chosen: [String]
+
+    init(about: AboutData, done: @escaping (AboutData) -> Void) {
+        self.about = about
+        self.done = done
+        _chosen = State(initialValue: about.languages ?? [])
+    }
+
+    var body: some View {
+        let has: Bool = about.details.contains { $0.key == "languages" }
+        AboutForm(title: "Languages", ready: !chosen.isEmpty, removal: has ? AboutPatch(languages: []) : nil, patch: { AboutPatch(languages: chosen) }, done: done) {
+            Text("Up to {max} languages you create in. Brands look for them.").font(.subheadline).foregroundStyle(theme.fgMuted)
+            LanguagePicker(languages: about.languageChoices ?? [], max: about.maxLanguages ?? 8, chosen: $chosen)
         }
-        .frame(minHeight: 56)
     }
-
-    private func open(_ i: Int, _ on: Bool) {
-        let like = first
-        week[i].opens = on ? like?.opens ?? "12:00" : nil
-        week[i].closes = on ? like?.closes ?? "22:00" : nil
-    }
-
-    private func time(_ label: String, _ value: Binding<String?>) -> some View {
-        let date = Binding<Date>(
-            get: { Self.clock.date(from: value.wrappedValue ?? "12:00") ?? Date() },
-            set: { value.wrappedValue = Self.clock.string(from: $0) }
-        )
-        return DatePicker(label, selection: date, displayedComponents: .hourAndMinute)
-            .labelsHidden()
-            .environment(\.locale, Locale(identifier: "en_GB"))
-            .environment(\.timeZone, Self.clock.timeZone)
-    }
-
-    /// The server's "18:30", whatever the phone's own clock looks like.
-    private static let clock: DateFormatter = {
-        let format = DateFormatter()
-        format.calendar = Calendar(identifier: .gregorian)
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.timeZone = TimeZone(identifier: "UTC") ?? .current
-        format.dateFormat = "HH:mm"
-        return format
-    }()
 }
 
 private struct AboutLinksForm: View {

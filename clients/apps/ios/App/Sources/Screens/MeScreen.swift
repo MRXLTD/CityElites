@@ -45,13 +45,16 @@ struct MeScreen: View {
                 Section {
                     link("Your profile", "person.crop.circle", .account)
                     if session.shown?.isBrand == true {
+                        // Staff look after invitations and bookings; the brand itself is its managers' (user decision 2026-12-30).
+                        if isManager {
                         link("Manage team", "person.2", .team)
                         link("Manage locations", "mappin.and.ellipse", .locations)
+                        }
                     } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
                     }
                     link("App settings", "slider.horizontal.3", .appSettings)
-                    if session.shown?.isBrand == true { link("Your plan", "creditcard", .plan) }
+                    if session.shown?.isBrand == true, isManager { link("Your plan", "creditcard", .plan) }
                     link("Privacy & security", "lock", .privacy)
                     link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support, count: badge?.support ?? 0)
                 }
@@ -94,6 +97,7 @@ struct MeScreen: View {
         }
     }
 
+    private var isManager: Bool { session.shown?.access != "staff" }
     private var name: String { session.shown?.displayName ?? Sample.member }
     private var username: String { session.shown?.username ?? Sample.handle }
 

@@ -6,6 +6,8 @@ import SwiftUI
 /// Every block has a Save of its own, which appears once something in it has
 /// changed (user decision 2026-12-30).
 struct AccountScreen: View {
+    /// The block a notice on Home leads to.
+    var show: String?
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @State private var account: AccountData?
@@ -14,7 +16,7 @@ struct AccountScreen: View {
     var body: some View {
         Group {
             if let account {
-                AccountForm(account: account) { self.account = $0 }
+                AccountForm(account: account, show: show) { self.account = $0 }
             } else if let failure {
                 PageScrollView { FormMessage(failure).padding(20) }
             } else {
@@ -41,7 +43,10 @@ private struct AccountForm: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     let account: AccountData
+    let show: String?
     let changed: (AccountData) -> Void
+    /// The block that lights up twice right now.
+    @State private var lit: String?
 
     /// The line under the name; the page itself is edited on its own.
     @State private var about: AboutData?
@@ -66,7 +71,20 @@ private struct AccountForm: View {
     private var isBrand: Bool { account.user.isBrand }
 
     var body: some View {
+        ScrollViewReader { reader in
+            list.task { await light(reader) }
+        }
+    }
+
+    private var list: some View {
         List {
+            if account.user.access == "staff" {
+                // The brand's profile is its managers' (user decision 2026-12-30).
+                part { youSection }
+                part { emailSection }
+                Text("The profile of \(account.user.displayName) is looked after by its managers.").font(.subheadline).foregroundStyle(theme.fgMuted).listRowBackground(Color.clear)
+                part { leaveSection }
+            } else {
             part { photoSection }
             part { introSection }
             part { detailsSection }
@@ -79,6 +97,7 @@ private struct AccountForm: View {
             part { nichesSection }
             part { socialsSection }
             part { leaveSection }
+            }
         }
         .topGlass()
         .scrollContentBackground(.hidden)
@@ -211,7 +230,7 @@ private struct AccountForm: View {
 
     private var citySection: some View {
         Section {
-            CityField(city: $city).listRowBackground(theme.surface)
+            CityField(city: $city).id("city").listRowBackground(surface("city"))
             SaveRow(block: "city", saves: saves, changed: city?.id != account.cities.first?.id, ready: city != nil) {
                 guard let city else { return }
                 apply(try await AccountAPI.cities([city.id], session))
@@ -227,8 +246,9 @@ private struct AccountForm: View {
         let max: Int = account.maxLanguages ?? 8
         return Section {
             LanguagePicker(languages: account.languages ?? [], max: max, chosen: $languages)
+                .id("languages")
                 .padding(.vertical, 4)
-                .listRowBackground(theme.surface)
+                .listRowBackground(surface("languages"))
             SaveRow(block: "languages", saves: saves, changed: languages != account.languageCodes ?? [], ready: !languages.isEmpty) {
                 apply(try await AccountAPI.languages(languages, session))
             }
@@ -242,8 +262,9 @@ private struct AccountForm: View {
     private var nichesSection: some View {
         Section {
             NichePicker(niches: account.niches.map { .init(id: $0.id, name: $0.name) }, max: account.maxNiches, chosen: $nicheIds)
+                .id("niches")
                 .padding(.vertical, 4)
-                .listRowBackground(theme.surface)
+                .listRowBackground(surface("niches"))
                 .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
             SaveRow(block: "niches", saves: saves, changed: nicheIds != account.nicheIds, ready: isBrand || !nicheIds.isEmpty) {
                 apply(try await AccountAPI.niches(nicheIds, session))
@@ -257,9 +278,10 @@ private struct AccountForm: View {
 
     private var socialsSection: some View {
         Section {
+            // Their ids are the platforms' names.
             ForEach(account.platforms, id: \.self) { key in
                 SocialField(platform: key, handle: Binding(get: { handles[key] ?? "" }, set: { handles[key] = $0 }))
-                    .listRowBackground(theme.surface)
+                    .listRowBackground(surface("socials"))
             }
             SaveRow(block: "socials", saves: saves, changed: account.platforms.contains { (handles[$0] ?? "") != savedHandle($0) }) {
                 apply(try await AccountAPI.socials(account.socialItems(handles), session))
@@ -280,6 +302,20 @@ private struct AccountForm: View {
     }
 
     // MARK: Pieces
+
+    private func surface(_ block: String) -> Color { lit == block ? theme.noticeSoft : theme.surface }
+
+    /// Scrolls to the block somebody was sent to, which then lights up twice (user decision 2026-12-30).
+    private func light(_ reader: ScrollViewProxy) async {
+        guard let show else { return }
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+        withAnimation { reader.scrollTo(show == "socials" ? account.platforms.first ?? show : show, anchor: .center) }
+        for on in [true, false, true, false] {
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.easeInOut(duration: 0.35)) { lit = on ? show : nil }
+        }
+    }
 
     private func header(_ text: String) -> some View {
         Text(text).controlLabel(size: 11).foregroundStyle(theme.fgMuted)

@@ -67,25 +67,50 @@ enum ActivityAPI {
         "how-it-works", "about", "contact", "gallery", "admin", "password", "welcome",
     ]
 
-    static func route(_ url: String?) -> AppRoute? {
-        guard let url, let path = URLComponents(string: url)?.path else { return nil }
+    /// The first part of a link's path: which list it is about, when it names no page.
+    static func section(_ url: String?) -> String {
+        guard let url, let path = URLComponents(string: url)?.path else { return "" }
+        return path.split(separator: "/").first.map(String.init) ?? ""
+    }
+
+    /// `brand`: some addresses are another page for each side.
+    static func route(_ url: String?, brand: Bool) -> AppRoute? {
+        guard let url, let link = URLComponents(string: url) else { return nil }
         // Until 0.19.0 what happened was a tab of the Inbox.
-        if path == "/notifications" || url.contains("tab=updates") { return .notifications }
-        let parts = path.split(separator: "/").map(String.init)
-        switch (parts.first, parts.count) {
-        case ("bookings", 2), ("requests", 2), ("bookings", 3): return .booking(parts[1])
+        if link.path == "/notifications" || url.contains("tab=updates") { return .notifications }
+        let parts = link.path.split(separator: "/").map(String.init)
+        guard let first = parts.first else { return nil }
+        guard parts.count > 1 else {
+            switch first {
+            case "scan": return brand ? .scan : nil
+            case "club": return brand ? .club : nil
+            // A section of the app (older notifications link to a list, such as
+            // /inbox), never a member called "inbox".
+            default: return sections.contains(first) ? nil : .profile(first)
+            }
+        }
+        let second = parts[1]
+        switch first {
+        case "bookings", "requests": return second == "past" ? .pastBookings : .booking(second)
+        case "past": return .past(second)
         // Our team's conversations begin with a T.
-        case ("inbox", 2): return parts[1].hasPrefix("T") ? .supportTicket(parts[1]) : .thread(parts[1])
-        case ("me", 3) where parts[1] == "support": return .supportTicket(parts[2])
-        case ("discover", 2), ("explore", 2): return .invitation(parts[1])
-        // A brand's own pages.
-        case ("invitations", 2): return .houseInvitation(parts[1])
-        case ("house", 2) where parts[1] == "locations": return .locations
-        case (nil, _): return nil
-        // A section of the app (older notifications link to a list, such as
-        // /inbox), never a member called "inbox".
-        case (let first?, 1) where sections.contains(first): return nil
-        case (let first?, 1): return .profile(first)
+        case "inbox": return second.hasPrefix("T") ? .supportTicket(second) : .thread(second)
+        case "discover", "explore": return .invitation(second)
+        case "invitations": return second == "new" || !brand ? nil : parts.last == "edit" ? .editInvitation(second) : .houseInvitation(second)
+        case "me": return page(second, parts.count > 2 ? parts[2] : nil, link.queryItems?.first { $0.name == "show" }?.value)
+        case "settings": return second == "plan" ? .plan : second == "privacy" ? .privacy : .appSettings
+        case "house": return second == "locations" ? .locations : second == "team" ? .team : nil
+        default: return nil
+        }
+    }
+
+    private static func page(_ name: String, _ code: String?, _ block: String?) -> AppRoute? {
+        switch name {
+        case "support": return code.map { .supportTicket($0) } ?? .support
+        case "account": return block.map { .accountAt($0) } ?? .account
+        case "about": return .about
+        case "card": return .cardSettings
+        case "leave": return .leave
         default: return nil
         }
     }
@@ -145,7 +170,7 @@ struct NotificationsScreen: View {
                 ActivityLine(title: item.title, detail: item.detail, isNew: fresh.contains(item.code)) {
                     Avatar(name: item.name, imageURL: item.imageUrl.url, size: 48, elite: item.elite == true)
                 } below: {
-                    if let route = ActivityAPI.route(item.url) { answer(item, route, first: item.id == waiting.first?.id) }
+                    if let route = ActivityAPI.route(item.url, brand: session.shown?.isBrand == true) { answer(item, route, first: item.id == waiting.first?.id) }
                 }
             }
         }
@@ -161,7 +186,7 @@ struct NotificationsScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             if !alone { SectionTitle("Earlier") }
             RaisedRows(items: items) { item in
-                if let route = ActivityAPI.route(item.url) {
+                if let route = ActivityAPI.route(item.url, brand: session.shown?.isBrand == true) {
                     NavigationLink(value: route) { row(item) }.buttonStyle(.plain)
                 } else {
                     row(item)
@@ -198,7 +223,7 @@ struct NotificationsScreen: View {
         if has("deliver") { return "camera" }
         if has("support") { return "bubble.left.and.text.bubble.right" }
         if has("remind", "today", "date", "schedul") { return "calendar" }
-        if has("invitation", "tonight") { return "gift" }
+        if has("invitation", "gift") { return "gift" }
         if has("plan") { return "creditcard" }
         return "bell"
     }

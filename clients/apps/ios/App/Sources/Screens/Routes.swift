@@ -14,9 +14,12 @@ enum AppRoute: Hashable {
     case thread(String)
     case profile(String)
     case account
+    /// ... at one of its blocks, which lights up twice (user decision 2026-12-30).
+    case accountAt(String)
     case about
     // A brand's own pages.
     case houseInvitation(String)
+    case editInvitation(String)
     case locations
     case team
     case plan
@@ -42,6 +45,18 @@ struct OpenRoute: Sendable {
     func callAsFunction(_ route: AppRoute) { push(route) }
 }
 
+/// Opens a list of the bookings' tab from anywhere (a brand's invitation: its requests, who comes).
+struct OpenList: Sendable {
+    var open: @MainActor @Sendable (BookingsScreen.Scope) -> Void = { _ in }
+
+    @MainActor
+    func callAsFunction(_ scope: BookingsScreen.Scope) { open(scope) }
+}
+
+private struct OpenListKey: EnvironmentKey {
+    static let defaultValue = OpenList()
+}
+
 private struct OpenRouteKey: EnvironmentKey {
     static let defaultValue = OpenRoute()
 }
@@ -59,6 +74,11 @@ extension EnvironmentValues {
     var openRoute: OpenRoute {
         get { self[OpenRouteKey.self] }
         set { self[OpenRouteKey.self] = newValue }
+    }
+
+    var openList: OpenList {
+        get { self[OpenListKey.self] }
+        set { self[OpenListKey.self] = newValue }
     }
 
     var tabStart: TabStart {
@@ -104,8 +124,10 @@ private struct AppRoutes: ViewModifier {
         case .thread(let code): return ThreadScreen(code: code).boxed()
         case .profile(let username): return ProfileScreen(username: username).boxed()
         case .account: return AccountScreen().boxed()
+        case .accountAt(let block): return AccountScreen(show: block).boxed()
         case .about: return EditAboutScreen().boxed()
         case .houseInvitation(let code): return HouseInvitationScreen(code: code).boxed()
+        case .editInvitation(let code): return EditInvitationScreen(code: code).boxed()
         case .locations: return LocationsScreen().boxed()
         case .team: return TeamScreen().boxed()
         case .plan: return PlanScreen().boxed()

@@ -76,14 +76,27 @@ enum CardArt {
         let slow = 0.075 * sin(tau * (0.85 * across + 0.1))
         let quick = 0.022 * sin(tau * (1.9 * across - along))
         let turns = along + slow + quick
-        // The last part of the way is the card itself, between two bands.
+        // The last part of the way is the faint light between two bands: from the end of
+        // the one to the beginning of the next, never the bare card (user decision 2026-12-30).
         let t = (turns - turns.rounded(.down)) * 1.18
-        guard t < 1, stops.count > 1 else { return [0, 0, 0, 0] }
-        let place = t * Double(stops.count) - 0.5
-        let before = place.rounded(.down)
-        let from = stops[max(0, Int(before))]
-        let to = stops[min(stops.count - 1, Int(before) + 1)]
-        let by = min(1, max(0, place - before))
+        guard let first = stops.first, let last = stops.last, stops.count > 1 else { return [0, 0, 0, 0] }
+        let half = 0.5 / Double(stops.count)
+        let gap = 0.18 + 2 * half
+        var from = last
+        var to = first
+        var by: Double
+        if t >= 1 - half {
+            by = min(1, (t - 1 + half) / gap)
+        } else if t < half {
+            by = (0.18 + half + t) / gap
+        } else {
+            let place = t * Double(stops.count) - 0.5
+            let before = Int(place)
+            from = stops[before]
+            to = stops[min(stops.count - 1, before + 1)]
+            by = place - Double(before)
+        }
+        by = min(1, max(0, by))
         return (0 ..< 4).map { from[$0] + (to[$0] - from[$0]) * by }
     }
 

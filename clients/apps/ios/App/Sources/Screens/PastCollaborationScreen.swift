@@ -46,15 +46,15 @@ struct PastCollaborationScreen: View {
         if past == nil, let failure {
             PageScrollView { FormMessage(failure).padding(20) }.topGlass()
         } else {
-            PhotoPage(photos: (past?.images ?? []).compactMap(URL.init(string:)), isReady: past != nil, title: past?.title ?? "", detail: detail) {
+            PhotoPage(photos: (past?.images ?? []).compactMap(URL.init(string:)), isReady: past != nil, title: past?.title ?? "", eyebrow: past?.brand.name ?? "", facts: facts) {
                 if let past { content(past) }
             }
         }
     }
 
-    private var detail: String? {
-        guard let past else { return nil }
-        return [past.date.map { BookingText.day($0) }, past.brand.city].compactMap { $0 }.joined(separator: " · ")
+    private var facts: [PhotoCard.Fact] {
+        [past?.date.map { .init(BookingText.day($0), systemImage: "calendar") },
+         past?.brand.city.map { .init($0, systemImage: "mappin.and.ellipse") }].compactMap { $0 }
     }
 
     @ViewBuilder

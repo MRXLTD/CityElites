@@ -3,10 +3,11 @@ import SwiftUI
 
 /// The Inbox (the web's /inbox): whatever somebody has written, only people (user
 /// decision 2026-12-30). What happened is behind the bell on Home, our own team
-/// under Me → Member support. Pills choose which conversations it shows.
+/// under Me → Member support. Tabs choose which conversations it shows; what is over
+/// is opened from its booking and stands here only while something in it is unread.
 struct InboxScreen: View {
     enum Filter: String, CaseIterable {
-        case all, unread, upcoming, requests, past
+        case all, unread, upcoming, requests
         var label: String { rawValue.capitalized }
     }
 
@@ -22,28 +23,10 @@ struct InboxScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ChipsPage("Inbox") {
-                if rows?.isEmpty == false {
-                    FilterChips("Which conversations", selection: $filter, options: Filter.allCases.map { (value: $0, label: $0.label) })
-                }
-            } content: {
-                PageScrollView {
-                    LazyVStack(spacing: 12) {
-                        if let failure { FormMessage(failure) }
-                        if rows != nil {
-                            if shown.isEmpty { nothing }
-                            ForEach(shown) { row in
-                                NavigationLink(value: AppRoute.thread(row.code)) { ConversationCard(row: row) }.buttonStyle(.plain)
-                            }
-                        } else if failure == nil {
-                            LoadingRows(6, lead: .photo)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
-                    .padding(.bottom, 32)
-                }
-                .refreshable { await load() }
+            TabPages("Which conversations", title: "Inbox", selection: $filter, options: Filter.allCases.map { (value: $0, label: $0.label) }) {
+                EmptyView()
+            } page: { open in
+                page(open)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
@@ -52,8 +35,40 @@ struct InboxScreen: View {
         }
     }
 
-    private var shown: [InboxRow] {
-        (rows ?? []).filter { row in
+    private func page(_ filter: Filter) -> some View {
+        PageScrollView {
+            VStack(spacing: 12) {
+                if let failure { FormMessage(failure) }
+                if rows != nil {
+                    let shown = shown(filter)
+                    if shown.isEmpty { nothing } else { list(shown) }
+                } else if failure == nil {
+                    LoadingRows(6, lead: .photo)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 32)
+        }
+        .refreshable { await load() }
+    }
+
+    /// One list on one surface (user decision 2026-12-30).
+    private func list(_ shown: [InboxRow]) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(shown) { row in
+                if row.id != shown.first?.id { Divider().overlay(theme.border).padding(.leading, 112) }
+                NavigationLink(value: AppRoute.thread(row.code)) { ConversationCard(row: row, forBrand: session.shown?.isBrand == true) }.buttonStyle(.plain)
+            }
+        }
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1).allowsHitTesting(false) }
+    }
+
+    private var open: [InboxRow] { (rows ?? []).filter { $0.group != "past" || $0.unread > 0 } }
+
+    private func shown(_ filter: Filter) -> [InboxRow] {
+        open.filter { row in
             switch filter {
             case .all: return true
             case .unread: return row.unread > 0
@@ -64,7 +79,7 @@ struct InboxScreen: View {
 
     @ViewBuilder
     private var nothing: some View {
-        if rows?.isEmpty == true {
+        if open.isEmpty {
             EmptyList(systemImage: "bubble.left.and.bubble.right", title: "No conversations yet",
                       message: "Once a booking is confirmed, you can start a conversation from its page.")
         } else {
@@ -85,11 +100,13 @@ struct InboxScreen: View {
     }
 }
 
-/// The invitation's photo with the other side on it, then who, what it is about and
-/// what was written last (user decision 2026-12-30).
+/// Two photos, the large one of what matters more: a brand sees the creator with the
+/// invitation at the corner, a creator the invitation with the brand's (user decision
+/// 2026-12-30); then who, what it is about and what was written last.
 struct ConversationCard: View {
     @Environment(\.theme) private var theme
     let row: InboxRow
+    let forBrand: Bool
 
     var body: some View {
         HStack(spacing: 20) {
@@ -114,9 +131,7 @@ struct ConversationCard: View {
         }
         .padding(12)
         .padding(.trailing, 4)
-        .background(theme.surface, in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-        .contentShape(TokenShape(theme.radius.lg))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -126,17 +141,37 @@ struct ConversationCard: View {
     }
 
     private var photo: some View {
-        Group {
-            if let url = row.imageUrl.url { RemotePhoto(url: url, seed: row.id.count) } else { PhotoPlaceholder(seed: row.title.count) }
-        }
-        .frame(width: 80, height: 80)
-        .clipShape(TokenShape(theme.radius.md))
-        .overlay(alignment: .bottomTrailing) {
-            Avatar(name: row.other.name, imageURL: row.other.imageUrl.url, size: 36, elite: row.other.elite == true)
-                .padding(2)
-                .background(theme.surface, in: Circle())
-                .offset(x: 10, y: 6)
-        }
-        .accessibilityHidden(true)
+        large
+            .frame(width: 80, height: 80)
+            .clipShape(TokenShape(theme.radius.md))
+            .overlay(alignment: .topTrailing) {
+                if forBrand, row.other.elite == true { EliteBubble(width: 22).offset(x: 6, y: -6) }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                small
+                    .padding(2)
+                    .background(theme.surface, in: Circle())
+                    .offset(x: 10, y: 6)
+            }
+            .accessibilityHidden(true)
     }
+
+    @ViewBuilder
+    private var large: some View {
+        if let url = (forBrand ? row.other.imageUrl : row.imageUrl).url {
+            RemotePhoto(url: url, seed: row.id.count)
+        } else if forBrand {
+            Text(initials).font(.title3.weight(.medium)).foregroundStyle(theme.fg)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(theme.surfaceRaised)
+        } else {
+            PhotoPlaceholder(seed: row.title.count)
+        }
+    }
+
+    @ViewBuilder
+    private var small: some View {
+        if forBrand { Avatar(name: row.title, imageURL: row.imageUrl.url, size: 36) } else { Avatar(name: row.other.name, imageURL: row.other.imageUrl.url, size: 36) }
+    }
+
+    private var initials: String { row.other.name.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased() }
 }

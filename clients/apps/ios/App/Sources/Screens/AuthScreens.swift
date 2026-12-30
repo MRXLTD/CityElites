@@ -12,7 +12,7 @@ struct AuthBackdrop: View {
             if theme.isDark {
                 Color.black
                 RadialGradient(colors: [Color.white.opacity(0.10), .clear], center: UnitPoint(x: 0.8, y: 0), startRadius: 0, endRadius: 420)
-                RadialGradient(colors: [theme.action.opacity(0.07), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 360)
+                RadialGradient(colors: [theme.action.opacity(0.06), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 360)
             } else {
                 theme.bg
                 RadialGradient(colors: [theme.action.opacity(0.10), .clear], center: UnitPoint(x: 0.8, y: 0), startRadius: 0, endRadius: 420)
@@ -54,10 +54,13 @@ struct AuthPage<Content: View>: View {
 }
 
 /// Where a signed-out page leads (`-screenshot.auth forgot` opens one).
-/// Joining is on the web only (user decision 2026-12-18): no sign-up in the app.
 enum AuthRoute: String, Hashable {
     case forgot
     case activate
+    /// A card to activate, or the way to become a member (user decision 2026-12-30).
+    case access
+    case creator
+    case brand
 }
 
 // MARK: - Activate your card

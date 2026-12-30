@@ -13,7 +13,7 @@ struct RootView: View {
     @State private var badge = InboxBadge()
     @State private var tab: AppTab = LaunchOptions.tab
     @State private var showsCard = LaunchOptions.showsCard
-    @State private var bookingsScope: BookingsScreen.Scope = LaunchOptions.bookingsScope
+    @State private var bookingsScope: BookingsScreen.Scope? = LaunchOptions.bookingsScope
 
     /// Bumped to rebuild a tab at its first screen: the tab you leave, and a
     /// tab tapped again (user decision 2026-12-19: a tab always opens at its start).
@@ -63,6 +63,11 @@ struct RootView: View {
         .environment(badge)
         .task { await badge.watch(session) }
         .takesPush(badge, open: open)
+        .onChange(of: session.linked, initial: true) { _, linked in
+            guard let linked else { return }
+            session.linked = nil
+            open(linked)
+        }
         .task { await LaunchOptions.scrollPage() }
     }
 
@@ -80,20 +85,23 @@ struct RootView: View {
         opened?.tab == tab ? opened?.start ?? TabStart() : TabStart()
     }
 
-    /// A tapped notice: the page it is about, on top of the list that page belongs to.
+    /// A tapped notice, or "Open in the app" of an email: the very page, on top of the list it belongs to.
     private func open(_ url: String) {
-        let route = ActivityAPI.route(url)
+        let route = ActivityAPI.route(url, brand: false)
         let to: AppTab
         switch route {
-        case .booking: to = .bookings
+        case .booking, .bookingStep, .pastBookings: to = .bookings
         case .invitation: to = .discover
-        case .supportTicket: to = .me
-        case .profile, .notifications: to = .home
-        default: to = .inbox
+        case .thread: to = .inbox
+        case .supportTicket, .support, .account, .accountAt, .about, .cardSettings, .appSettings, .privacy, .leave: to = .me
+        case .some: to = .home
+        case nil: to = Self.lists[ActivityAPI.section(url)] ?? .home
         }
-        showsCard = false
+        showsCard = route == nil && ActivityAPI.section(url) == "card"
         opened = (tab: to, start: TabStart(route: route))
         generation[to, default: 0] += 1
         tab = to
     }
+
+    private static let lists: [String: AppTab] = ["bookings": .bookings, "requests": .bookings, "discover": .discover, "explore": .discover, "inbox": .inbox, "me": .me, "settings": .me]
 }

@@ -298,8 +298,8 @@ struct NextStep {
     }
 }
 
-/// One booking in a list: the invitation's photo with the other side and the status
-/// on it, then what it is (a brand sees the creator's name) and the date.
+/// One booking in a list: the invitation's photo with the status on it, like every
+/// other card (user decision 2026-12-30), then what it is (a brand sees the creator's name) and the date.
 struct BookingCard: View {
     let booking: Booking
     var scope = "upcoming"
@@ -307,16 +307,12 @@ struct BookingCard: View {
     var underItsDay = false
 
     var body: some View {
-        // What is over shows a creator no photo of the host (user decision 2026-12-30).
-        let alone: Bool = scope == "past" && !booking.isBrandSide
         PhotoCard(
             .large,
             eyebrow: booking.isBrandSide ? booking.offer.title : booking.brand.name,
             title: booking.isBrandSide ? booking.otherName : booking.offer.title,
             facts: [line].compactMap { $0 },
             tag: PhotoTag(BookingText.status(booking.status), tone: BookingText.tone(booking.status)),
-            person: alone ? nil : Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 40, elite: booking.otherIsElite),
-            tagRight: true,
             seed: booking.id,
             images: Array(booking.offer.imageURLs.prefix(1))
         )

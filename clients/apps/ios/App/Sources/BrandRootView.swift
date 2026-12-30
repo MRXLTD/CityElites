@@ -10,7 +10,7 @@ struct BrandRootView: View {
     @Environment(Session.self) private var session
     @State private var badge = InboxBadge()
     @State private var tab = HouseTab.desk
-    @State private var scope = BookingsScreen.Scope.requests
+    @State private var scope: BookingsScreen.Scope?
     /// Bumped to rebuild a tab at its first screen (as RootView).
     @State private var generation: [HouseTab: Int] = [:]
     /// The tab a tapped notice opened, and where it begins.
@@ -30,10 +30,7 @@ struct BrandRootView: View {
 
     var body: some View {
         TabView(selection: selection) {
-            page(.desk, DeskScreen(open: { list in
-                scope = list
-                selection.wrappedValue = .requests
-            }))
+            page(.desk, DeskScreen(open: openList))
             .tabItem { Label("Home", systemImage: "house") }
             .tag(HouseTab.desk)
             page(.invitations, InvitationsScreen())
@@ -54,8 +51,14 @@ struct BrandRootView: View {
                 .tag(HouseTab.me)
         }
         .environment(badge)
+        .environment(\.openList, OpenList { openList($0) })
         .task { await badge.watch(session) }
         .takesPush(badge, open: open)
+        .onChange(of: session.linked, initial: true) { _, linked in
+            guard let linked else { return }
+            session.linked = nil
+            open(linked)
+        }
     }
 
     /// One tab, boxed: five whole screens as one type overflowed a phone's stack (0.14.0).
@@ -72,19 +75,27 @@ struct BrandRootView: View {
         opened?.tab == tab ? opened?.start ?? TabStart() : TabStart()
     }
 
-    /// A tapped notice: the page it is about, on top of the list that page belongs to.
+    private func openList(_ list: BookingsScreen.Scope) {
+        scope = list
+        selection.wrappedValue = .requests
+    }
+
+    /// A tapped notice, or "Open in the app" of an email: the very page, on top of the list it belongs to.
     private func open(_ url: String) {
-        let route = ActivityAPI.route(url)
+        let route = ActivityAPI.route(url, brand: true)
         let to: HouseTab
         switch route {
-        case .booking: to = .requests
-        case .houseInvitation: to = .invitations
-        case .supportTicket, .locations: to = .me
-        case .profile, .notifications: to = .desk
-        default: to = .inbox
+        case .booking, .bookingStep, .pastBookings: to = .requests
+        case .houseInvitation, .editInvitation: to = .invitations
+        case .thread: to = .inbox
+        case .supportTicket, .support, .locations, .team, .plan, .account, .accountAt, .about, .appSettings, .privacy, .leave: to = .me
+        case .some: to = .desk
+        case nil: to = Self.lists[ActivityAPI.section(url)] ?? .desk
         }
         opened = (tab: to, start: TabStart(route: route))
         generation[to, default: 0] += 1
         tab = to
     }
+
+    private static let lists: [String: HouseTab] = ["requests": .requests, "bookings": .requests, "invitations": .invitations, "inbox": .inbox, "me": .me, "settings": .me, "house": .me]
 }

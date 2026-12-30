@@ -152,6 +152,30 @@ public struct SectionTitle: View {
     }
 }
 
+/// City Elite's crown at the corner of a photo: our own lime, whatever accent the member
+/// chose (user decision 2026-12-30), a line of the page's colour between it and the photo.
+public struct EliteBubble: View {
+    @Environment(\.theme) private var theme
+    private let width: CGFloat
+    private let gap: CGFloat
+
+    public init(width: CGFloat, gap: CGFloat = 2) {
+        self.width = width
+        self.gap = gap
+    }
+
+    public var body: some View {
+        LogoMark(crown: .black, bar: .black)
+            .frame(width: width * 0.62)
+            .frame(width: width, height: width)
+            .background(theme.brand, in: Circle())
+            .padding(gap)
+            .background(theme.bg, in: Circle())
+            .offset(x: gap, y: -gap)
+            .accessibilityHidden(true)
+    }
+}
+
 /// A member's photo, always a circle: their initials until it loads or without
 /// one. A City Elite member's wears the logo's crown in a bubble at the top
 /// right, wherever it appears (user decisions 2026-12-23; no ring: 2026-12-24).
@@ -175,19 +199,7 @@ public struct Avatar: View {
             .accessibilityHidden(true)
     }
 
-    private var bubble: some View {
-        let width = max(15, size * 0.3)
-        // A line of the page's colour keeps it apart from the photo.
-        let gap = max(1.5, (size / 36).rounded())
-        // Our own lime, whatever accent the member chose (user decision 2026-12-30).
-        return LogoMark(crown: .black, bar: .black)
-            .frame(width: width * 0.62)
-            .frame(width: width, height: width)
-            .background(theme.brand, in: Circle())
-            .padding(gap)
-            .background(theme.bg, in: Circle())
-            .offset(x: gap, y: -gap)
-    }
+    private var bubble: some View { EliteBubble(width: max(15, size * 0.3), gap: max(1.5, (size / 36).rounded())) }
 
     private var photo: some View {
         ZStack {
