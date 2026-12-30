@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /** What the server says when something goes wrong looks like the club, not like the framework (user decision 2026-12-30). */
 class ErrorPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_every_error_has_our_own_page(): void
     {
         config(['app.debug' => false, 'app.name' => 'Some Club']);
