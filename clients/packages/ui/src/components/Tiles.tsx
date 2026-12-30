@@ -160,10 +160,10 @@ export function WideTile({ children, ...rest }: { children: ReactNode; 'aria-lab
   );
 }
 
-/** The way to the Club: its name beside a few of its members' faces, scattered in different sizes (user decision 2026-12-30). */
+/** The way to the Club: its name beside a few of its members' faces, scattered in different sizes. On phones the words stand together at its top, on desktops at its top and foot, as on the other tiles (user decisions 2026-12-30). */
 export function ClubTile({ title, detail, faces, onClick }: { title: string; detail: string; faces: readonly string[]; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={cx(press, 'ch-tile-wide ch-club-tile relative flex flex-col justify-end overflow-hidden rounded-lg bg-surface p-4 text-left ring-1 ring-border md:p-5')}>
+    <button type="button" onClick={onClick} className={cx(press, 'ch-tile-wide ch-club-tile relative flex flex-col justify-start lg:justify-between overflow-hidden rounded-lg bg-surface p-4 text-left ring-1 ring-border md:p-5')}>
       <span className="flex items-center gap-2.5 font-display text-2xl leading-tight text-fg">
         <Icon name="logo" size="lg" />
         {title}

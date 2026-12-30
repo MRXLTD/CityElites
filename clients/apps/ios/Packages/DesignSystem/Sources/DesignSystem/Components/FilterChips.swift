@@ -43,9 +43,7 @@ public struct FilterChips<Value: Hashable, Before: View>: View {
                 .lineLimit(1)
                 .padding(.horizontal, 16)
                 .frame(height: 32)
-                .foregroundStyle(on ? theme.actionFg : theme.fg)
-                .background(on ? theme.action : theme.surface, in: Capsule())
-                .overlay { if !on { Capsule().strokeBorder(theme.border, lineWidth: 1) } }
+                .choiceGlass(Capsule(), on: on)
                 // The tap area stays at least 44pt.
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
@@ -61,7 +59,7 @@ public extension FilterChips where Before == EmptyView {
     }
 }
 
-/// One of a few, as a white pill that says which and opens a small menu (the
+/// One of a few, as a pill that says which and opens a small menu (the
 /// order in Discover).
 public struct ChipMenu<Value: Hashable>: View {
     @Environment(\.theme) private var theme
@@ -88,8 +86,7 @@ public struct ChipMenu<Value: Hashable>: View {
             .padding(.leading, 16)
             .padding(.trailing, 12)
             .frame(height: 32)
-            .foregroundStyle(theme.bg)
-            .background(theme.fg, in: Capsule())
+            .choiceGlass(Capsule(), on: false)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
         }

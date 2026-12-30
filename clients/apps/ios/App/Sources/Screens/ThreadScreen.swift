@@ -49,13 +49,12 @@ struct ThreadScreen: View {
                     if let failure {
                         FormMessage(failure).padding(.vertical, 20)
                     } else if thread == nil {
-                        ProgressView().padding(.top, 60)
+                        LoadingBubbles()
                     } else if items.isEmpty {
                         Text("No messages yet").font(.subheadline).foregroundStyle(theme.fgMuted).padding(.top, 60)
                     }
                     if hasOlder, let first = messages.first?.id {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                        LoadingBubbles(2)
                             .accessibilityLabel("Loading older messages")
                             // A new one for every page: it appears again as long as there is more.
                             .id("older-\(first)")

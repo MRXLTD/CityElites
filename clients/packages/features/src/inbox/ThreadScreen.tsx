@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skeleton, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
@@ -271,9 +271,9 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
 
         <div className="mx-auto w-full max-w-6xl px-4 py-4 md:px-6">
         {error && !meta ? <Banner>{t('inbox.loadError')}</Banner> : null}
-        {!meta && !error ? <Skeleton className="h-24 rounded-lg" /> : null}
+        {!meta && !error ? <SkeletonBubbles /> : null}
         <div ref={start} aria-hidden="true" />
-        {loading ? <Skeleton className="mb-3 h-12 rounded-lg" /> : null}
+        {loading ? <div className="mb-3"><SkeletonBubbles count={2} /></div> : null}
         {failed ? (
           <div className="mb-3 flex justify-center">
             <Button size="sm" variant="secondary" onClick={() => loadOlder()}>{t('inbox.olderAgain')}</Button>

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Pill, RedCount, Skeleton, TextArea, cx } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Pill, RedCount, TextArea, SkeletonRows } from '@collabhub/ui';
 import { useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { formatWhen } from '../format';
@@ -32,7 +32,7 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('support.eyebrow')} title={supportName} onBack={onBack} backLabel={t('common.back')} />
       <Columns className="px-5 md:px-8">
-        {tickets.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
+        {tickets.isPending ? <SkeletonRows count={2} title /> : null}
         {tickets.isError ? <Banner>{errorMessage(tickets.error)}</Banner> : null}
         {earlier.length ? (
           <section className="flex flex-col gap-3">
@@ -68,7 +68,7 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
                   type="button"
                   aria-pressed={topic === o.key}
                   onClick={() => setTopic(o.key)}
-                  className={cx('tap rounded-control px-4 py-2.5 text-sm ring-1 outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2', topic === o.key ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+                  className="ch-chip tap rounded-control px-4 py-2.5 text-sm outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2"
                 >
                   {o.label}
                 </button>

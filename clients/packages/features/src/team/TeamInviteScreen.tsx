@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, EmptyState, Skeleton, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, EmptyState, TextField, SkeletonFields } from '@collabhub/ui';
 import { useState, type FormEvent } from 'react';
 import { ApiFailure } from '../api';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
@@ -13,7 +13,7 @@ export function TeamInviteScreen({ token, onDone }: { token: string; onDone: () 
   const join = useJoinTeam();
   const [name, setName] = useState('');
 
-  if (invite.isPending) return <AuthPage><Skeleton className="h-64 rounded-xl" /></AuthPage>;
+  if (invite.isPending) return <AuthPage><SkeletonFields /></AuthPage>;
   if (invite.isError) {
     const gone = invite.error instanceof ApiFailure && invite.error.status === 404;
     return (

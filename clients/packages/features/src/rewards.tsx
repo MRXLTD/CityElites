@@ -40,7 +40,7 @@ export function RewardsEditor({ value, onChange, errors }: { value: Partial<Reco
             type="button"
             aria-pressed={on(type)}
             onClick={() => flip(type)}
-            className="ch-caps flex items-center gap-2 rounded-control bg-transparent px-4 py-3 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+            className="ch-caps flex items-center gap-2 rounded-control ch-chip px-4 py-3 text-xs outline-focus transition-colors transition-base focus-visible:outline-2"
           >
             <Icon name={ICON[type]} size="sm" />
             {rewardName(type)}
@@ -108,7 +108,7 @@ export const extraGuests = (n: number): string => (n === 1 ? t('invitation.extra
 /** On top of the rewards, for a status and above. Everyone reads it: it shows what a status is worth (user decision 2026-12-25). */
 export function ExtraCard({ extra }: { extra: Extra }) {
   return (
-    <div className={cx('flex gap-4 rounded-lg bg-surface p-4 ring-1', extra.yours === false ? 'ring-border' : 'ring-accent')}>
+    <div className={cx('flex gap-4 rounded-lg bg-surface p-4 ring-1', extra.yours === false ? 'ring-border' : 'ring-action')}>
       <span className="flex size-10 shrink-0 items-center justify-center rounded-round bg-surface-raised text-accent">
         <Icon name="plus" size="sm" />
       </span>

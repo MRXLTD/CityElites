@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Column, Columns, DateField, ListRow, PageHeader, Pill, Skeleton, Switch, TextField, useToast, useWide } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, DateField, ListRow, PageHeader, Pill, Switch, TextField, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
 import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
@@ -35,7 +35,12 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
 
   const beside = useWide();
 
-  if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
+  if (query.isPending) return (
+    <div className="mx-auto max-w-6xl pb-10">
+      <PageHeader loading eyebrow={t('invitations.eyebrow')} title={t('app.loading')} onBack={onBack} backLabel={t('common.back')} />
+      <div className="px-5 md:px-8"><SkeletonDetail /></div>
+    </div>
+  );
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
   const inv = query.data;
   const failure = status.error ?? add.error ?? remove.error ?? close.error;

@@ -51,10 +51,14 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 28) {
             PushCard()
             if session.me?.languagesMissing == true { languages }
-            VStack(spacing: TileHeight.gap) {
-                part { hero }
-                part { cardRow }
-                part { numberRow }
+            if loaded || next != nil || invitations != nil {
+                VStack(spacing: TileHeight.gap) {
+                    part { hero }
+                    part { cardRow }
+                    part { numberRow }
+                }
+            } else {
+                LoadingTiles()
             }
             if !others.isEmpty { part { fresh } }
         }
@@ -101,7 +105,7 @@ struct HomeScreen: View {
                 EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", { open(nil) }))
             }
         } else {
-            TilePlaceholder()
+            LoadingTiles.Large()
         }
     }
 

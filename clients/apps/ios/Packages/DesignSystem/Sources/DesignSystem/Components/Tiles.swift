@@ -12,7 +12,7 @@ public enum TileHeight {
     public static let gap: CGFloat = 12
 }
 
-private struct TileFrame: ViewModifier {
+struct TileFrame: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var row: CGFloat = 112
     let height: TileHeight
 
@@ -21,7 +21,7 @@ private struct TileFrame: ViewModifier {
     }
 }
 
-private struct TileEdge: ViewModifier {
+struct TileEdge: ViewModifier {
     @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
@@ -48,22 +48,6 @@ public struct AccentFolds: View {
             .clipped()
             .compositingGroup()
             .accessibilityHidden(true)
-    }
-}
-
-/// The large tile's place while the page loads. It stands still: Apple's test tool
-/// waits for anything that moves for ever.
-public struct TilePlaceholder: View {
-    @Environment(\.theme) private var theme
-
-    public init() {}
-
-    public var body: some View {
-        theme.surfaceRaised
-            .modifier(TileFrame(height: .tall))
-            .modifier(TileEdge())
-            .accessibilityElement()
-            .accessibilityLabel("Loading")
     }
 }
 
@@ -274,7 +258,7 @@ public struct ClubTile: View {
             Text(detail).font(.subheadline).foregroundStyle(theme.fgMuted).multilineTextAlignment(.leading).frame(maxWidth: 150, alignment: .leading)
         }
         .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .frame(height: height)
         .background { theme.surface.overlay(alignment: .trailing) { scattered } }
         .modifier(TileEdge())

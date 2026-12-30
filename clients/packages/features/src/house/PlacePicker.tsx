@@ -27,7 +27,7 @@ export function PlacePicker({ locations, value, onChange }: { locations: { id: n
       type="button"
       aria-pressed={on}
       onClick={() => onChange(togglePlace(own, value, key))}
-      className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-left text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+      className="ch-caps rounded-control ch-chip px-4 py-2.5 text-left text-xs outline-focus transition-colors transition-base focus-visible:outline-2"
     >
       {label}
     </button>

@@ -25,7 +25,7 @@ struct TeamScreen: View {
                 members(team.members)
                 if !team.invites.isEmpty { waiting(team.invites) }
             } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                LoadingRows(3, lead: .round, title: 100).inListRow()
             }
         }
         .scrollContentBackground(.hidden)

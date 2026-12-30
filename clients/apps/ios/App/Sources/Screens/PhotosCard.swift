@@ -128,7 +128,7 @@ struct PhotosCard: View {
             picture(p.imageUrl.url)
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(TokenShape(theme.radius.md))
-                .overlay { TokenShape(theme.radius.md).strokeBorder(isOn ? theme.accent : theme.border, lineWidth: isOn ? 2 : 1) }
+                .overlay { TokenShape(theme.radius.md).strokeBorder(isOn ? theme.action : theme.border, lineWidth: isOn ? 2 : 1) }
         }
         .accessibilityLabel("Photo \(index + 1)")
         .accessibilityAddTraits(isOn ? .isSelected : [])

@@ -58,7 +58,7 @@ export function ContactScreen(nav: SiteNav) {
         <div className="min-w-0 lg:col-span-7">
           {sentTo ? (
             <Card padding="lg" className="flex flex-col items-start gap-4" role="status">
-              <span className="flex size-12 items-center justify-center rounded-round bg-accent text-action-fg">
+              <span className="flex size-12 items-center justify-center rounded-round bg-action text-action-fg">
                 <Icon name="check" />
               </span>
               <h2 className="font-display ch-head text-3xl">{t('site.contact.sentTitle')}</h2>

@@ -33,7 +33,7 @@ struct LocationsScreen: View {
                 }
                 add(places)
             } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                part { VStack(spacing: 28) { LoadingPlace(); LoadingRows(3, title: 120) } }.inListRow()
             }
         }
         .scrollContentBackground(.hidden)

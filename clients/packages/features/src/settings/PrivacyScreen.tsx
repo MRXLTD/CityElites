@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Sheet, TextField, useToast, SkeletonRows } from '@collabhub/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAccount, useSendConfirmCode } from '../account/queries';
@@ -101,7 +101,7 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
         </Section>
 
         <Section title={t('privacy.devices')}>
-          {signIns.isPending ? <Skeleton className="h-32 rounded-lg" /> : null}
+          {signIns.isPending ? <SkeletonRows count={2} /> : null}
           {signIns.isError ? <Banner>{errorMessage(signIns.error)}</Banner> : null}
           {signIns.data ? (
             <Card tone="list" padding="none">
@@ -147,7 +147,7 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
                 />
               ))}
             </Card>
-          ) : blocks.isPending ? <Skeleton className="h-14 rounded-lg" /> : <p className="px-4 text-sm text-fg-muted">{t('privacy.noneBlocked')}</p>}
+          ) : blocks.isPending ? <SkeletonRows count={1} /> : <p className="px-4 text-sm text-fg-muted">{t('privacy.noneBlocked')}</p>}
         </Section>
 
         </Column>

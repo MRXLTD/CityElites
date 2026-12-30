@@ -18,7 +18,7 @@ struct AccountScreen: View {
             } else if let failure {
                 PageScrollView { FormMessage(failure).padding(20) }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                PageScrollView { LoadingForm([1, 1, 3, 2]).padding(20) }
             }
         }
         .background(theme.bg)

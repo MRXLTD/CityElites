@@ -163,6 +163,7 @@ struct APIClient: Sendable {
     }
 
     private func perform(_ request: URLRequest) async throws -> Answer {
+        if LaunchOptions.loading != nil { try await Task.sleep(for: .seconds(3600)) }
         let data: Data
         let response: URLResponse
         do {

@@ -111,7 +111,7 @@ export function MeScreen({
               leading={<Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" />}
               trailing={
                 <span className="flex items-center gap-3">
-                  {elsewhere ? <span role="img" aria-label={t('brands.news')} className="size-2.5 rounded-round bg-accent" /> : null}
+                  {elsewhere ? <span role="img" aria-label={t('brands.news')} className="size-2.5 rounded-round bg-action" /> : null}
                   <Icon name="switch" size="sm" className="text-fg-muted" label={t('brands.change')} />
                 </span>
               }

@@ -38,7 +38,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
           />
         </Reveal>
       ) : (
-        <Skeleton className="h-96 rounded-lg" />
+        <div className="grid gap-4 lg:grid-cols-3">{[0, 1, 2].map((n) => <Skeleton key={n} className="h-96 rounded-lg" />)}</div>
       )}
       <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
         <p className="max-w-2xl text-fg-muted">

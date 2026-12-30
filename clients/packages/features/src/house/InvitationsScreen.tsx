@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, SegmentedControl, Skeleton } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, SegmentedControl, SkeletonCard } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { countLine, datesLine } from '../format';
@@ -42,7 +42,7 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
       />
       {/* Small cards, two in a row on phones (user decision 2026-12-30). */}
       <div className="grid grid-cols-2 gap-3 px-5 pt-6 md:grid-cols-3 md:gap-4 md:px-8 lg:grid-cols-4">
-        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="ch-card-photo rounded-lg" />) : null}
+        {query.isPending ? [0, 1, 2, 3].map((i) => <SkeletonCard key={i} small />) : null}
         {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (
           <PhotoCard

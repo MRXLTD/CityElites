@@ -27,7 +27,7 @@ struct InvitationScreen: View {
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
-                ProgressView().padding(.top, 60)
+                LoadingDetail()
             }
         }
         .topGlass()
@@ -257,9 +257,7 @@ struct InvitationScreen: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .foregroundStyle(on ? theme.actionFg : theme.fg)
-                        .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.md))
-                        .overlay { if !on { TokenShape(theme.radius.md).strokeBorder(theme.borderStrong, lineWidth: 1) } }
+                        .choiceGlass(TokenShape(theme.radius.md), on: on)
                     }
                     .buttonStyle(.plain)
                     .opacity(slot.remaining == 0 && !on ? 0.6 : 1)
@@ -294,9 +292,7 @@ struct InvitationScreen: View {
                                 .controlLabel(size: 11)
                                 .padding(.horizontal, 14)
                                 .frame(height: 40)
-                                .foregroundStyle(on ? theme.actionFg : theme.fg)
-                                .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
-                                .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
+                                .choiceGlass(TokenShape(theme.radius.control), on: on)
                         }
                         .buttonStyle(.plain)
                     }

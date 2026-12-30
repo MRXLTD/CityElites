@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, Sheet, Stars, TextArea, useToast, cx } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, Sheet, Stars, TextArea, useToast } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, formatSlot, reuseLabel } from '../format';
@@ -140,7 +140,7 @@ export function BookingQuestions({ c }: { c: C }) {
 
 function Question({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-4 ring-accent">
+    <Card className="flex flex-col gap-4 ring-action">
       <div>
         <h2 className="font-display text-lg ch-head">{title}</h2>
         <p className="mt-1 text-sm text-fg-muted">{body}</p>
@@ -174,7 +174,7 @@ export function RescheduleCard({ c }: { c: C }) {
   if (c.reschedule) {
     const date = c.reschedule.starts_at ? formatSlot(c.reschedule.starts_at, c.reschedule.any_time) : '';
     return (
-      <Card className="flex flex-col gap-3 ring-accent">
+      <Card className="flex flex-col gap-3 ring-action">
         <p className="flex items-center gap-2 font-display text-base">
           <Icon name="calendar" size="sm" className="text-accent" />
           {c.reschedule.by_me ? t('reschedule.pendingMine', { date }) : t('reschedule.pendingTheirs', { name: other, date })}
@@ -232,10 +232,7 @@ export function RescheduleCard({ c }: { c: C }) {
               role="radio"
               aria-checked={pick === s.id}
               onClick={() => setPick(s.id)}
-              className={cx(
-                'tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus ring-1 transition-colors transition-base active:scale-98 focus-visible:outline-2',
-                pick === s.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
-              )}
+              className="ch-chip tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus transition-colors transition-base active:scale-98 focus-visible:outline-2"
             >
               {formatSlot(s.starts_at, s.any_time)}
             </button>

@@ -16,6 +16,12 @@ public extension View {
         }
     }
 
+    /// Something to choose, as glass: chosen it is in the accent, never a solid block
+    /// of it (user decision 2026-12-30), as the tab bar shows its open page.
+    func choiceGlass<S: InsettableShape>(_ shape: S, on: Bool) -> some View {
+        modifier(ChoiceGlass(shape: shape, isOn: on))
+    }
+
     /// The bottom tab bar's look on iOS 17–25: always frosted, never clear.
     /// On iOS 26 and later the system's Liquid Glass bar is left as it is.
     /// Apply to each tab's content, as SwiftUI requires.
@@ -28,6 +34,19 @@ public extension View {
                 .toolbarBackground(.visible, for: .tabBar)
                 .toolbarBackground(.ultraThinMaterial, for: .tabBar)
         }
+    }
+}
+
+private struct ChoiceGlass<S: InsettableShape>: ViewModifier {
+    @Environment(\.theme) private var theme
+    let shape: S
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(isOn ? theme.accent : theme.fg)
+            .glassSurface(shape, tint: isOn ? theme.action.opacity(theme.isDark ? 0.16 : 0.35) : nil, interactive: true)
+            .overlay { shape.strokeBorder(isOn ? theme.action.opacity(theme.isDark ? 0.55 : 1) : theme.border, lineWidth: 1).allowsHitTesting(false) }
     }
 }
 
@@ -85,7 +104,7 @@ public struct HeaderGlass: View, Animatable {
 /// The UI tests (`-journey.calm YES`) go without the blur: Apple's test tool
 /// takes a blur held on its way for an animation that has not ended, and waits
 /// a minute for it before every tap. Its look is checked in the screenshots.
-private let isWalkedThrough = UserDefaults.standard.bool(forKey: "journey.calm")
+let isWalkedThrough = UserDefaults.standard.bool(forKey: "journey.calm")
 
 /// Four sheets of Apple's blur over each other. Each begins higher up, is twice
 /// as strong as the last and blurs what the ones before it leave (the same

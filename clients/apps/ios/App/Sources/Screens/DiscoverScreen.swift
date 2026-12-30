@@ -175,7 +175,7 @@ struct DiscoverScreen: View {
                     .foregroundStyle(theme.fg)
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.accent.opacity(0.12), in: TokenShape(theme.radius.lg))
+                    .background(theme.accentSoft, in: TokenShape(theme.radius.lg))
             }
 
             // The pills keep room around them for the finger, so the rows need little.
@@ -207,7 +207,7 @@ struct DiscoverScreen: View {
                     ForEach(shown) { entry in InvitationLink(invitation: entry.item, km: entry.km, shape: isGrid ? .small : .large) }
                 }
             } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                LoadingCards(isGrid ? 6 : 3, small: isGrid)
             }
         }
         .padding(.horizontal, 20)

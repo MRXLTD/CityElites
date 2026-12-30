@@ -301,7 +301,7 @@ enum Sample {
 
     static var me: Me { try! APIClient.decoder.decode(Me.self, from: Data(meJSON.utf8)) }
 
-    private static var brandMe: Me {
+    static var brandMe: Me {
         let json = meJSON.replacingOccurrences(of: "\"account_type\": \"influencer\"", with: "\"account_type\": \"brand\"")
         return try! APIClient.decoder.decode(Me.self, from: Data(json.utf8))
     }

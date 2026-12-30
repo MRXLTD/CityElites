@@ -34,7 +34,12 @@ final class Session {
 
     init(appearance: AppearanceStore, baseURL: URL? = AppConfig.apiBaseURL) {
         self.appearance = appearance
-        if let baseURL {
+        if let side = LaunchOptions.loading {
+            let me: Me = side == "brand" ? Sample.brandMe : Sample.me
+            api = APIClient(baseURL: URL(string: "https://example.invalid")!)
+            state = side == "start" ? .starting : .signedIn(me)
+            shown = side == "start" ? nil : me
+        } else if let baseURL {
             api = APIClient(baseURL: baseURL)
             state = LaunchOptions.showsLogin ? .signedOut : .starting
         } else {
@@ -58,7 +63,7 @@ final class Session {
 
     /// On launch: a saved token signs straight in.
     func restore() async {
-        guard let api, state == .starting || isOffline else { return }
+        guard let api, LaunchOptions.loading == nil, state == .starting || isOffline else { return }
         guard api.tokens.read() != nil else {
             state = .signedOut
             return

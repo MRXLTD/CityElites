@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Column, Columns, Icon, PageHeader, QuietLink, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { Banner, Button, Column, Columns, Icon, PageHeader, QuietLink, Sheet, TextField, useToast, SkeletonForm, SkeletonFields } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { Block } from './Block';
@@ -26,7 +26,12 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
   const q = useAccount();
   const about = useAbout();
   const a = q.data;
-  if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
+  if (q.isPending) return (
+    <div className="mx-auto max-w-6xl pb-10">
+      <PageHeader eyebrow={t('account.eyebrow')} title={t('account.title')} onBack={onBack} backLabel={t('common.back')} />
+      <div className="px-5 md:px-8"><SkeletonForm left={[1, 1, 3]} right={[1, 1, 4]} /></div>
+    </div>
+  );
   if (q.isError || !a) return <div className="p-5"><Banner>{errorMessage(q.error)}</Banner></div>;
   const brand = a.user.account_type === 'brand';
 
@@ -41,7 +46,7 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
       <Columns className="px-5 md:px-8">
         <Column>
         <PhotosSection account={a} />
-        {about.data ? <Intro about={about.data} onAbout={onAbout} /> : <Skeleton className="h-48 rounded-lg" />}
+        {about.data ? <Intro about={about.data} onAbout={onAbout} /> : <SkeletonFields fields={1} />}
         <Details account={a} />
         <Email account={a} />
         </Column>

@@ -8,7 +8,7 @@ export interface PortraitCardProps {
   name: string;
   /** Without one the initials stand in its place. */
   src?: string | null;
-  /** How the member stands, on glass above the name; City Elite in the accent with the logo's crown. */
+  /** How the member stands, on glass at the top left, as every tag on a photo; City Elite in the accent with the logo's crown. */
   status?: string;
   elite?: boolean;
   /** One line under the name: place and audience. */
@@ -20,7 +20,7 @@ export interface PortraitCardProps {
   onClick: () => void;
 }
 
-/** Somebody as a large photo with their name on it (the Club, user decision 2026-12-26). */
+/** Somebody as a square photo with their name on it (the Club, a profile's collaborators, saved brands; user decisions 2026-12-26 and 30). */
 export function PortraitCard({ name, src, status, elite, detail, size = 'grid', corner, onClick }: PortraitCardProps) {
   const feature = size === 'feature';
   return (
@@ -41,13 +41,13 @@ export function PortraitCard({ name, src, status, elite, detail, size = 'grid', 
           </span>
         )}
         <span aria-hidden="true" className="scrim-bottom absolute inset-0" />
+        {status ? (
+          <Pill tone={elite ? 'elite' : 'status'} className={cx('absolute gap-1.5', feature ? 'left-4 top-4 md:left-5 md:top-5' : 'left-3 top-3 md:left-4 md:top-4')}>
+            {elite ? <Icon name="logo" size="xs" /> : null}
+            {status}
+          </Pill>
+        ) : null}
         <span className={cx('relative flex w-full min-w-0 flex-col items-start', feature ? 'p-4 md:p-5' : 'p-3 md:p-4')}>
-          {status ? (
-            <Pill tone={elite ? 'elite' : 'status'} className="mb-2 gap-1.5">
-              {elite ? <Icon name="logo" size="xs" /> : null}
-              {status}
-            </Pill>
-          ) : null}
           <span className={cx('block max-w-full truncate font-display leading-tight text-on-photo', feature ? 'text-2xl' : 'text-lg md:text-xl')}>{name}</span>
           <span className="mt-0.5 block max-w-full truncate text-sm text-on-photo/80">{detail}</span>
         </span>

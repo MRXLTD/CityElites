@@ -16,7 +16,7 @@ function StoreButton({ icon, small, name, web, href, onClick }: { icon: IconName
   const look = cx(
     'tap flex w-full items-center justify-center gap-3 rounded-control px-6 py-3 outline-focus transition-colors transition-base active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2',
     // The stores' buttons are black in every theme, like their badges; the web version is ours.
-    web ? 'bg-action-gradient text-action-fg shadow-glow' : 'on-dark bg-stage ring-1 ring-inset ring-border-strong hover:ring-accent',
+    web ? 'bg-action-gradient text-action-fg shadow-glow' : 'on-dark bg-stage ring-1 ring-inset ring-border-strong hover:ring-action',
   );
   const body: ReactNode = (
     <>

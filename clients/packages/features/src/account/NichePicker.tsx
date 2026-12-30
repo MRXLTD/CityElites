@@ -14,7 +14,7 @@ export function NichePicker({ niches, chosen, max, onChange }: { niches: { id: n
           const n = niches.find((x) => x.id === id);
           if (!n) return null;
           return (
-            <span key={id} className="ch-caps inline-flex items-center gap-1 rounded-pill bg-action-gradient py-1.5 pl-3 pr-1.5 text-xs text-action-fg">
+            <span key={id} data-state="on" className="ch-chip ch-caps inline-flex items-center gap-1 rounded-pill py-1.5 pl-3 pr-1.5 text-xs">
               {n.name}
               <button
                 type="button"

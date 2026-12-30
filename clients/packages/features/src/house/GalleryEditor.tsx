@@ -45,7 +45,7 @@ export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[];
       {items.length > 0 ? (
         <ul className="grid grid-cols-3 gap-2 md:grid-cols-5 md:gap-3">
           {items.map((item, i) => (
-            <li key={item.key} className={cx('relative overflow-hidden rounded-md ring-1', i === 0 ? 'ring-accent' : 'ring-border')}>
+            <li key={item.key} className={cx('relative overflow-hidden rounded-md ring-1', i === 0 ? 'ring-action' : 'ring-border')}>
               <img src={item.url} alt={t('builder.photoN', { n: i + 1 })} className="aspect-video w-full object-cover" />
               <span className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
                 {i > 0 ? (

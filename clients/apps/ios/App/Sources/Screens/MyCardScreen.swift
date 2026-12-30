@@ -78,7 +78,7 @@ struct MyCardScreen: View {
             }
             .padding(32)
         } else {
-            ProgressView().tint(.white)
+            LoadingMemberCard(landscape: landscape)
         }
     }
 

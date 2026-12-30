@@ -63,7 +63,7 @@ struct BuilderScreen: View {
                 } else if let failure {
                     FormMessage(failure).padding(20)
                 } else {
-                    ProgressView().padding(.top, 60)
+                    part { VStack(alignment: .leading, spacing: 28) { LoadingPlace(); LoadingForm([2, 1, 3]) }.padding(20) }
                 }
             }
             .topGlass()

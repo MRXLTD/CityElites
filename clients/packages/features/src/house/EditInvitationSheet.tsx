@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, SegmentedControl, Sheet, Switch, TextArea, TextField, cx, useToast } from '@collabhub/ui';
+import { Banner, Button, SegmentedControl, Sheet, Switch, TextArea, TextField, useToast } from '@collabhub/ui';
 import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from '../rewards';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
@@ -117,7 +117,7 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
             <div role="radiogroup" aria-label={t('builder.reuse')} className="flex flex-col gap-2">
               <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.reuse')}</span>
               {['none', 'own', 'ads'].map((r) => (
-                <button key={r} type="button" role="radio" aria-checked={reuse === r} onClick={() => setReuse(r)} className={cx('tap rounded-md px-4 py-3 text-left text-sm outline-focus ring-1 focus-visible:outline-2', reuse === r ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}>
+                <button key={r} type="button" role="radio" aria-checked={reuse === r} onClick={() => setReuse(r)} className="ch-chip tap rounded-md px-4 py-3 text-left text-sm outline-focus focus-visible:outline-2">
                   {reuseLabel(r, true)}
                 </button>
               ))}

@@ -57,6 +57,10 @@ public struct Theme: Sendable, Hashable {
     public var motion: ThemeMotion { store.tokens.motion }
     public var memberCard: LinearGradient { store.tokens.memberCard.gradient }
 
+    /// Under the open part of a slider of tabs: dark, for words in the accent; in light
+    /// mode a breath of the accent, as lime words are black there.
+    public var thumb: Color { isDark ? store.colors.bg.color : store.colors.action.color.opacity(0.35) }
+
     /// A shadow colour, following the accent where the token says so.
     public func color(_ ref: ColorRef) -> Color {
         switch ref {

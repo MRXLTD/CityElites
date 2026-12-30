@@ -21,7 +21,7 @@ struct EditAboutScreen: View {
                 part { details(about) }
                 part { more(about) }
             } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                LoadingForm([3, 3, 1]).inListRow()
             }
         }
         .topGlass()

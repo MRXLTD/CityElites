@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Skeleton, Switch, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Switch, TextArea, TextField, useToast, SkeletonForm } from '@collabhub/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ApiFailure } from '../api';
 import { errorMessage, fieldError } from '../errors';
@@ -50,7 +50,7 @@ export function EditAboutScreen({ onBack }: { onBack: () => void }) {
       <PageHeader eyebrow={t('account.title')} title={t('profile.about')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
-        {query.isPending ? <Skeleton className="h-96 rounded-lg" /> : null}
+        {query.isPending ? <SkeletonForm left={[2]} right={[3]} /> : null}
         {a ? (
           <>
             <Section title={t('about.words')} hint={t('about.wordsHint', { max: a.max_answers, letters: a.max_answer })}>

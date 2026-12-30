@@ -40,10 +40,8 @@ public struct ViewSwitch<Value: Hashable>: View {
         return Button { selection = option.value } label: {
             Image(systemName: option.systemImage)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(on ? theme.actionFg : theme.fg)
                 .frame(width: 40, height: 40)
-                .background(on ? theme.action : theme.surface, in: Circle())
-                .overlay { Circle().strokeBorder(theme.border, lineWidth: 1).opacity(on ? 0 : 1) }
+                .choiceGlass(Circle(), on: on)
                 .animation(.snappy(duration: 0.25), value: on)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())

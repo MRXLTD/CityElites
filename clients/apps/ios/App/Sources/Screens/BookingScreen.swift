@@ -35,7 +35,7 @@ struct BookingScreen: View {
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
-                ProgressView().padding(.top, 60)
+                LoadingDetail()
             }
         }
         .topGlass()

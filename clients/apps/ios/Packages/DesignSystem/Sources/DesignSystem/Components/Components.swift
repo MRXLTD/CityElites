@@ -179,10 +179,10 @@ public struct Avatar: View {
         let width = max(15, size * 0.3)
         // A line of the page's colour keeps it apart from the photo.
         let gap = max(1.5, (size / 36).rounded())
-        return LogoMark(crown: theme.bg, bar: theme.bg)
+        return LogoMark(crown: theme.actionFg, bar: theme.actionFg)
             .frame(width: width * 0.62)
             .frame(width: width, height: width)
-            .background(theme.accent, in: Circle())
+            .background(theme.action, in: Circle())
             .padding(gap)
             .background(theme.bg, in: Circle())
             .offset(x: gap, y: -gap)

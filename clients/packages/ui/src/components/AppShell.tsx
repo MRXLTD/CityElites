@@ -82,7 +82,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
         aria-description={typeof it.badge === 'number' && it.badge > 0 ? String(it.badge) : undefined}
         className={cx(
           'relative flex items-center gap-3 rounded-pill px-4 py-2.5 font-display text-base outline-focus transition-colors transition-base focus-visible:outline-2',
-          active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted hover:bg-surface-raised hover:text-fg',
+          active ? 'ch-menu-on' : 'text-fg-muted hover:bg-surface-raised hover:text-fg',
         )}
       >
         <span className="relative">
@@ -125,7 +125,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                 // The whole item carries the active highlight, icon and label together.
                 className={cx(
                   'ch-caps flex w-20 flex-col items-center gap-1 rounded-lg py-2 text-3xs tracking-normal outline-focus transition-colors transition-base focus-visible:outline-2',
-                  active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted hover:bg-surface-raised',
+                  active ? 'ch-menu-on' : 'text-fg-muted hover:bg-surface-raised',
                 )}
               >
                 <span className="relative flex h-8 w-14 items-center justify-center">
@@ -229,7 +229,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                   // Small, untracked labels: a long one stays inside the round highlight.
                   'ch-caps flex h-14 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-round tracking-normal outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
                   // The whole tab carries the active highlight, icon and label together.
-                  active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
+                  active ? 'ch-menu-on' : 'text-fg-muted',
                 )}
               >
                 <span className="relative flex size-7 items-center justify-center">

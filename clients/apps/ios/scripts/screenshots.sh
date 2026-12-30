@@ -98,6 +98,19 @@ for mode in dark light; do
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 
+# Pages that are still waiting for their answer: their own layout in grey.
+shot "dark-loading-start" -appearance.mode dark -screenshot.loading start
+shot "dark-loading-desk" -appearance.mode dark -screenshot.loading brand
+for tab in home discover bookings inbox; do
+  shot "dark-loading-$tab" -appearance.mode dark -screenshot.loading creator -screenshot.tab "$tab"
+done
+shot "light-loading-home" -appearance.mode light -screenshot.loading creator -screenshot.tab home
+shot "dark-loading-booking" -appearance.mode dark -screenshot.loading creator -screenshot.tab bookings -screenshot.booking CSPAM
+shot "dark-loading-thread" -appearance.mode dark -screenshot.loading creator -screenshot.tab inbox -screenshot.thread CSPAM
+shot "dark-loading-profile" -appearance.mode dark -screenshot.loading creator -screenshot.tab discover -screenshot.profile old-town-wine-room
+shot "dark-loading-account" -appearance.mode dark -screenshot.loading creator -screenshot.tab me -screenshot.me account
+shot "dark-loading-notifications" -appearance.mode dark -screenshot.loading creator -screenshot.tab home -screenshot.notifications YES
+
 # The splash, which every other picture skips.
 shot "dark-splash" -appearance.mode dark -screenshot.splash YES
 

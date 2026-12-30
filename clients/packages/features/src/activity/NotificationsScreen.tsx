@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Columns, EmptyState, Icon, PageHeader, Skeleton, type IconName } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Columns, EmptyState, Icon, PageHeader, type IconName, SkeletonRows } from '@collabhub/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, formatWhen } from '../format';
@@ -38,7 +38,7 @@ export function NotificationsScreen({ onBack, onSettings, onOpen }: { onBack: ()
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('activity.eyebrow')} title={t('activity.title')} onBack={onBack} backLabel={t('common.back')} actions={<BarButton icon="gear" label={t('activity.settings')} onClick={onSettings} />} />
       <div className="flex flex-col gap-8 px-5 md:px-8">
-        {q.isPending ? <Skeleton className="h-40 rounded-lg" /> : null}
+        {q.isPending ? <SkeletonRows count={6} lead="round" title /> : null}
         {q.isError ? <Banner>{errorMessage(q.error)}</Banner> : null}
         {waiting.length || earlier.length ? (
         <Columns>

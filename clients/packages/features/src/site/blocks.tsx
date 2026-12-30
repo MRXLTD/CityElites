@@ -194,7 +194,7 @@ export function HeroSlider({ eyebrow, slides, pagerLabel, prevLabel, nextLabel }
                 className={cx('relative py-2 font-display text-xs tabular-nums outline-focus focus-visible:outline-2', k === i ? 'text-fg' : 'text-fg-muted hover:text-fg')}
               >
                 0{k + 1}
-                {k === i ? <span key={`${i}-${paused ? 'p' : 'r'}`} aria-hidden="true" className={cx('absolute inset-x-0 bottom-0 h-0.5 bg-accent', paused ? '' : 'ch-progress')} /> : null}
+                {k === i ? <span key={`${i}-${paused ? 'p' : 'r'}`} aria-hidden="true" className={cx('absolute inset-x-0 bottom-0 h-0.5 bg-action', paused ? '' : 'ch-progress')} /> : null}
               </button>
             ))}
           </div>

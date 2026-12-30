@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, QuietLink, SegmentedControl, Sheet, Skeleton, Strip, TextArea, useToast, cx } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, QuietLink, SegmentedControl, Sheet, Strip, TextArea, useToast, cx, SkeletonProfile } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
 import { ApiFailure } from '../api';
 import { errorMessage, isPlanLimit } from '../errors';
@@ -64,7 +64,7 @@ export function ProfileScreen({
   useEffect(() => {
     if (resolved && resolved !== username && onResolved) onResolved(resolved);
   }, [resolved, username, onResolved]);
-  if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
+  if (q.isPending) return <SkeletonProfile />;
   if (q.isError) {
     const gone = q.error instanceof ApiFailure && q.error.status === 404;
     return (
@@ -222,7 +222,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
               role="radio"
               aria-checked={offer === i.id}
               onClick={() => { setOffer(i.id); setSlot(null); setWhere(i.locations.length === 1 ? (i.locations[0]?.id ?? null) : null); }}
-              className={cx('tap rounded-md px-4 py-3 text-left font-display outline-focus ring-1 focus-visible:outline-2', offer === i.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+              className="ch-chip tap rounded-md px-4 py-3 text-left font-display outline-focus focus-visible:outline-2"
             >
               {i.title}
             </button>
@@ -240,7 +240,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
                   role="radio"
                   aria-checked={slot === s.id}
                   onClick={() => setSlot(s.id)}
-                  className={cx('tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus ring-1 focus-visible:outline-2', slot === s.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+                  className="ch-chip tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus focus-visible:outline-2"
                 >
                   {formatSlot(s.starts_at, s.any_time)}
                 </button>
@@ -259,7 +259,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
                   role="radio"
                   aria-checked={where === l.id}
                   onClick={() => setWhere(l.id)}
-                  className={cx('ch-caps tap rounded-control px-4 py-2.5 text-2xs outline-focus ring-1 focus-visible:outline-2', where === l.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+                  className="ch-chip ch-caps tap rounded-control px-4 py-2.5 text-2xs outline-focus focus-visible:outline-2"
                 >
                   {l.label}
                 </button>

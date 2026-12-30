@@ -36,7 +36,7 @@ struct InboxScreen: View {
                                 NavigationLink(value: AppRoute.thread(row.code)) { ConversationCard(row: row) }.buttonStyle(.plain)
                             }
                         } else if failure == nil {
-                            ProgressView().padding(.top, 40)
+                            LoadingRows(6, lead: .photo)
                         }
                     }
                     .padding(.horizontal, 20)

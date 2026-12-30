@@ -131,9 +131,7 @@ struct SupportScreen: View {
                             .font(.subheadline)
                             .padding(.horizontal, 16)
                             .frame(minHeight: 44)
-                            .foregroundStyle(on ? theme.actionFg : theme.fg)
-                            .background(on ? theme.action : theme.surface, in: Capsule())
-                            .overlay { if !on { Capsule().strokeBorder(theme.border, lineWidth: 1) } }
+                            .choiceGlass(Capsule(), on: on)
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -206,7 +204,7 @@ struct SupportThreadScreen: View {
                     if let failure {
                         FormMessage(failure).padding(.vertical, 20)
                     } else if thread == nil {
-                        ProgressView().padding(.top, 60)
+                        LoadingBubbles()
                     }
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, m in
                         bubble(m, label: m.staff && (index == 0 || !messages[index - 1].staff))

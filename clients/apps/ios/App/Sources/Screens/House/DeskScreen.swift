@@ -25,7 +25,7 @@ struct DeskScreen: View {
                     if let desk {
                         content(desk)
                     } else if failure == nil {
-                        TilePlaceholder()
+                        LoadingTiles(wide: 1)
                     }
                 }
                 .padding(.horizontal, 20)

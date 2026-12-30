@@ -116,7 +116,7 @@ struct NotificationsScreen: View {
                     if !waiting.isEmpty { part { waits(waiting) } }
                     if !list.data.isEmpty { part { earlier(list.data, alone: waiting.isEmpty) } }
                 } else if failure == nil {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    LoadingRows(6, lead: .round, title: 110)
                 }
             }
             .padding(.horizontal, 20)

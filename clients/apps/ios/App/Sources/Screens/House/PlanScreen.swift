@@ -21,7 +21,7 @@ struct PlanScreen: View {
                 includes(plan.current.features)
                 if let referral = plan.referral { refer(referral) }
             } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                VStack(spacing: 28) { LoadingRows(1, title: 110); LoadingRows(3, title: 90); LoadingRows(6, title: 130) }.inListRow()
             }
         }
         .scrollContentBackground(.hidden)

@@ -27,9 +27,9 @@ struct ClubScreen: View {
                     if members.isEmpty, elites.isEmpty { nobody }
                     if !elites.isEmpty { part { shelf } }
                     if !members.isEmpty { part { everybody(members) } }
-                    if loadingMore { ProgressView().frame(maxWidth: .infinity) }
+                    if loadingMore { LoadingPortraits(2) }
                 } else if failure == nil {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    LoadingPortraits()
                 }
             }
             .padding(.horizontal, 20)
@@ -202,6 +202,7 @@ struct ClubCard: View {
                 LinearGradient(colors: [theme.scrim, .clear], startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.4))
                     .allowsHitTesting(false)
             }
+            .overlay(alignment: .topLeading) { StatusPill(status, elite: elite).padding(wide ? 16 : 10) }
             .overlay(alignment: .bottomLeading) { words.padding(wide ? 16 : 12) }
             .clipShape(TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
@@ -211,12 +212,12 @@ struct ClubCard: View {
 
     private var photo: some View {
         Color.clear
-            .aspectRatio(wide ? 0.8 : 0.75, contentMode: .fit)
+            .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let url = photoURL {
                     RemotePhoto(url: url)
                 } else {
-                    Text(initials).displayFont(wide ? 72 : 48, relativeTo: .largeTitle).foregroundStyle(theme.fgSubtle).padding(.bottom, 60)
+                    Text(initials).displayFont(wide ? 72 : 48, relativeTo: .largeTitle).foregroundStyle(theme.fgSubtle).padding(.bottom, wide ? 30 : 16)
                         .accessibilityHidden(true)
                 }
             }
@@ -225,7 +226,6 @@ struct ClubCard: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
-            StatusPill(status, elite: elite).padding(.bottom, 5)
             Text(name).displayFont(wide ? 25 : 18, relativeTo: .headline).foregroundStyle(theme.onPhoto)
             Text(place).font(wide ? .subheadline : .footnote).foregroundStyle(theme.onPhoto.opacity(0.8))
                 .accessibilityLabel([city, audience.map { StandingText.audience($0) }].compactMap { $0 }.joined(separator: ", "))
@@ -395,7 +395,7 @@ struct InviteSheet: View {
                             form(invitations)
                         }
                     } else if failure == nil {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                        LoadingForm([2, 1])
                     }
                     if let failure { FormMessage(failure) }
                 }
@@ -429,7 +429,7 @@ struct InviteSheet: View {
                         }
                         .padding(12)
                         .background(theme.surface, in: TokenShape(theme.radius.lg))
-                        .overlay { TokenShape(theme.radius.lg).strokeBorder(on ? theme.accent : theme.border, lineWidth: 1) }
+                        .overlay { TokenShape(theme.radius.lg).strokeBorder(on ? theme.action : theme.border, lineWidth: 1) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(i.title)

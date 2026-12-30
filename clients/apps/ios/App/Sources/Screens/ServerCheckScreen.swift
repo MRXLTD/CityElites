@@ -61,7 +61,7 @@ struct ServerCheckScreen: View {
         case .idle:
             EmptyView()
         case .checking:
-            ProgressView().tint(theme.accent)
+            Card { LoadingLines(3) }
         case .ok(let health):
             Card {
                 VStack(alignment: .leading, spacing: 8) {

@@ -99,7 +99,7 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
                 const { className, ...held } = reorder.bind(p.id, i);
                 return (
                 <li key={p.id} {...held} className={cx('ch-holds', className)}>
-                  <button type="button" aria-label={t('profile.photoN', { n: i + 1 })} aria-pressed={p === photo} onClick={() => setChosen(p.id)} className={cx('tap block w-full overflow-hidden rounded-md outline-focus focus-visible:outline-2', p === photo ? 'ring-2 ring-accent' : 'ring-1 ring-border')}>
+                  <button type="button" aria-label={t('profile.photoN', { n: i + 1 })} aria-pressed={p === photo} onClick={() => setChosen(p.id)} className={cx('tap block w-full overflow-hidden rounded-md outline-focus focus-visible:outline-2', p === photo ? 'ring-2 ring-action' : 'ring-1 ring-border')}>
                     <img src={p.image_url} alt="" draggable={false} className="aspect-square w-full object-cover" />
                   </button>
                 </li>

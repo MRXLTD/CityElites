@@ -21,7 +21,7 @@ export function ViewSwitch<T extends string>({ value, onValueChange, options, la
           value={o.value}
           aria-label={o.label}
           title={o.label}
-          className="tap flex size-10 items-center justify-center rounded-round bg-surface text-fg ring-1 ring-border outline-focus transition-all transition-base active:scale-95 focus-visible:outline-2 data-[state=on]:bg-action data-[state=on]:text-action-fg data-[state=on]:ring-transparent"
+          className="ch-chip tap flex size-10 items-center justify-center rounded-round outline-focus transition-all transition-base active:scale-95 focus-visible:outline-2"
         >
           <Icon name={o.icon} />
         </ToggleGroup.Item>

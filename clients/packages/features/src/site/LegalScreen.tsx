@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Skeleton } from '@collabhub/ui';
+import { Banner, SkeletonText } from '@collabhub/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
 import { unwrap, useApi } from '../api';
@@ -31,7 +31,7 @@ export function LegalScreen({ page, ...nav }: SiteNav & { page: LegalPage }) {
         <p className="ch-caps text-2xs text-accent">{text.data ? t('legal.eyebrow', { date: formatDay(text.data.version, true) }) : ' '}</p>
         <h1 className="mt-3 font-display ch-head text-5xl leading-none tracking-tight text-balance md:text-7xl">{t(`legal.${page}`)}</h1>
         {text.isError ? <Banner className="mt-10">{errorMessage(text.error)}</Banner> : null}
-        {text.isPending ? <Skeleton className="mt-10 h-96 rounded-lg" /> : null}
+        {text.isPending ? <div className="mt-10 lg:mt-16"><SkeletonText /></div> : null}
         {text.data ? (
           <div className="mt-10 grid gap-10 lg:mt-16 lg:grid-cols-12">
             <nav aria-label={t(`legal.${page}`)} className="hidden lg:col-span-4 lg:block">

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, PageHeader, PhotoCard, SegmentedControl, Skeleton } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, PageHeader, PhotoCard, SegmentedControl, SkeletonCard } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel, statusTone } from '../format';
@@ -44,7 +44,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
       <div className="px-5 pt-6 md:px-8">
         {query.isPending ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[0, 1].map((i) => <Skeleton key={i} className="ch-card-photo rounded-lg" />)}
+            {[0, 1].map((i) => <SkeletonCard key={i} />)}
           </div>
         ) : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}

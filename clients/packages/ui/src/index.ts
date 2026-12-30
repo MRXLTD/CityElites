@@ -22,7 +22,7 @@ export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { Card, type CardProps } from './components/Card';
 export { Avatar, ProfileSquare, type AvatarProps } from './components/Avatar';
 export { ListRow, RowLines, type ListRowProps } from './components/ListRow';
-export { Skeleton } from './components/Skeleton';
+export { Skeleton, SkeletonBubbles, SkeletonCard, SkeletonConversations, SkeletonDetail, SkeletonFields, SkeletonForm, SkeletonProfile, SkeletonRows, SkeletonText, SkeletonTiles } from './components/Skeleton';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState';
 export { MemberPass, type MemberPassProps } from './components/MemberPass';
 export { CardFinishPicker, type CardFinishGroup } from './components/CardFinishPicker';

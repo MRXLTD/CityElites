@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from '../rewards';
-import { Banner, Button, Column, Columns, DateField, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
+import { Banner, Button, Column, Columns, DateField, Icon, PageHeader, Switch, TextArea, TextField, cx, SkeletonForm } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { InstantBook, InstantFor } from './InstantBook';
@@ -38,7 +38,12 @@ function Group({ title, children }: { title?: string; children: React.ReactNode 
 export function BuilderScreen({ onBack, onPublished, from }: { onBack: () => void; onPublished: (code: string) => void; from?: string }) {
   const options = useHouseOptions();
   const source = useHouseInvitation(from ?? '', !!from);
-  if (options.isPending || (from && source.isPending)) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
+  if (options.isPending || (from && source.isPending)) return (
+    <div className="mx-auto max-w-6xl pb-10">
+      <PageHeader eyebrow={t('builder.eyebrow')} title={t(from ? 'builder.repeatTitle' : 'builder.title')} onBack={onBack} backLabel={t('common.back')} />
+      <div className="px-5 md:px-8"><SkeletonForm left={[1, 2]} right={[1, 2, 1]} /></div>
+    </div>
+  );
   if (options.isError) return <div className="p-5"><Banner>{errorMessage(options.error)}</Banner></div>;
   return <Builder options={options.data} source={source.data} onBack={onBack} onPublished={onPublished} />;
 }

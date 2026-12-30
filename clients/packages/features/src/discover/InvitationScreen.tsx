@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Column, Columns, Cover, Icon, Pill, QuietLink, Sheet, Skeleton, TextArea, useToast, useWide } from '@collabhub/ui';
+import { Banner, Button, Card, Column, Columns, Cover, Icon, Pill, QuietLink, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
@@ -55,7 +55,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
     </Sheet>
   );
 
-  if (query.isPending) return wrap(t('app.loading'), <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>);
+  if (query.isPending) return wrap(t('app.loading'), <div className="pt-5"><SkeletonDetail /></div>);
   if (query.isError) return wrap(t('app.loading'), <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>);
 
   const inv = query.data;
@@ -176,7 +176,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
                       setSlotId(s.id);
                       setParty(1);
                     }}
-                    className="rounded-md bg-transparent px-4 py-3 text-left font-display text-sm text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-50 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                    className="rounded-md ch-chip px-4 py-3 text-left font-display text-sm outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-50"
                   >
                     <span className="block">{s.tonight ? `${t('invitation.tonight')} · ${formatTime(s.starts_at)}` : formatSlot(s.starts_at, s.any_time)}</span>
                     <span className="block text-xs font-medium opacity-80">
@@ -204,7 +204,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
                     type="button"
                     aria-pressed={party === n}
                     onClick={() => setParty(n)}
-                    className="size-10 rounded-round bg-transparent font-display text-base text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                    className="size-10 rounded-round ch-chip font-display text-base outline-focus focus-visible:outline-2"
                   >
                     {n - 1}
                   </button>
@@ -222,7 +222,7 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
                       type="button"
                       aria-pressed={locationId === l.id}
                       onClick={() => setLocationId(l.id)}
-                      className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                      className="ch-caps rounded-control ch-chip px-4 py-2.5 text-xs outline-focus focus-visible:outline-2"
                     >
                       {l.label}
                     </button>

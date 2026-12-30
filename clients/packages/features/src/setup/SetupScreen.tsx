@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Banner, Button, Card, DateField, Icon, ListRow, QuietLink, Skeleton, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, DateField, Icon, ListRow, QuietLink, TextField, SkeletonFields } from '@collabhub/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
@@ -64,7 +64,7 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
           <AuthHeading title={t(title)}>{t(body)}</AuthHeading>
         </div>
         {account.isError ? <Banner>{errorMessage(account.error)}</Banner> : null}
-        {account.data && step ? <Step key={step} step={step} account={account.data} last={open.length === 1} /> : <Skeleton className="h-48 rounded-lg" />}
+        {account.data && step ? <Step key={step} step={step} account={account.data} last={open.length === 1} /> : <SkeletonFields />}
         <div className="flex flex-wrap items-center justify-center gap-x-6">
           <QuietLink disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</QuietLink>
           <QuietLink onClick={() => setWriting(true)}>{t('suspended.support')}</QuietLink>

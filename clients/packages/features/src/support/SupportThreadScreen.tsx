@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, HeaderGlass, Icon, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { Banner, Button, HeaderGlass, Icon, Sheet, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
@@ -73,7 +73,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
 
         <div className="mx-auto w-full max-w-6xl px-4 py-4 md:px-6">
           {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
-          {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
+          {query.isPending ? <SkeletonBubbles /> : null}
           <ul className="flex flex-col gap-3" aria-live="polite">
             {(thread?.messages ?? []).map((m, i, all) => (
               <Bubble

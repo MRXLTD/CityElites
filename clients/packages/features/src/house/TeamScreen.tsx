@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Columns, Icon, ListRow, PageHeader, Pill, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Columns, Icon, ListRow, PageHeader, Pill, Sheet, TextField, useToast, SkeletonRows } from '@collabhub/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
@@ -42,7 +42,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
       />
       <div className="flex flex-col gap-6 px-5 md:px-8">
         <p className="max-w-2xl text-fg-muted">{t(several ? 'team.body' : 'team.bodyOne')}</p>
-        {team.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
+        {team.isPending ? <SkeletonRows count={3} title /> : null}
         {team.isError ? <Banner>{errorMessage(team.error)}</Banner> : null}
 
         <Columns>

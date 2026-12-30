@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, ListRow, PageHeader, Pill, Sheet, cx, useToast, SkeletonRows } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, money } from '../format';
@@ -53,7 +53,7 @@ export function PlanScreen({ onBack, paid, changed, onReturned }: { onBack: () =
     <div className="mx-auto max-w-6xl pb-12">
       <PageHeader eyebrow={me.data?.display_name} title={t('plan.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-8 px-5 md:px-8">
-        {plan.isPending || refresh.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
+        {plan.isPending || refresh.isPending ? <><SkeletonRows count={1} title /><SkeletonRows count={5} title /></> : null}
         {plan.isError ? <Banner>{errorMessage(plan.error)}</Banner> : null}
         {plan.data && !refresh.isPending ? <Ours d={plan.data} /> : null}
       </div>

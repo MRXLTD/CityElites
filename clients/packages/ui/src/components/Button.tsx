@@ -11,7 +11,7 @@ const button = cva(
       variant: {
         /** Not yet usable: solid, a darker shade of the accent (never see-through). */
         primary: 'bg-action-gradient text-action-fg shadow-glow disabled:shadow-none disabled:brightness-50',
-        secondary: 'bg-transparent text-fg ring-1 ring-inset ring-border-strong hover:ring-accent disabled:text-fg-muted',
+        secondary: 'bg-transparent text-fg ring-1 ring-inset ring-border-strong hover:ring-action disabled:text-fg-muted',
         quiet: 'bg-surface-raised text-fg disabled:text-fg-muted',
       },
       size: {

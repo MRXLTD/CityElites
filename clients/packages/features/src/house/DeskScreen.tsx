@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, Statement, TileRow, Tiles, WideTile, cx } from '@collabhub/ui';
+import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Statement, TileRow, Tiles, WideTile, cx, SkeletonTiles } from '@collabhub/ui';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { HomeActions } from '../shell/HomeActions';
@@ -34,7 +34,12 @@ export function DeskScreen({
 }) {
   const desk = useDesk();
   const me = useMe();
-  if (desk.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
+  if (desk.isPending) return (
+    <div className="mx-auto max-w-6xl pb-10">
+      <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: me.data?.display_name ?? '' })} actions={<HomeActions onBell={onBell} onProfile={onProfile} />} />
+      <div className="px-5 md:px-8"><SkeletonTiles /></div>
+    </div>
+  );
   if (desk.isError) return <div className="p-5"><Banner>{errorMessage(desk.error)}</Banner></div>;
   const d = desk.data;
   const i = d.insights;

@@ -134,7 +134,7 @@ struct SetupScreen: View {
             case .contact: ContactStep(account: account, last: last, changed: changed)
             }
         } else if step != nil, failure == nil {
-            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+            LoadingForm([2])
         }
     }
 
@@ -629,7 +629,7 @@ private struct LocationStep: View {
     @ViewBuilder
     private var results: some View {
         if search.isLooking {
-            ProgressView().frame(maxWidth: .infinity)
+            LoadingRows(3)
         } else if let found = search.results {
             if found.isEmpty {
                 Text("No matching address. Try the street and city.").font(.subheadline).foregroundStyle(theme.fgMuted)

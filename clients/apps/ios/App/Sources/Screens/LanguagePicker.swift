@@ -49,8 +49,7 @@ struct LanguagePicker: View {
         .padding(.leading, 14)
         .padding(.trailing, 8)
         .frame(height: 36)
-        .foregroundStyle(theme.actionFg)
-        .background(theme.action, in: TokenShape(theme.radius.pill))
+        .choiceGlass(TokenShape(theme.radius.pill), on: true)
     }
 }
 

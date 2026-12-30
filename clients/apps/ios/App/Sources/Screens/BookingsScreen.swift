@@ -78,7 +78,7 @@ struct BookingsScreen: View {
                         }
                     }
                 } else if page != scope || failure == nil {
-                    ProgressView().padding(.top, 40)
+                    LoadingCards()
                 }
             }
             .frame(maxWidth: .infinity)

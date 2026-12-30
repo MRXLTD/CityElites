@@ -148,7 +148,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
                         0{i + 1}
                       </span>
                       {t(`site.nav.${p.key}`)}
-                      <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-1.5 h-0.5 origin-left bg-accent transition-transform transition-base', here ? 'ch-site-here scale-x-100' : 'scale-x-0 group-hover:scale-x-50')} />
+                      <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-1.5 h-0.5 origin-left bg-action transition-transform transition-base', here ? 'ch-site-here scale-x-100' : 'scale-x-0 group-hover:scale-x-50')} />
                     </SiteLink>
                   </li>
                 );

@@ -66,7 +66,7 @@ public struct CodeField: View {
             .background(theme.surface, in: TokenShape(theme.radius.md))
             .overlay {
                 TokenShape(theme.radius.md)
-                    .strokeBorder(active ? theme.accent : (shakes > 0 && code.isEmpty ? theme.negative : theme.border), lineWidth: active ? 2 : 1)
+                    .strokeBorder(active ? theme.action : (shakes > 0 && code.isEmpty ? theme.negative : theme.border), lineWidth: active ? 2 : 1)
             }
     }
 }

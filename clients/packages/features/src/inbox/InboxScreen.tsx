@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Card, EmptyState, FilterChips, PageHeader, RedCount, Skeleton, cx } from '@collabhub/ui';
+import { Avatar, Banner, Card, EmptyState, FilterChips, PageHeader, RedCount, cx, SkeletonConversations } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatWhen } from '../format';
@@ -25,7 +25,7 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
         tabs={all.length ? <FilterChips label={t('inbox.filter')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`inbox.filters.${f}`) }))} /> : undefined}
       />
       <div className="flex flex-col gap-3 px-5 pt-4 md:px-8">
-        {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
+        {query.isPending ? <SkeletonConversations /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {rows.length ? (
           <ul className="grid gap-3 lg:grid-cols-2 lg:gap-4">

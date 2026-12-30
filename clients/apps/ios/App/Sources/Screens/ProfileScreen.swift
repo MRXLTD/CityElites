@@ -223,7 +223,7 @@ struct ProfileScreen: View {
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
-                ProgressView().padding(.top, 60)
+                LoadingProfile(room: ProfileCover.room(width))
             }
         }
         .topGlass()

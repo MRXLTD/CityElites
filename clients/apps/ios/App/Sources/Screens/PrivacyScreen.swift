@@ -77,7 +77,7 @@ struct PrivacyScreen: View {
                         .listRowBackground(theme.surface)
                 }
             } else if errors["devices"] == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(theme.surface)
+                LoadingLines(2).listRowBackground(theme.surface)
             }
             message("devices")
         } header: {
@@ -122,7 +122,7 @@ struct PrivacyScreen: View {
                 }
                 ForEach(blocked) { member in blockedRow(member) }
             } else if errors["blocked"] == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(theme.surface)
+                LoadingLines(2).listRowBackground(theme.surface)
             }
             message("blocked")
         } header: {

@@ -229,7 +229,7 @@ struct LoginScreen: View {
 
     private func heading(_ title: String, _ lead: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            LogoMark(crown: theme.accent, bar: theme.fg)
+            LogoMark(crown: theme.action, bar: theme.fg)
                 .frame(height: 30)
                 .padding(.bottom, 4)
             LoginHeading(title: title, lead: lead)

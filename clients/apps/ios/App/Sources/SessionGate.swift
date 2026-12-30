@@ -20,10 +20,8 @@ struct SessionGate: View {
         switch session.state {
         case .preview: return preview
         case .starting:
-            return ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(theme.bg)
-                .boxed()
+            // Seen only when the server is slow: the splash covers the first second.
+            return LoadingHome().boxed()
         case .signedOut: return LoginScreen().boxed()
         case let .offline(message): return OfflineScreen(message: message).boxed()
         case let .signedIn(me): return Self.first(for: me)

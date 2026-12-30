@@ -62,8 +62,9 @@
   /* Denser than plain glass, so the colour can be read on a bright photo in light mode. */
   --ch-glass-fill: color-mix(in srgb, var(--ch-color-surface) 60%, var(--ch-color-surface-glass));
   color: var(--ch-tone);
-  background-image: linear-gradient(color-mix(in srgb, var(--ch-tone) 14%, transparent), color-mix(in srgb, var(--ch-tone) 14%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-tone) 45%, transparent);
+  --ch-tone-edge: var(--ch-tone);
+  background-image: linear-gradient(color-mix(in srgb, var(--ch-tone-edge) 14%, transparent), color-mix(in srgb, var(--ch-tone-edge) 14%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-tone-edge) 45%, transparent);
 }
 /* With `glass`: the sticky menus (top bars, tab bar, rail, sidebar). */
 @utility glass-bar { --ch-glass-fill: var(--ch-color-surface-bar); }
@@ -148,6 +149,38 @@
   .ch-columns > :only-child, .ch-column-across { grid-column: 1 / -1; }
 }
 @media (min-width: 72rem) { .ch-sheet-wide { max-width: 68rem; } }
+/* Whatever is chosen is the accent on dark glass, never a solid block of it: the open part of a
+   slider of tabs, a menu's page, a pill (user decision 2026-12-30). Buttons and ticks stay solid.
+   Lime words are black in light mode, so there the glass and its edge carry the colour. */
+.ch-thumb[data-state='on'], .ch-menu-on { background: var(--ch-color-bg); color: var(--ch-color-accent); box-shadow: inset 0 0 0 1px var(--ch-color-border-strong); }
+.ch-menu-on { background: color-mix(in srgb, var(--ch-color-fg) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-fg) 8%, transparent); }
+[data-scheme='light'] :is(.ch-thumb[data-state='on'], .ch-menu-on) { background: color-mix(in srgb, var(--ch-color-action) 30%, var(--ch-color-surface)); box-shadow: inset 0 0 0 1px var(--ch-color-action); }
+[data-scheme='light'] .glass-tone-accent { --ch-tone-edge: var(--ch-color-action); }
+/* Something to choose, as a pill or a small card of glass: a light from above, no blur (nothing passes behind it). */
+.ch-chip {
+  color: var(--ch-color-fg);
+  background: linear-gradient(color-mix(in srgb, var(--ch-color-fg) 8%, transparent), transparent 85%), color-mix(in srgb, var(--ch-color-surface) 85%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ch-color-border), inset 0 1px 0 color-mix(in srgb, var(--ch-color-fg) 12%, transparent);
+}
+[data-scheme='light'] .ch-chip { background: linear-gradient(var(--ch-color-surface), color-mix(in srgb, var(--ch-color-surface) 55%, transparent)); box-shadow: inset 0 0 0 1px var(--ch-color-border-strong); }
+.ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']) {
+  color: var(--ch-color-accent);
+  background: linear-gradient(color-mix(in srgb, var(--ch-color-action) 18%, transparent), color-mix(in srgb, var(--ch-color-action) 7%, transparent)), color-mix(in srgb, var(--ch-color-surface) 85%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-action) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ch-color-action) 30%, transparent);
+}
+[data-scheme='light'] .ch-chip:is([aria-pressed='true'], [aria-checked='true'], [data-state='on']) {
+  background: linear-gradient(color-mix(in srgb, var(--ch-color-action) 45%, transparent), color-mix(in srgb, var(--ch-color-action) 22%, transparent)), var(--ch-color-surface);
+  box-shadow: inset 0 0 0 1px var(--ch-color-action);
+}
+/* What is still loading: grey, with a light that passes over it (Skeleton.tsx; user decision 2026-12-30). */
+.ch-bone { position: relative; overflow: hidden; }
+.ch-bone::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ch-color-fg) 9%, transparent) 50%, transparent);
+  animation: ch-sheen 1.7s ease-in-out infinite;
+}
+@keyframes ch-sheen { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .ch-bone::after { animation: none; } }
 /* A date's fields: beside each other as long as each has room to be read. */
 .ch-fields { display: grid; gap: 0.75rem; }
 @media (min-width: 48rem) { .ch-fields { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } }
@@ -304,6 +337,7 @@
 /* The Club's tile: six faces, whole, scattered over its right half. */
 .ch-club-tile { min-height: 9.5rem; }
 .ch-club-detail { max-width: 9rem; }
+@media (min-width: 64rem) { .ch-club-detail { max-width: none; white-space: nowrap; } }
 .ch-faces { position: absolute; inset: 0 0 0 auto; width: 11.5rem; }
 .ch-faces > img { position: absolute; translate: -50% -50%; border-radius: 9999px; object-fit: cover; box-shadow: 0 0 0 1px var(--ch-color-border); }
 .ch-faces > :nth-child(1) { left: 49%; top: 34%; width: 4.25rem; height: 4.25rem; }
@@ -324,12 +358,10 @@
 .ch-peek { max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black, transparent 90%); mask-image: linear-gradient(to bottom, black, transparent 90%); }
 /* The Club's photos, and the City Elites' own row above them: one after another
    on phones and tablets, three side by side on a desktop (the fourth peeks in). */
-.ch-portrait { aspect-ratio: 3 / 4; }
+.ch-portrait, .ch-portrait-feature { aspect-ratio: 1; }
 .ch-portrait > img, .ch-portrait-feature > img { object-position: 50% 15%; }
-.ch-portrait-feature { aspect-ratio: 4 / 5; }
 .ch-elite-row > li { flex: 0 0 16rem; scroll-snap-align: start; }
 @media (min-width: 64rem) {
-  .ch-portrait-feature { aspect-ratio: 8 / 7; }
   .ch-elite-row > li { flex-basis: calc((100% - 2rem) / 3); }
   .ch-elite-row > li:nth-last-child(n + 4), .ch-elite-row > li:nth-last-child(n + 4) ~ li { flex-basis: calc((100% - 3rem) / 3.25); }
 }
@@ -549,7 +581,7 @@
 .ch-mark { display: inline-block; flex-shrink: 0; height: 1em; aspect-ratio: 653 / 436; }
 /* The crown as tall as the capitals (Plus Jakarta Sans cap height 745/1000), its bar on the baseline (the Wordmark aligns by baseline). */
 .ch-mark-cap { height: 0.745em; }
-.ch-mark-crown { fill: var(--ch-color-accent); }
+.ch-mark-crown { fill: var(--ch-color-action); }
 .ch-mark-bar { fill: var(--ch-color-fg); }
 /* The button in the website's menu bar; narrower only on the smallest phones, beside the logo. */
 .ch-site-button { padding-inline: clamp(1.25rem, 37.5vw - 6.25rem, 2.25rem); }

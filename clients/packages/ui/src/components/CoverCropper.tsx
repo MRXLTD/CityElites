@@ -164,7 +164,7 @@ export function CoverCropper({ src, aspect = 16 / 9, start, square, onChange, on
               : { opacity: 0 }
           }
         />
-        <div className={cx('pointer-events-none absolute inset-0 rounded-lg', square ? 'border-2 border-accent' : 'ring-1 ring-inset ring-border-strong')} />
+        <div className={cx('pointer-events-none absolute inset-0 rounded-lg', square ? 'border-2 border-action' : 'ring-1 ring-inset ring-border-strong')} />
       </div>
       <input
         type="range"

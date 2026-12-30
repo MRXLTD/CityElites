@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, Skeleton, useGlide, ViewSwitch, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, SkeletonCard, useGlide, ViewSwitch, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm } from '../format';
@@ -223,7 +223,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
             </section>
           ) : null}
           <div ref={cards} className={`relative grid px-5 md:px-8 lg:px-0 ${grid ? 'grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-2 xl:grid-cols-3' : 'gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'}`}>
-            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className={`rounded-lg ch-card-photo`} />) : null}
+            {query.isPending ? [0, 1, 2, 3].map((i) => <SkeletonCard key={i} small={grid} />) : null}
             {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
             {items.map(({ inv, km }) => <InvitationCard key={inv.id} shape={grid ? 'small' : 'large'} inv={inv} km={km} onOpen={() => onOpen(inv.code)} />)}
           </div>

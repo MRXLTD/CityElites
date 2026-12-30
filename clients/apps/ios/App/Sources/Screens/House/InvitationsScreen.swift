@@ -70,7 +70,7 @@ struct InvitationsScreen: View {
                         }
                     }
                 } else if page != scope || failure == nil {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    LoadingCards(6, small: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -135,7 +135,7 @@ struct HouseInvitationScreen: View {
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
-                ProgressView().padding(.top, 60)
+                LoadingDetail()
             }
         }
         .topGlass()

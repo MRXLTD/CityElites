@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Button, Card, CardTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, Tiles } from '@collabhub/ui';
+import { Button, Card, CardTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, SkeletonTiles, Tiles } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
 import { useCard } from '../card/queries';
 import { InvitationCard } from '../discover/InvitationCard';
@@ -75,8 +75,9 @@ export function HomeScreen({
             <ListRow title={t('home.languages')} subtitle={t('home.languagesBody')} leading={<Icon name="globe" className="text-accent" />} trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />} onClick={onAccount} />
           </Card>
         ) : null}
+        {upcoming.isPending ? <SkeletonTiles /> : (
         <Tiles>
-          {upcoming.isPending || (!next && invitations.isPending) ? <Skeleton className="ch-tile-hero rounded-lg" /> : null}
+          {!next && invitations.isPending ? <Skeleton className="ch-tile-hero rounded-lg" /> : null}
           {next ? (
             <PhotoTile
               size="hero"
@@ -108,6 +109,7 @@ export function HomeScreen({
           <NumberTile wide icon="calendar" value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
           <NumberTile wide icon="check" value={count(past)} label={t('home.statCompleted')} onClick={() => onBookings('past')} />
         </Tiles>
+        )}
 
         {others.length ? (
           <section className="flex flex-col gap-4">

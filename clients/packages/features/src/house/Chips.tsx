@@ -8,7 +8,7 @@ export function Chips<T extends string | number>({ items, selected, onToggle }: 
           type="button"
           aria-pressed={selected.includes(it.value)}
           onClick={() => onToggle(it.value)}
-          className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+          className="ch-caps rounded-control ch-chip px-4 py-2.5 text-xs outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40"
         >
           {it.label}
         </button>

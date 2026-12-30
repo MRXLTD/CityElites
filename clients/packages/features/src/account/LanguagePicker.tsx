@@ -8,7 +8,7 @@ export function LanguagePicker({ languages, chosen, max, onChange }: { languages
       {chosen.map((code) => {
         const name = languages.find((l) => l.code === code)?.name;
         return name ? (
-          <span key={code} className="ch-caps inline-flex h-9 items-center gap-1 rounded-pill bg-action-gradient pl-3.5 pr-2 text-xs text-action-fg">
+          <span key={code} data-state="on" className="ch-chip ch-caps inline-flex h-9 items-center gap-1 rounded-pill pl-3.5 pr-2 text-xs">
             {name}
             <button type="button" aria-label={t('account.nicheRemove', { name })} onClick={() => onChange(chosen.filter((c) => c !== code))} className="flex size-5 items-center justify-center rounded-round outline-focus hover:bg-bg/20 focus-visible:outline-2">
               <Icon name="close" size="sm" />

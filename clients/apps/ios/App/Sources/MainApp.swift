@@ -82,7 +82,7 @@ struct SplashView: View {
             RadialGradient(colors: [Color.white.opacity(0.12), .clear], center: UnitPoint(x: 1, y: 0), startRadius: 0, endRadius: 460)
             RadialGradient(colors: [theme.action.opacity(0.22), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 420)
             VStack(spacing: 22) {
-                LogoMark(crown: theme.accent, bar: .white)
+                LogoMark(crown: theme.action, bar: .white)
                     .frame(height: 64)
             Group {
                 if let cut {
@@ -179,6 +179,8 @@ enum LaunchOptions {
     /// `-screenshot.slidesIn YES`: a page of Me is opened from Me, as a tap does, instead of being
     /// there from the start: a header made during that slide can differ. A short page moves up too.
     static var slidesIn: Bool { UserDefaults.standard.bool(forKey: "screenshot.slidesIn") }
+    /// `-screenshot.loading creator|brand|start`: nothing is ever answered, so a page shows its placeholders.
+    static var loading: String? { UserDefaults.standard.string(forKey: "screenshot.loading") }
     /// `-screenshot.notifications YES`: what the bell on Home opens.
     static var showsNotifications: Bool { UserDefaults.standard.bool(forKey: "screenshot.notifications") }
     /// The journeys: `-journey.scan <text>` hands the scanner a picture of a

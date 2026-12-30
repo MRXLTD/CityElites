@@ -30,10 +30,7 @@ function Pills<T extends string | number>({ label, value, options, onChange }: {
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx(
-            'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
-            value === o.value ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
-          )}
+          className="ch-chip ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2"
         >
           {o.label}
         </button>
@@ -272,7 +269,7 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
         {club.isError ? <Banner>{errorMessage(club.error)}</Banner> : null}
         {club.isPending ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
               <Skeleton key={i} className="ch-portrait rounded-lg" />
             ))}
           </div>

@@ -112,7 +112,7 @@ private struct QuestionCard<Content: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.accent, lineWidth: 1) }
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.action, lineWidth: 1) }
     }
 }
 

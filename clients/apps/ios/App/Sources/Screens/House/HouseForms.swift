@@ -24,9 +24,7 @@ struct ChoicePill: View {
                 .controlLabel(size: 11)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .foregroundStyle(on ? theme.actionFg : theme.fg)
-                .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
-                .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
+                .choiceGlass(TokenShape(theme.radius.control), on: on)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -70,8 +68,7 @@ struct NichePicker: View {
                         .padding(.leading, 12)
                         .padding(.trailing, 6)
                         .padding(.vertical, 5)
-                        .foregroundStyle(theme.actionFg)
-                        .background(theme.action, in: TokenShape(theme.radius.pill))
+                        .choiceGlass(TokenShape(theme.radius.pill), on: true)
                     }
                 }
             }

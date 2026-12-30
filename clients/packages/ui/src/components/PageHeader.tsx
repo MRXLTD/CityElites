@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref 
 import { cx } from '../cx';
 import { HeaderGlass } from './HeaderGlass';
 import { Icon } from './Icon';
+import { Skeleton } from './Skeleton';
 import { RedCount } from './RedCount';
 
 export interface PageHeaderProps {
+  /** The title is not known yet: a grey line stands in its place, `title` is for screen readers. */
+  loading?: boolean;
   title: string;
   subtitle?: string;
   /** A short accent line above the title, for example the brand or section. */
@@ -88,7 +91,7 @@ export function ClockGlass({ shown, ref }: { shown?: boolean; ref?: Ref<HTMLDivE
   );
 }
 
-function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, tabs, hero, bar = true }: PageHeaderProps) {
+function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, tabs, hero, bar = true, loading }: PageHeaderProps) {
   const start = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
@@ -206,7 +209,7 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
               ) : null}
             </div>
             <span aria-hidden="true" className={cx('h-5 w-px bg-border-strong transition-opacity transition-base max-md:hidden', scrolled && onBack ? 'opacity-100' : 'opacity-0')} />
-            <p aria-hidden="true" className={cx('pointer-events-none min-w-0 truncate text-center font-display ch-head text-lg tracking-tight text-fg transition-opacity transition-base md:flex-1 md:text-left', scrolled ? 'opacity-100' : 'opacity-0')}>
+            <p aria-hidden="true" className={cx('pointer-events-none min-w-0 truncate text-center font-display ch-head text-lg tracking-tight text-fg transition-opacity transition-base md:flex-1 md:text-left', scrolled && !loading ? 'opacity-100' : 'opacity-0')}>
               {title}
             </p>
             <div className="ch-top-buttons flex min-w-max flex-1 items-center justify-end gap-2 md:flex-none">{actions}</div>
@@ -216,7 +219,14 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
           <>
             <div aria-hidden="true" className="h-1" />
             {eyebrow ? <p className="ch-caps px-5 pb-2 text-xs text-accent md:px-8">{eyebrow}</p> : null}
-            <h1 ref={name as Ref<HTMLHeadingElement>} className="px-5 font-display text-4xl ch-head leading-tight tracking-tight text-fg md:px-8 md:text-5xl">{title}</h1>
+            <h1 ref={name as Ref<HTMLHeadingElement>} className="px-5 font-display text-4xl ch-head leading-tight tracking-tight text-fg md:px-8 md:text-5xl">
+              {loading ? (
+                <>
+                  <span className="sr-only">{title}</span>
+                  <Skeleton className="my-1 h-9 w-3/5 max-w-lg rounded-pill md:h-13" />
+                </>
+              ) : title}
+            </h1>
             {subtitle ? <p className="px-5 pt-2 text-base text-fg-muted md:px-8">{subtitle}</p> : null}
             <div aria-hidden="true" className="h-5" />
           </>
@@ -288,7 +298,7 @@ export function BarButton({ icon, label, onClick, badge, count = 0, accent }: { 
       )}
     >
       <Icon name={icon} size="lg" />
-      {badge ? <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-round bg-accent ring-2 ring-bg" /> : null}
+      {badge ? <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-round bg-action ring-2 ring-bg" /> : null}
       {count > 0 ? <RedCount count={count} className="absolute -right-1 -top-1" /> : null}
     </button>
   );

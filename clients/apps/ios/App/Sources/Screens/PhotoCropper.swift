@@ -212,9 +212,9 @@ struct PhotoCropper: View {
     @ViewBuilder
     private var outline: some View {
         if frame == .profile {
-            TokenShape(theme.radius.lg).strokeBorder(theme.accent, lineWidth: 2)
+            TokenShape(theme.radius.lg).strokeBorder(theme.action, lineWidth: 2)
         } else {
-            Rectangle().strokeBorder(theme.accent, lineWidth: 1)
+            Rectangle().strokeBorder(theme.action, lineWidth: 1)
         }
     }
 

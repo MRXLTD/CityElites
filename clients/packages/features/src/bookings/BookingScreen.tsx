@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, PageHeader, Pill, Sheet, TextArea, useToast, SkeletonDetail } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
@@ -26,7 +26,12 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const [sendingBack, setSendingBack] = useState(false);
   const [changes, setChanges] = useState('');
 
-  if (query.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
+  if (query.isPending) return (
+    <div className="mx-auto max-w-6xl pb-10">
+      <PageHeader loading title={t('app.loading')} onBack={onBack} backLabel={t('common.back')} />
+      <div className="px-5 md:px-8"><SkeletonDetail /></div>
+    </div>
+  );
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
 
   const c = query.data;

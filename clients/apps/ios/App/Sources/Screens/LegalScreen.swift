@@ -21,7 +21,7 @@ struct LegalScreen: View {
                 } else if let failure {
                     FormMessage(failure)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
+                    LoadingText()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

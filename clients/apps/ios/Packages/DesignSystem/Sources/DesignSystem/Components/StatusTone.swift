@@ -27,8 +27,10 @@ extension View {
     func statusGlass(_ tone: StatusTone, theme: Theme, onPhoto: Bool) -> some View {
         let color: Color = tone.color(onPhoto ? theme.dark : theme)
         let plain: Bool = tone == .neutral
-        let tint: Color = onPhoto ? Color.black.opacity(0.4) : color.opacity(plain ? 0.04 : 0.12)
-        let edge: Color = color.opacity(plain ? 0.2 : tone == .bright ? 0.9 : 0.5)
+        // Lime words are black on white: the glass and its edge keep the lime.
+        let light: Color = tone == .accent && !onPhoto ? theme.action : color
+        let tint: Color = onPhoto ? Color.black.opacity(0.4) : light.opacity(plain ? 0.04 : 0.12)
+        let edge: Color = light.opacity(plain ? 0.2 : tone == .bright ? 0.9 : 0.5)
         let shape = TokenShape(theme.radius.pill)
         return self
             .foregroundStyle(color)
