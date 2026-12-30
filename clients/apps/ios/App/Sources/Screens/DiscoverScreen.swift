@@ -216,8 +216,8 @@ struct DiscoverScreen: View {
     }
 
     private static let views: [ViewSwitch<Bool>.Option] = [
-        .init(true, "Grid", systemImage: "square.grid.2x2"),
         .init(false, "List", systemImage: "rectangle.grid.1x2"),
+        .init(true, "Grid", systemImage: "square.grid.2x2"),
     ]
 
     private var isGrid: Bool { pickedGrid ?? (session.me?.discoverView == "grid") }

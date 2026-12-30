@@ -11,6 +11,10 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## On the website since 0.19.0
+
+- Discover: the list button stands before the grid button, as the list is what everybody starts with. On the iPhone with the next build.
+
 ## 0.19.0
 
 New

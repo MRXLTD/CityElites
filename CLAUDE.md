@@ -180,6 +180,7 @@ spec is not in the repo: ask the user.
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
   Small ways out (Log out, Leave, Report) stand in the middle with a small arrow, all alike
   (U 2026-12-30: web `QuietLink`, iOS `QuietLabel`).
+- **In a row of choices the default stands first (U 2026-12-30)**: what is marked when a page opens is never the second.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
   tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
 - **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, in
@@ -608,7 +609,7 @@ spec is not in the repo: ask the user.
 
 ## Brand and creator pages
 
-- **Discover** has a grid and a list button beside its title (U 2026-12-30): tall cards side by side or large ones, `discover_view`, kept with the account. Cards glide to their places in a new order, never jump (U; web
+- **Discover** has a list and a grid button beside its title (U 2026-12-30; list first, it is the default): large cards or tall ones side by side, `discover_view`, kept with the account. Cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small

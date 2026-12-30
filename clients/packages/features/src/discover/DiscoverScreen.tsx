@@ -167,8 +167,8 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
               value={view}
               onValueChange={pickView}
               options={[
-                { value: 'grid', label: t('discover.viewGrid'), icon: 'grid' },
                 { value: 'list', label: t('discover.viewList'), icon: 'rows' },
+                { value: 'grid', label: t('discover.viewGrid'), icon: 'grid' },
               ]}
             />
           </div>
