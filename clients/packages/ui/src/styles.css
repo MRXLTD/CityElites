@@ -163,7 +163,9 @@
 .ch-thumb[data-state='on'] { background: var(--ch-color-bg); box-shadow: 0 1px 4px rgb(0 0 0 / 0.18); }
 /* How far it is to the next status: it always begins, however little there is. */
 .ch-way { height: 0.375rem; overflow: hidden; background: color-mix(in srgb, var(--ch-color-fg) 14%, transparent); }
-.ch-way > span { display: block; height: 100%; min-width: 0.375rem; width: var(--ch-way); }
+.ch-chat-photo { display: block; min-width: 6rem; max-width: min(18rem, 78%); max-height: 22rem; object-fit: cover; }
+.ch-held-photo { display: block; min-width: 4rem; max-width: 12rem; height: 7rem; object-fit: cover; }
+.ch-way > span { display: block; height: 100%; width: var(--ch-way); }
 .ch-count { background: color-mix(in srgb, var(--ch-color-fg) 88%, transparent); color: var(--ch-color-bg); }
 /* A name inside a line that leads somewhere of its own: easier to hit than its letters are high. */
 .ch-name-link { position: relative; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; }

@@ -4,7 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
+import { HeldAttachment } from '../inbox/HeldAttachment';
 import { Bubble } from '../inbox/ThreadScreen';
+import { useStaysAtEnd } from '../inbox/useStaysAtEnd';
 import { SupportAvatar } from './SupportAvatar';
 import { useCloseTicket, useSupportReply, useSupportThread } from './queries';
 
@@ -23,6 +25,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
   const [confirming, setConfirming] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  useStaysAtEnd(end);
   const thread = query.data;
   const qc = useQueryClient();
   const lastId = thread?.messages[thread.messages.length - 1]?.id;
@@ -93,12 +96,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
       <div className="mx-auto w-full max-w-6xl px-3 pb-4 md:px-4">
         {reply.isError ? <Banner className="mb-2">{errorMessage(reply.error)}</Banner> : null}
         {attachment ? (
-          <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-2 text-sm ring-1 ring-border">
-            <span className="min-w-0 truncate">{t('inbox.attached')}: {attachment.name}</span>
-            <button type="button" onClick={() => setAttachment(null)} aria-label={t('inbox.removeAttachment')} className="text-fg-muted outline-focus focus-visible:outline-2">
-              <Icon name="close" size="sm" />
-            </button>
-          </div>
+          <HeldAttachment className="mb-2" file={attachment} name={attachment.name} onRemove={() => setAttachment(null)} />
         ) : null}
         {thread && !thread.open ? (
           <p className="px-6 pt-2 pb-6 text-center text-sm text-fg-muted">{closedLine}</p>

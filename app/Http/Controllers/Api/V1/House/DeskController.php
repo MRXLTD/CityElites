@@ -32,7 +32,7 @@ class DeskController extends Controller
      * arrivals (`coming`, the soonest first), deliveries to approve; how the
      * brand is doing, and a few faces from the Club (`club_faces`).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -84,7 +84,7 @@ class DeskController extends Controller
     }
 
     /**
-     * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}
+     * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}
      */
     private function insights(BrandProfile $brand): array
     {
@@ -109,6 +109,7 @@ class DeskController extends Controller
             'code' => (string) $offers[$id]->code,
             'title' => (string) $offers[$id]->displayName(),
             'cover_url' => $offers[$id]->imageUrls()[0] ?? null,
+            'images' => array_map(strval(...), array_values($offers[$id]->imageUrls())),
             'requests' => (int) $n,
         ])->values()->all();
 

@@ -1,4 +1,5 @@
 import { t } from '@collabhub/i18n';
+import { formatDay } from '../format';
 
 /** Seven days, 1 = Monday; `opens` null = closed that day. The whole week null: nobody has said. */
 export type Week = { day: number; opens: string | null; closes: string | null }[] | null;
@@ -38,17 +39,36 @@ export function usualHours(places: OpenPlace[], brand: Week | undefined, day: st
   return known.find((r): r is Range => !!r);
 }
 
-/** What to know about the chosen places on that day: closed, or open at other hours than the ones that are set. `at`: a fixed time. */
-export function hoursNotices(places: OpenPlace[], brand: Week | undefined, day: string, range: Range | null, at?: string): string[] {
+/** The hours that are set for a day: a range, or `at`, a fixed time. */
+export interface SetHours { day: string; range: Range | null; at?: string }
+
+/** The chosen places that are closed that day (null), or open at other hours than the ones that are set. */
+function others(places: OpenPlace[], brand: Week | undefined, { day, range, at }: SetHours): { place: string; open: Range | null }[] {
   if (!day) return [];
   const usual = hoursOn(brand, day);
   return places.flatMap((p) => {
     const open = hoursOn(p.hours, day);
     if (open === undefined) return [];
-    if (open === null) return [t('editor.closedThatDay', { place: p.label })];
-    const words = t('editor.openThatDay', { place: p.label, from: open.from, until: open.until });
-    if (at) return openAt(minutes(at), open) ? [] : [words];
-    if (!range) return [];
-    return inside(range, open) && (same(open, usual) || same(open, range)) ? [] : [words];
+    const fits = open !== null && (at ? openAt(minutes(at), open) : !range || (inside(range, open) && (same(open, usual) || same(open, range))));
+    return fits ? [] : [{ place: p.label, open }];
   });
+}
+
+/** What to know about the chosen places on one day, beside that day. */
+export const hoursNotices = (places: OpenPlace[], brand: Week | undefined, day: string, range: Range | null, at?: string): string[] =>
+  others(places, brand, { day, range, at }).map(({ place, open }) => (open ? t('editor.openThatDay', { place, ...open }) : t('editor.closedThatDay', { place })));
+
+/** The same about every date, below the places themselves (user decision 2026-12-30): a line for each place and its hours, with the dates. */
+export function placesNotices(places: OpenPlace[], brand: Week | undefined, dates: SetHours[]): string[] {
+  const found = new Map<string, { place: string; open: Range | null; days: string[] }>();
+  for (const d of dates) {
+    for (const { place, open } of others(places, brand, d)) {
+      const key = JSON.stringify([place, open]);
+      const line = found.get(key) ?? { place, open, days: [] };
+      const day = formatDay(`${d.day}T12:00:00`);
+      if (!line.days.includes(day)) line.days.push(day);
+      found.set(key, line);
+    }
+  }
+  return [...found.values()].map(({ place, open, days }) => (open ? t('editor.openOn', { place, ...open, dates: days.join(', ') }) : t('editor.closedOn', { place, dates: days.join(', ') })));
 }

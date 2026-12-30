@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, Card, Column, Columns, Icon, ListRow, PageHeader, Pill, RedCount, TextArea, SkeletonRows } from '@collabhub/ui';
 import { useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
+import { HeldAttachment } from '../inbox/HeldAttachment';
 import { formatWhen } from '../format';
 import { useMe } from '../session';
 import { useSupportName } from './name';
@@ -87,12 +88,7 @@ export function SupportScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
             onChange={(e) => setAttachment(e.target.files?.[0] ?? null)}
           />
           {attachment ? (
-            <div className="flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-2 text-sm ring-1 ring-border">
-              <span className="min-w-0 truncate">{t('inbox.attached')}: {attachment.name}</span>
-              <button type="button" onClick={() => { setAttachment(null); if (picker.current) picker.current.value = ''; }} aria-label={t('inbox.removeAttachment')} className="text-fg-muted outline-focus focus-visible:outline-2">
-                <Icon name="close" size="sm" />
-              </button>
-            </div>
+            <HeldAttachment file={attachment} name={attachment.name} onRemove={() => { setAttachment(null); if (picker.current) picker.current.value = ''; }} />
           ) : (
             <Button type="button" variant="secondary" arrow={false} className="self-start" onClick={() => picker.current?.click()}>
               {t('support.attach')}

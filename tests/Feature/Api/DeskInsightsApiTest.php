@@ -90,6 +90,7 @@ class DeskInsightsApiTest extends TestCase
             ->assertJsonCount(2, 'insights.top_invitations')
             ->assertJsonPath('insights.top_invitations.0.code', $popular->code)
             ->assertJsonPath('insights.top_invitations.0.requests', 3)
+            ->assertJsonIsArray('insights.top_invitations.0.images')
             ->assertJsonPath('insights.top_invitations.1.code', $quiet->code)
             ->assertJsonPath('insights.top_invitations.1.requests', 1);
     }

@@ -55,7 +55,7 @@ export { Marquee, type MarqueeProps } from './components/Marquee';
 export { Accordion, type AccordionItem, type AccordionProps } from './components/Accordion';
 export { FactTile, FactTiles, PersonLine, type FactTileProps } from './components/Facts';
 export { MessageField } from './components/MessageField';
-export { WayBar } from './components/WayBar';
+export { WaySteps } from './components/WaySteps';
 export { FoldRows, type FoldRow } from './components/FoldRows';
 export { StepBars, Stepper } from './components/Stepper';
 export { OfflineNote } from './components/OfflineNote';

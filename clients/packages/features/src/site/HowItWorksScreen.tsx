@@ -2,14 +2,15 @@ import { t } from '@collabhub/i18n';
 import { Accordion, Icon, MemberPass, Pill, QrCode, SegmentedControl, cx } from '@collabhub/ui';
 import { useState } from 'react';
 import { HeroSlider, OPENING_PHOTOS, PhotoBand, Reveal, RuleTitle, photo } from './blocks';
+import { typeIcons } from '../typeIcons';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
 const STEPS = ['1', '2', '3', '4', '5'] as const;
 const WHERE = ['whereApp', 'whereApp', 'whereApp', 'whereBrand', 'whereAfter'] as const;
 const TYPES = [
-  { key: 'review', icon: 'star' },
-  { key: 'ad', icon: 'pencil' },
-  { key: 'attendance', icon: 'ticket' },
+  { key: 'review', icon: typeIcons.review! },
+  { key: 'ad', icon: typeIcons.advertisement! },
+  { key: 'attendance', icon: typeIcons.attendance! },
 ] as const;
 const ROWS = ['Content', 'Approval', 'Done'] as const;
 const REWARDS = [

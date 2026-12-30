@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
+import { typeIcons } from '../typeIcons';
 import { AddressLink, CreateTile, PlaceCard, ReceiveTile, WhatToShow, rewardFits } from '../facts';
 import { formatDay, formatSlot, slotTime, statusLabel, statusTone } from '../format';
 import { SaveButton } from '../house/SaveButton';
@@ -155,12 +156,16 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
   ) : null;
 
   const mine = answered && inv.my_collaboration ? (
+    // What it is at the left with its own icon, how it stands above the way to it (user decision 2026-12-30).
     <Card tone="glass" className="flex items-center justify-between gap-3">
-      <div>
-        <p className="ch-caps text-xs text-fg-muted">{t(inv.my_collaboration.by_brand ? 'invitation.yourInvitation' : 'invitation.yourRequest')}</p>
-        <Pill state={statusTone(inv.my_collaboration.status)} className="mt-2">{statusLabel(inv.my_collaboration.status)}</Pill>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-round bg-surface-raised text-accent"><Icon name={typeIcons[inv.collaboration_type ?? ''] ?? 'mail'} /></span>
+        <p className="font-display text-lg leading-tight">{t(inv.my_collaboration.by_brand ? 'invitation.yourInvitation' : 'invitation.yourRequest')}</p>
       </div>
-      <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.code)}>{t('invitation.viewBooking')}</Button>
+      <div className="flex shrink-0 flex-col items-end gap-2">
+        <Pill state={statusTone(inv.my_collaboration.status)}>{statusLabel(inv.my_collaboration.status)}</Pill>
+        <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.code)}>{t('invitation.viewBooking')}</Button>
+      </div>
     </Card>
   ) : null;
 

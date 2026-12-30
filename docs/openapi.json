@@ -10949,6 +10949,12 @@
                                                                     "null"
                                                                 ]
                                                             },
+                                                            "images": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
                                                             "requests": {
                                                                 "type": "integer"
                                                             }
@@ -10957,6 +10963,7 @@
                                                             "code",
                                                             "title",
                                                             "cover_url",
+                                                            "images",
                                                             "requests"
                                                         ]
                                                     }

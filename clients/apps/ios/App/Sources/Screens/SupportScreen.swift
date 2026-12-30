@@ -270,14 +270,11 @@ struct SupportThreadScreen: View {
             if label {
                 Text(SupportText.name).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             }
+            if let photo = m.photoUrl { AttachmentPhoto(path: photo) }
+            if m.hasWords {
             HStack {
                 if m.mine { Spacer(minLength: 48) }
                 VStack(alignment: .leading, spacing: 8) {
-                    if let photo = m.photoUrl {
-                        AttachmentPhoto(path: photo)
-                            .frame(maxWidth: 240, maxHeight: 280)
-                            .clipShape(TokenShape(theme.radius.md))
-                    }
                     if let file = m.file {
                         Button { Task { await open(file) } } label: {
                             Label(file.name, systemImage: "doc").font(.subheadline).lineLimit(2)
@@ -298,6 +295,7 @@ struct SupportThreadScreen: View {
                     }
                 }
                 if !m.mine { Spacer(minLength: 48) }
+            }
             }
             HStack(spacing: 4) {
                 Text(InboxText.time(m.createdAt))

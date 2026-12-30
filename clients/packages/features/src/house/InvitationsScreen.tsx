@@ -40,15 +40,16 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
           />
         }
       />
-      {/* As large as in Bookings (user decision 2026-12-30). */}
-      <div className="ch-bookings px-5 pt-6 md:px-8">
+      {/* As in Discover, with the next photos beside the cover (user decision 2026-12-30). */}
+      <div className="grid gap-4 px-5 pt-6 md:grid-cols-2 md:px-8 xl:grid-cols-3">
         {query.isPending ? [0, 1, 2, 3].map((i) => <SkeletonCard key={i} />) : null}
         {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (
           <PhotoCard
             key={inv.id}
             shape="large"
-            src={inv.images[0]?.url ?? inv.cover_url}
+            src={inv.cover_url}
+            images={inv.images.map((i) => i.url)}
             {...(inv.status !== 'active' ? { tag: t('invitations.paused'), tagState: 'warning' as const } : inv.counts.requests > 0 ? { tag: countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount') } : {})}
             title={inv.title}
             facts={[

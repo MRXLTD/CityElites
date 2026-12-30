@@ -1,7 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Checkbox, Column, Columns, DateField, Icon, PageHeader, SkeletonForm, StepBars, Stepper, TextArea, TextField, cx, type IconName } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Checkbox, Column, Columns, DateField, Icon, PageHeader, SkeletonForm, StepBars, Stepper, TextArea, TextField, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { NichePicker } from '../account/NichePicker';
+import { typeIcons } from '../typeIcons';
 import { errorMessage } from '../errors';
 import { datesLine, shortCount } from '../format';
 import { PhotoCardTop } from '../photo/PhotoTop';
@@ -12,7 +13,7 @@ import { isTop } from '../standing';
 import { Chips } from './Chips';
 import { ContentEditor, type Piece } from './editor/ContentEditor';
 import { ContentLanguages, Deadline, Part, ReachCard, SwitchCard, WherePicker, fits, type OwnPlace } from './editor/parts';
-import { SlotList, slotMoment, type SlotDraft } from './editor/SlotEditor';
+import { SlotList, slotHours, slotMoment, type SlotDraft } from './editor/SlotEditor';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { InstantFor } from './InstantBook';
 import { StatusChips } from './Perks';
@@ -20,12 +21,7 @@ import type { Places } from './PlacePicker';
 import { useDraftCreators, useHouseInvitation, useHouseOptions, usePublish, useReach, type BuilderBody, type HouseInvitation, type InstantStatus, type MinStatus, type Options, type ReachDraft } from './queries';
 
 export type InvitationType = 'review' | 'advertisement' | 'attendance' | 'gift';
-export const TYPES: { type: InvitationType; icon: IconName }[] = [
-  { type: 'review', icon: 'camera' },
-  { type: 'advertisement', icon: 'star' },
-  { type: 'attendance', icon: 'users' },
-  { type: 'gift', icon: 'gift' },
-];
+const TYPES: InvitationType[] = ['review', 'advertisement', 'attendance', 'gift'];
 /** Offer::GUESTS_MAX, Offer::GIFT_DETAILS_MAX, the server's shortest name, at most as many at once. */
 export const GUESTS_MAX = 5;
 export const GIFT_DETAILS_MAX = 1000;
@@ -131,20 +127,20 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
       <div role="radiogroup" aria-label={t('editor.offer')} className="grid grid-cols-2 gap-3">
         {TYPES.map((x) => (
           <button
-            key={x.type}
+            key={x}
             type="button"
             role="radio"
-            aria-checked={type === x.type}
+            aria-checked={type === x}
             onClick={() => {
-              setType(x.type);
+              setType(x);
               // A gift is rarely a dinner.
-              if ((x.type === 'gift') !== gift) setRewards(x.type === 'gift' ? { product: '' } : { experience: '' });
+              if ((x === 'gift') !== gift) setRewards(x === 'gift' ? { product: '' } : { experience: '' });
             }}
             className="tap ch-chip flex flex-col items-start rounded-lg p-4 text-left outline-focus transition-colors transition-base focus-visible:outline-2"
           >
-            <Icon name={x.icon} />
-            <span className="mt-3 block font-display text-lg">{t(`editor.types.${x.type}`)}</span>
-            <span className="block text-sm opacity-80">{t(`editor.typeHints.${x.type}`)}</span>
+            <Icon name={typeIcons[x]!} />
+            <span className="mt-3 block font-display text-lg">{t(`editor.types.${x}`)}</span>
+            <span className="block text-sm opacity-80">{t(`editor.typeHints.${x}`)}</span>
           </button>
         ))}
       </div>
@@ -205,7 +201,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
               ) : (
                 <Part title={t('editor.when')}><SlotList slots={slots} places={own ? [] : chosen} hours={own ? null : o.hours} onChange={setSlots} /></Part>
               )}
-              {somewhere ? <Part small title={t('bookings.where')}><WherePicker locations={o.locations} value={places} own={own} onChange={setPlaces} onOwn={setOwn} /></Part> : null}
+              {somewhere ? <Part small title={t('bookings.where')}><WherePicker locations={o.locations} hours={o.hours} dates={gift ? [] : slots.map(slotHours)} value={places} own={own} onChange={setPlaces} onOwn={setOwn} /></Part> : null}
               {gift ? null : <GuestsRow value={guests} onChange={setGuests} />}
             </Column>
             <Column>

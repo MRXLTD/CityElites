@@ -100,7 +100,7 @@ export function HomeScreen({
           ) : next ? (
             booking(next, 'hero', true)
           ) : lead ? (
-            <PhotoTile size="hero" src={lead.cover_url} tag={isNew(lead) ? t('home.newTag') : t('home.forYou')} tagState={isNew(lead) ? 'brand' : undefined} eyebrow={lead.brand.name ?? undefined} title={lead.title} facts={mainFacts(lead).slice(0, 1)} onClick={() => onOpenInvitation(lead.code)} />
+            <PhotoTile size="hero" src={lead.cover_url} images={lead.images} tag={isNew(lead) ? t('home.newTag') : t('home.forYou')} tagState={isNew(lead) ? 'brand' : undefined} eyebrow={lead.brand.name ?? undefined} title={lead.title} facts={mainFacts(lead).slice(0, 1)} onClick={() => onOpenInvitation(lead.code)} />
           ) : upcoming.isSuccess && invitations.isSuccess ? (
             <Card padding="none" className="ch-tile-hero">
               <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />

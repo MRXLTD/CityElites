@@ -3,7 +3,7 @@ import { Banner, Button, Card, DateField, Icon, ListRow, SegmentedControl, Sheet
 import { useEffect, useState } from 'react';
 import { slotFields, slotInputs, slotLine, type SlotTime } from '../../format';
 import { Problem } from '../../Problem';
-import { hoursNotices, usualHours, type OpenPlace, type Week } from '../hours';
+import { hoursNotices, usualHours, type OpenPlace, type SetHours, type Week } from '../hours';
 import { InstantBook, InstantFor } from '../InstantBook';
 import { SwitchCard } from './parts';
 
@@ -33,6 +33,8 @@ export const slotDraft = (s: SlotTime & { capacity: number; instant_book: boolea
 
 /** As the server takes it. */
 export const slotMoment = (d: SlotDraft) => slotFields(d.day, d.any ? '' : d.at, d.from, d.until);
+/** Its hours, to hold against a place's own. */
+export const slotHours = (d: SlotDraft): SetHours => ({ day: d.day, range: d.any && d.from && d.until ? { from: d.from, until: d.until } : null, at: d.any ? undefined : d.at || undefined });
 /** As a list shows it. */
 export const draftLine = (d: SlotDraft): string => {
   const m = slotMoment(d);
@@ -42,10 +44,9 @@ export const slotReady = (d: SlotDraft): boolean => !!d.day && (d.any ? !!d.from
 
 /**
  * One date: the day, any time between two hours or at one, and how many can come
- * (user decision 2026-12-30). "Any time" begins with the opening hours of that day; a
- * chosen place with other hours, or closed, is said below.
+ * (user decision 2026-12-30). "Any time" begins with the opening hours of that day.
  */
-export function SlotSheet({ open, initial, places, hours, fixed, held = 0, instant = true, busy, error, onClose, onSave, onRemove, closed = false, onClosed }: {
+export function SlotSheet({ open, initial, places, hours, fixed, held = 0, instant = true, tellHours = true, busy, error, onClose, onSave, onRemove, closed = false, onClosed }: {
   open: boolean;
   initial: SlotDraft;
   places: OpenPlace[];
@@ -55,6 +56,8 @@ export function SlotSheet({ open, initial, places, hours, fixed, held = 0, insta
   held?: number;
   /** Each date has its own Instant Book (not while a new invitation is written: there it is one switch for all). */
   instant?: boolean;
+  /** A chosen place with other hours, or closed, is said here; not where the places are on the same page, which say it themselves. */
+  tellHours?: boolean;
   busy?: boolean;
   error?: unknown;
   onClose: () => void;
@@ -77,7 +80,7 @@ export function SlotSheet({ open, initial, places, hours, fixed, held = 0, insta
     const usual = usualHours(places, hours, day);
     set({ day, ...(own ? {} : { from: usual?.from ?? '', until: usual?.until ?? '' }) });
   };
-  const notices = fixed ? [] : hoursNotices(places, hours, d.day, d.any && d.from && d.until ? { from: d.from, until: d.until } : null, d.any ? undefined : d.at || undefined);
+  const notices = fixed || !tellHours ? [] : hoursNotices(places, hours, d.day, d.any && d.from && d.until ? { from: d.from, until: d.until } : null, d.any ? undefined : d.at || undefined);
   return (
     <Sheet
       open={open}
@@ -119,7 +122,6 @@ export function SlotSheet({ open, initial, places, hours, fixed, held = 0, insta
 export function SlotList({ slots, places, hours, onChange }: { slots: SlotDraft[]; places: OpenPlace[]; hours: Week | undefined; onChange: (next: SlotDraft[]) => void }) {
   const [at, setAt] = useState<number | null>(null);
   const [blank] = useState(newSlot);
-  const notices = [...new Set(slots.flatMap((s) => hoursNotices(places, hours, s.day, s.any && s.from ? { from: s.from, until: s.until } : null, s.any ? undefined : s.at)))];
   return (
     <>
       <Card tone="list" padding="none">
@@ -131,13 +133,13 @@ export function SlotList({ slots, places, hours, onChange }: { slots: SlotDraft[
           {t('builder.addDate')}
         </button>
       </Card>
-      {notices.length ? <Banner tone="warning">{notices.map((n) => <span key={n} className="block">{n}</span>)}</Banner> : null}
       <SlotSheet
         open={at !== null}
         initial={(at === null ? undefined : slots[at]) ?? blank}
         places={places}
         hours={hours}
         instant={false}
+        tellHours={false}
         onClose={() => setAt(null)}
         onSave={(s) => {
           const next = [...slots];

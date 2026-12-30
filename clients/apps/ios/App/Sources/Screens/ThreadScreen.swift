@@ -186,14 +186,13 @@ struct ThreadScreen: View {
     private func bubble(_ m: ThreadMessage, by author: String?) -> some View {
         VStack(alignment: m.mine ? .trailing : .leading, spacing: 4) {
             if let author { Text(author).controlLabel(size: 10).foregroundStyle(theme.fgMuted) }
+            // A picture is the bubble itself, never framed in the accent; words with it
+            // have their own below (user decision 2026-12-30).
+            if let photo = m.photoUrl { AttachmentPhoto(path: photo).contextMenu { menu(m) } }
+            if m.hasWords {
             HStack {
                 if m.mine { Spacer(minLength: 48) }
                 VStack(alignment: .leading, spacing: 8) {
-                    if let photo = m.photoUrl {
-                        AttachmentPhoto(path: photo)
-                            .frame(maxWidth: 240, maxHeight: 280)
-                            .clipShape(TokenShape(theme.radius.md))
-                    }
                     if let file = m.file {
                         Button {
                             Task { await open(file) }
@@ -221,18 +220,9 @@ struct ThreadScreen: View {
                 .padding(.vertical, 10)
                 .foregroundStyle(m.mine ? theme.actionFg : theme.fg)
                 .background(m.mine ? theme.action : theme.surfaceRaised, in: TokenShape(theme.radius.lg))
-                .contextMenu {
-                    if m.mine && m.changeable {
-                        if m.body != nil {
-                            Button { editText = m.body ?? ""; editing = m } label: { Label("Edit", systemImage: "pencil") }
-                        }
-                        Button(role: .destructive) { Task { await unsend(m) } } label: { DestructiveLabel("Unsend", systemImage: "arrow.uturn.backward") }
-                    }
-                    if let body = m.body {
-                        Button { UIPasteboard.general.string = body } label: { Label("Copy", systemImage: "doc.on.doc") }
-                    }
-                }
+                .contextMenu { menu(m) }
                 if !m.mine { Spacer(minLength: 48) }
+            }
             }
             HStack(spacing: 4) {
                 Text(InboxText.time(m.createdAt))
@@ -243,6 +233,19 @@ struct ThreadScreen: View {
             .foregroundStyle(theme.fgSubtle)
         }
         .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
+    }
+
+    @ViewBuilder
+    private func menu(_ m: ThreadMessage) -> some View {
+        if m.mine && m.changeable {
+            if m.body != nil {
+                Button { editText = m.body ?? ""; editing = m } label: { Label("Edit", systemImage: "pencil") }
+            }
+            Button(role: .destructive) { Task { await unsend(m) } } label: { DestructiveLabel("Unsend", systemImage: "arrow.uturn.backward") }
+        }
+        if let body = m.body {
+            Button { UIPasteboard.general.string = body } label: { Label("Copy", systemImage: "doc.on.doc") }
+        }
     }
 
     /// The first notice ("Request sent") shows the invitation it is about
@@ -547,8 +550,9 @@ struct ThreadScreen: View {
     ].compactMap { $0 }
 }
 
-/// A chat photo: private, so fetched with the token rather than AsyncImage.
+/// A chat photo in the shape of a bubble, whole. Private, so fetched with the token rather than AsyncImage.
 struct AttachmentPhoto: View {
+    @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     let path: String
     @State private var image: UIImage?
@@ -556,16 +560,27 @@ struct AttachmentPhoto: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().scaledToFit()
+                let size = Self.fit(image.size)
+                Image(uiImage: image).resizable().scaledToFill().frame(width: size.width, height: size.height)
             } else {
                 PhotoPlaceholder(seed: path.count).frame(width: 200, height: 150)
             }
         }
+        .clipShape(TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+        .contentShape(TokenShape(theme.radius.lg))
         .task(id: path) {
             if let data = try? await InboxAPI.attachment(path, session: session) {
                 image = UIImage(data: data)
             }
         }
         .accessibilityLabel("Photo")
+    }
+
+    /// As large as fits a conversation, in its own proportions; a very long or high one is cut a little.
+    private static func fit(_ size: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0 else { return CGSize(width: 200, height: 150) }
+        let scale: CGFloat = min(260 / size.width, 320 / size.height)
+        return CGSize(width: max(96, size.width * scale), height: max(96, size.height * scale))
     }
 }

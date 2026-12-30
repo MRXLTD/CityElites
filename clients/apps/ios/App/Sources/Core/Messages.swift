@@ -59,6 +59,9 @@ struct ThreadMessage: Decodable, Sendable, Identifiable, Equatable {
     let createdAt: String
     /// Still yours to edit or unsend (15 minutes).
     let changeable: Bool
+
+    /// Something for a coloured bubble; a picture is a bubble itself.
+    var hasWords: Bool { !(body ?? "").isEmpty || file != nil || location != nil }
 }
 
 /// `GET /collaborations/{code}/thread`: the conversation, or what changed since `marker`.

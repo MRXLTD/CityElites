@@ -1,5 +1,5 @@
-import { t } from '@collabhub/i18n';
-import { Avatar, Icon, PhotoDots, Pill, ProfileSquare, Strip, WayBar, cx } from '@collabhub/ui';
+import { en, t } from '@collabhub/i18n';
+import { Avatar, Icon, PhotoDots, Pill, ProfileSquare, Strip, WaySteps, cx } from '@collabhub/ui';
 import { useEffect, useRef } from 'react';
 import { countLine, isPlatform, platformName, platformUrl, replyShort, shortCount } from '../format';
 import { isTop } from '../standing';
@@ -187,7 +187,7 @@ export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove
           ))}
         </ul>
         {/* Theirs alone to see (user decision 2026-12-30). */}
-        {p.next_status ? <WayBar {...p.next_status} label={t('standing.way', { status: p.next_status.to })} className="mt-6" /> : null}
+        {p.next_status ? <WaySteps steps={Object.values(en.tier)} {...p.next_status} label={t('standing.way', { status: p.next_status.to })} className="mt-6" /> : null}
       </div>
     </div>
   );

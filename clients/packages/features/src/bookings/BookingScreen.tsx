@@ -68,28 +68,22 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const username = brandSide ? c.creator.handle : c.brand.username;
   const open = onOpenProfile && username ? () => onOpenProfile(username) : undefined;
 
+  // The other side stands the same on every opened page: a plain line under the photo (user decision 2026-12-30).
   const person = brandSide ? (
-    <button
-      type="button"
-      disabled={!open}
-      onClick={open}
-      className="tap flex w-full items-center gap-4 rounded-lg bg-surface p-4 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
-    >
-      <Avatar name={other} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="max-w-full truncate font-display text-lg">{other}</span>
-          <StandingSeal badge={c.creator.badge} />
-        </span>
-        <span className="block text-sm text-fg-muted">
+    <PersonLine
+      photo={<Avatar size="sm" name={other} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />}
+      name={other}
+      detail={
+        <>
           {audienceLine(c.creator.followers)}
           {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
             <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
           ))}
-        </span>
-      </span>
-      {open ? <Icon name="chevron" size="sm" className="text-fg-muted" /> : null}
-    </button>
+        </>
+      }
+      onOpen={open}
+      end={<StandingSeal badge={c.creator.badge} />}
+    />
   ) : (
     <PersonLine
       photo={<Avatar size="sm" name={other} src={c.brand.image_url ?? undefined} />}
@@ -157,6 +151,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       {/* An agreed change leads to the conversation: it stands there, and there may be something to write (user decision 2026-12-30). */}
       <BookingQuestions c={c} onAgreed={onConversation} />
       {c.walk_in && actions.includes('accept') ? <Banner tone="warning">{t('bookings.walkIn', { name: other })}</Banner> : null}
+      {c.been_before && actions.includes('accept') ? <Banner tone="warning">{t('bookings.beenBefore', { name: other })}</Banner> : null}
+      {c.asked_before ? <Banner tone="neutral">{t(`bookings.before.${c.asked_before}`, { name: other })}</Banner> : null}
       {/* The note that came with the request or the invitation: both sides see it. */}
       {c.intro_note ? (
         <Card padding="md" className="flex flex-col gap-2" role="group" aria-labelledby="booking-note">
@@ -164,8 +160,6 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           <p className="leading-relaxed whitespace-pre-line">{c.intro_note}</p>
         </Card>
       ) : null}
-      {c.been_before && actions.includes('accept') ? <Banner tone="warning">{t('bookings.beenBefore', { name: other })}</Banner> : null}
-      {c.asked_before ? <Banner tone="neutral">{t(`bookings.before.${c.asked_before}`, { name: other })}</Banner> : null}
       {c.reschedule ? <RescheduleCard c={c} onAgreed={onConversation} /> : null}
     </>
   );

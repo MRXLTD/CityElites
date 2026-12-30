@@ -16,7 +16,7 @@ export function Tiles({ children }: { children: ReactNode }) {
   return <div className="ch-tiles">{children}</div>;
 }
 
-export interface PhotoTileProps extends Pick<PhotoCardProps, 'src' | 'initialsOf' | 'tag' | 'tagState' | 'eyebrow' | 'title' | 'facts' | 'onClick'> {
+export interface PhotoTileProps extends Pick<PhotoCardProps, 'src' | 'images' | 'initialsOf' | 'tag' | 'tagState' | 'eyebrow' | 'title' | 'facts' | 'onClick'> {
   /** `hero`: the one that comes first; `slide`: one of several in a TileRow. */
   size?: 'hero' | 'slide';
 }

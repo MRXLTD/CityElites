@@ -39,6 +39,9 @@ struct SupportMessage: Decodable, Sendable, Identifiable, Equatable {
     let photoUrl: String?
     let file: ThreadMessage.File?
     let createdAt: String
+
+    /// Something for a coloured bubble; a picture is a bubble itself.
+    var hasWords: Bool { !(body ?? "").isEmpty || file != nil }
 }
 
 /// `GET /support/tickets/{code}`: the conversation (or what came `after` an id).

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { LanguagePicker } from '../../account/LanguagePicker';
 import { errorMessage } from '../../errors';
 import { Chips } from '../Chips';
+import { placesNotices, type SetHours, type Week } from '../hours';
 import { togglePlace, type Places } from '../PlacePicker';
 import { useLocationSearch, useReach, type Options, type ReachDraft } from '../queries';
 
@@ -73,8 +74,9 @@ export function Deadline({ days, limits, onChange }: { days: number; limits: Opt
 export type OwnPlace = { place_id: string | null; label: string };
 
 /** Where it takes place: the brand's locations, ticked, or an address for this invitation alone (user decision 2026-12-30). */
-export function WherePicker({ locations, value, own, onChange, onOwn }: { locations: Options['locations']; value: Places; own: OwnPlace | null; onChange: (next: Places) => void; onOwn: (place: OwnPlace | null) => void }) {
+export function WherePicker({ locations, hours, dates = [], value, own, onChange, onOwn }: { locations: Options['locations']; /** The brand's usual week. */ hours?: Week; /** What is set for each date: a place with other hours, or closed, is said right below. */ dates?: SetHours[]; value: Places; own: OwnPlace | null; onChange: (next: Places) => void; onOwn: (place: OwnPlace | null) => void }) {
   const ids = locations.map((l) => l.id);
+  const notices = own ? [] : placesNotices(locations.filter((l) => value.all || value.ids.includes(l.id)), hours, dates);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
@@ -116,6 +118,7 @@ export function WherePicker({ locations, value, own, onChange, onOwn }: { locati
           {t('editor.anotherAddress')}
         </button>
       </Card>
+      {notices.length ? <Banner tone="warning">{notices.map((n) => <span key={n} className="block">{n}</span>)}</Banner> : null}
       {searching ? (
         <>
           <TextField label={t('locations.search')} hideLabel icon="search" type="search" autoComplete="off" placeholder={t('locations.search')} value={query} onChange={(e) => setQuery(e.target.value)} />

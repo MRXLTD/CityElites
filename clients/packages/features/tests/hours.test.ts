@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursNotices, hoursOn, usualHours, type Week } from '../src/house/hours';
+import { hoursNotices, hoursOn, placesNotices, usualHours, type Week } from '../src/house/hours';
 
 const week = (opens: string, closes: string, closed: number[] = []): Week =>
   [1, 2, 3, 4, 5, 6, 7].map((day) => (closed.includes(day) ? { day, opens: null, closes: null } : { day, opens, closes }));
@@ -21,6 +21,12 @@ describe('any time between two hours', () => {
     expect(hoursNotices([{ label: 'A', hours: brand }], brand, TUESDAY, range)).toEqual([]);
     expect(hoursNotices([{ label: 'A', hours: brand }, { label: 'B', hours: week('12:00', '20:00') }], brand, TUESDAY, range)).toEqual(['B is open 12:00 – 20:00 that day.']);
     expect(hoursNotices([{ label: 'A', hours: brand }], brand, MONDAY, range)).toEqual(['A is closed that day.']);
+  });
+  it('says it once for each place and its hours, with the dates', () => {
+    const range = { from: '10:00', until: '18:00' };
+    const other = [{ label: 'B', hours: week('12:00', '20:00', [1]) }];
+    expect(placesNotices(other, brand, [{ day: TUESDAY, range }, { day: '2027-01-06', range }, { day: MONDAY, range }])).toEqual(['B is open 12:00 – 20:00 on 05.01.2027, 06.01.2027.', 'B is closed on 04.01.2027.']);
+    expect(placesNotices([{ label: 'A', hours: brand }], brand, [{ day: TUESDAY, range }])).toEqual([]);
   });
   it('knows that a bar closes after midnight', () => {
     const bar = [{ label: 'Bar', hours: week('18:00', '02:00') }];

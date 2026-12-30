@@ -7917,6 +7917,7 @@ export interface operations {
                                 code: string;
                                 title: string;
                                 cover_url: string | null;
+                                images: string[];
                                 requests: number;
                             }[];
                         };

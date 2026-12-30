@@ -2,6 +2,8 @@ import { t, type MessageKey } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, MessageField, Pill, Sheet, Skeleton, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
+import { HeldAttachment } from './HeldAttachment';
+import { useStaysAtEnd } from './useStaysAtEnd';
 import { eventLabel, formatSlot } from '../format';
 import { shrink } from '../photo/shrink';
 import { BlockSheet } from '../trust/BlockSheet';
@@ -73,16 +75,19 @@ function InvitationNotice({ e, invitation: i, onOpen }: { e: ThreadMeta['events'
 
 export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage; seen: boolean; onUnsend: () => void; onEdit: () => void; label?: string }) {
   const mapUrl = m.location ? `https://www.openstreetmap.org/?mlat=${m.location.lat}&mlon=${m.location.lng}#map=16/${m.location.lat}/${m.location.lng}` : null;
+  const words = !!(m.body || m.file || mapUrl);
   return (
     <li className={m.mine ? 'flex flex-col items-end' : 'flex flex-col items-start'}>
       {label ? <p className="mb-1 px-1 text-xs font-medium text-fg-muted">{label}</p> : null}
+      {/* A picture is the bubble itself, never framed in the accent; words with it have their own below (user decision 2026-12-30). */}
+      {m.photo_url ? <img src={m.photo_url} alt={t('inbox.photo')} className={cx('ch-chat-photo rounded-lg ring-1 ring-border', !words ? (m.mine ? 'rounded-br-sm' : 'rounded-bl-sm') : 'mb-1.5')} /> : null}
+      {words ? (
       <div
         className={cx(
           'max-w-xs rounded-lg px-4 py-3 text-sm md:max-w-md',
           m.mine ? 'rounded-br-sm bg-action-gradient text-action-fg' : 'rounded-bl-sm bg-surface text-fg ring-1 ring-inset ring-border',
         )}
       >
-        {m.photo_url ? <img src={m.photo_url} alt={t('inbox.photo')} className="mb-2 max-h-72 rounded-md object-cover" /> : null}
         {m.file ? (
           <a href={m.file.url} className="mb-1 flex items-center gap-3 rounded-md bg-bg/10 py-1 underline-offset-4 outline-focus hover:underline focus-visible:outline-2" download={m.file.name}>
             <Icon name="link" size="sm" />
@@ -102,6 +107,7 @@ export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage;
         ) : null}
         {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
       </div>
+      ) : null}
       <p className="mt-1 flex items-center gap-2 text-xs text-fg-muted">
         {time.format(new Date(m.created_at))}
         {m.edited ? <span>{t('inbox.edited')}</span> : null}
@@ -132,6 +138,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
   const [trust, setTrust] = useState<'more' | 'report' | 'block' | null>(null);
   const [editing, setEditing] = useState<ThreadMessage | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  useStaysAtEnd(end);
   const scroller = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
   const photoPicker = useRef<HTMLInputElement>(null);
@@ -318,12 +325,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
           </div>
         ) : null}
         {attached && !editing ? (
-          <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-2 text-sm ring-1 ring-border">
-            <span className="min-w-0 truncate">{t('inbox.attached')}: {attached}</span>
-            <button type="button" onClick={() => { setPhoto(null); setFile(null); setPlace(null); }} aria-label={t('inbox.removeAttachment')} className="text-fg-muted outline-focus focus-visible:outline-2">
-              <Icon name="close" size="sm" />
-            </button>
-          </div>
+          <HeldAttachment className="mb-2" file={photo ?? file} name={attached} onRemove={() => { setPhoto(null); setFile(null); setPlace(null); }} />
         ) : null}
         {meta && !meta.can_send ? (
           // A quiet centred line, well clear of the tab bar (user decision 2026-12-18).

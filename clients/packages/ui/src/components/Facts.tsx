@@ -35,12 +35,17 @@ export function FactTile({ icon, label, value, detail, action }: FactTileProps) 
 }
 
 /** Whose it is, in one line that opens their profile; what they have earned (a brand's stars) at its end. */
-export function PersonLine({ photo, name, end, onOpen }: { photo: ReactNode; name: string; end?: ReactNode; onOpen?: () => void }) {
+export function PersonLine({ photo, name, detail, end, onOpen }: { photo: ReactNode; name: string; /** A small line below the name. */ detail?: ReactNode; end?: ReactNode; onOpen?: () => void }) {
   const body = (
     <>
       {photo}
-      <span className="min-w-0 truncate font-display text-lg">{name}</span>
-      {onOpen ? <Icon name="chevron" size="sm" className="shrink-0 text-fg-muted" /> : null}
+      <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="truncate font-display text-lg">{name}</span>
+          {onOpen ? <Icon name="chevron" size="sm" className="shrink-0 text-fg-muted" /> : null}
+        </span>
+        {detail ? <span className="truncate text-sm text-fg-muted">{detail}</span> : null}
+      </span>
       {end ? <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3 text-sm text-fg-muted">{end}</span> : null}
     </>
   );
