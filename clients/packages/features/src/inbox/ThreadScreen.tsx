@@ -25,6 +25,7 @@ const ACTION_FOR: Record<string, string[]> = {
 
 type Item = { kind: 'message'; at: string; m: ThreadMessage } | { kind: 'event'; at: string; e: ThreadMeta['events'][number] };
 
+/** As wide as the invitation's card above it (user decision 2026-12-30). */
 function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; actions: string[]; onOpen: () => void }) {
   const tone = NEGATIVE.includes(e.type) ? 'text-negative' : POSITIVE.includes(e.type) ? 'text-positive' : 'text-accent';
   const needsMe = (ACTION_FOR[e.type] ?? []).some((a) => actions.includes(a));
@@ -33,13 +34,13 @@ function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; ac
       <button
         type="button"
         onClick={onOpen}
-        className="tap flex w-full max-w-md items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
+        className="tap flex w-full max-w-xs items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
       >
         <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-round bg-surface-raised', tone)}>
           <Icon name={NEGATIVE.includes(e.type) ? 'close' : e.type.startsWith('reschedul') ? 'calendar' : 'check'} size="sm" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-sm text-fg">{eventLabel(e.type)}</span>
+          <span className="block font-display text-sm text-fg">{eventLabel(e.type)}</span>
           <span className="block truncate text-xs text-fg-muted">{e.starts_at ? formatSlot(e.starts_at, e.any_time) : formatSlot(e.at)}</span>
         </span>
         <Pill tone={needsMe ? 'accent' : 'neutral'}>{t('inbox.viewBooking')}</Pill>

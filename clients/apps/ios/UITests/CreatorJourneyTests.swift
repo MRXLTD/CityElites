@@ -134,10 +134,10 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(booking.waitForExistence(timeout: 20))
             shot("07-bookings")
             booking.tap()
-            XCTAssertTrue(button("Show card").waitForExistence(timeout: 20), "Today's booking shows the card")
+            XCTAssertTrue(button("Open card").waitForExistence(timeout: 20), "Today's booking shows the card")
             shot("08-booking-today")
 
-            button("Show card").tap()
+            button("Open card").tap()
             sleep(2)
             shot("09-my-card")
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

@@ -19,6 +19,15 @@ between two builds: those lines stand first and move under the next build's numb
 - Every card of an invitation or a booking has the proportions of a bank card, in two sizes, large and small; the tall ones are gone. The large ones are lower, so more fit on a screen. On a desktop, profiles show four in a row. On the iPhone with the next build.
 - Every tag on a photo is glass, such as "1 request", "Early access" and "Main". On the iPhone with the next build.
 - A brand's invitation says "Open" instead of "Live" on its own page. On the iPhone with the next build.
+- What is chosen is the accent colour on glass, never a solid block of it: the sliders of tabs, the menus, and every pill, in Discover and everywhere else. Buttons and ticks stay solid. On the iPhone with the next build.
+- Light mode: lime is the true lime, not olive. Words and icons are black there, as lime ones cannot be read on white; edges, dots, the crown and what is chosen are lime. On the iPhone with the next build.
+- A page that is still loading shows its own layout in grey, with a light passing over it, and is filled in where it stands. No page shows a spinner any more. On the iPhone with the next build.
+- People's cards (The Club, collaborators on profiles, saved brands) are square, with the status at the top left like every other tag. On the iPhone with the next build.
+- The Club's card on Home has its words at the top; on a desktop the title stands at the top and the caption at the foot, on one line. On the iPhone with the next build.
+- Desktop: a booking begins, beside its photo, with who it is with; the date and the rest follow. Its buttons (Open card, Conversation, Add to calendar) stand under the photo, above the brief.
+- Chats: the status lines are as wide as the invitation's card above them. On the iPhone with the next build.
+- The mouse wheel zooms the maps.
+- The button "Show card" is now "Open card". On the iPhone with the next build.
 - Beside the menu, a page's buttons, the Back link and a profile's photo begin on the logo's line instead of at the very top.
 
 ## 0.19.0

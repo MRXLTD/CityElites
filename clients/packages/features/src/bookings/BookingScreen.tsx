@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, PageHeader, Pill, Sheet, TextArea, useToast, SkeletonDetail } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Column, Columns, Cover, Icon, PageHeader, Pill, Sheet, TextArea, useToast, useWide, SkeletonDetail } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
@@ -21,6 +21,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const requestChanges = useCollabPost<{ note: string }>(code, 'changes');
   const startConversation = useCollabPost(code, 'conversation');
   const toast = useToast();
+  const wide = useWide();
   const [confirm, setConfirm] = useState(false);
   const [delivering, setDelivering] = useState(false);
   const [sendingBack, setSendingBack] = useState(false);
@@ -29,7 +30,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   if (query.isPending) return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader loading title={t('app.loading')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="px-5 md:px-8"><SkeletonDetail /></div>
+      <div className="px-5 md:px-8"><SkeletonDetail person /></div>
     </div>
   );
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
@@ -40,6 +41,103 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const other = (brandSide ? c.creator.name : c.brand.name) ?? '';
   const failure = [cancel, accept, decline, approve, startConversation].find((m) => m.isError)?.error;
 
+  // Who it is with: first beside the photo on a desktop (user decision 2026-12-30), below the facts on phones.
+  const username = brandSide ? c.creator.handle : c.brand.username;
+  const badge = brandSide ? c.creator.badge : null;
+  const person = (
+    <button
+      type="button"
+      disabled={!onOpenProfile || !username}
+      onClick={() => onOpenProfile && username && onOpenProfile(username)}
+      className="tap flex w-full items-center gap-4 rounded-lg bg-surface p-4 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
+    >
+      <Avatar name={other} src={(brandSide ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={isTop(badge)} />
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="max-w-full truncate font-display text-lg">{other}</span>
+          <StandingSeal badge={badge} />
+        </span>
+        {brandSide ? (
+          <span className="block text-sm text-fg-muted">
+            {audienceLine(c.creator.followers)}
+            {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
+              <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
+            ))}
+          </span>
+        ) : username ? <span className="block text-sm text-fg-muted">@{username}</span> : null}
+      </span>
+      {onOpenProfile && username ? <Icon name="chevron" size="sm" className="text-fg-muted" /> : null}
+    </button>
+  );
+
+  // What can be done: under the photo, above the brief, on a desktop (user decision 2026-12-30).
+  const buttons = (
+    <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
+      {actions.includes('pass') ? (
+        <>
+          <Button onClick={onPass}>
+            <Icon name="card" size="sm" />
+            {t('bookings.showCard')}
+          </Button>
+        </>
+      ) : null}
+      {actions.includes('accept') ? (
+        <Button onClick={() => accept.mutate()} disabled={accept.isPending}>
+          <Icon name="check" size="sm" />
+          {t('bookings.accept')}
+        </Button>
+      ) : null}
+      {actions.includes('decline') ? (
+        <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>
+          <Icon name="close" size="sm" />
+          {t('bookings.decline')}
+        </Button>
+      ) : null}
+      {actions.includes('start_conversation') ? (
+        // Opens the thread for both sides before deciding (user decision 2026-12-18).
+        <Button variant="secondary" onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation?.() })} disabled={startConversation.isPending}>
+          <Icon name="chat" size="sm" />
+          {t('bookings.startConversation')}
+        </Button>
+      ) : null}
+      {actions.includes('deliver') ? (
+        <Button
+          onClick={() => setDelivering(true)}
+        >
+          <Icon name="send" size="sm" />
+          {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
+        </Button>
+      ) : null}
+      {actions.includes('approve') ? (
+        <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
+          <Icon name="check" size="sm" />
+          {t('bookings.approve')}
+        </Button>
+      ) : null}
+      {actions.includes('request_changes') ? (
+        <Button variant="secondary" onClick={() => setSendingBack(true)}>
+          <Icon name="pencil" size="sm" />
+          {t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')}
+        </Button>
+      ) : null}
+      {/* Nothing to open yet while the brand can still start it. */}
+      {onConversation && !actions.includes('start_conversation') ? (
+        <Button variant="secondary" onClick={onConversation}>
+          <Icon name="chat" size="sm" />
+          {t('bookings.conversation')}
+        </Button>
+      ) : null}
+      {c.calendar ? <CalendarButton calendar={c.calendar} /> : null}
+      {!c.reschedule ? <RescheduleCard c={c} /> : null}
+      {actions.includes('cancel') ? (
+        <Button variant="quiet" onClick={() => setConfirm(true)}>
+          <Icon name="close" size="sm" />
+          {t('bookings.cancel')}
+        </Button>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill state={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
@@ -47,10 +145,12 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         <Column>
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
         <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
+        {wide ? buttons : null}
         </Column>
 
         <Column place="aside">
-        {/* What the page was opened for comes first. */}
+        {wide ? person : null}
+        {/* What the page was opened for comes before the facts. */}
         <BookingQuestions c={c} />
 
         <Card tone="list" padding="none" className="text-sm">
@@ -71,36 +171,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           {c.checked_in_by ? <Line label={t('bookings.scannedBy')} value={c.checked_in_by} /> : null}
         </Card>
 
-        {(() => {
-          const name = (brandSide ? c.creator.name : c.brand.name) ?? '';
-          const username = brandSide ? c.creator.handle : c.brand.username;
-          const badge = brandSide ? c.creator.badge : null;
-          return (
-            <button
-              type="button"
-              disabled={!onOpenProfile || !username}
-              onClick={() => onOpenProfile && username && onOpenProfile(username)}
-              className="tap flex w-full items-center gap-4 rounded-lg bg-surface p-4 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
-            >
-              <Avatar name={name} src={(brandSide ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={isTop(badge)} />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="max-w-full truncate font-display text-lg">{name}</span>
-                  <StandingSeal badge={badge} />
-                </span>
-                {brandSide ? (
-                  <span className="block text-sm text-fg-muted">
-                    {audienceLine(c.creator.followers)}
-                    {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
-                      <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
-                    ))}
-                  </span>
-                ) : username ? <span className="block text-sm text-fg-muted">@{username}</span> : null}
-              </span>
-              {onOpenProfile && username ? <Icon name="chevron" size="sm" className="text-fg-muted" /> : null}
-            </button>
-          );
-        })()}
+        {wide ? null : person}
         {/* The note that came with the request or the invitation: both sides see it. */}
         {c.intro_note ? (
           <section aria-labelledby="booking-note" className="flex flex-col gap-2">
@@ -134,70 +205,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
         <DeliveryCard c={c} />
 
-        <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
-          {actions.includes('pass') ? (
-            <>
-              <Button onClick={onPass}>
-                <Icon name="card" size="sm" />
-                {t('bookings.showCard')}
-              </Button>
-            </>
-          ) : null}
-          {actions.includes('accept') ? (
-            <Button onClick={() => accept.mutate()} disabled={accept.isPending}>
-              <Icon name="check" size="sm" />
-              {t('bookings.accept')}
-            </Button>
-          ) : null}
-          {actions.includes('decline') ? (
-            <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>
-              <Icon name="close" size="sm" />
-              {t('bookings.decline')}
-            </Button>
-          ) : null}
-          {actions.includes('start_conversation') ? (
-            // Opens the thread for both sides before deciding (user decision 2026-12-18).
-            <Button variant="secondary" onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation?.() })} disabled={startConversation.isPending}>
-              <Icon name="chat" size="sm" />
-              {t('bookings.startConversation')}
-            </Button>
-          ) : null}
-          {actions.includes('deliver') ? (
-            <Button
-              onClick={() => setDelivering(true)}
-            >
-              <Icon name="send" size="sm" />
-              {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
-            </Button>
-          ) : null}
-          {actions.includes('approve') ? (
-            <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
-              <Icon name="check" size="sm" />
-              {t('bookings.approve')}
-            </Button>
-          ) : null}
-          {actions.includes('request_changes') ? (
-            <Button variant="secondary" onClick={() => setSendingBack(true)}>
-              <Icon name="pencil" size="sm" />
-              {t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')}
-            </Button>
-          ) : null}
-          {/* Nothing to open yet while the brand can still start it. */}
-          {onConversation && !actions.includes('start_conversation') ? (
-            <Button variant="secondary" onClick={onConversation}>
-              <Icon name="chat" size="sm" />
-              {t('bookings.conversation')}
-            </Button>
-          ) : null}
-          {c.calendar ? <CalendarButton calendar={c.calendar} /> : null}
-          {!c.reschedule ? <RescheduleCard c={c} /> : null}
-          {actions.includes('cancel') ? (
-            <Button variant="quiet" onClick={() => setConfirm(true)}>
-              <Icon name="close" size="sm" />
-              {t('bookings.cancel')}
-            </Button>
-          ) : null}
-        </div>
+        {wide ? null : buttons}
 
         {/* Nothing came of it: what else there is (user decision 2026-12-25). */}
         {!brandSide && onOpenInvitation && ['declined', 'expired'].includes(c.status) ? <Similar code={c.offer.code} onOpen={onOpenInvitation} /> : null}

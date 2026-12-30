@@ -180,6 +180,13 @@ spec is not in the repo: ask the user.
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
   Small ways out (Log out, Leave, Report) stand in the middle with a small arrow, all alike
   (U 2026-12-30: web `QuietLink`, iOS `QuietLabel`).
+- **What is chosen is the accent on glass, never a solid block of it (U 2026-12-30)**: tabs
+  (`ch-thumb`, iOS `theme.thumb`), menus (`ch-menu-on`), every pill or small card to choose (`ch-chip`, iOS
+  `choiceGlass(_:on:)`). Only buttons and ticks are solid. **In light mode lime words and icons are
+  black, never olive (U 2026-12-30)**: `accent` is for words, `action` for edges, dots, fills and the crown.
+- **No page ever shows a spinner or one grey block (U 2026-12-30)**: while it loads it shows its own
+  layout in grey with a light passing over it (web `Skeleton*` in `Skeleton.tsx`, `PageHeader loading`; iOS
+  `Loading*` in `Loading.swift`, pictures with `-screenshot.loading`). A new page brings its own. Spinners only inside buttons and uploads.
 - **In a row of choices the default stands first (U 2026-12-30)**: what is marked when a page opens is never the second.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
   tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
@@ -386,6 +393,7 @@ spec is not in the repo: ask the user.
   never `->delete()`.
 - Server words mirror the client's: `Status::label()`, `Reputation::words()`,
   `Offer::REWARD_LABELS`, `Offer::COLLABORATION_TYPES`.
+- On a desktop a booking has the other side's card first in the sidebar, and its buttons under the photo, above the brief (U 2026-12-30).
 - The booking page looks like the invitation (U): photos, brand, When, Where,
   Guests, Type, actions, brief, What you receive; **no timeline, on either side** (U 2026-12-26; the admin has it).
 
@@ -622,7 +630,7 @@ spec is not in the repo: ask the user.
   "By request" (the message in orange) where one may still ask, "By invitation" (dim white) where only the brand can ask them (U 2026-12-30: never "Not eligible", never red). A brand may
   invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.
 - **Both Homes are a mosaic of tiles (U 2026-12-26)**, the bell and one's own photo at the top right (U 2026-12-30): two columns, four from tablets
-  up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large, without a Show card button (U 2026-12-30; without
+  up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large, without a Open card button (U 2026-12-30; without
   one the best new invitation), My Card in its finish, Eligible now on the accent,
   numbers with a large dim icon that open their lists; below, "Fresh, for you" with small cards. My Card wears its
   shimmer; no floating card here. A brand's
@@ -642,7 +650,7 @@ spec is not in the repo: ask the user.
   Share profile is the first line behind the dots (U 2026-12-30).
   **Creators save brands the same way (U 2026-12-26)**: `saved_brands`, `/saved/brands`, Discover → Saved (the
   brands as cards, their open invitations below).
-- **The Club (U 2026-12-26)**: every creator a large photo with status, name, city and
+- **The Club (U 2026-12-26)**: every creator a square photo (U 2026-12-30) with status, name, city and
   audience on it (web `PortraitCard`, iOS `ClubCard`), in a grid, never a list. City Elites
   come first in a wider row of their own that swipes (`GET /house/club?shelf=1` gives them
   apart, in `elites`; without `shelf`, for older iPhone builds, they are in `data`). On phones

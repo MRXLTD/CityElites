@@ -293,9 +293,14 @@ struct ThreadScreen: View {
                     .font(.caption)
                     .foregroundStyle(theme.fgMuted)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .overlay { TokenShape(theme.radius.md).strokeBorder(theme.border, lineWidth: 1) }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            // As wide as the invitation's card above it (user decision 2026-12-30).
+            .frame(maxWidth: 280)
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)

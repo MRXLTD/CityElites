@@ -40,7 +40,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByText('Sunday Brunch Club').first().click();
     await page.waitForURL(/bookings\/[A-Z]{5}$/);
     const id = page.url().match(/bookings\/([A-Z]{5})$/)[1];
-    await page.getByRole('button', { name: 'Show card' }).click();
+    await page.getByRole('button', { name: 'Open card' }).click();
     const myCard = page.getByRole('dialog', { name: 'My Card' });
     await myCard.getByRole('img', { name: /Member code/ }).waitFor();
     expect((await myCard.getByRole('button', { name: /PIN/ }).count()) === 0, 'the card screen offers no PIN');

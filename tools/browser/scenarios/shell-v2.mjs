@@ -58,6 +58,7 @@ export default async function ({ as, go, shot, step, expect }) {
     step('me, settings and notifications');
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    await page.locator('.ch-tiles').getByText('Completed').waitFor();
     // The two last numbers stand above the invitations (user decision 2026-12-26).
     const above = await page.evaluate(() => {
         const tiles = [...document.querySelectorAll('.ch-tiles > *')];

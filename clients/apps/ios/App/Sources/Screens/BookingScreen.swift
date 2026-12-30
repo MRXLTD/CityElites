@@ -290,7 +290,7 @@ struct BookingScreen: View {
         .contentShape(Rectangle())
     }
 
-    /// The buttons, in the web's order. On the visit day: Show card (no PIN: the
+    /// The buttons, in the web's order. On the visit day: Open card (no PIN: the
     /// brand scans the card or types its number; user decision 2026-12-18).
     @ViewBuilder
     private func actions(_ c: Booking) -> some View {
@@ -299,7 +299,7 @@ struct BookingScreen: View {
                 Button {
                     showsCard = true
                 } label: {
-                    Label("Show card", systemImage: "person.text.rectangle")
+                    Label("Open card", systemImage: "person.text.rectangle")
                 }
                 .buttonStyle(.primary)
             }

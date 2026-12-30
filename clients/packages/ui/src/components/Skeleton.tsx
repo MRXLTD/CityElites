@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cx } from '../cx';
 import { Columns, Column } from './Columns';
 import { Tiles } from './Tiles';
+import { useWide } from '../useWide';
 
 /* A page that is still loading shows its own layout in grey, with a light that passes over
    it, and is filled in where it stands: never one block or a spinner in place of a page
@@ -100,7 +101,9 @@ export function SkeletonForm({ left = [1, 3], right = [2, 2] }: { left?: number[
 }
 
 /** An invitation or a booking to come: its photo and words, its facts at the side. */
-export function SkeletonDetail() {
+/** `person`: beside the photo, on a desktop, it begins with who it is with. */
+export function SkeletonDetail({ person }: { person?: boolean }) {
+  const wide = useWide();
   return (
     <Columns layout="aside">
       <Column>
@@ -113,6 +116,7 @@ export function SkeletonDetail() {
         </div>
       </Column>
       <Column place="aside">
+        {person && wide ? <SkeletonRows count={1} lead="round" /> : null}
         <SkeletonRows count={4} />
         <Skeleton className="h-12 w-full rounded-control" />
       </Column>

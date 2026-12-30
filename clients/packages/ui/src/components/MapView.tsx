@@ -46,7 +46,7 @@ export function MapView({ pins, me, focus, activeId, onSelect, label, bleeds, cl
 
   useEffect(() => {
     if (!host.current || map.current) return;
-    const m = L.map(host.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([38.72, -9.14], 12);
+    const m = L.map(host.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: true }).setView([38.72, -9.14], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
