@@ -74,7 +74,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
     >
       <CardShimmer shimmer={shimmer} finish={f ?? cardFinishes[0]!} light={light} seed={handle} />
       <div className="relative flex items-start justify-between gap-4">
-        <span className={cx('font-display font-extrabold uppercase leading-none tracking-tight', compact ? 'text-sm' : 'text-xl')}>{brand}</span>
+        <span className={cx('ch-pass-mark font-display font-extrabold uppercase leading-none', compact ? 'text-sm' : 'text-xl')}>{brand}</span>
         {badge}
       </div>
 

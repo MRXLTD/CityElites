@@ -234,7 +234,7 @@ spec is not in the repo: ask the user.
   What a header loses in height it gives back below: a page never jumps (`tops-v2`).
 - **Titles name the open list (U 2026-12-23):** Now / Upcoming / Requests, Live / Ended / All invitations, on both sides, changing with the tab or swipe.
 - **Pages that stand alone** (`DoorPage`, U 2026-12-30: under review, declined, deactivated, Welcome back): plain black (white in light mode), no logo, no photo, no icons,
-  the content at the bottom left. Only the welcome after an approval is an occasion, on the film (`Film`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
+  on the iPhone the content at the bottom left, on the website one column in the middle like the login; "We’ll be right back" and "Something broke" are among them. Only the welcome after an approval is an occasion, on the film (`Film`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
 
 ## Web app
 

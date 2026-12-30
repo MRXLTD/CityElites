@@ -245,6 +245,16 @@
   /* Heavier letters stand a little further apart than Tailwind's own steps. */
   :root { --tracking-tight: -0.01em; --tracking-tighter: -0.02em; }
 }
+/* The name on a member card stays as wide as it always was (user decision 2026-12-30). */
+@utility ch-pass-mark {
+  letter-spacing: -0.025em;
+}
+/* A page that stands alone: no arrows, so its buttons say their word in the middle. */
+@utility ch-door {
+  & button {
+    justify-content: center;
+  }
+}
 @utility transition-slow {
   transition-duration: var(--ch-motion-slow);
   transition-timing-function: var(--ch-motion-ease);

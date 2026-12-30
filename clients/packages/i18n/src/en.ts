@@ -1068,7 +1068,7 @@ export const en = {
     title: 'Request access',
     emailTitle: 'Received a welcome email?',
     emailBody: 'Your card number is in it.',
-    memberTitle: 'Become a member',
+    memberTitle: 'Request membership',
     memberBody: 'Tell us about yourself. We look at every request.',
     creator: 'I’m a creator',
     brand: 'I represent a brand',

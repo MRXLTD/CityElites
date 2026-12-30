@@ -18,7 +18,8 @@ between two builds: those lines stand first and move under the next build's numb
 - Brands without a place of their own can be Remote: they choose the cities they work in and how far around them. Their invitations say Remote and have a filter of their own in Discover, and the creator starts the collaboration with a button in place of the check-in.
 - Every card of an invitation looks the same, however many photos it has: the first one fills it, the others are small round previews at the bottom right.
 - A booking's page: "What you asked for" and "About" are plain text, nothing to unfold. Proposing another date, withdrawing and cancelling are buttons, on a desktop in the right column. Whatever the conversation shows, such as a delivery, a new date or a completed collaboration, leads there.
-- Error pages have our own look.
+- Error pages have our own look. The pages that stand alone (under review, deactivated, welcome back, "We’ll be right back") are plain black or white, their words in the middle.
+- Without internet, what was loaded before the connection dropped can still be opened.
 - Large titles are bold and the wordmark is bolder. The glow at the foot of a page is much fainter.
 - Bookings have three tabs, Now, Upcoming and Requests, with past ones behind a round button. Now holds what is happening today and what is being delivered. Requests can be read by All, Incoming or Sent.
 - What a brand's plan leaves out stays where it is, dimmed, and says which plan opens it.
