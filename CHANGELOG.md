@@ -11,28 +11,28 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
-## On the website since 0.19.0
+## 0.19.1
 
-- Discover: the list button stands before the grid button, as the list is what everybody starts with. On the iPhone with the next build.
-- Discover's tags: New is in our own lime whatever accent you chose, Instant is green, and "Not eligible" is now "By invitation", in a quiet white instead of red. Tags on photos are dark glass in light mode too. On the iPhone with the next build.
+- Discover: the list button stands before the grid button, as the list is what everybody starts with.
+- Discover's tags: New is in our own lime whatever accent you chose, Instant is green, and "Not eligible" is now "By invitation", in a quiet white instead of red. Tags on photos are dark glass in light mode too.
 - Desktop pages use their width: bookings, both sides of an invitation, a new invitation, Your profile, App settings, Privacy & security, Card settings, Locations, Team, Scan, Support and Notifications stand in two columns instead of long rows with a gap in the middle. An invitation opens in a wider window, with the dates beside its photo.
-- Every card of an invitation or a booking has the proportions of a bank card, in two sizes, large and small; the tall ones are gone. The large ones are lower, so more fit on a screen. On a desktop, profiles show four in a row. On the iPhone with the next build.
-- Every tag on a photo is glass, such as "1 request", "Early access" and "Main". On the iPhone with the next build.
-- A brand's invitation says "Open" instead of "Live" on its own page. On the iPhone with the next build.
-- iPhone, with the next build: what is chosen is the accent colour on glass, never a solid block of it: the sliders of tabs and every pill, in Discover and everywhere else. Buttons and ticks stay solid, and so does the website.
-- Light mode: lime is the true lime, not olive. Words and icons are black there, as lime ones cannot be read on white; edges, dots, the crown and what is chosen are lime. On the iPhone with the next build.
-- A page that is still loading shows its own layout in grey, with a light passing over it, and is filled in where it stands. No page shows a spinner any more. On the iPhone with the next build.
-- People's cards (The Club, collaborators on profiles, saved brands) are square, with the status at the top left like every other tag. On the iPhone with the next build.
-- The Club's card on Home has its words at the top; on a desktop the title stands at the top and the caption at the foot, on one line. On the iPhone with the next build.
+- Every card of an invitation or a booking has the proportions of a bank card, in two sizes, large and small; the tall ones are gone. The large ones are lower, so more fit on a screen. On a desktop, profiles show four in a row.
+- Every tag on a photo is glass, such as "1 request", "Early access" and "Main".
+- A brand's invitation says "Open" instead of "Live" on its own page.
+- iPhone: what is chosen is the accent colour on glass, never a solid block of it: the sliders of tabs and every pill, in Discover and everywhere else. Buttons and ticks stay solid, and so does the website.
+- Light mode: lime is the true lime, not olive. Words and icons are black there, as lime ones cannot be read on white; edges, dots, the crown and what is chosen are lime.
+- A page that is still loading shows its own layout in grey, with a light passing over it, and is filled in where it stands. No page shows a spinner any more.
+- People's cards (The Club, collaborators on profiles, saved brands) are square, with the status at the top left like every other tag.
+- The Club's card on Home has its words at the top; on a desktop the title stands at the top and the caption at the foot, on one line.
 - Desktop: a booking begins, beside its photo, with who it is with; the date and the rest follow. Its buttons (Open card, Conversation, Add to calendar) stand under the photo, above the brief.
-- Chats: the status lines are as wide as the invitation's card above them. On the iPhone with the next build.
+- Chats: the status lines are as wide as the invitation's card above them.
 - On a booking's page the name above the title opens that brand's or creator's profile, as on an invitation's page.
 - A brand's Home on a desktop: the arrivals are smaller, so the next one can be seen, and they fade into the page instead of being cut off.
 - "No conversations here" and other notices of an empty list stand on the plain background, without a card around them.
-- City Elite is always in our own lime, the crown and the words, whatever accent a member chose. In light mode the words are black. On the iPhone with the next build.
-- Dark mode: every accent has one shade. Blue, purple, pink, red, orange and indigo no longer turn pale in words, icons, the menu and the crown. On the iPhone with the next build.
+- City Elite is always in our own lime, the crown and the words, whatever accent a member chose. In light mode the words are black.
+- Dark mode: every accent has one shade. Blue, purple, pink, red, orange and indigo no longer turn pale in words, icons, the menu and the crown.
 - The mouse wheel zooms the maps.
-- The button "Show card" is now "Open card". On the iPhone with the next build.
+- The button "Show card" is now "Open card".
 - Beside the menu, a page's buttons, the Back link and a profile's photo begin on the logo's line instead of at the very top.
 
 ## 0.19.0
