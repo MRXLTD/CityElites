@@ -64,6 +64,8 @@ export function LoginScreen({
     const send = useSendLoginCode();
     const verify = useLoginWithCode();
     const login = useLogin();
+    /** Until the next page is there: the button never goes back to "Log in" on the way (2026-12-30). */
+    const entering = login.isPending || login.isSuccess || verify.isPending || verify.isSuccess;
     const toast = useToast();
     const frame = useRef<HTMLDivElement>(null);
     const emailForm = useRef<HTMLFormElement>(null);
@@ -192,8 +194,8 @@ export function LoginScreen({
                                 }}
                             />
                         </div>
-                        <Button type="submit" size="lg" disabled={login.isPending}>
-                            {login.isPending ? t("auth.signingIn") : t("common.continue")}
+                        <Button type="submit" size="lg" disabled={entering}>
+                            {entering ? t("auth.signingIn") : t("common.continue")}
                         </Button>
                         {/* Links, not buttons (user decision 2026-12-18): beside Forgot password. */}
                         {onActivate || onForgot ? (
@@ -263,7 +265,7 @@ export function LoginScreen({
                                 value={code}
                                 onChange={setCode}
                                 onComplete={complete}
-                                disabled={verify.isPending}
+                                disabled={entering}
                                 invalid={wrong > 0 && code === ""}
                                 focusOnMount
                             />
@@ -271,7 +273,7 @@ export function LoginScreen({
                                 className="text-center text-sm text-fg-muted"
                                 aria-live="polite"
                             >
-                                {verify.isPending ? (
+                                {entering ? (
                                     <span className="text-accent">
                                         {t("auth.signingIn")}
                                     </span>
@@ -354,9 +356,9 @@ export function LoginScreen({
                         <Button
                             type="submit"
                             size="lg"
-                            disabled={login.isPending}
+                            disabled={entering}
                         >
-                            {login.isPending
+                            {entering
                                 ? t("auth.signingIn")
                                 : t("auth.submit")}
                         </Button>

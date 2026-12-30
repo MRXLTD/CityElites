@@ -15,6 +15,7 @@ use App\Http\Middleware\EnsureApprovedMember;
 use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureNotSuspended;
+use App\Http\Middleware\TellWebBuild;
 use App\Services\Uploads;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
 
+        $middleware->api(append: [TellWebBuild::class]);
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();
         // Reports of what broke must arrive whatever broke; they change nothing for anybody.

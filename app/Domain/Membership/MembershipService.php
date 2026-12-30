@@ -101,6 +101,7 @@ class MembershipService
     {
         $user = $request->user;
         $user->brandProfile->forceFill(['approved_at' => now(), 'declined_at' => null, 'decline_reason' => null])->save();
+        $user->forceFill(['greet_at' => now()])->save();
         $request->forceFill(['accepted_at' => now()])->save();
         AppNotification::send($user, 'brand_approved', 'Your brand is approved', 'You can publish invitations and invite creators now.', '/invitations/new');
         Mail::to($user->mailbox()?->email)->send(new MembershipWelcome($user));
@@ -276,6 +277,7 @@ class MembershipService
         }
 
         $user = $this->newUser($request->email, 'influencer', $username, $request->name, $password);
+        $user->forceFill(['greet_at' => now()])->save();
         $details = $request->details;
 
         // Brands find them once they have finished the first setup (Setup), where all of this is theirs to confirm.

@@ -130,6 +130,7 @@ class User extends Authenticatable
             'suspended_at' => 'datetime',
             'paused_at' => 'datetime',
             'resumed_at' => 'datetime',
+            'greet_at' => 'datetime',
             'pause_warned_at' => 'datetime',
             'card_activated_at' => 'datetime',
             'username_selected_at' => 'datetime',

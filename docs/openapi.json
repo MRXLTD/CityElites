@@ -8756,7 +8756,7 @@
         "/collaborations": {
             "get": {
                 "operationId": "v1.collaborations.index",
-                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received, those of creators with a\nhigher status first; those it sent to creators are `sent`. Its `past` begins with the visit: content waiting for its\napproval comes first, then content still to be delivered.",
+                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received, those of creators with a\nhigher status first; those it sent to creators are `sent`. `past` comes together by how\nit ended, the completed ones first; a brand's begins with the content waiting for its\napproval, then content still to be delivered.",
                 "summary": "List my collaborations",
                 "tags": [
                     "Collaboration"
@@ -15287,8 +15287,8 @@
         "/me/welcomed": {
             "post": {
                 "operationId": "v1.me.welcomed",
-                "description": "The member has seen that logging in ended their pause (`welcome_back`),\nand goes on to the app.",
-                "summary": "Welcomed back",
+                "description": "The member has seen that they were approved (`welcome`) or that logging\nin ended their pause (`welcome_back`), and goes on to the app.",
+                "summary": "Welcomed",
                 "tags": [
                     "Preferences"
                 ],
@@ -22340,6 +22340,10 @@
                         ],
                         "description": "A brand we didn't take: the app shows only this reason, with Get support and Log out."
                     },
+                    "welcome": {
+                        "type": "boolean",
+                        "description": "Our team has approved them: the app welcomes them once, before the first setup (POST /me/welcomed)."
+                    },
                     "welcome_back": {
                         "type": "boolean",
                         "description": "Logging in ended their pause: the app welcomes them back once (POST /me/welcomed)."
@@ -22513,6 +22517,7 @@
                     "setup_steps",
                     "brand_waiting",
                     "declined",
+                    "welcome",
                     "welcome_back",
                     "profile_complete",
                     "main",

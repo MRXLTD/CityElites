@@ -57,6 +57,7 @@ for mode in dark light; do
   shot "$mode-suspended-support" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep write
   shot "$mode-suspended-sent" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep sent
   shot "$mode-welcome-back" -appearance.mode "$mode" -screenshot.door welcomeBack
+  shot "$mode-welcome" -appearance.mode "$mode" -screenshot.door welcome
   shot "$mode-declined" -appearance.mode "$mode" -screenshot.door declined
   for step in password photo name socials birthday phone logo location contact; do
     shot "$mode-setup-$step" -appearance.mode "$mode" -screenshot.door setup -screenshot.doorStep "$step"

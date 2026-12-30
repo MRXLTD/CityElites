@@ -199,6 +199,24 @@ class MembershipTest extends TestCase
         });
     }
 
+    /** Our yes is a warm one: the app welcomes them once, before the first setup (user decision 2026-12-30). */
+    public function test_an_approved_member_is_welcomed_once(): void
+    {
+        $user = $this->approve($this->request());
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/me')->assertOk()->assertJsonPath('welcome', true)->assertJsonPath('setup.0', 'password');
+        $this->postJson('/api/v1/me/welcomed')->assertOk()->assertJsonPath('welcome', false)->assertJsonPath('setup.0', 'password');
+        $this->assertNull($user->refresh()->greet_at);
+
+        // Approved by hand in the admin: the same. Whoever is a member already is not greeted again.
+        $admin = $this->makeUser('admin', ['admin_role' => 'owner']);
+        $status = fn (int $to) => $this->actingAs($admin)->post("/admin/users/{$user->code}/status", ['account_status' => $to])->assertRedirect();
+        $status(2);
+        $this->assertNull($user->refresh()->greet_at);
+        $status(1);
+        $status(2);
+        $this->assertNotNull($user->refresh()->greet_at);
+    }
+
     public function test_the_card_number_alone_activates_the_account_once(): void
     {
         $user = $this->approve($this->request());

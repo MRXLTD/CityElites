@@ -31,6 +31,9 @@ struct BookingsScreen: View {
     var forBrand = false
     /// Each list as last loaded, so a swipe lands on rows, not on a spinner.
     @State private var lists: [Scope: [Booking]] = [:]
+    /// The lists with more than what is loaded.
+    @State private var hasMore: Set<Scope> = []
+    @State private var isLoadingMore = false
     @State private var counts: BookingCounts?
     @State private var failure: String?
     @State private var path: [AppRoute] = LaunchOptions.openBooking.map { [.booking($0)] } ?? []
@@ -72,10 +75,24 @@ struct BookingsScreen: View {
                     }
                     // The invitation's photo with everything on it (user decision 2026-12-30).
                     LazyVStack(spacing: 14) {
-                        ForEach(items) { booking in
-                            NavigationLink(value: AppRoute.booking(booking.code)) { BookingCard(booking: booking) }
-                                .buttonStyle(.plain)
+                        ForEach(BookingGroup.of(items, scope: page.rawValue, forBrand: forBrand)) { group in
+                            Section {
+                                ForEach(group.items) { booking in
+                                    NavigationLink(value: AppRoute.booking(booking.code)) {
+                                        BookingCard(booking: booking, underItsDay: page == .upcoming && group.title != nil)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            } header: {
+                                if let title = group.title { heading(title, group.note) }
+                            }
                         }
+                    }
+                    if hasMore.contains(page) {
+                        Button("Show more") { Task { await more(page) } }
+                            .buttonStyle(.secondary)
+                            .disabled(isLoadingMore)
+                            .padding(.top, 12)
                     }
                 } else if page != scope || failure == nil {
                     LoadingCards()
@@ -87,6 +104,15 @@ struct BookingsScreen: View {
             .padding(.bottom, 32)
         }
         .refreshable { await load() }
+    }
+
+    /// Over the bookings of one day, or of those that ended the same way.
+    private func heading(_ title: String, _ note: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            SectionTitle(title)
+            if let note { Text(note).font(.subheadline).monospacedDigit().foregroundStyle(theme.fgMuted).fixedSize() }
+        }
+        .padding(.top, 10)
     }
 
     private var scopes: [Scope] { forBrand ? [.upcoming, .requests, .sent, .past] : [.upcoming, .requests, .delivery, .past] }
@@ -119,10 +145,10 @@ struct BookingsScreen: View {
     private func load() async {
         let wanted = scope
         do {
-            async let list = BookingsAPI.list(wanted.rawValue, session: session)
+            async let list = BookingsAPI.page(wanted.rawValue, 1, session: session)
             async let numbers = BookingsAPI.counts(session: session)
             let (loaded, loadedCounts) = try await (list, numbers)
-            lists[wanted] = loaded
+            show(loaded, in: wanted)
             counts = loadedCounts
             if wanted == scope { failure = nil }
         } catch {
@@ -132,8 +158,30 @@ struct BookingsScreen: View {
         }
         // The other lists quietly, once, so they are there when swiped to.
         for other in scopes where lists[other] == nil {
-            guard let loaded = try? await BookingsAPI.list(other.rawValue, session: session) else { continue }
-            if lists[other] == nil { lists[other] = loaded }
+            guard let loaded = try? await BookingsAPI.page(other.rawValue, 1, session: session) else { continue }
+            if lists[other] == nil { show(loaded, in: other) }
+        }
+    }
+
+    private func show(_ first: Page<Booking>, in scope: Scope) {
+        lists[scope] = first.data
+        if first.data.count < first.meta?.total ?? 0 { hasMore.insert(scope) } else { hasMore.remove(scope) }
+    }
+
+    /// The next fifty, below what is there.
+    private func more(_ scope: Scope) async {
+        guard !isLoadingMore, let shown = lists[scope] else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        do {
+            let next = try await BookingsAPI.page(scope.rawValue, shown.count / 50 + 1, session: session)
+            let known = Set(shown.map(\.id))
+            let all = shown + next.data.filter { !known.contains($0.id) }
+            lists[scope] = all
+            if next.data.isEmpty || all.count >= next.meta?.total ?? 0 { hasMore.remove(scope) }
+        } catch {
+            session.handle(error)
+            failure = error.localizedDescription
         }
     }
 }
@@ -142,13 +190,15 @@ struct BookingsScreen: View {
 /// on it, then what it is (a brand sees the creator's name) and the date.
 struct BookingCard: View {
     let booking: Booking
+    /// Its day stands above it: the time is enough.
+    var underItsDay = false
 
     var body: some View {
         PhotoCard(
             .large,
             eyebrow: booking.isBrandSide ? booking.offer.title : booking.brand.name,
             title: booking.isBrandSide ? booking.otherName : booking.offer.title,
-            facts: [.init(booking.when, systemImage: "calendar")],
+            facts: [underItsDay ? .init(booking.time, systemImage: "clock") : .init(booking.when, systemImage: "calendar")],
             tag: PhotoTag(BookingText.status(booking.status), tone: BookingText.tone(booking.status)),
             person: Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 40, elite: booking.otherIsElite),
             seed: booking.id,

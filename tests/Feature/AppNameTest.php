@@ -35,6 +35,16 @@ class AppNameTest extends TestCase
             ->assertDontSee('%APP_NAME%', false);
     }
 
+    /** An open page updates itself once it hears of a newer build (features/src/newBuild.ts). */
+    public function test_every_answer_to_the_web_app_names_the_published_build(): void
+    {
+        $this->getJson('/api/v1/session')->assertHeaderMissing('X-Web-Build');
+
+        file_put_contents($this->spa.'/index.html', '<script type="module" crossorigin src="/app/assets/index-C3NUwhVa.js"></script>');
+        $this->getJson('/api/v1/session')->assertOk()->assertHeader('X-Web-Build', 'index-C3NUwhVa.js');
+        $this->getJson('/api/v1/session', ['Authorization' => 'Bearer 1|x'])->assertHeaderMissing('X-Web-Build');
+    }
+
     public function test_the_manifest_follows_app_name(): void
     {
         config(['app.name' => 'Some Club']);

@@ -1,8 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Button } from '@collabhub/ui';
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
-import { useLogout, useMe } from '../session';
+import { useState, type ReactNode } from 'react';
+import { useAskAgain, useLogout, useMe } from '../session';
 import { OtherBrands } from '../team/BrandSheet';
 import { AuthHeading, AuthPage } from './AuthPage';
 import { WriteToUs } from './WriteToUs';
@@ -14,14 +13,9 @@ import { WriteToUs } from './WriteToUs';
  * Once the team lets them in, the app opens by itself.
  */
 function ShutScreen({ title, children, onLoggedOut }: { title: string; children: ReactNode; onLoggedOut: () => void }) {
-  const qc = useQueryClient();
+  useAskAgain();
   const logout = useLogout();
   const [writing, setWriting] = useState(false);
-
-  useEffect(() => {
-    const id = window.setInterval(() => void qc.invalidateQueries({ queryKey: ['me'] }), 60_000);
-    return () => window.clearInterval(id);
-  }, [qc]);
 
   return (
     <AuthPage logo={false}>

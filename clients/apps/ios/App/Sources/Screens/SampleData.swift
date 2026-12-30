@@ -93,6 +93,8 @@ enum Sample {
                     slot: at(days: -1, hour: 14), actions: ["deliver"], extra: confirmedEvent),
             booking(5, "CBRUN", "completed", "Sunday brunch", "Harbour Kitchen", "harbour-kitchen",
                     slot: at(days: -12, hour: 11), actions: ["rate"], extra: confirmedEvent),
+            booking(6, "CCANC", "cancelled", "Terrace dinner", "Kalnciema Kitchen", "kalnciema-kitchen",
+                    slot: at(days: -20, hour: 19), actions: []),
         ]
         let json = "[" + items.joined(separator: ",") + "]"
         return (try? APIClient.decoder.decode([Booking].self, from: Data(json.utf8))) ?? []

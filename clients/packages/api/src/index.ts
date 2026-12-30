@@ -16,6 +16,8 @@ export interface ApiOptions {
   onOtherBrand?: (error: ApiError) => void;
   /** After every request: whether the server answered at all. */
   onReached?: (reached: boolean) => void;
+  /** Which build of the web app the server has now. */
+  onBuild?: (build: string) => void;
 }
 
 /** The error body every rule violation uses, see `bootstrap/app.php`. */
@@ -31,11 +33,13 @@ const readCookie = (name: string): string | null => {
 };
 
 /** The one place that talks to the backend. Types come from the generated OpenAPI schema. */
-export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand, onReached }: ApiOptions) {
+export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand, onReached, onBuild }: ApiOptions) {
   const ask = async (request: Request): Promise<Response> => {
     try {
       const response = await fetch(request);
       onReached?.(![502, 503, 504].includes(response.status));
+      const build = response.headers.get('X-Web-Build');
+      if (build) onBuild?.(build);
       return response;
     } catch (error) {
       // A page that was left stops its own requests: that says nothing about the server.

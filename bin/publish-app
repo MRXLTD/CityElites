@@ -5,6 +5,9 @@
 # No staging site: the platform has no real users yet, so the live domain is the
 # preview. Safe to re-run; the previous build is replaced atomically.
 #
+# The files of earlier builds stay for 7 days: a page that was open before asks
+# for them later (their names say what is in them, so they never get mixed up).
+#
 #   bin/publish-app
 
 set -euo pipefail
@@ -17,6 +20,13 @@ npm --prefix clients run build:app --silent
 
 rm -rf public/app.new
 cp -r clients/apps/web/dist public/app.new
+ls clients/apps/web/dist/assets > public/app.new/assets/.build
+if [ -d public/app/assets ]; then
+    # Their 7 days begin when a newer build takes their place.
+    if [ -f public/app/assets/.build ]; then (cd public/app/assets && xargs -d '\n' touch -c < .build); fi
+    cp -pn public/app/assets/* public/app.new/assets/
+    find public/app.new/assets -type f -mtime +7 -delete
+fi
 if [ "$(id -u)" -eq 0 ]; then chown -R "$SITE_OWNER" public/app.new; fi
 rm -rf public/app.old
 [ -d public/app ] && mv public/app public/app.old

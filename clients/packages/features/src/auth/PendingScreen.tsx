@@ -1,11 +1,12 @@
 import { t } from '@collabhub/i18n';
 import { Button, EmptyState } from '@collabhub/ui';
-import { useLogout } from '../session';
+import { useAskAgain, useLogout } from '../session';
 import { AuthPage } from './AuthPage';
 
 /** Signed in, but not a member yet: the team still has to approve the account. */
 export function PendingScreen({ onLoggedOut, onContact }: { onLoggedOut: () => void; onContact: () => void }) {
   const logout = useLogout();
+  useAskAgain();
   return (
     <AuthPage>
       <EmptyState

@@ -62,14 +62,14 @@ class PreferencesController extends Controller
     }
 
     /**
-     * Welcomed back
+     * Welcomed
      *
-     * The member has seen that logging in ended their pause (`welcome_back`),
-     * and goes on to the app.
+     * The member has seen that they were approved (`welcome`) or that logging
+     * in ended their pause (`welcome_back`), and goes on to the app.
      */
     public function welcomed(Request $request): UserResource
     {
-        $request->user()->forceFill(['resumed_at' => null])->saveQuietly();
+        $request->user()->forceFill(['resumed_at' => null, 'greet_at' => null])->saveQuietly();
 
         return new UserResource($request->user());
     }

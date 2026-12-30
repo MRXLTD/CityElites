@@ -1,4 +1,5 @@
 import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { ApiFailure, unwrap, useApi } from './api';
 import { forget, signedIn, type Me } from './brand';
 import { lastMember } from './offline';
@@ -36,6 +37,16 @@ export function useMe() {
 export function useAway() {
   const me = useMe();
   return { away: me.data === undefined && me.errorUpdateCount > 0, busy: me.isFetching, again: () => void me.refetch() };
+}
+
+/** A page that waits for our team opens by itself once they have decided. */
+export function useAskAgain(waiting = true) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!waiting) return;
+    const id = window.setInterval(() => void qc.invalidateQueries({ queryKey: ['me'] }), 60_000);
+    return () => window.clearInterval(id);
+  }, [qc, waiting]);
 }
 
 /** Takes over an answer that says who is signed in, and for which brand. */

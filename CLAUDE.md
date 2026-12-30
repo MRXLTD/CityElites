@@ -113,6 +113,9 @@ spec is not in the repo: ask the user.
   `tools/browser/out`. Look at mobile AND desktop before handing back.
 - Publish the web: `bin/publish-app` (builds to `public/app`, served by
   `SpaController`).
+  **Open pages update themselves (U 2026-12-30)**: every API answer names the published build (`TellWebBuild`), and an
+  older page loads the next page a member goes to anew (`features/src/newBuild.ts`; never on Back, in a drawer or right after
+  saving). Earlier builds' files stay 7 days for the moments before that; if one is gone all the same, `BrokenPage` reloads without a word.
 - **Versions (U 2026-12-24)**: one number for everything in `VERSION` (the app's
   Me → This build, the health check, the admin's footer), what changed in
   `CHANGELOG.md`, which also says which part of the number to raise. Every IPA is a
@@ -500,8 +503,9 @@ spec is not in the repo: ask the user.
   `account_suspended`; admins, and iPhone builds before 0.14.0 (`AppVersion`,
   header `X-App-Version`), are logged out and refused.
 - What stands between the login and the app (suspended, waiting for approval, a
-  declined brand, the first setup, welcome back) is chosen in one place: web
-  `RequireAuth`, iOS `Me.door`.
+  declined brand, the welcome, the first setup, welcome back) is chosen in one place: web
+  `RequireAuth`, iOS `Me.door`. Pages that wait for our team ask again every minute (`useAskAgain`). **Whoever is approved is
+  welcomed once (U 2026-12-30)**: `users.greet_at`, `welcome` in `/me`, `POST /me/welcomed`; a brand on its Home, never in the middle of something.
 - **Report and Block (`Domain/Trust`, U)**: a round "…" on somebody's profile and in a
   chat, a small link on an invitation; guests can report a profile. Reports are decided
   in Admin → Reports (dismiss, warn, remove the content, suspend): the reporter hears
@@ -647,7 +651,8 @@ spec is not in the repo: ask the user.
   below, "How it's going" and the **top three invitations** (U).
 - **Lists (U 2026-12-25)**: creators Upcoming, Requests, Delivery, Past; brands
   Upcoming, Requests (received), Sent (their own), Past, which begins with content
-  to approve and to be delivered. Home counts only what the brand has to answer.
+  to approve and to be delivered. Home counts only what the brand has to answer. **Upcoming stands under its days, Past under how it ended (U
+  2026-12-30)**, headings only from two groups on (`groupBookings()`, iOS `BookingGroup`; the server's order: `CollaborationController::PAST`); on desktops small groups share a row.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
   with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed green, delivered
   accent, completed bright white, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's

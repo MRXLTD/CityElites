@@ -1,7 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Statement, TileRow, Tiles, WideTile, cx, SkeletonTiles } from '@collabhub/ui';
-import { useMe } from '../session';
+import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Statement, TileRow, Tiles, WideTile, cx } from '@collabhub/ui';
+import { useAskAgain, useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
+import { DeskLoading } from '../shell/DeskLoading';
 import { HomeActions } from '../shell/HomeActions';
 import { errorMessage } from '../errors';
 import { folds } from '../folds';
@@ -34,12 +35,8 @@ export function DeskScreen({
 }) {
   const desk = useDesk();
   const me = useMe();
-  if (desk.isPending) return (
-    <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: me.data?.display_name ?? '' })} actions={<HomeActions onBell={onBell} onProfile={onProfile} />} />
-      <div className="px-5 md:px-8"><SkeletonTiles /></div>
-    </div>
-  );
+  useAskAgain(me.data?.brand_waiting === true);
+  if (desk.isPending) return <DeskLoading onBell={onBell} onProfile={onProfile} />;
   if (desk.isError) return <div className="p-5"><Banner>{errorMessage(desk.error)}</Banner></div>;
   const d = desk.data;
   const i = d.insights;

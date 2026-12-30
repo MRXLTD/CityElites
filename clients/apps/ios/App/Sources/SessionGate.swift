@@ -33,6 +33,7 @@ struct SessionGate: View {
         case .suspended: return SuspendedScreen(me: me).boxed()
         case .pending: return PendingScreen().boxed()
         case .declined: return DeclinedScreen(me: me).boxed()
+        case .welcome: return WelcomeScreen(me: me).boxed()
         case .setup: return SetupScreen(me: me).boxed()
         case .welcomeBack: return WelcomeBackScreen(me: me).boxed()
         case nil: return me.isBrand ? BrandRootView().boxed() : RootView().boxed()
@@ -44,6 +45,7 @@ struct SessionGate: View {
         case "suspended": return SuspendedScreen(me: Sample.me).boxed()
         case "declined": return DeclinedScreen(me: Sample.declined).boxed()
         case "setup": return SetupScreen(me: Sample.newcomer).boxed()
+        case "welcome": return WelcomeScreen(me: Sample.newcomer).boxed()
         case "welcomeBack": return WelcomeBackScreen(me: Sample.me).boxed()
         case "cards": return CardSheet(shimmer: LaunchOptions.sampleShimmer ?? "holo").boxed()
         default: return RootView().boxed()
@@ -54,6 +56,7 @@ struct SessionGate: View {
 /// The membership is still in review (the web's PendingScreen).
 struct PendingScreen: View {
     @Environment(Session.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         MessagePage(
@@ -63,6 +66,15 @@ struct PendingScreen: View {
         ) {
             Button("Log out") { Task { await session.logOut() } }
                 .buttonStyle(.secondary)
+        }
+        // Opens by itself once they are approved.
+        .task {
+            while (try? await Task.sleep(for: .seconds(60))) != nil {
+                await session.reloadMe()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await session.reloadMe() } }
         }
     }
 }

@@ -90,6 +90,14 @@ class SpaController extends Controller
         return response()->file($file, ['Content-Type' => $types[$ext] ?? 'application/octet-stream']);
     }
 
+    /** The published build, by the name of the script its page begins with. */
+    public static function build(): ?string
+    {
+        $index = self::buildPath().'/index.html';
+
+        return is_file($index) && preg_match('~/assets/(index-[^"/]+\.js)"~', (string) file_get_contents($index), $m) ? $m[1] : null;
+    }
+
     public static function buildPath(): string
     {
         return rtrim((string) (config('app.spa_build') ?: public_path('app')), '/');

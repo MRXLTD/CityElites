@@ -27,6 +27,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CollaborationController extends Controller
 {
+    /** The order of the past, one kind after the other. */
+    private const PAST = [Status::Delivered, Status::CheckedIn, Status::Disputed, Status::Completed, Status::NoShow, Status::NotDelivered, Status::Cancelled, Status::Declined, Status::Expired];
+
     public function __construct(private readonly CollaborationMachine $machine) {}
 
     /**
@@ -37,21 +40,25 @@ class CollaborationController extends Controller
      * and today list the soonest visit first, the others the newest.
      *
      * A brand's requests are the ones it received, those of creators with a
-     * higher status first; those it sent to creators are `sent`. Its `past` begins with the visit: content waiting for its
-     * approval comes first, then content still to be delivered.
+     * higher status first; those it sent to creators are `sent`. `past` comes together by how
+     * it ended, the completed ones first; a brand's begins with the content waiting for its
+     * approval, then content still to be delivered.
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
         $query = $this->mine($request)->with(['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         $scope = $request->string('scope')->toString();
         $this->scoped($query, $scope);
-        if ($scope === 'past' && $this->forBrand($request)) {
-            $query->orderByRaw('case status when ? then 0 when ? then 1 else 2 end', [Status::Delivered->value, Status::CheckedIn->value]);
+        // Together by how they ended, as the apps put a heading over each (user decision 2026-12-30).
+        if ($scope === 'past') {
+            $order = array_map(fn (Status $s) => $s->value, self::PAST);
+            $query->orderByRaw('array_position(array['.implode(',', array_fill(0, count($order), '?')).']::text[], status::text)', $order)
+                ->orderByDesc(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'));
         }
         if ($scope === 'requests' && $this->forBrand($request)) {
             $query->highestStatusFirst();
         }
-        // What is ahead reads by date, the soonest first; everything else newest first.
+        // What is ahead reads by date, the soonest first; what is over by its last visit, the rest newest first.
         if (in_array($scope, ['upcoming', 'today'], true)) {
             $query->orderBy(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'));
         }

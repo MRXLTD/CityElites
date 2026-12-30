@@ -213,7 +213,7 @@ enum LaunchOptions {
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     /// `-screenshot.loginStep code|password` opens that step of the login (screenshots).
     static var loginStep: LoginScreen.Step { LoginScreen.Step(rawValue: UserDefaults.standard.string(forKey: "screenshot.loginStep") ?? "") ?? .email }
-    /// `-screenshot.door suspended|declined|setup|welcomeBack`: what stands between the login
+    /// `-screenshot.door suspended|declined|welcome|setup|welcomeBack`: what stands between the login
     /// and the app (`cards`: all ten finishes at once);
     /// `-screenshot.doorStep`: write or sent of the first two, any step of the setup (`logo`: a brand's photo).
     static var door: String? { UserDefaults.standard.string(forKey: "screenshot.door") }

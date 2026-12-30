@@ -356,6 +356,13 @@
 @media (min-width: 48rem) { .ch-bookings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .ch-bookings { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 80rem) { .ch-bookings { grid-template-columns: repeat(4, minmax(0, 1fr)); --ch-card-ratio: 8 / 5; } }
+/* The same grid with headings: a small group is as wide as its cards, so several share a row. */
+.ch-booking-groups { display: grid; gap: 2rem 1rem; align-items: start; }
+.ch-booking-group { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 1rem; }
+.ch-booking-head { grid-column: 1 / -1; min-width: 0; }
+@media (min-width: 48rem) { .ch-booking-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ch-booking-group[data-count='1'] { grid-column: span 1; } }
+@media (min-width: 64rem) { .ch-booking-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ch-booking-group[data-count='2'] { grid-column: span 2; } }
+@media (min-width: 80rem) { .ch-booking-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); --ch-card-ratio: 8 / 5; } .ch-booking-group[data-count='3'] { grid-column: span 3; } }
 .ch-card-title { font-size: max(min(8.6cqi, 1rem), min(6.5cqi, 1.5rem)); line-height: 1.2; }
 .ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
 /* Past work: two, three, and on a desktop four in a row (useWide.ts). */

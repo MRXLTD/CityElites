@@ -1,4 +1,4 @@
-import { LEGAL_PAGES, SITE_PAGES, useMe } from '@collabhub/features';
+import { LEGAL_PAGES, SITE_PAGES, renewed, useMe } from '@collabhub/features';
 import { dissolve } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -35,6 +35,9 @@ export function AppRouter({ basename, children }: { basename: string; children: 
     const stop = history.listen(({ action, location }) => {
       const from = path;
       path = location.pathname;
+      // A newer version is there: the page asked for comes from it.
+      const lastSaved = Math.max(0, ...qc.getMutationCache().getAll().map((m) => m.state.submittedAt));
+      if (renewed(from, path, action, lastSaved)) return;
       const guest = forGuest.current && qc.getQueryData(['me']) === null;
       const site = isSitePage(from) && (path === '/' || isSitePage(path));
       // Always to where the address is by then, should another change come in between.

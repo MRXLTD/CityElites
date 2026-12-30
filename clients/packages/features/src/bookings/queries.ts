@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
 export type Scope = 'requests' | 'sent' | 'upcoming' | 'delivery' | 'past' | 'today';
@@ -8,6 +8,18 @@ export function useCollaborations(scope: Scope | undefined) {
   return useQuery({
     queryKey: ['collaborations', scope ?? 'all'],
     queryFn: async () => unwrap(await api.GET('/collaborations', { params: { query: { scope, per_page: 50 } } })),
+  });
+}
+
+/** A list on its own page: fifty at a time, more on request. */
+export function useBookingList(scope: Scope) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: ['collaborations', scope, 'pages'],
+    queryFn: async ({ pageParam }) => unwrap(await api.GET('/collaborations', { params: { query: { scope, per_page: 50, page: pageParam } } })),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+    select: (data) => data.pages.flatMap((p) => p.data),
   });
 }
 

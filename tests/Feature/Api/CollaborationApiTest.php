@@ -263,6 +263,18 @@ class CollaborationApiTest extends TestCase
         $this->asBrand()->getJson('/api/v1/collaborations/counts')->assertJsonPath('to_approve', 1);
     }
 
+    public function test_the_past_comes_together_by_how_it_ended(): void
+    {
+        $slot = $this->slot(['capacity' => 9]);
+        foreach (['expired', 'completed', 'declined', 'no_show', 'cancelled', 'completed', 'not_delivered', 'disputed'] as $status) {
+            app(CollaborationMachine::class)->request($this->makeInfluencer(), $this->offer, $slot)->forceFill(['status' => $status])->save();
+        }
+
+        $past = $this->asBrand()->getJson('/api/v1/collaborations?scope=past')->json('data');
+        $this->assertSame(['disputed', 'completed', 'completed', 'no_show', 'not_delivered', 'cancelled', 'declined', 'expired'], array_column($past, 'status'));
+        $this->assertGreaterThan($past[2]['id'], $past[1]['id'], 'The newest first within a kind.');
+    }
+
     public function test_upcoming_lists_the_soonest_visit_first(): void
     {
         // Booked first but sooner: Home's "Next booking" is the first of this list.

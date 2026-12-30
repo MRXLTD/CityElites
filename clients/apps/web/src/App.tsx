@@ -6,6 +6,7 @@ import {
   BookingsScreen,
   DiscoverScreen,
   HomeScreen,
+  DeskLoading,
   InboxScreen,
   NotificationsScreen,
   ThreadScreen,
@@ -37,6 +38,7 @@ import {
   DeclinedScreen,
   SetupScreen,
   WelcomeBackScreen,
+  WelcomeScreen,
   AwayScreen,
   useAway,
   useMe,
@@ -59,7 +61,7 @@ import {
   useChooseBrand,
   useRefused,
 } from '@collabhub/features';
-import { OfflineNote, AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, usePhone, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { OfflineNote, AppShell, Avatar, BarButton, PageHeader, Skeleton, SkeletonCard, Wordmark, requestTiltPermission, usePhone, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, useLayoutEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
@@ -322,10 +324,13 @@ function RequireAuth({ children }: { children: ReactNode }) {
 /** The way in, one door after the other (the iPhone's `Me.door`). */
 function Door({ children }: { children: ReactNode }) {
   const me = useMe();
+  const { pathname } = useLocation();
   if (!me.data) return <Splash />;
   if (me.data.suspended) return <Shut page={SuspendedScreen} />;
   if (!me.data.approved) return <Pending />;
   if (me.data.declined !== null) return <Shut page={DeclinedScreen} />;
+  // A brand may be in the middle of its first invitation when the answer comes: it is welcomed on Home.
+  if (me.data.welcome && (me.data.setup.length > 0 || pathname === '/')) return <WelcomeScreen />;
   if (me.data.setup.length > 0) return <Shut page={SetupScreen} />;
   if (me.data.welcome_back) return <WelcomeBackScreen />;
   return children;
@@ -402,6 +407,21 @@ function menuPlace(path: string, mine: string, isBrand: boolean): [side: string,
   return (isBrand ? brandPhoneNav : nav).some((n) => n.href === first) ? [first, first] : ['/discover', '/discover'];
 }
 
+/** The brands' pages come as files of their own: until they are there, the page's layout in grey, never one grey block. */
+function Opening() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  if (pathname === '/') return <DeskLoading onBell={() => navigate('/notifications')} onProfile={() => navigate('/me')} />;
+  return (
+    <div className="mx-auto max-w-6xl">
+      <PageHeader title="" loading />
+      <div className="grid grid-cols-2 gap-3 px-5 md:px-8 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <SkeletonCard key={i} small />)}
+      </div>
+    </div>
+  );
+}
+
 function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -472,7 +492,7 @@ function Shell() {
     >
       <AccountEffects />
       {several ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={() => navigate('/', { replace: true })} /> : null}
-      <Suspense fallback={<Splash />}>
+      <Suspense fallback={<Opening />}>
         <Outlet />
       </Suspense>
     </AppShell>

@@ -453,6 +453,9 @@ export const en = {
     captionsBrand: { upcoming: 'Who is coming', requests: 'Waiting for your answer', sent: 'Waiting for their answer', today: 'At the door', delivery: 'Content on its way', past: 'Visits and their content' },
     scopes: { upcoming: 'Upcoming', requests: 'Requests', sent: 'Sent', today: 'Today', delivery: 'Delivery', past: 'Past' },
     toApproveCount: '{count} to approve',
+    /** The headings between the cards (user decision 2026-12-30). */
+    groups: { today: 'Today', tomorrow: 'Tomorrow', noDate: 'Date to be confirmed', delivered: 'To approve', checked_in: 'Waiting for content' },
+    showMore: 'Show more',
     note: 'A note from {name}',
     emptyTitle: 'Nothing in {scope}',
     emptyBody: 'Your bookings appear here as they move along.',
@@ -1518,6 +1521,16 @@ export const en = {
   declined: {
     title: 'Not approved',
     body: 'We can’t offer your brand a membership at the moment.',
+  },
+  /** Once, when our team has approved them (user decision 2026-12-30). */
+  welcome: {
+    title: 'Welcome to {app}',
+    creator: 'We’re so happy to have you, {name}. Your membership is approved and your card is waiting for you. All that’s left is to finish your profile.',
+    creatorDone: 'We’re so happy to have you, {name}. Your membership is approved and your card is waiting for you.',
+    brand: 'We’re so happy to have {name} with us. Your brand is approved. All that’s left is to finish your profile.',
+    brandDone: 'We’re so happy to have {name} with us. Your brand is approved, and creators can’t wait to hear from you.',
+    setup: 'Finish setting up my profile',
+    action: 'Let’s begin',
   },
   welcomeBack: {
     title: 'Welcome back',

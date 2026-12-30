@@ -228,6 +228,8 @@ class UserController extends Controller
         $user->forceFill([
             'account_status' => $status,
             'email_verified_at' => $status >= 1 ? ($user->email_verified_at ?? now()) : null,
+            // Whoever waited for this is welcomed; stepping back takes the welcome along.
+            'greet_at' => $status >= 2 ? ($user->isApproved() ? $user->greet_at : now()) : null,
         ])->save();
 
         return back()->with('admin_success', 'Account status: '.self::ACCOUNT_STATUSES[$status].'.');

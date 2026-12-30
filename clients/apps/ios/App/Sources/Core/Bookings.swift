@@ -200,6 +200,58 @@ struct Booking: Decodable, Sendable, Identifiable {
     var when: String {
         slot.map { BookingText.slot($0.startsAt, anyTime: $0.anyTime) } ?? "Date to be confirmed"
     }
+
+    /// Under the heading of its day: the time alone.
+    var time: String {
+        guard let slot else { return when }
+        guard !slot.anyTime, let date = BookingText.parse(slot.startsAt) else { return "Any time" }
+        return BookingText.time(date)
+    }
+}
+
+/// Bookings that stand together under one heading: what is ahead by day, what is over by
+/// how it ended (user decision 2026-12-30; the web's `groupBookings()`). The server puts
+/// them in this order.
+struct BookingGroup: Identifiable {
+    let id: String
+    /// Missing while everything belongs together.
+    var title: String?
+    /// The date beside Today and Tomorrow.
+    var note: String?
+    var items: [Booking]
+
+    static func of(_ items: [Booking], scope: String, forBrand: Bool) -> [BookingGroup] {
+        guard scope == "upcoming" || scope == "past" else { return [BookingGroup(id: "all", items: items)] }
+        var groups: [BookingGroup] = []
+        for one in items {
+            let key: String = scope == "past" ? one.status : one.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? ""
+            if let at = groups.firstIndex(where: { $0.id == key }) {
+                groups[at].items.append(one)
+            } else if scope == "past" {
+                groups.append(BookingGroup(id: key, title: ended(key, forBrand: forBrand), items: [one]))
+            } else {
+                let name = day(key)
+                groups.append(BookingGroup(id: key, title: name.title, note: name.note, items: [one]))
+            }
+        }
+        guard groups.count > 1 else { return groups.map { BookingGroup(id: $0.id, items: $0.items) } }
+        return groups
+    }
+
+    private static func day(_ key: String) -> (title: String, note: String?) {
+        let now = Date()
+        if key == BookingText.numbers(now) { return ("Today", key) }
+        let next = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
+        if key == BookingText.numbers(next) { return ("Tomorrow", key) }
+        return (key.isEmpty ? "Date to be confirmed" : key, nil)
+    }
+
+    /// Content still on its way belongs to a brand's Past only.
+    private static func ended(_ status: String, forBrand: Bool) -> String {
+        if forBrand, status == "delivered" { return "To approve" }
+        if forBrand, status == "checked_in" { return "Waiting for content" }
+        return BookingText.status(status)
+    }
 }
 
 /// A page of a list (`{data, meta}`).
@@ -389,9 +441,13 @@ enum BookingText {
 @MainActor
 enum BookingsAPI {
     static func list(_ scope: String, session: Session) async throws -> [Booking] {
-        guard let api = session.api, session.me != nil else { return Sample.bookings(scope) }
-        let page: Page<Booking> = try await api.get("collaborations?scope=\(scope)&per_page=50")
-        return page.data
+        try await page(scope, 1, session: session).data
+    }
+
+    /// Fifty at a time.
+    static func page(_ scope: String, _ number: Int, session: Session) async throws -> Page<Booking> {
+        guard let api = session.api, session.me != nil else { return Page(data: Sample.bookings(scope), meta: nil) }
+        return try await api.get("collaborations?scope=\(scope)&per_page=50&page=\(number)")
     }
 
     static func counts(session: Session) async throws -> BookingCounts {

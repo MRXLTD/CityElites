@@ -11,6 +11,13 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## On the website since 0.19.1
+
+- Upcoming bookings stand under their days (Today, Tomorrow, then the date) as soon as there is more than one, and past ones under how they ended: Completed, No-show, Cancelled and so on. A brand's past still begins with what it has to approve. More than fifty load with Show more. In the iPhone app with its next build.
+- A page that was open while a new version was published updates itself: the next page its member goes to is loaded anew, never one in the middle of something. Until now a login could flash "Something broke" with a button for a moment in such a page.
+- Once we approve somebody, the app welcomes them warmly, once, with a button that leads into what is left of their profile. The page that waits for our answer opens by itself within a minute. In the iPhone app with its next build.
+- After a login a brand's Home shows its own layout in grey from the first moment, no longer one grey block, and the login button stays on "Logging in" until Home is there.
+
 ## 0.19.1
 
 - Discover's order menu says Near you, Soonest, Newest and Oldest. Soonest is new: the invitation with the nearest open date comes first.

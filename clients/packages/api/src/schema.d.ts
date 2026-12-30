@@ -838,8 +838,9 @@ export interface paths {
          *     and today list the soonest visit first, the others the newest.
          *
          *     A brand's requests are the ones it received, those of creators with a
-         *     higher status first; those it sent to creators are `sent`. Its `past` begins with the visit: content waiting for its
-         *     approval comes first, then content still to be delivered.
+         *     higher status first; those it sent to creators are `sent`. `past` comes together by how
+         *     it ended, the completed ones first; a brand's begins with the content waiting for its
+         *     approval, then content still to be delivered.
          */
         get: operations["v1.collaborations.index"];
         put?: never;
@@ -2302,9 +2303,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Welcomed back
-         * @description The member has seen that logging in ended their pause (`welcome_back`),
-         *     and goes on to the app.
+         * Welcomed
+         * @description The member has seen that they were approved (`welcome`) or that logging
+         *     in ended their pause (`welcome_back`), and goes on to the app.
          */
         post: operations["v1.me.welcomed"];
         delete?: never;
@@ -3634,6 +3635,8 @@ export interface components {
             brand_waiting: boolean;
             /** @description A brand we didn't take: the app shows only this reason, with Get support and Log out. */
             declined: string | null;
+            /** @description Our team has approved them: the app welcomes them once, before the first setup (POST /me/welcomed). */
+            welcome: boolean;
             /** @description Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
             welcome_back: boolean;
             /** @description Creators finish their profile when approved; brands still add locations. */

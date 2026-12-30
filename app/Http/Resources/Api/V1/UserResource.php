@@ -66,6 +66,8 @@ class UserResource extends JsonResource
             'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
             /** A brand we didn't take: the app shows only this reason, with Get support and Log out. */
             'declined' => $brand?->declined_at !== null ? (string) $brand->decline_reason : null,
+            /** Our team has approved them: the app welcomes them once, before the first setup (POST /me/welcomed). */
+            'welcome' => $me->greet_at !== null && $me->isApproved(),
             /** Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
             'welcome_back' => $me->isBackFromPause(),
             // Creators finish their profile when approved; brands still add locations.

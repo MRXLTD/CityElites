@@ -33,6 +33,8 @@ struct Me: Codable, Sendable, Equatable {
     /// What they can be told about, each with an Email and a Push switch (App settings).
     var notifications: [Notice]? = nil
     var suspended: Bool? = nil
+    /// Our team has approved them, and they have not been welcomed yet (user decision 2026-12-30).
+    var welcome: Bool? = nil
     /// Logging in ended their pause, and they have not been welcomed back yet.
     var welcomeBack: Bool? = nil
     /// The steps of the first setup still to do, the next one first (user decision 2026-12-25).
@@ -87,11 +89,12 @@ struct Me: Codable, Sendable, Equatable {
     var isInTeam: Bool { main == false }
 
     /// What they see in place of the app.
-    enum Door: Sendable { case suspended, pending, declined, setup, welcomeBack }
+    enum Door: Sendable { case suspended, pending, declined, welcome, setup, welcomeBack }
     var door: Door? {
         if suspended == true { return .suspended }
         if !approved { return .pending }
         if declined != nil { return .declined }
+        if welcome == true { return .welcome }
         if setup?.isEmpty == false { return .setup }
         return welcomeBack == true ? .welcomeBack : nil
     }

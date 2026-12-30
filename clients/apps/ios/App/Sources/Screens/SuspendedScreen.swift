@@ -164,6 +164,45 @@ struct WriteToUs: View {
 struct WelcomeBackScreen: View {
     let me: Me
 
+    var body: some View {
+        Greeting(
+            title: "Welcome back",
+            lead: me.isBrand
+                ? "Your membership is active again, and creators can see your invitations."
+                : "Your card is active again, and brands can find you in the Club.",
+            action: "Continue"
+        )
+    }
+}
+
+/// Between the login and the app, once: our team has approved them (user decision 2026-12-30).
+/// What is left of the first setup follows.
+struct WelcomeScreen: View {
+    let me: Me
+
+    private var left: Bool { me.setup?.isEmpty == false }
+
+    private var lead: String {
+        if me.isBrand {
+            let hello = "We’re so happy to have \(me.displayName) with us. Your brand is approved"
+            return left ? hello + ". All that’s left is to finish your profile." : hello + ", and creators can’t wait to hear from you."
+        }
+        let first = me.name.split(separator: " ").first.map(String.init) ?? me.displayName
+        let hello = "We’re so happy to have you, \(first). Your membership is approved and your card is waiting for you."
+        return left ? hello + " All that’s left is to finish your profile." : hello
+    }
+
+    var body: some View {
+        Greeting(title: "Welcome to \(AppConfig.displayName)", lead: lead, action: left ? "Finish setting up my profile" : "Let’s begin")
+    }
+}
+
+/// A few kind words on black and one button, seen once.
+private struct Greeting: View {
+    let title: String
+    let lead: String
+    let action: String
+
     @Environment(Session.self) private var session
     @Environment(\.theme) private var appTheme
     @State private var working = false
@@ -174,17 +213,12 @@ struct WelcomeBackScreen: View {
     var body: some View {
         LoginPage(step: 0) {
             VStack(alignment: .leading, spacing: 28) {
-                LoginHeading(
-                    title: "Welcome back",
-                    lead: me.isBrand
-                        ? "Your membership is active again, and creators can see your invitations."
-                        : "Your card is active again, and brands can find you in the Club."
-                )
+                LoginHeading(title: title, lead: lead)
                 if let failure {
                     FormMessage(failure)
                 }
                 Button(action: goOn) {
-                    if working { ProgressView().tint(theme.actionFg) } else { Text("Continue") }
+                    if working { ProgressView().tint(theme.actionFg) } else { Text(action) }
                 }
                 .buttonStyle(.primary)
                 .disabled(working)
