@@ -72,7 +72,7 @@ extension HousePlan {
         if isOwed { return "Your last payment didn’t go through. We try again over the next days." }
         if let ends = subscription.endsAt { return "Until \(until.isEmpty ? BookingText.day(ends) : until). After that you’re on \(freeName)." }
         if current.slug != subscription.slug, !until.isEmpty { return "Until \(until). Then \(subscription.plan)." }
-        guard let next = subscription.renewsAt.map { BookingText.day($0) } else { return "" }
+        guard let next = subscription.renewsAt.map({ BookingText.day($0) }) else { return "" }
         return subscription.status == "trialing" ? "Nothing to pay until \(next)." : "The next month begins on \(next)."
     }
 }
