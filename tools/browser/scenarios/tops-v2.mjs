@@ -73,7 +73,7 @@ export default async function ({ as, go, shot, step, expect }) {
         await page.waitForTimeout(300);
         const down = await look(page);
         const then = await back.boundingBox();
-        expect(Math.abs(then.y - at.y) < 1 && Math.abs(then.x - at.x) < 1, `${path}: Back stays where it is`);
+        expect(Math.abs(at.y - then.y - (phone ? 0 : 24)) < 1 && Math.abs(then.x - at.x) < 1, `${path}: Back stays (beside the menu it begins on the logo's line, 24px lower): ${at.y}, ${then.y}`);
         expect((await shown()) === 1, `${path}: the small title is there`);
         expect(Math.abs(down.page - rest.page) < 0.6, `${path}: the page has not jumped (${rest.page} to ${down.page})`);
         const word = await small.boundingBox();

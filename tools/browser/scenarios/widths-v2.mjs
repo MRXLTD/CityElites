@@ -26,7 +26,7 @@ export default async function ({ as, go, step, expect }) {
             const s = getComputedStyle(el);
             // One pixel wide: words for screen readers only.
             if (s.visibility === 'hidden' || Number(s.opacity) === 0 || s.position === 'fixed' || el.offsetWidth === 1 || el.closest('[aria-hidden="true"], [class*="leaflet-"] *, .ch-top') || swiped(el)) continue;
-            const painted = el.tagName === 'IMG' || el.classList.contains('leaflet-container') || (s.borderTopWidth !== '0px' && !/, 0\)$/.test(s.borderTopColor)) || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.borderRadius !== '0px');
+            const painted = el.tagName === 'IMG' || el.classList.contains('leaflet-container') || (s.borderTopWidth !== '0px' && !/, 0\)$/.test(s.borderTopColor)) || ((s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none') && s.borderRadius !== '0px');
             if (painted) take(el.getBoundingClientRect());
             for (const n of el.childNodes) {
                 if (n.nodeType !== 3 || !n.textContent.trim()) continue;
@@ -38,7 +38,7 @@ export default async function ({ as, go, step, expect }) {
         // The first line: an eyebrow or the title, else the first words or picture of a profile.
         const first = [...document.querySelectorAll('.ch-page-in :is(p, h1, h2, img)')].filter((el) => {
             const r = el.getBoundingClientRect();
-            return r.height > 8 && r.width > 8 && r.left < start + 420 && r.top >= 0 && !el.closest('[aria-hidden="true"], .ch-top-bar.sticky:not(.md\\:static)') && Number(getComputedStyle(el).opacity) > 0;
+            return r.height > 8 && r.width > 8 && r.left < start + 420 && r.top >= 0 && !el.closest('.leaflet-container, [aria-hidden="true"], .ch-top-bar.sticky:not(.md\\:static)') && Number(getComputedStyle(el).opacity) > 0;
         }).map((el) => el.getBoundingClientRect().top);
         const back = [...document.querySelectorAll('.ch-top-bar button[aria-label]')].some((b) => b.getBoundingClientRect().left < start + 200 && b.offsetWidth > 0);
         // A profile's name stands beside its photo.

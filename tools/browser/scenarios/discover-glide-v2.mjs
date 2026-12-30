@@ -106,7 +106,7 @@ export default async function ({ as, shot, step, expect }) {
         // A pixel of rounding aside.
         const after = way.map((f) => f.list).filter((h) => Math.abs(h - first.list) > 3);
         expect(Math.max(...after) - Math.min(...after) <= 3, `${name}: the list takes its new height at once (${[...new Set(way.map((f) => f.list))]})`);
-        expect(name === 'grid' ? last.h > last.w && last.beside : last.w > first.w || last.w === last.h, `${name}: ${JSON.stringify(last)}`);
+        expect(last.w > last.h * 1.5 && (name === 'grid' ? last.w < first.w && last.beside : last.w > first.w), `${name}: ${JSON.stringify(last)}`);
         expect((await kept).ok(), 'the account keeps it');
         await shot(mia, `glide-3-${name}`);
     }
