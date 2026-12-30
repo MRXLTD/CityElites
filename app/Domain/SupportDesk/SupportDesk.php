@@ -26,22 +26,55 @@ class SupportDesk
     /** Who a member talks to, creators and brands alike (user decision 2026-12-26). */
     public const NAME = 'Member Support';
 
+    /** What a request can be about (user decision 2026-12-30): key => its name, and who is offered it. */
+    public const TOPICS = [
+        'booking' => ['Booking', ['influencer', 'brand']],
+        'invitation' => ['Invitation', ['influencer', 'brand']],
+        'card' => ['Card and status', ['influencer']],
+        'team' => ['Team and locations', ['brand']],
+        'plan' => ['Plan and payment', ['brand']],
+        'profile' => ['Profile', ['influencer', 'brand']],
+        'login' => ['Login and security', ['influencer', 'brand']],
+        'app' => ['Something isn’t working', ['influencer', 'brand']],
+        'other' => ['Something else', ['influencer', 'brand']],
+    ];
+
     public const BODY_MAX = 4000;
 
     public const FIRST_MIN = 10;
 
-    public function open(User $member, string $body, ?UploadedFile $photo = null, ?UploadedFile $file = null): SupportTicket
+    /** @return list<array{key: string, label: string}> those a member can choose from */
+    public static function topicsFor(User $member): array
+    {
+        $side = $member->isBrandSide() ? 'brand' : 'influencer';
+        $topics = [];
+        foreach (self::TOPICS as $key => [$label, $sides]) {
+            if (in_array($side, $sides, true)) {
+                $topics[] = ['key' => $key, 'label' => $label];
+            }
+        }
+
+        return $topics;
+    }
+
+    public static function topicLabel(?string $topic): ?string
+    {
+        return self::TOPICS[$topic ?? ''][0] ?? null;
+    }
+
+    public function open(User $member, string $body, ?UploadedFile $photo = null, ?UploadedFile $file = null, ?string $topic = null): SupportTicket
     {
         $body = trim($body);
         if (mb_strlen($body) < self::FIRST_MIN) {
             throw new SupportDeskException('too_short', 'Tell us a little more (at least '.self::FIRST_MIN.' characters).');
         }
 
-        [$ticket, $message] = DB::transaction(function () use ($member, $body, $photo, $file) {
+        [$ticket, $message] = DB::transaction(function () use ($member, $body, $photo, $file, $topic) {
             $ticket = SupportTicket::query()->create([
                 'user_id' => $member->id,
                 'brand_profile_id' => Acting::brand()?->id,
                 'subject' => self::subjectFrom($body),
+                'topic' => isset(self::TOPICS[$topic ?? '']) ? $topic : null,
                 'last_message_at' => now(),
             ]);
             $message = $this->store($ticket, $member, false, $body, $photo, $file);
@@ -87,7 +120,7 @@ class SupportDesk
                 'support_closed',
                 self::NAME.' closed your request',
                 $ticket->subject,
-                '/inbox/'.$ticket->code,
+                self::path($ticket),
                 $ticket->brand,
             );
         }
@@ -95,13 +128,17 @@ class SupportDesk
         return $ticket;
     }
 
-    /**
-     * The conversations stand in the Inbox beside all the others (user decision
-     * 2026-12-26); iPhone builds from before that have them on a page of their own.
-     */
+    /** Where a request is read: Me, then Support (user decision 2026-12-30). */
+    public static function path(SupportTicket $ticket): string
+    {
+        return '/me/support/'.$ticket->code;
+    }
+
+    /** iPhone builds from 0.18.0 until 0.19.0 have the conversations in the Inbox, beside all the others. */
     public static function inInbox(): bool
     {
-        return ! AppVersion::isBefore(request(), AppVersion::SUPPORT_IN_INBOX);
+        return request()->hasHeader(AppVersion::HEADER)
+            && AppVersion::atLeast(request(), AppVersion::SUPPORT_IN_INBOX) && AppVersion::isBefore(request(), AppVersion::HAS_BELL);
     }
 
     /** What the team wrote and this person has not read. */
@@ -174,7 +211,7 @@ class SupportDesk
             'support_reply',
             self::NAME.' replied',
             Str::limit((string) ($message->body ?? 'Sent an attachment'), 140),
-            '/inbox/'.$ticket->code,
+            self::path($ticket),
             $ticket->brand,
         );
         if (! $member->paused_at) {

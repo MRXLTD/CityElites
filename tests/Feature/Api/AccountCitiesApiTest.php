@@ -38,18 +38,18 @@ class AccountCitiesApiTest extends TestCase
         $this->getJson('/api/v1/account/cities/search?q=%25%25')->assertOk()->assertJsonCount(0, 'data');
     }
 
-    public function test_one_to_three_cities_in_order_and_the_first_is_home(): void
+    public function test_a_creator_has_one_city_their_home(): void
     {
         $ids = fn (string ...$names) => array_map(fn ($n) => $this->cities[$n]->id, $names);
 
         $this->putJson('/api/v1/account/cities', ['ids' => []])->assertStatus(422);
-        $this->putJson('/api/v1/account/cities', ['ids' => $ids('Riga', 'Lisbon', 'Porto', 'Rimini')])->assertStatus(422);
+        $this->putJson('/api/v1/account/cities', ['ids' => $ids('Riga', 'Lisbon')])->assertStatus(422);
         $this->putJson('/api/v1/account/cities', ['ids' => [999999]])->assertStatus(422);
 
-        $this->putJson('/api/v1/account/cities', ['ids' => $ids('Lisbon', 'Riga')])->assertOk()
-            ->assertJsonPath('cities.0.name', 'Lisbon')->assertJsonPath('cities.1.name', 'Riga')->assertJsonPath('max_cities', 3);
+        $this->putJson('/api/v1/account/cities', ['ids' => $ids('Riga')])->assertOk();
+        $this->putJson('/api/v1/account/cities', ['ids' => $ids('Lisbon')])->assertOk()->assertJsonPath('cities.0.name', 'Lisbon')->assertJsonPath('max_cities', 1);
         $this->getJson('/api/v1/me')->assertJsonPath('home.city', 'Lisbon');
-        $this->getJson('/api/v1/account')->assertJsonCount(2, 'cities');
+        $this->getJson('/api/v1/account')->assertJsonCount(1, 'cities');
     }
 
     public function test_cities_are_for_creators(): void

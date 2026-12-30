@@ -239,6 +239,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/photos/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the profile photos in another order
+         * @description `ids`: every photo of theirs, the main one first.
+         */
+        put: operations["v1.account.photos.order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/photos/{photo}/original": {
         parameters: {
             query?: never;
@@ -290,10 +310,32 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace niches (creators)
-         * @description What they create about: one to four of the club's niches.
+         * Replace niches
+         * @description What a creator creates about: one to four of the club's niches. What a
+         *     brand is about: up to four, or none.
          */
         put: operations["v1.account.niches"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace languages (creators)
+         * @description The languages they make content in, by code (`languages` in GET /account
+         *     has every one to choose from), the first one first.
+         */
+        put: operations["v1.account.languages"];
         post?: never;
         delete?: never;
         options?: never;
@@ -330,9 +372,9 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace cities (creators)
-         * @description One to three cities, in order (the first is the home city used by
-         *     Discover when the device location is off).
+         * Change their city (creators)
+         * @description `ids` holds one city: their home, used by Discover when the device
+         *     location is off. (Up to three before 0.19.0.)
          */
         put: operations["v1.account.cities"];
         post?: never;
@@ -1212,10 +1254,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Desk summary
-         * @description What needs the brand's attention now: requests to answer, today's
-         *     arrivals to check in, deliveries to approve; plus how the brand is
-         *     doing (the original dashboard's figures).
+         * A brand's Home
+         * @description What needs the brand's attention now: requests to answer, the next
+         *     arrivals (`coming`, the soonest first), deliveries to approve; how the
+         *     brand is doing, and a few faces from the Club (`club_faces`).
          */
         get: operations["v1.house.desk"];
         put?: never;
@@ -1850,8 +1892,9 @@ export interface paths {
          * Inbox
          * @description One row per conversation, newest activity first. Only those someone has
          *     written in; a new one begins on the booking's page (user decision 2026-12-25).
-         *     Requests to Member Support are among them (`kind` support: `code` is the
-         *     request's, `title` its first line, read at `/support/tickets/{code}`).
+         *     `group` says where it belongs: `requests` (undecided), `upcoming` (agreed,
+         *     until it is over) or `past`. iPhone builds of 0.18 also get their requests
+         *     to Member Support here (`kind` support, `group` null).
          */
         get: operations["v1.inbox.index"];
         put?: never;
@@ -1871,8 +1914,10 @@ export interface paths {
         };
         /**
          * Unread count
-         * @description Cheap; the shell polls it for the Inbox badge: unread messages plus
-         *     unread updates, and each on its own for the two tabs. `elsewhere`: what
+         * @description Cheap; the shell polls it. `messages`: the number on the Inbox. `updates`:
+         *     the one on Home's bell. `support`: answers from our team, for the dot on
+         *     Me and the number on its Support row. `unread`: all of them together, for
+         *     the app's icon. `elsewhere`: what
          *     waits in the other brands of the same login. `bookings`: how many bookings
          *     wait for this member (requests and invitations to answer, content to
          *     deliver or approve, questions), for the badge on Bookings.
@@ -2021,11 +2066,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Updates
-         * @description The 30 most recent updates for the signed-in account, newest first, with
-         *     the unread count (the Inbox's Updates tab). Chat messages are not among
-         *     them: they are in the conversations. Each person of a brand's team has
-         *     their own, about the brand they are working for.
+         * Notifications
+         * @description Behind the bell on Home. `waiting`: what the member has to answer or do,
+         *     the same bookings as the number on Bookings; it stays until it is done.
+         *     `data`: the 30 most recent updates, newest first, without those that only
+         *     say what stands in `waiting`; `unread` counts every new one. Messages are
+         *     not among them: they are in the conversations. Each person of a brand's
+         *     team has their own, about the brand they are working for.
          */
         get: operations["v1.notifications.index"];
         put?: never;
@@ -2669,13 +2716,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your Support requests, newest activity first */
+        /**
+         * Your Support requests, newest activity first
+         * @description `topics`: what a new one can be about (`topic` when it is opened).
+         */
         get: operations["v1.support.index"];
         put?: never;
         /**
          * Open a Support request
-         * @description `body`: what happened, in the member's words (10 to 4000 characters);
-         *     optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,
+         * @description `topic`: one of the list's `topics`. `body`: what happened, in the
+         *     member's words (10 to 4000 characters); optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,
          *     text, zip, 10 MB). Returns the conversation.
          */
         post: operations["v1.support.store"];
@@ -3469,6 +3519,8 @@ export interface components {
         SupportTicketResource: {
             code: string;
             subject: string;
+            /** @description What it is about, as chosen when it was opened; null for older ones. */
+            topic: string | null;
             open: boolean;
             /**
              * @description Who closed it: `you` or `support`; null while open.
@@ -3613,6 +3665,8 @@ export interface components {
             } | null;
             /** @description A creator's niches in their order (Discover's Eligible pills); empty for others. */
             niches: unknown[];
+            /** @description A creator who has not said yet which languages they make content in: Home asks (user decision 2026-12-30). */
+            languages_missing: boolean;
             push_key: string | null;
             /** @description Apple's key is in place: the iPhone app can offer push. */
             iphone_push: boolean;
@@ -3920,15 +3974,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4032,15 +4091,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4279,15 +4343,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4392,15 +4461,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4507,15 +4581,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4618,15 +4697,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4716,15 +4800,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4732,6 +4821,114 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.photos.order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        known_as: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            crawled: boolean;
+                            verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: string;
+                        /** @constant */
+                        max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
+                        pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.account.photos.original": {
@@ -4858,15 +5055,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -4976,15 +5178,143 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
+                        pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codes: ("ar" | "hy" | "az" | "eu" | "be" | "bn" | "bs" | "bg" | "ca" | "zh" | "hr" | "cs" | "da" | "nl" | "en" | "et" | "fi" | "fr" | "gl" | "ka" | "de" | "el" | "he" | "hi" | "hu" | "is" | "id" | "ga" | "it" | "ja" | "kk" | "ko" | "lv" | "lt" | "lb" | "mk" | "ms" | "mt" | "no" | "fa" | "pl" | "pt" | "ro" | "ru" | "sr" | "sk" | "sl" | "es" | "sw" | "sv" | "tl" | "ta" | "th" | "tr" | "uk" | "ur" | "uz" | "vi" | "cy")[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description They choose their username once, in the first setup. */
+                        username_open: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        known_as: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            crawled: boolean;
+                            verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: string;
+                        /** @constant */
+                        max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -5150,15 +5480,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -5310,15 +5645,20 @@ export interface operations {
                             country: string | null;
                         }[];
                         /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
+                        max_cities: 1;
+                        /** @description Every niche to choose from, and the ones this member has (a brand may have none). */
                         niches: {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: number[];
+                        niche_ids: string;
                         /** @constant */
                         max_niches: 4;
+                        /** @description Creators: every language to choose from, and those they make content in. */
+                        languages: unknown[];
+                        language_codes: unknown[];
+                        /** @constant */
+                        max_languages: 8;
                         pending_email: string | null;
                         /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
                         own_name: string | null;
@@ -6990,6 +7330,11 @@ export interface operations {
                         rating: string | null;
                         next: components["schemas"]["CollaborationResource"] | null;
                         next_photo_url: string | null;
+                        coming: {
+                            booking: components["schemas"]["CollaborationResource"];
+                            photo_url: string | null;
+                        }[];
+                        club_faces: string[];
                         requests: components["schemas"]["CollaborationResource"][];
                         arrivals: components["schemas"]["CollaborationResource"][];
                     };
@@ -7967,7 +8312,7 @@ export interface operations {
                             in_use: boolean;
                         }[];
                         /** @constant */
-                        max: 10;
+                        max: 20;
                         profile_complete: boolean;
                     };
                 };
@@ -8006,7 +8351,7 @@ export interface operations {
                             in_use: boolean;
                         }[];
                         /** @constant */
-                        max: 10;
+                        max: 20;
                         profile_complete: boolean;
                     };
                 };
@@ -8084,7 +8429,7 @@ export interface operations {
                             in_use: boolean;
                         }[];
                         /** @constant */
-                        max: 10;
+                        max: 20;
                         profile_complete: boolean;
                     };
                 };
@@ -8198,13 +8543,19 @@ export interface operations {
                             collaboration_id: number | null;
                             code: string;
                             status: string;
+                            /** @enum {string|null} */
+                            group: "upcoming" | "requests" | "past" | null;
                             title: string;
+                            image_url: string | null;
+                            starts_at: string | null;
+                            any_time: boolean;
                             other: {
                                 name: string;
                                 image_url: string | null;
                                 elite: boolean;
                             };
                             last_message: string | null;
+                            last_mine: boolean;
                             last_at: string | null;
                             unread: number;
                         }[];
@@ -8247,6 +8598,7 @@ export interface operations {
                         unread: number;
                         messages: number;
                         updates: number;
+                        support: number;
                         elsewhere: number;
                         bookings: number;
                     };
@@ -8527,6 +8879,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        waiting: {
+                            code: string;
+                            /** @enum {string} */
+                            kind: "request" | "content" | "overdue" | "deliver" | "visit" | "date" | "terms";
+                            title: string;
+                            invitation: string;
+                            starts_at: string | null;
+                            any_time: boolean;
+                            /** @enum {string} */
+                            button: "Look at it" | "Answer" | "Review it" | "Decide" | "Deliver";
+                            url: string;
+                            name: string;
+                            image_url: string | null;
+                            elite: boolean;
+                            new: boolean;
+                        }[];
                         data: {
                             id: number;
                             type: string;
@@ -9165,8 +9533,9 @@ export interface operations {
                             }[];
                             more: string | null;
                         } | null;
+                        about_first: boolean;
                         place: string | null;
-                        /** @description What their open invitations are about. */
+                        /** @description What the brand is about; until it says so, what its open invitations are about. */
                         niches: string[];
                         socials: unknown[] | {
                             platform: string;
@@ -9177,6 +9546,13 @@ export interface operations {
                         locations: {
                             count: number;
                             cities: string[];
+                            /** @description Each of them, by street and city, with the whole address. */
+                            places: {
+                                label: string;
+                                address: string;
+                                lat: number;
+                                lng: number;
+                            }[];
                         };
                         open_invitations: number;
                         standing: {
@@ -9276,6 +9652,8 @@ export interface operations {
                             }[];
                             more: string | null;
                         } | null;
+                        /** @description The profile opens on About; else, with nothing they wrote themselves, on their collaborations. */
+                        about_first: boolean;
                         place: string | null;
                         niches: string[];
                         /** @description `followers` null: a brand's account, which is only a link. */
@@ -10099,6 +10477,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SupportTicketResource"][];
+                        topics: {
+                            key: string;
+                            label: string;
+                        }[];
                     };
                 };
             };
@@ -10126,6 +10508,7 @@ export interface operations {
                      */
                     file?: string | null;
                     body: string;
+                    topic?: string | null;
                 };
             };
         };
@@ -10138,6 +10521,7 @@ export interface operations {
                     "application/json": {
                         code: string;
                         subject: string;
+                        topic: string | null;
                         open: boolean;
                         /** @enum {string|null} */
                         closed_by: "support" | "you" | null;
@@ -10185,6 +10569,7 @@ export interface operations {
                     "application/json": {
                         code: string;
                         subject: string;
+                        topic: string | null;
                         open: boolean;
                         /** @enum {string|null} */
                         closed_by: "support" | "you" | null;
@@ -10274,6 +10659,7 @@ export interface operations {
                     "application/json": {
                         code: string;
                         subject: string;
+                        topic: string | null;
                         open: boolean;
                         /** @enum {string|null} */
                         closed_by: "support" | "you" | null;

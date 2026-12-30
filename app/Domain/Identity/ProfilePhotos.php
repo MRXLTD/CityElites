@@ -76,6 +76,20 @@ final class ProfilePhotos
         });
     }
 
+    /** @param list<int> $ids every photo of theirs, the main one first */
+    public function order(User $user, array $ids): void
+    {
+        $this->change($user, function () use ($user, $ids) {
+            $photos = $this->all($user)->keyBy('id');
+            if ($photos->count() !== count($ids) || $photos->only($ids)->count() !== count($ids)) {
+                throw ValidationException::withMessages(['ids' => 'Your photos have changed since. Please try again.']);
+            }
+            foreach ($ids as $i => $id) {
+                $photos[$id]->update(['position' => $i]);
+            }
+        });
+    }
+
     /** @param bool $last also the only one there is (our team); a member keeps one */
     public function remove(User $user, ProfilePhoto $photo, bool $last = false): void
     {

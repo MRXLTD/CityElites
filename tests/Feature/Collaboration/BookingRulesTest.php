@@ -8,6 +8,7 @@ use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
+use App\Domain\Notices\Waiting;
 use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\ContentNiche;
@@ -261,6 +262,13 @@ class BookingRulesTest extends TestCase
                 foreach ([$creator, $brand] as $user) {
                     $expected = array_intersect($asks, $c->fresh()->availableActionsFor($user)) === [] ? 0 : 1;
                     $this->assertSame($expected, Collaboration::query()->waitingFor($user)->count(), $status->value.' '.json_encode(array_keys($set)).' '.$user->account_type);
+                    // Notifications say the same: the same bookings, each with the button for what can be done.
+                    $rows = Waiting::for($user)->rows(collect());
+                    $this->assertCount($expected, $rows);
+                    foreach ($rows as $row) {
+                        $does = ['request' => 'accept', 'visit' => 'arrived', 'date' => 'accept_reschedule', 'content' => 'request_changes', 'overdue' => 'extend_delivery', 'deliver' => 'deliver', 'terms' => 'accept_terms'][$row['kind']];
+                        $this->assertContains($does, $c->fresh()->availableActionsFor($user), $status->value.' '.$row['kind']);
+                    }
                     $seen += $expected;
                 }
             }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\SupportDesk\AdminInbox;
+use App\Domain\SupportDesk\SupportDesk;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,13 +15,15 @@ class InboxController extends Controller
     {
         $filter = array_key_exists((string) $request->query('filter'), AdminInbox::FILTERS) ? (string) $request->query('filter') : 'waiting';
         $from = array_key_exists((string) $request->query('from'), AdminInbox::FROM) ? (string) $request->query('from') : null;
+        $topic = array_key_exists((string) $request->query('topic'), SupportDesk::TOPICS) ? (string) $request->query('topic') : null;
         $search = trim((string) $request->query('q', ''));
 
         return view('admin.inbox.index', [
-            'rows' => AdminInbox::page($filter, $from, $search),
-            'counts' => AdminInbox::counts($from),
+            'rows' => AdminInbox::page($filter, $from, $search, $topic),
+            'counts' => AdminInbox::counts($from, $topic),
             'filter' => $filter,
             'from' => $from,
+            'topic' => $topic,
             'search' => $search,
         ]);
     }

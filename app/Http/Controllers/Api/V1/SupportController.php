@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -26,7 +27,11 @@ class SupportController extends Controller
 {
     public function __construct(private readonly SupportDesk $desk) {}
 
-    /** Your Support requests, newest activity first */
+    /**
+     * Your Support requests, newest activity first
+     *
+     * `topics`: what a new one can be about (`topic` when it is opened).
+     */
     public function index(Request $request): AnonymousResourceCollection
     {
         $tickets = SupportTicket::query()
@@ -35,20 +40,27 @@ class SupportController extends Controller
             ->orderByDesc('last_message_at')
             ->get();
 
-        return SupportTicketResource::collection($tickets);
+        return SupportTicketResource::collection($tickets)->additional([
+            /** @var list<array{key: string, label: string}> */
+            'topics' => SupportDesk::topicsFor(Acting::login($request)),
+        ]);
     }
 
     /**
      * Open a Support request
      *
-     * `body`: what happened, in the member's words (10 to 4000 characters);
-     * optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,
+     * `topic`: one of the list's `topics`. `body`: what happened, in the
+     * member's words (10 to 4000 characters); optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,
      * text, zip, 10 MB). Returns the conversation.
      */
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate($this->rules() + ['body' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
-        $ticket = $this->desk->open(Acting::login($request), $data['body'], $request->file('photo'), $request->file('file'));
+        $data = $request->validate($this->rules() + [
+            'body' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX],
+            // Builds before 0.19.0 don't ask.
+            'topic' => ['sometimes', 'nullable', 'string', Rule::in(array_column(SupportDesk::topicsFor(Acting::login($request)), 'key'))],
+        ]);
+        $ticket = $this->desk->open(Acting::login($request), $data['body'], $request->file('photo'), $request->file('file'), $data['topic'] ?? null);
 
         return response()->json($this->thread($request, $ticket), 201);
     }
@@ -141,6 +153,7 @@ class SupportController extends Controller
         return [
             'code' => $ticket->code,
             'subject' => $ticket->subject,
+            'topic' => SupportDesk::topicLabel($ticket->topic),
             'open' => ! $ticket->isClosed(),
             'closed_by' => $ticket->isClosed() ? ($ticket->closed_by_staff ? 'support' : 'you') : null,
             'closed_at' => $ticket->closed_at?->toIso8601String(),

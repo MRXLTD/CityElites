@@ -69,9 +69,9 @@ class ApiV1Test extends TestCase
 
         $committed = json_decode((string) file_get_contents(base_path('docs/openapi.json')), true);
 
-        $this->assertSame(
-            $generated,
-            $committed,
+        // Never assertSame(): working out the difference of the two takes a minute and a half.
+        $this->assertTrue(
+            $generated === $committed,
             'docs/openapi.json is out of date. Run `DB_DATABASE=influencer_testing DESCRIPTION_MIN_LENGTH=30 DESCRIPTION_MAX_LENGTH=500 php artisan scramble:export --path=docs/openapi.json && npm --prefix clients run api:generate`.'
         );
     }

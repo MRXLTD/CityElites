@@ -10,7 +10,7 @@
     <ul class="nav nav-tabs mb-3">
         @foreach (\App\Domain\SupportDesk\AdminInbox::FILTERS as $value => $label)
             <li class="nav-item">
-                <a class="nav-link {{ $filter === $value ? 'active' : '' }}" href="{{ route('admin.inbox.index', array_filter(['filter' => $value, 'from' => $from, 'q' => $search])) }}">
+                <a class="nav-link {{ $filter === $value ? 'active' : '' }}" href="{{ route('admin.inbox.index', array_filter(['filter' => $value, 'from' => $from, 'topic' => $topic, 'q' => $search])) }}">
                     {{ $label }} <span class="badge bg-secondary-lt ms-1">{{ $counts[$value] }}</span>
                 </a>
             </li>
@@ -29,6 +29,12 @@
                     <option value="">Members and website</option>
                     @foreach (\App\Domain\SupportDesk\AdminInbox::FROM as $value => $label)
                         <option value="{{ $value }}" @selected($from === $value)>{{ $label }} only</option>
+                    @endforeach
+                </select>
+                <select name="topic" class="form-select" style="max-width: 200px;" aria-label="About" onchange="this.form.submit()">
+                    <option value="">About anything</option>
+                    @foreach (\App\Domain\SupportDesk\SupportDesk::TOPICS as $value => [$label])
+                        <option value="{{ $value }}" @selected($topic === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="btn btn-primary">Search</button>
@@ -57,7 +63,7 @@
                             <td><span class="badge {{ $member ? 'bg-blue-lt' : 'bg-orange-lt' }}">{{ \App\Domain\SupportDesk\AdminInbox::FROM[$row->kind] }}</span></td>
                             <td>
                                 @if ($member)
-                                    <span class="text-secondary fw-normal">{{ $i->code }}</span> {{ \Illuminate\Support\Str::limit($i->subject, 70) }}
+                                    <span class="text-secondary fw-normal">{{ \App\Domain\SupportDesk\SupportDesk::topicLabel($i->topic) ?? $i->code }}</span> {{ \Illuminate\Support\Str::limit($i->subject, 70) }}
                                 @else
                                     <span class="text-secondary fw-normal">{{ $i->topicLabel() }}</span> {{ \Illuminate\Support\Str::limit($i->message, 70) }}
                                 @endif

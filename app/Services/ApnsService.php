@@ -59,7 +59,7 @@ class ApnsService
                     'badge' => $payload['badge'] ?? null,
                     'thread-id' => $payload['tag'] ?? null,
                 ], fn ($value) => $value !== null),
-                'url' => $payload['url'] ?? '/inbox?tab=updates',
+                'url' => $payload['url'] ?? '/notifications',
             ] + (isset($payload['brand']) ? ['brand' => $payload['brand']] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
             $headers = array_filter([
                 'authorization' => 'bearer '.$this->providerToken(),

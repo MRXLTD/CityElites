@@ -10,6 +10,7 @@ use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\BrandProfile;
+use App\Models\InfluencerProfile;
 use App\Models\InfluencerSocial;
 use App\Models\Offer;
 use App\Services\ImageCropService;
@@ -19,14 +20,19 @@ use Illuminate\Support\Facades\DB;
 
 class DeskController extends Controller
 {
+    /** Next arrivals to swipe through, and faces on the Club's card. */
+    private const COMING = 8;
+
+    private const FACES = 6;
+
     /**
-     * Desk summary
+     * A brand's Home
      *
-     * What needs the brand's attention now: requests to answer, today's
-     * arrivals to check in, deliveries to approve; plus how the brand is
-     * doing (the original dashboard's figures).
+     * What needs the brand's attention now: requests to answer, the next
+     * arrivals (`coming`, the soonest first), deliveries to approve; how the
+     * brand is doing, and a few faces from the Club (`club_faces`).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -43,11 +49,17 @@ class DeskController extends Controller
             ->visitOn()
             ->with($with)->get()->sortBy(fn ($c) => $c->slot->starts_at)->values();
 
-        // Who comes next: the first of today, else the next visit ahead.
-        $next = $arrivals->first() ?? $mine()->where('status', Status::Confirmed->value)
+        // Who comes next: those of today, then the visits ahead.
+        $coming = $arrivals->concat($mine()->where('status', Status::Confirmed->value)->whereNotIn('id', $arrivals->pluck('id'))
             ->whereHas('slot', fn ($q) => $q->where('starts_at', '>', now()))
             ->orderBy(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'))
-            ->with($with)->first();
+            ->with($with)->limit(self::COMING)->get())->take(self::COMING);
+        $next = $coming->first();
+        // As large as we have it.
+        $photo = fn (Collaboration $c) => ($file = ImageCropService::largest($c->influencer->profile_image)) ? asset($file) : null;
+        // Of those high up in the Club, others every day.
+        $faces = ClubController::members($request->user())->whereNotNull('profile_image')->orderByDesc('status_rank')->orderByDesc('id')->limit(self::FACES * 4)->get()
+            ->sortBy(fn (InfluencerProfile $p) => crc32($p->id.now()->toDateString()))->take(self::FACES)->map(fn (InfluencerProfile $p) => (string) $p->profileImageUrl())->values()->all();
 
         return response()->json([
             'business_name' => (string) $brand->business_name,
@@ -62,8 +74,10 @@ class DeskController extends Controller
             /** The brand's stars, once there are enough of them. */
             'rating' => Reputation::brandRating($brand)['label'],
             'next' => $next ? (new CollaborationResource($next))->resolve() : null,
-            /** Their picture as large as we have it. */
-            'next_photo_url' => $next && ($photo = ImageCropService::largest($next->influencer->profile_image)) ? asset($photo) : null,
+            /** Their picture as large as we have it. (`next` is the first of `coming`: iPhone builds before 0.19.0 show it alone.) */
+            'next_photo_url' => $next ? $photo($next) : null,
+            'coming' => $coming->map(fn (Collaboration $c) => ['booking' => (new CollaborationResource($c))->resolve(), 'photo_url' => $photo($c)])->values()->all(),
+            'club_faces' => $faces,
             'requests' => CollaborationResource::collection($requests)->resolve(),
             'arrivals' => CollaborationResource::collection($arrivals)->resolve(),
         ]);

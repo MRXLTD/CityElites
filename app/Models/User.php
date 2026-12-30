@@ -33,7 +33,7 @@ class User extends Authenticatable
     /**
      * 8 digits, shown as two blocks of four (user decision 2026-12-18): the
      * first block is two random digits in a random pattern (1212, 1111, 1122,
-     * 2211, 2121; never starting with 0), then three random digits and a Luhn
+     * 2211, 2121; never starting with 0 or 2), then three random digits and a Luhn
      * check digit, so a mistyped number is caught at once.
      */
     public static function newCardNumber(): string
@@ -43,7 +43,7 @@ class User extends Authenticatable
             $one = random_int(0, 9);
             $two = random_int(0, 9);
             $first = strtr($pattern, ['1' => (string) $one, '2' => (string) $two]);
-        } while ($one === $two || $first[0] === '0');
+        } while ($one === $two || in_array($first[0], ['0', '2'], true));
         $n = $first.random_int(0, 9).random_int(0, 9).random_int(0, 9);
 
         return $n.self::luhnDigit($n);
@@ -52,7 +52,7 @@ class User extends Authenticatable
     /** True for a well-formed card number (pattern and check digit). */
     public static function isCardNumber(string $n): bool
     {
-        if (! preg_match('/^[1-9]\d{7}$/', $n)) {
+        if (! preg_match('/^[13-9]\d{7}$/', $n)) {
             return false;
         }
         [$a, $b, $c, $d] = str_split(substr($n, 0, 4));
@@ -86,13 +86,18 @@ class User extends Authenticatable
     {
         while ($this->card_number === null) {
             $n = self::newCardNumber();
-            // Never a number in use or one a cancelled card had (user decision 2026-12-18).
-            if (! self::query()->where('card_number', $n)->exists() && ! \App\Models\CancelledCard::query()->where('card_number', $n)->exists()) {
+            if (self::cardNumberIsFree($n)) {
                 $this->forceFill(['card_number' => $n])->save();
             }
         }
 
         return (string) $this->card_number;
+    }
+
+    /** Never a number in use or one a cancelled card had (user decision 2026-12-18). */
+    public static function cardNumberIsFree(string $n): bool
+    {
+        return ! self::query()->where('card_number', $n)->exists() && ! CancelledCard::query()->where('card_number', $n)->exists();
     }
 
     public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'gray'];

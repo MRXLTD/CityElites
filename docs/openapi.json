@@ -884,11 +884,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -906,14 +906,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -948,6 +958,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -1298,11 +1311,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -1320,14 +1333,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -1362,6 +1385,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -1955,11 +1981,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -1977,14 +2003,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -2019,6 +2055,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -2342,11 +2381,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -2364,14 +2403,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -2406,6 +2455,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -2739,11 +2791,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -2761,14 +2813,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -2803,6 +2865,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -3124,11 +3189,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -3146,14 +3211,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -3188,6 +3263,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -3489,11 +3567,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -3511,14 +3589,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -3553,12 +3641,410 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/photos/order": {
+            "put": {
+                "operationId": "v1.account.photos.order",
+                "description": "`ids`: every photo of theirs, the main one first.",
+                "summary": "Put the profile photos in another order",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 5,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
+                                        "photos": {
+                                            "type": "array",
+                                            "description": "Up to `max_photos`, the main one first.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "image_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "photo_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "frame": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "x": {
+                                                                "type": "number"
+                                                            },
+                                                            "y": {
+                                                                "type": "number"
+                                                            },
+                                                            "width": {
+                                                                "type": "number"
+                                                            },
+                                                            "height": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "x",
+                                                            "y",
+                                                            "width",
+                                                            "height"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "main",
+                                                    "image_url",
+                                                    "photo_url",
+                                                    "frame"
+                                                ]
+                                            }
+                                        },
+                                        "max_photos": {
+                                            "type": "integer",
+                                            "const": 5
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "description": "crawled: the count comes from the platform and cannot be typed; a brand's are not counted.",
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "platform": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "following_count": {
+                                                                        "type": "integer",
+                                                                        "const": 0
+                                                                    },
+                                                                    "crawled": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "verified_at": {
+                                                                        "type": "null"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "platform",
+                                                                    "username",
+                                                                    "following_count",
+                                                                    "crawled",
+                                                                    "verified_at"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "platform": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "following_count": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "crawled": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "verified_at": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "platform",
+                                                                    "username",
+                                                                    "following_count",
+                                                                    "crawled",
+                                                                    "verified_at"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "platform": {
+                                                                "type": "string"
+                                                            },
+                                                            "username": {
+                                                                "type": "string"
+                                                            },
+                                                            "following_count": {
+                                                                "type": "integer",
+                                                                "const": 0
+                                                            },
+                                                            "crawled": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "verified_at": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "platform",
+                                                            "username",
+                                                            "following_count",
+                                                            "crawled",
+                                                            "verified_at"
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 1
+                                        },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "string"
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "has_password",
+                                        "username_open",
+                                        "photos",
+                                        "max_photos",
+                                        "phone",
+                                        "born_on",
+                                        "known_as",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "cities",
+                                        "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
+                                        "pending_email",
+                                        "own_name"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -3946,11 +4432,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -3968,14 +4454,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -4010,6 +4506,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -4051,8 +4550,8 @@
         "/account/niches": {
             "put": {
                 "operationId": "v1.account.niches",
-                "description": "What they create about: one to four of the club's niches.",
-                "summary": "Replace niches (creators)",
+                "description": "What a creator creates about: one to four of the club's niches. What a\nbrand is about: up to four, or none.",
+                "summary": "Replace niches",
                 "tags": [
                     "Account"
                 ],
@@ -4350,11 +4849,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -4372,14 +4871,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -4414,6 +4923,487 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
+                                        "pending_email",
+                                        "own_name"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/languages": {
+            "put": {
+                "operationId": "v1.account.languages",
+                "description": "The languages they make content in, by code (`languages` in GET /account\nhas every one to choose from), the first one first.",
+                "summary": "Replace languages (creators)",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "ar",
+                                                "hy",
+                                                "az",
+                                                "eu",
+                                                "be",
+                                                "bn",
+                                                "bs",
+                                                "bg",
+                                                "ca",
+                                                "zh",
+                                                "hr",
+                                                "cs",
+                                                "da",
+                                                "nl",
+                                                "en",
+                                                "et",
+                                                "fi",
+                                                "fr",
+                                                "gl",
+                                                "ka",
+                                                "de",
+                                                "el",
+                                                "he",
+                                                "hi",
+                                                "hu",
+                                                "is",
+                                                "id",
+                                                "ga",
+                                                "it",
+                                                "ja",
+                                                "kk",
+                                                "ko",
+                                                "lv",
+                                                "lt",
+                                                "lb",
+                                                "mk",
+                                                "ms",
+                                                "mt",
+                                                "no",
+                                                "fa",
+                                                "pl",
+                                                "pt",
+                                                "ro",
+                                                "ru",
+                                                "sr",
+                                                "sk",
+                                                "sl",
+                                                "es",
+                                                "sw",
+                                                "sv",
+                                                "tl",
+                                                "ta",
+                                                "th",
+                                                "tr",
+                                                "uk",
+                                                "ur",
+                                                "uz",
+                                                "vi",
+                                                "cy"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 8,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "codes"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
+                                        "username_open": {
+                                            "type": "boolean",
+                                            "description": "They choose their username once, in the first setup."
+                                        },
+                                        "photos": {
+                                            "type": "array",
+                                            "description": "Up to `max_photos`, the main one first.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "main": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "image_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "photo_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "frame": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "x": {
+                                                                "type": "number"
+                                                            },
+                                                            "y": {
+                                                                "type": "number"
+                                                            },
+                                                            "width": {
+                                                                "type": "number"
+                                                            },
+                                                            "height": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "x",
+                                                            "y",
+                                                            "width",
+                                                            "height"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "main",
+                                                    "image_url",
+                                                    "photo_url",
+                                                    "frame"
+                                                ]
+                                            }
+                                        },
+                                        "max_photos": {
+                                            "type": "integer",
+                                            "const": 5
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "description": "crawled: the count comes from the platform and cannot be typed; a brand's are not counted.",
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "platform": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "following_count": {
+                                                                        "type": "integer",
+                                                                        "const": 0
+                                                                    },
+                                                                    "crawled": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "verified_at": {
+                                                                        "type": "null"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "platform",
+                                                                    "username",
+                                                                    "following_count",
+                                                                    "crawled",
+                                                                    "verified_at"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "platform": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "following_count": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "crawled": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "verified_at": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "platform",
+                                                                    "username",
+                                                                    "following_count",
+                                                                    "crawled",
+                                                                    "verified_at"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "platform": {
+                                                                "type": "string"
+                                                            },
+                                                            "username": {
+                                                                "type": "string"
+                                                            },
+                                                            "following_count": {
+                                                                "type": "integer",
+                                                                "const": 0
+                                                            },
+                                                            "crawled": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "verified_at": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "platform",
+                                                            "username",
+                                                            "following_count",
+                                                            "crawled",
+                                                            "verified_at"
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 1
+                                        },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "string"
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "own_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "has_password",
+                                        "username_open",
+                                        "photos",
+                                        "max_photos",
+                                        "phone",
+                                        "born_on",
+                                        "known_as",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "cities",
+                                        "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -4566,8 +5556,8 @@
         "/account/cities": {
             "put": {
                 "operationId": "v1.account.cities",
-                "description": "One to three cities, in order (the first is the home city used by\nDiscover when the device location is off).",
-                "summary": "Replace cities (creators)",
+                "description": "`ids` holds one city: their home, used by Discover when the device\nlocation is off. (Up to three before 0.19.0.)",
+                "summary": "Change their city (creators)",
                 "tags": [
                     "Account"
                 ],
@@ -4584,7 +5574,7 @@
                                             "type": "integer"
                                         },
                                         "minItems": 1,
-                                        "maxItems": 3,
+                                        "maxItems": 1,
                                         "uniqueItems": true
                                     }
                                 },
@@ -4865,11 +5855,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -4887,14 +5877,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -4929,6 +5929,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -5337,11 +6340,11 @@
                                         },
                                         "max_cities": {
                                             "type": "integer",
-                                            "const": 3
+                                            "const": 1
                                         },
                                         "niches": {
                                             "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "description": "Every niche to choose from, and the ones this member has (a brand may have none).",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -5359,14 +6362,24 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
+                                            "type": "string"
                                         },
                                         "max_niches": {
                                             "type": "integer",
                                             "const": 4
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "description": "Creators: every language to choose from, and those they make content in.",
+                                            "items": {}
+                                        },
+                                        "language_codes": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "max_languages": {
+                                            "type": "integer",
+                                            "const": 8
                                         },
                                         "pending_email": {
                                             "type": [
@@ -5401,6 +6414,9 @@
                                         "niches",
                                         "niche_ids",
                                         "max_niches",
+                                        "languages",
+                                        "language_codes",
+                                        "max_languages",
                                         "pending_email",
                                         "own_name"
                                     ]
@@ -9071,8 +10087,8 @@
         "/house/desk": {
             "get": {
                 "operationId": "v1.house.desk",
-                "description": "What needs the brand's attention now: requests to answer, today's\narrivals to check in, deliveries to approve; plus how the brand is\ndoing (the original dashboard's figures).",
-                "summary": "Desk summary",
+                "description": "What needs the brand's attention now: requests to answer, the next\narrivals (`coming`, the soonest first), deliveries to approve; how the\nbrand is doing, and a few faces from the Club (`club_faces`).",
+                "summary": "A brand's Home",
                 "tags": [
                     "Desk"
                 ],
@@ -9199,6 +10215,33 @@
                                                 "null"
                                             ]
                                         },
+                                        "coming": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "booking": {
+                                                        "$ref": "#/components/schemas/CollaborationResource"
+                                                    },
+                                                    "photo_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "booking",
+                                                    "photo_url"
+                                                ]
+                                            }
+                                        },
+                                        "club_faces": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
                                         "requests": {
                                             "type": "array",
                                             "items": {
@@ -9219,6 +10262,8 @@
                                         "rating",
                                         "next",
                                         "next_photo_url",
+                                        "coming",
+                                        "club_faces",
                                         "requests",
                                         "arrivals"
                                     ]
@@ -11183,7 +12228,7 @@
                                         },
                                         "max": {
                                             "type": "integer",
-                                            "const": 10
+                                            "const": 20
                                         },
                                         "profile_complete": {
                                             "type": "boolean"
@@ -11280,7 +12325,7 @@
                                         },
                                         "max": {
                                             "type": "integer",
-                                            "const": 10
+                                            "const": 20
                                         },
                                         "profile_complete": {
                                             "type": "boolean"
@@ -11463,7 +12508,7 @@
                                         },
                                         "max": {
                                             "type": "integer",
-                                            "const": 10
+                                            "const": 20
                                         },
                                         "profile_complete": {
                                             "type": "boolean"
@@ -11692,7 +12737,7 @@
         "/inbox": {
             "get": {
                 "operationId": "v1.inbox.index",
-                "description": "One row per conversation, newest activity first. Only those someone has\nwritten in; a new one begins on the booking's page (user decision 2026-12-25).\nRequests to Member Support are among them (`kind` support: `code` is the\nrequest's, `title` its first line, read at `/support/tickets/{code}`).",
+                "description": "One row per conversation, newest activity first. Only those someone has\nwritten in; a new one begins on the booking's page (user decision 2026-12-25).\n`group` says where it belongs: `requests` (undecided), `upcoming` (agreed,\nuntil it is over) or `past`. iPhone builds of 0.18 also get their requests\nto Member Support here (`kind` support, `group` null).",
                 "summary": "Inbox",
                 "tags": [
                     "Message"
@@ -11729,8 +12774,35 @@
                                                     "status": {
                                                         "type": "string"
                                                     },
+                                                    "group": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "upcoming",
+                                                            "requests",
+                                                            "past",
+                                                            null
+                                                        ]
+                                                    },
                                                     "title": {
                                                         "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "starts_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "any_time": {
+                                                        "type": "boolean"
                                                     },
                                                     "other": {
                                                         "type": "object",
@@ -11760,6 +12832,9 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "last_mine": {
+                                                        "type": "boolean"
+                                                    },
                                                     "last_at": {
                                                         "type": [
                                                             "string",
@@ -11775,9 +12850,14 @@
                                                     "collaboration_id",
                                                     "code",
                                                     "status",
+                                                    "group",
                                                     "title",
+                                                    "image_url",
+                                                    "starts_at",
+                                                    "any_time",
                                                     "other",
                                                     "last_message",
+                                                    "last_mine",
                                                     "last_at",
                                                     "unread"
                                                 ]
@@ -11822,7 +12902,7 @@
         "/inbox/summary": {
             "get": {
                 "operationId": "v1.inbox.summary",
-                "description": "Cheap; the shell polls it for the Inbox badge: unread messages plus\nunread updates, and each on its own for the two tabs. `elsewhere`: what\nwaits in the other brands of the same login. `bookings`: how many bookings\nwait for this member (requests and invitations to answer, content to\ndeliver or approve, questions), for the badge on Bookings.",
+                "description": "Cheap; the shell polls it. `messages`: the number on the Inbox. `updates`:\nthe one on Home's bell. `support`: answers from our team, for the dot on\nMe and the number on its Support row. `unread`: all of them together, for\nthe app's icon. `elsewhere`: what\nwaits in the other brands of the same login. `bookings`: how many bookings\nwait for this member (requests and invitations to answer, content to\ndeliver or approve, questions), for the badge on Bookings.",
                 "summary": "Unread count",
                 "tags": [
                     "Message"
@@ -11844,6 +12924,9 @@
                                         "updates": {
                                             "type": "integer"
                                         },
+                                        "support": {
+                                            "type": "integer"
+                                        },
                                         "elsewhere": {
                                             "type": "integer"
                                         },
@@ -11855,6 +12938,7 @@
                                         "unread",
                                         "messages",
                                         "updates",
+                                        "support",
                                         "elsewhere",
                                         "bookings"
                                     ]
@@ -12454,8 +13538,8 @@
         "/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
-                "description": "The 30 most recent updates for the signed-in account, newest first, with\nthe unread count (the Inbox's Updates tab). Chat messages are not among\nthem: they are in the conversations. Each person of a brand's team has\ntheir own, about the brand they are working for.",
-                "summary": "Updates",
+                "description": "Behind the bell on Home. `waiting`: what the member has to answer or do,\nthe same bookings as the number on Bookings; it stays until it is done.\n`data`: the 30 most recent updates, newest first, without those that only\nsay what stands in `waiting`; `unread` counts every new one. Messages are\nnot among them: they are in the conversations. Each person of a brand's\nteam has their own, about the brand they are working for.",
+                "summary": "Notifications",
                 "tags": [
                     "Notification"
                 ],
@@ -12467,6 +13551,86 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "waiting": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "request",
+                                                            "content",
+                                                            "overdue",
+                                                            "deliver",
+                                                            "visit",
+                                                            "date",
+                                                            "terms"
+                                                        ]
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "invitation": {
+                                                        "type": "string"
+                                                    },
+                                                    "starts_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "any_time": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "button": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "Look at it",
+                                                            "Answer",
+                                                            "Review it",
+                                                            "Decide",
+                                                            "Deliver"
+                                                        ]
+                                                    },
+                                                    "url": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "elite": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "new": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "kind",
+                                                    "title",
+                                                    "invitation",
+                                                    "starts_at",
+                                                    "any_time",
+                                                    "button",
+                                                    "url",
+                                                    "name",
+                                                    "image_url",
+                                                    "elite",
+                                                    "new"
+                                                ]
+                                            }
+                                        },
                                         "data": {
                                             "type": "array",
                                             "items": {
@@ -12565,6 +13729,7 @@
                                         }
                                     },
                                     "required": [
+                                        "waiting",
                                         "data",
                                         "unread"
                                     ]
@@ -14210,6 +15375,9 @@
                                                         "more"
                                                     ]
                                                 },
+                                                "about_first": {
+                                                    "type": "boolean"
+                                                },
                                                 "place": {
                                                     "type": [
                                                         "string",
@@ -14218,7 +15386,7 @@
                                                 },
                                                 "niches": {
                                                     "type": "array",
-                                                    "description": "What their open invitations are about.",
+                                                    "description": "What the brand is about; until it says so, what its open invitations are about.",
                                                     "items": {
                                                         "type": "string"
                                                     }
@@ -14266,11 +15434,39 @@
                                                             "items": {
                                                                 "type": "string"
                                                             }
+                                                        },
+                                                        "places": {
+                                                            "type": "array",
+                                                            "description": "Each of them, by street and city, with the whole address.",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "label": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "address": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "lat": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "lng": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "label",
+                                                                    "address",
+                                                                    "lat",
+                                                                    "lng"
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     "required": [
                                                         "count",
-                                                        "cities"
+                                                        "cities",
+                                                        "places"
                                                     ]
                                                 },
                                                 "open_invitations": {
@@ -14542,6 +15738,7 @@
                                                 "photos",
                                                 "intro",
                                                 "about",
+                                                "about_first",
                                                 "place",
                                                 "niches",
                                                 "socials",
@@ -14723,6 +15920,10 @@
                                                         "links",
                                                         "more"
                                                     ]
+                                                },
+                                                "about_first": {
+                                                    "type": "boolean",
+                                                    "description": "The profile opens on About; else, with nothing they wrote themselves, on their collaborations."
                                                 },
                                                 "place": {
                                                     "type": [
@@ -15032,6 +16233,7 @@
                                                 "photos",
                                                 "intro",
                                                 "about",
+                                                "about_first",
                                                 "place",
                                                 "niches",
                                                 "socials",
@@ -16613,6 +17815,7 @@
         "/support/tickets": {
             "get": {
                 "operationId": "v1.support.index",
+                "description": "`topics`: what a new one can be about (`topic` when it is opened).",
                 "summary": "Your Support requests, newest activity first",
                 "tags": [
                     "Support"
@@ -16630,10 +17833,29 @@
                                             "items": {
                                                 "$ref": "#/components/schemas/SupportTicketResource"
                                             }
+                                        },
+                                        "topics": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "key",
+                                                    "label"
+                                                ]
+                                            }
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "topics"
                                     ]
                                 }
                             }
@@ -16646,7 +17868,7 @@
             },
             "post": {
                 "operationId": "v1.support.store",
-                "description": "`body`: what happened, in the member's words (10 to 4000 characters);\noptionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,\ntext, zip, 10 MB). Returns the conversation.",
+                "description": "`topic`: one of the list's `topics`. `body`: what happened, in the\nmember's words (10 to 4000 characters); optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,\ntext, zip, 10 MB). Returns the conversation.",
                 "summary": "Open a Support request",
                 "tags": [
                     "Support"
@@ -16680,6 +17902,12 @@
                                         "type": "string",
                                         "minLength": 10,
                                         "maxLength": 4000
+                                    },
+                                    "topic": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -16702,6 +17930,12 @@
                                         },
                                         "subject": {
                                             "type": "string"
+                                        },
+                                        "topic": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
                                         },
                                         "open": {
                                             "type": "boolean"
@@ -16738,6 +17972,7 @@
                                     "required": [
                                         "code",
                                         "subject",
+                                        "topic",
                                         "open",
                                         "closed_by",
                                         "closed_at",
@@ -16810,6 +18045,12 @@
                                         "subject": {
                                             "type": "string"
                                         },
+                                        "topic": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
                                         "open": {
                                             "type": "boolean"
                                         },
@@ -16845,6 +18086,7 @@
                                     "required": [
                                         "code",
                                         "subject",
+                                        "topic",
                                         "open",
                                         "closed_by",
                                         "closed_at",
@@ -16993,6 +18235,12 @@
                                         "subject": {
                                             "type": "string"
                                         },
+                                        "topic": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
                                         "open": {
                                             "type": "boolean"
                                         },
@@ -17028,6 +18276,7 @@
                                     "required": [
                                         "code",
                                         "subject",
+                                        "topic",
                                         "open",
                                         "closed_by",
                                         "closed_at",
@@ -17253,7 +18502,7 @@
                                         "items": {
                                             "type": "integer"
                                         },
-                                        "maxItems": 10,
+                                        "maxItems": 20,
                                         "uniqueItems": true
                                     }
                                 },
@@ -17738,7 +18987,7 @@
                                         "items": {
                                             "type": "integer"
                                         },
-                                        "maxItems": 10,
+                                        "maxItems": 20,
                                         "uniqueItems": true
                                     }
                                 },
@@ -20454,6 +21703,13 @@
                     "subject": {
                         "type": "string"
                     },
+                    "topic": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What it is about, as chosen when it was opened; null for older ones."
+                    },
                     "open": {
                         "type": "boolean"
                     },
@@ -20497,6 +21753,7 @@
                 "required": [
                     "code",
                     "subject",
+                    "topic",
                     "open",
                     "closed_by",
                     "closed_at",
@@ -20929,6 +22186,10 @@
                         "description": "A creator's niches in their order (Discover's Eligible pills); empty for others.",
                         "items": {}
                     },
+                    "languages_missing": {
+                        "type": "boolean",
+                        "description": "A creator who has not said yet which languages they make content in: Home asks (user decision 2026-12-30)."
+                    },
                     "push_key": {
                         "type": [
                             "string",
@@ -21000,6 +22261,7 @@
                     "elite",
                     "home",
                     "niches",
+                    "languages_missing",
                     "push_key",
                     "iphone_push",
                     "notifications"

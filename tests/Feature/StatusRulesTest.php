@@ -65,6 +65,7 @@ class StatusRulesTest extends TestCase
         for ($i = 0; $i < 400; $i++) {
             $n = User::newCardNumber();
             $this->assertTrue(User::isCardNumber($n), $n);
+            $this->assertNotContains($n[0], ['0', '2']);
             [$a, $b, $c] = str_split(substr($n, 0, 3));
             $shapes[$a === $b ? ($b === $c ? 'aaaa' : 'aabb') : 'abab'] = true;
         }

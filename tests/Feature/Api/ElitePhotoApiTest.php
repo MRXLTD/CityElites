@@ -42,8 +42,8 @@ class ElitePhotoApiTest extends TestCase
         $this->getJson("/api/v1/collaborations/{$theirs->code}/thread")->assertJsonPath('other.elite', true);
         $this->getJson("/api/v1/collaborations/{$other->code}/thread")->assertJsonPath('other.elite', false);
         $this->getJson("/api/v1/collaborations/{$theirs->code}")->assertJsonPath('creator.badge.tier', 'city_elite');
-        $updates = collect($this->getJson('/api/v1/notifications')->assertOk()->json('data'))->pluck('subject.elite', 'subject.username');
-        $this->assertSame([true, false], [$updates[$elite->user->username], $updates[$member->user->username]]);
+        $updates = collect($this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(0, 'data')->json('waiting'))->pluck('elite', 'code');
+        $this->assertSame([true, false], [$updates[$theirs->code], $updates[$other->code]]);
         $this->getJson('/api/v1/me')->assertJsonPath('elite', false);
 
         // Their own photo too; a brand's never.

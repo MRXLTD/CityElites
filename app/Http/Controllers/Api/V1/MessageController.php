@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Collaboration\Status;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
 use App\Domain\SupportDesk\SupportDesk;
@@ -31,10 +32,11 @@ class MessageController extends Controller
      *
      * One row per conversation, newest activity first. Only those someone has
      * written in; a new one begins on the booking's page (user decision 2026-12-25).
-     * Requests to Member Support are among them (`kind` support: `code` is the
-     * request's, `title` its first line, read at `/support/tickets/{code}`).
+     * `group` says where it belongs: `requests` (undecided), `upcoming` (agreed,
+     * until it is over) or `past`. iPhone builds of 0.18 also get their requests
+     * to Member Support here (`kind` support, `group` null).
      *
-     * @return array{data: list<array{kind: 'booking'|'support', collaboration_id: int|null, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_at: string|null, unread: int}>}
+     * @return array{data: list<array{kind: 'booking'|'support', collaboration_id: int|null, code: string, status: string, group: 'upcoming'|'requests'|'past'|null, title: string, image_url: string|null, starts_at: string|null, any_time: bool, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_mine: bool, last_at: string|null, unread: int}>}
      */
     public function inbox(Request $request): JsonResponse
     {
@@ -47,7 +49,7 @@ class MessageController extends Controller
             ->where($col, $profileId)
             ->whereIn('id', CollabMessage::query()->select('collaboration_id'))
             ->whereDoesntHave($user->account_type === 'brand' ? 'influencer' : 'brand', fn ($q) => $q->whereIn('user_id', Blocks::around($user->id)))
-            ->with(['offer', 'brand', 'influencer.user'])
+            ->with(['offer', 'brand', 'influencer.user', 'slot'])
             ->orderByDesc('updated_at')->limit(100)->get();
         $ids = $collabs->pluck('id')->all();
         $unread = $this->threads->unreadByCollaboration($user, $ids);
@@ -66,7 +68,16 @@ class MessageController extends Controller
                 'collaboration_id' => (int) $c->id,
                 'code' => (string) $c->code,
                 'status' => (string) $c->status->value,
+                'group' => match ($c->status) {
+                    Status::Requested, Status::Waitlisted => 'requests',
+                    Status::Confirmed, Status::CheckedIn, Status::Delivered, Status::Disputed => 'upcoming',
+                    default => 'past',
+                },
                 'title' => $c->offer->displayName(),
+                /** The invitation's cover. */
+                'image_url' => $c->offer->featureImageUrl(),
+                'starts_at' => $c->slot?->starts_at?->toIso8601String(),
+                'any_time' => (bool) $c->slot?->any_time,
                 'other' => [
                     'name' => $brandSide ? ($c->influencer->known_as ?: $c->influencer->user->name) : $c->brand->business_name,
                     'image_url' => $brandSide ? $c->influencer->profileImageUrl() : $c->brand->profileImageUrl(),
@@ -74,6 +85,8 @@ class MessageController extends Controller
                     'elite' => $elite[$c->influencer_profile_id] ?? false,
                 ],
                 'last_message' => $preview ? mb_strimwidth($preview, 0, 120, '…') : null,
+                /** They wrote it themselves ("You: …"). */
+                'last_mine' => $m !== null && (int) $m->sender_user_id === (int) $user->id,
                 'last_at' => ($m?->created_at ?? $c->created_at)->toIso8601String(),
                 'unread' => (int) ($unread[$c->id] ?? 0),
             ];
@@ -84,7 +97,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Their requests to Member Support, the latest hundred.
+     * Their requests to Member Support, the latest hundred (iPhone builds of 0.18).
      *
      * @return list<array<string, mixed>>
      */
@@ -99,9 +112,14 @@ class MessageController extends Controller
                     'collaboration_id' => null,
                     'code' => (string) $t->code,
                     'status' => $t->isClosed() ? 'closed' : 'open',
+                    'group' => null,
                     'title' => (string) $t->subject,
+                    'image_url' => null,
+                    'starts_at' => null,
+                    'any_time' => false,
                     'other' => ['name' => SupportDesk::NAME, 'image_url' => null, 'elite' => false],
                     'last_message' => $last ? mb_strimwidth((string) ($last->body ?? $last->attachment_name ?? 'Photo'), 0, 120, '…') : null,
+                    'last_mine' => $last !== null && ! $last->staff,
                     'last_at' => ($t->last_message_at ?? $t->created_at)->toIso8601String(),
                     'unread' => $last?->staff ? $t->unreadForMember() : 0,
                 ];
@@ -111,17 +129,20 @@ class MessageController extends Controller
     /**
      * Unread count
      *
-     * Cheap; the shell polls it for the Inbox badge: unread messages plus
-     * unread updates, and each on its own for the two tabs. `elsewhere`: what
+     * Cheap; the shell polls it. `messages`: the number on the Inbox. `updates`:
+     * the one on Home's bell. `support`: answers from our team, for the dot on
+     * Me and the number on its Support row. `unread`: all of them together, for
+     * the app's icon. `elsewhere`: what
      * waits in the other brands of the same login. `bookings`: how many bookings
      * wait for this member (requests and invitations to answer, content to
      * deliver or approve, questions), for the badge on Bookings.
      *
-     * @return array{unread: int, messages: int, updates: int, elsewhere: int, bookings: int}
+     * @return array{unread: int, messages: int, updates: int, support: int, elsewhere: int, bookings: int}
      */
     public function summary(Request $request): JsonResponse
     {
-        $messages = $this->threads->unreadTotal($request->user()) + (SupportDesk::inInbox() ? SupportDesk::unread(Acting::login($request)) : 0);
+        $support = SupportDesk::unread(Acting::login($request));
+        $messages = $this->threads->unreadTotal($request->user()) + (SupportDesk::inInbox() ? $support : 0);
         $updates = AppNotification::query()->mine()->updates()->whereNull('read_at')->count();
 
         $login = Acting::login($request);
@@ -136,7 +157,7 @@ class MessageController extends Controller
             default => 0,
         };
 
-        return response()->json(['unread' => $messages + $updates, 'messages' => $messages, 'updates' => $updates, 'elsewhere' => $elsewhere, 'bookings' => $bookings]);
+        return response()->json(['unread' => $messages + $updates + (SupportDesk::inInbox() ? 0 : $support), 'messages' => $messages, 'updates' => $updates, 'support' => $support, 'elsewhere' => $elsewhere, 'bookings' => $bookings]);
     }
 
     /**

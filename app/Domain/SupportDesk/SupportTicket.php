@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $code
  * @property int $user_id
  * @property string $subject
+ * @property ?string $topic a key of SupportDesk::TOPICS
  * @property ?Carbon $last_message_at
  * @property int $member_read_up_to
  * @property int $staff_read_up_to

@@ -17,6 +17,7 @@ use App\Domain\Team\Team;
 use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
+use App\Models\BrandNiche;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -110,14 +111,15 @@ final class DataExport
                 'Date of birth' => $creator->born_on?->format('d/m/Y'),
                 ...$photos($creator),
                 ...$about,
-                'Cities' => $creator->locations()->with('location')->orderBy('sort_order')->get()->map(fn ($l) => $l->location?->name)->filter()->values()->all(),
+                'City' => $creator->locations()->with('location')->orderBy('sort_order')->first()?->location?->name,
                 'Niches' => $creator->niches()->with('contentNiche')->get()->map(fn ($n) => $n->contentNiche?->name)->filter()->values()->all(),
             ] : ($brand === null ? null : [
                 'Business' => $brand?->business_name,
-                'Contact person' => $brand?->contact_name,
+                'Your name' => $brand?->contact_name,
                 'Phone' => $brand?->contact_phone,
                 ...$photos($brand),
                 ...$about,
+                'Niches' => $brand->niches()->with('contentNiche')->orderBy('id')->get()->map(fn (BrandNiche $n) => $n->contentNiche?->name)->filter()->values()->all(),
                 'Locations' => $brand?->locations()->orderBy('id')->pluck('formatted_address')->all() ?? [],
             ]),
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,

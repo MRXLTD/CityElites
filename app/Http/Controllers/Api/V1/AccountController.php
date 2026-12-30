@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Identity\ConfirmCodes;
+use App\Domain\Identity\Languages;
 use App\Domain\Identity\ProfilePhotos;
 use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
@@ -39,7 +40,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class AccountController extends Controller
 {
-    private const MAX_CITIES = 3;
+    /** One city, their home (user decision 2026-12-30). */
+    private const MAX_CITIES = 1;
 
     public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'];
 
@@ -197,6 +199,19 @@ class AccountController extends Controller
     }
 
     /**
+     * Put the profile photos in another order
+     *
+     * `ids`: every photo of theirs, the main one first.
+     */
+    public function orderPhotos(Request $request, ProfilePhotos $photos): JsonResponse
+    {
+        $data = $request->validate(['ids' => ['required', 'array', 'max:'.ProfilePhotos::MAX], 'ids.*' => ['required', 'integer', 'distinct']]);
+        $photos->order($request->user(), array_map('intval', $data['ids']));
+
+        return $this->photosChanged($request);
+    }
+
+    /**
      * Remove a profile photo
      *
      * The next one becomes the main photo when it was that one. The only photo stays (422).
@@ -273,20 +288,21 @@ class AccountController extends Controller
     }
 
     /**
-     * Replace niches (creators)
+     * Replace niches
      *
-     * What they create about: one to four of the club's niches.
+     * What a creator creates about: one to four of the club's niches. What a
+     * brand is about: up to four, or none.
      */
     public function niches(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 403);
+        $profile = ProfilePhotos::profile($user);
+        abort_unless($profile !== null, 403);
         $data = $request->validate([
-            'ids' => ['required', 'array', 'min:1', 'max:'.InfluencerProfile::MAX_NICHES],
+            'ids' => $profile instanceof BrandProfile ? ['present', 'array', 'max:'.BrandProfile::MAX_NICHES] : ['required', 'array', 'min:1', 'max:'.InfluencerProfile::MAX_NICHES],
             'ids.*' => ['integer', 'distinct', 'exists:content_niches,id'],
         ]);
 
-        $profile = $user->influencerProfile;
         DB::transaction(function () use ($profile, $data) {
             $profile->niches()->delete();
             foreach ($data['ids'] as $id) {
@@ -295,6 +311,25 @@ class AccountController extends Controller
         });
 
         return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Replace languages (creators)
+     *
+     * The languages they make content in, by code (`languages` in GET /account
+     * has every one to choose from), the first one first.
+     */
+    public function languages(Request $request): JsonResponse
+    {
+        $profile = $request->user()->influencerProfile;
+        abort_unless($profile !== null, 403);
+        $data = $request->validate([
+            'codes' => ['required', 'array', 'min:1', 'max:'.Languages::MAX],
+            'codes.*' => ['string', 'distinct', Rule::in(array_keys(Languages::NAMES))],
+        ]);
+        $profile->forceFill(['languages' => array_values($data['codes'])])->save();
+
+        return response()->json($this->payload($request->user()->fresh()));
     }
 
     /**
@@ -313,10 +348,10 @@ class AccountController extends Controller
     }
 
     /**
-     * Replace cities (creators)
+     * Change their city (creators)
      *
-     * One to three cities, in order (the first is the home city used by
-     * Discover when the device location is off).
+     * `ids` holds one city: their home, used by Discover when the device
+     * location is off. (Up to three before 0.19.0.)
      */
     public function cities(Request $request): JsonResponse
     {
@@ -492,10 +527,14 @@ class AccountController extends Controller
                     'country' => $l->location->country === null ? null : (string) $l->location->country,
                 ])->values()->all() : [],
             'max_cities' => self::MAX_CITIES,
-            /** Every niche to choose from, and the ones this creator has. */
-            'niches' => $creator ? ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->values()->all() : [],
-            'niche_ids' => $creator ? $creator->niches()->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all() : [],
+            /** Every niche to choose from, and the ones this member has (a brand may have none). */
+            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->values()->all(),
+            'niche_ids' => ($creator ?? $brand)?->niches()->orderBy('id')->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all() ?? [],
             'max_niches' => InfluencerProfile::MAX_NICHES,
+            /** Creators: every language to choose from, and those they make content in. */
+            'languages' => $creator ? Languages::choices() : [],
+            'language_codes' => Languages::of($creator),
+            'max_languages' => Languages::MAX,
             'pending_email' => $login->pending_email ?? null,
             /** In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
             'own_name' => $brand && ! $login->is($user) ? (string) $login->name : null,

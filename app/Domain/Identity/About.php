@@ -54,14 +54,12 @@ final class About
         ],
     ];
 
-    /** key => [name, an example]. Opening hours and links have fields of their own. */
+    /** key => [name, an example]. Opening hours, links and a creator's languages have fields of their own. */
     private const DETAILS = [
         'influencer' => [
-            'languages' => ['Languages', 'English, Latvian'],
             'formats' => ['What I make', 'Reels, photos, live sets'],
             'equipment' => ['My equipment', 'Camera, drone, two lights'],
             'days' => ['Best days', 'Thursday to Sunday'],
-            'travel' => ['Travelling to', 'Lisbon, 12 to 18 January'],
             'ready' => ['Ready within', '3 days after the visit'],
             'company' => ['I usually bring', 'One friend who helps me film'],
         ],
@@ -168,7 +166,7 @@ final class About
     {
         $shown = [
             'answers' => self::answers($user, $about),
-            'details' => self::facts($user, $about),
+            'details' => [...self::languages($user), ...self::facts($user, $about)],
             'hours' => self::hours($about->hours ?? []),
             'links' => array_map(fn (array $l) => ['name' => $l['name'] ?? Str::limit(rtrim((string) preg_replace('#^https?://(www\.)?#i', '', $l['url']), '/'), 60), 'url' => $l['url']], $about->links ?? []),
             'more' => $about->more,
@@ -203,6 +201,20 @@ final class About
         }
 
         return $facts;
+    }
+
+    /** A creator's, chosen from a list in Your profile. @return list<array{key: string, label: string, value: string}> */
+    private static function languages(User $user): array
+    {
+        $words = Languages::words($user->influencerProfile);
+
+        return $words === null ? [] : [['key' => 'languages', 'label' => 'Languages', 'value' => $words]];
+    }
+
+    /** Whether they have written anything themselves (their languages alone don't fill a page). */
+    public static function isWritten(ProfileAbout $about): bool
+    {
+        return collect(['answers', 'details', 'hours', 'links', 'more'])->contains(fn (string $f) => filled($about->{$f}));
     }
 
     /** @return list<array{day: int, opens: string|null, closes: string|null}>|null */

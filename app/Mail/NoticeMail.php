@@ -39,7 +39,7 @@ class NoticeMail extends Mailable
             // An announcement may have paragraphs.
             'lines' => array_values(array_filter(['Hello '.$this->user->displayName().',', ...preg_split('/\R\s*\R/', $body) ?: []])),
             'facts' => $this->facts,
-            'action' => ['label' => $this->button(), 'url' => url((string) ($this->notice->url ?: ($this->notice->type === 'announcement' ? '/' : '/inbox?tab=updates')))],
+            'action' => ['label' => $this->button(), 'url' => url((string) ($this->notice->url ?: ($this->notice->type === 'announcement' ? '/' : '/notifications')))],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

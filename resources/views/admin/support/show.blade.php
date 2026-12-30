@@ -68,6 +68,7 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-4">Member</dt><dd class="col-8">@if ($ticket->user)<a href="{{ route('admin.users.edit', $ticket->user) }}">{{ $ticket->from() }}</a><div class="text-secondary small">{{ $ticket->user->email }}</div>@else Deleted @endif</dd>
+                        <dt class="col-4">About</dt><dd class="col-8">{{ \App\Domain\SupportDesk\SupportDesk::topicLabel($ticket->topic) ?? '—' }}</dd>
                         <dt class="col-4">Opened</dt><dd class="col-8"><time data-local datetime="{{ $ticket->created_at->toIso8601String() }}">{{ $ticket->created_at->format('d/m/Y H:i') }}</time></dd>
                         <dt class="col-4">Messages</dt><dd class="col-8">{{ $ticket->messages->count() }}</dd>
                     </dl>

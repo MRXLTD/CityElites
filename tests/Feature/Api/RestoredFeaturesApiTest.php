@@ -256,6 +256,6 @@ class RestoredFeaturesApiTest extends TestCase
 
         Sanctum::actingAs($this->creator->user);
         $this->getJson("/api/v1/collaborations/{$id}")->assertJsonPath('available_actions', fn ($a) => in_array('accept', $a, true));
-        $this->getJson('/api/v1/notifications')->assertJsonPath('data.0.title', fn ($t) => str_contains($t, 'invited you'));
+        $this->getJson('/api/v1/notifications')->assertJsonPath('waiting.0.title', fn ($t) => str_contains($t, 'invites you'));
     }
 }

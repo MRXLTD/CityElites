@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Validation\ValidationException;
+use App\Domain\Identity\Languages;
 use App\Domain\Billing\PlanException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
@@ -126,7 +128,7 @@ class UserController extends Controller
         return view('admin.users.edit', [
             'editedUser' => $user,
             'niches' => ContentNiche::orderBy('sort_order')->get(),
-            'selectedNicheIds' => $user->influencerProfile?->niches->pluck('content_niche_id')->all() ?? [],
+            'selectedNicheIds' => ProfilePhotos::profile($user)?->niches->pluck('content_niche_id')->all() ?? [],
             // The member as the app shows them: standing (figures here, words in the app), tier, recent notifications.
             'rating' => $user->brandProfile ? Reputation::brandRating($user->brandProfile) : null,
             'standing' => $user->influencerProfile ? Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? Reputation::forBrand($user->brandProfile) : null),
@@ -242,6 +244,34 @@ class UserController extends Controller
         $user->forceFill($data)->save();
 
         return back()->with('admin_success', 'Member card updated.');
+    }
+
+    /**
+     * Another card number (user decision 2026-12-30): the one typed, or the next
+     * free one. The old number opens nothing any more; the QR stays as it is.
+     */
+    public function updateCardNumber(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->account_type === 'influencer', 404);
+        $typed = preg_replace('/\D/', '', (string) $request->input('card_number'));
+        if ($request->boolean('next')) {
+            $user->forceFill(['card_number' => null])->save();
+            $number = $user->cardNumber();
+        } else {
+            $problem = match (true) {
+                User::isCardNumber($typed) => $typed !== $user->card_number && ! User::cardNumberIsFree($typed) ? 'This number is taken, or a cancelled card had it.' : null,
+                strlen($typed) === 8 && User::isCardNumber(substr($typed, 0, 7).User::luhnDigit(substr($typed, 0, 7))) => 'The last digit is a check digit: here it has to be '.User::luhnDigit(substr($typed, 0, 7)).'.',
+                in_array($typed[0] ?? '', ['0', '2'], true) => 'A card number never begins with 0 or 2.',
+                default => 'Eight digits; the first four repeat two of them (7272, 7777 or 7722).',
+            };
+            if ($problem !== null) {
+                throw ValidationException::withMessages(['card_number' => $problem]);
+            }
+            $user->forceFill(['card_number' => $typed])->save();
+            $number = $typed;
+        }
+
+        return back()->with('admin_success', 'The card number is now '.trim(chunk_split($number, 4, ' ')).'.');
     }
 
     /**
@@ -604,26 +634,16 @@ class UserController extends Controller
 
         abort_unless($profile, 404);
 
-        if ($profile->locations()->count() >= 3) {
-            return redirect()->route('admin.users.edit', $user)->withErrors('A creator can have up to 3 cities.');
-        }
-
         $validated = $request->validate([
             'location_id' => ['required', 'integer', 'exists:locations,id'],
         ]);
+        // One city, their home: another one takes its place.
+        DB::transaction(function () use ($profile, $validated) {
+            $profile->locations()->delete();
+            $profile->locations()->create(['location_id' => $validated['location_id'], 'sort_order' => 1]);
+        });
 
-        if ($profile->locations()->where('location_id', $validated['location_id'])->exists()) {
-            return redirect()->route('admin.users.edit', $user)->withErrors('That city is already added.');
-        }
-
-        $nextOrder = ($profile->locations()->max('sort_order') ?? 0) + 1;
-
-        $profile->locations()->create([
-            'location_id' => $validated['location_id'],
-            'sort_order' => $nextOrder,
-        ]);
-
-        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Location added.');
+        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'City changed.');
     }
 
     public function destroyInfluencerLocation(User $user, InfluencerLocation $influencerLocation): RedirectResponse
@@ -632,7 +652,7 @@ class UserController extends Controller
 
         $influencerLocation->delete();
 
-        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Location removed.');
+        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'City removed.');
     }
 
     public function updateSocials(Request $request, User $user): RedirectResponse
@@ -687,14 +707,22 @@ class UserController extends Controller
 
     public function updateContent(Request $request, User $user): RedirectResponse
     {
-        $profile = $user->influencerProfile;
+        $profile = ProfilePhotos::profile($user);
 
         abort_unless($profile, 404);
 
         $validated = $request->validate([
             'niches' => ['nullable', 'array', 'max:'.InfluencerProfile::MAX_NICHES],
             'niches.*' => ['integer', 'exists:content_niches,id'],
+            'languages' => ['nullable', 'array', 'max:'.Languages::MAX],
+            'languages.*' => ['string', Rule::in(array_keys(Languages::NAMES))],
         ]);
+        if ($profile instanceof InfluencerProfile) {
+            // The order they chose stays; new ones come after.
+            $chosen = $validated['languages'] ?? [];
+            $kept = array_values(array_intersect(Languages::of($profile), $chosen));
+            $profile->forceFill(['languages' => [...$kept, ...array_values(array_diff($chosen, $kept))] ?: null])->save();
+        }
 
         DB::transaction(function () use ($profile, $validated) {
             $profile->niches()->delete();
@@ -704,6 +732,6 @@ class UserController extends Controller
             }
         });
 
-        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Niches updated.');
+        return redirect()->route('admin.users.edit', $user)->with('admin_success', $profile instanceof InfluencerProfile ? 'Niches and languages updated.' : 'Niches updated.');
     }
 }

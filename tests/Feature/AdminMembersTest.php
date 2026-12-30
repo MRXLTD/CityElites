@@ -303,6 +303,43 @@ class AdminMembersTest extends TestCase
         $api()->putJson('/api/v1/account/niches', ['ids' => $ids->take(5)->all()])->assertStatus(422); // at most four
         $api()->putJson('/api/v1/account/niches', ['ids' => $ids->all()])->assertStatus(422);
         $api()->putJson('/api/v1/account/niches', ['ids' => []])->assertStatus(422);
-        $this->actingAs($this->brand->user, 'sanctum')->putJson('/api/v1/account/niches', ['ids' => [$ids[0]]])->assertForbidden();
+    }
+
+    public function test_a_brand_says_what_it_is_about(): void
+    {
+        [$food, $music] = [\App\Models\ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]), \App\Models\ContentNiche::query()->create(['name' => 'Music', 'slug' => 'music', 'sort_order' => 2])];
+        $api = fn () => $this->actingAs($this->brand->user, 'sanctum');
+        $api()->getJson('/api/v1/account')->assertJsonPath('niche_ids', [])->assertJsonPath('niches.1.name', 'Music');
+        $api()->putJson('/api/v1/account/niches', ['ids' => [$music->id, $food->id]])->assertOk()->assertJsonPath('niche_ids', [$music->id, $food->id]);
+        $api()->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertJsonPath('niches', ['Music', 'Food']);
+        // None again: its open invitations say it.
+        $api()->putJson('/api/v1/account/niches', ['ids' => []])->assertOk();
+        $api()->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertJsonPath('niches', []);
+        $this->actingAs($this->admin)->post(route('admin.users.content.update', $this->brand->user), ['niches' => [$food->id]])->assertSessionHas('admin_success', 'Niches updated.');
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->brand->user))->assertOk()->assertSee('Food');
+    }
+
+    public function test_an_admin_changes_a_card_number(): void
+    {
+        $member = $this->creator->user;
+        $old = $member->cardNumber();
+        $post = fn (array $data) => $this->actingAs($this->admin)->from('/admin')->post(route('admin.users.card-number.update', $member), $data);
+        $valid = fn (string $seven) => $seven.User::luhnDigit($seven);
+
+        $post(['card_number' => '2121 345'.User::luhnDigit('2121345')])->assertSessionHasErrors(['card_number' => 'A card number never begins with 0 or 2.']);
+        $post(['card_number' => '12345678'])->assertSessionHasErrors('card_number');
+        $post(['card_number' => '7272336'.((int) User::luhnDigit('7272336') + 1) % 10])->assertSessionHasErrors(['card_number' => 'The last digit is a check digit: here it has to be '.User::luhnDigit('7272336').'.']);
+        $other = $this->makeInfluencer()->user;
+        $other->forceFill(['card_number' => $valid('8888123')])->save();
+        $post(['card_number' => $valid('8888123')])->assertSessionHasErrors('card_number');
+        $this->assertSame($old, $member->fresh()->card_number);
+
+        $post(['card_number' => '7272 336'.User::luhnDigit('7272336')])->assertSessionHas('admin_success');
+        $this->assertSame($valid('7272336'), $member->fresh()->card_number);
+        $post(['next' => '1'])->assertSessionHas('admin_success');
+        $this->assertNotSame($valid('7272336'), $member->fresh()->card_number);
+        $this->assertTrue(User::isCardNumber($member->fresh()->card_number));
+        // Nobody is told.
+        $this->assertSame(0, \App\Models\AppNotification::query()->count());
     }
 }

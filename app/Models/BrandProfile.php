@@ -23,8 +23,10 @@ class BrandProfile extends Model
         'profile_completed_at',
     ];
 
-    /** Places one brand can have. */
-    public const MAX_LOCATIONS = 10;
+    /** Places one brand can have. A limit in the background: the apps say "all your locations" (user decision 2026-12-30). */
+    public const MAX_LOCATIONS = 20;
+
+    public const MAX_NICHES = 4;
 
     protected function casts(): array
     {
@@ -90,6 +92,12 @@ class BrandProfile extends Model
         if (! $this->profile_completed_at && $this->profile_image && $this->locations()->exists()) {
             $this->forceFill(['profile_completed_at' => now()])->save();
         }
+    }
+
+    /** What the brand is about. @return HasMany<BrandNiche, $this> */
+    public function niches(): HasMany
+    {
+        return $this->hasMany(BrandNiche::class);
     }
 
     public function locations(): HasMany

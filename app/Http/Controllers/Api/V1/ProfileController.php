@@ -11,6 +11,8 @@ use App\Domain\Identity\MemberCard;
 use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
+use App\Models\BrandLocation;
+use App\Models\BrandNiche;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -67,6 +69,8 @@ class ProfileController extends Controller
                 'intro' => $about->intro === null ? null : (string) $about->intro,
                 /** The About tab; null when there is nothing in it. */
                 'about' => About::shown($user, $about),
+                /** The profile opens on About; else, with nothing they wrote themselves, on their collaborations. */
+                'about_first' => About::isWritten($about),
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
                 /** `followers` null: a brand's account, which is only a link. */
@@ -107,6 +111,7 @@ class ProfileController extends Controller
             $open = EarlyAccess::scope($open, $viewer?->influencerProfile ? Reputation::forCreator($viewer->influencerProfile)['status'] : 'member');
         }
         $offers = (clone $open)->with(['niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $page);
+        $niches = $p->niches()->with('contentNiche')->orderBy('id')->get()->map(fn (BrandNiche $n) => (string) $n->contentNiche?->name)->filter()->values()->all();
         $topics = (clone $open)->with('niches.contentNiche')->latest('id')->limit(50)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
 
@@ -121,12 +126,18 @@ class ProfileController extends Controller
             'photos' => self::photos($p),
             'intro' => $about->intro === null ? null : (string) $about->intro,
             'about' => About::shown($user, $about),
+            'about_first' => About::isWritten($about),
             'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
-            /** What their open invitations are about. */
-            'niches' => $topics->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
+            /** What the brand is about; until it says so, what its open invitations are about. */
+            'niches' => $niches ?: $topics->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
             'socials' => self::socials($p),
             'audience' => null,
-            'locations' => ['count' => (int) $p->locations->count(), 'cities' => $cities],
+            'locations' => [
+                'count' => (int) $p->locations->count(),
+                'cities' => $cities,
+                /** Each of them, by street and city, with the whole address. */
+                'places' => $p->locations->sortBy('id')->map(fn (BrandLocation $l) => ['label' => $l->label(), 'address' => (string) $l->formatted_address, 'lat' => (float) $l->latitude, 'lng' => (float) $l->longitude])->values()->all(),
+            ],
             'open_invitations' => (int) $open->count(),
             'standing' => Reputation::brandForMembers($p),
             /** What creators gave, on average, from three ratings on ("4.9/5"); before that `label` is null: the brand is new. */

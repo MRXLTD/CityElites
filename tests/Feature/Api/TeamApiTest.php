@@ -371,7 +371,7 @@ class TeamApiTest extends TestCase
         // The brand the app shows decides.
         $this->as($lena, $this->brand)->getJson('/api/v1/me')->assertJsonPath('display_name', 'Harbour Kitchen')->assertJsonPath('main', false);
         $this->getJson('/api/v1/collaborations?filter=requests')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $here->code);
-        $this->getJson('/api/v1/notifications')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/notifications')->assertJsonCount(1, 'waiting')->assertJsonPath('waiting.0.code', $here->code)->assertJsonPath('unread', 1);
         $this->getJson('/api/v1/inbox/summary')->assertJsonPath('updates', 1)->assertJsonPath('elsewhere', 1);
         $this->as($lena, $own)->getJson('/api/v1/collaborations?filter=requests')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $there->code);
 

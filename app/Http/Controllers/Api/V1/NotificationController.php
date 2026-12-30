@@ -3,28 +3,37 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Notices\Waiting;
 use App\Domain\SupportDesk\SupportDesk;
 use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
+use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
     /**
-     * Updates
+     * Notifications
      *
-     * The 30 most recent updates for the signed-in account, newest first, with
-     * the unread count (the Inbox's Updates tab). Chat messages are not among
-     * them: they are in the conversations. Each person of a brand's team has
-     * their own, about the brand they are working for.
+     * Behind the bell on Home. `waiting`: what the member has to answer or do,
+     * the same bookings as the number on Bookings; it stays until it is done.
+     * `data`: the 30 most recent updates, newest first, without those that only
+     * say what stands in `waiting`; `unread` counts every new one. Messages are
+     * not among them: they are in the conversations. Each person of a brand's
+     * team has their own, about the brand they are working for.
      */
     public function index(Request $request): JsonResponse
     {
-        $rows = AppNotification::query()->mine()->updates()->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
+        $waiting = Waiting::for($request->user());
+        $new = AppNotification::query()->mine()->updates()->whereNull('read_at')->get(['id', 'type', 'url']);
+        // Older iPhone builds have the updates alone.
+        $rows = AppNotification::query()->mine()->updates()->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(60)->get()
+            ->reject(fn (AppNotification $n) => ! AppVersion::isBefore($request, AppVersion::HAS_BELL) && $waiting->covers($n))->take(30);
         $elite = Reputation::elite($rows->map(fn (AppNotification $n) => $n->subject?->influencerProfile?->id));
 
         return response()->json([
+            'waiting' => $waiting->rows($new->toBase()),
             'data' => $rows->map(fn (AppNotification $n) => [
                 'id' => (int) $n->id,
                 'type' => (string) $n->type,
@@ -43,14 +52,14 @@ class NotificationController extends Controller
                 'read' => $n->read_at !== null,
                 'created_at' => (string) $n->created_at?->toIso8601String(),
             ])->values()->all(),
-            'unread' => (int) AppNotification::query()->mine()->updates()->whereNull('read_at')->count(),
+            'unread' => (int) $new->count(),
         ]);
     }
 
-    /** Older iPhone builds have support's conversations on a page of their own. */
+    /** iPhone builds of 0.18 have support's conversations in the Inbox. */
     private static function link(string $url): string
     {
-        return SupportDesk::inInbox() ? $url : (string) preg_replace('#^/inbox/(T[A-Z]{4})$#', '/me/support/$1', $url);
+        return SupportDesk::inInbox() ? (string) preg_replace('#^/me/support/(T[A-Z]{4})$#', '/inbox/$1', $url) : $url;
     }
 
     /** The title without the member's name in front: "Mia moved up" → "moved up". */

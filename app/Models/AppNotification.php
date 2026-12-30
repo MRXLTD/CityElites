@@ -6,9 +6,9 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Notices\NoticeEmails;
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Notices\Push;
-use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
+use App\Support\AppVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,10 +40,10 @@ class AppNotification extends Model
         ];
     }
 
-    /** What happened, without messages, support's answers among them (those are read in the conversation). */
+    /** What happened, without messages, support's answers among them (Me and its Support row have a mark of their own). */
     public function scopeUpdates(Builder $query): void
     {
-        $query->whereNotIn('type', SupportDesk::inInbox() ? ['message', 'support_reply'] : ['message']);
+        $query->whereNotIn('type', AppVersion::isBefore(request(), AppVersion::SUPPORT_IN_INBOX) ? ['message'] : ['message', 'support_reply']);
     }
 
     /** Those of whoever is signed in, about the brand they are working for (what is about no brand always shows). */
@@ -196,7 +196,7 @@ class AppNotification extends Model
         app(Push::class)->send($recipient, [
             'title' => $this->title,
             'body' => implode(' · ', array_filter([$this->brandToName($recipient), $body])),
-            'url' => $this->url ?: '/inbox?tab=updates',
+            'url' => $this->url ?: '/notifications',
             'icon' => $this->image_url,
             // An announcement by push alone has no row, and no number.
             'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.($this->id ?? substr(sha1((string) $this->title), 0, 8)),

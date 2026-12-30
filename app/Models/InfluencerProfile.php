@@ -52,6 +52,8 @@ class InfluencerProfile extends Model
             'profile_completed_at' => 'datetime',
             'status_override_at' => 'datetime',
             'born_on' => 'date',
+            // Codes of Domain\Identity\Languages; null: they have not said yet.
+            'languages' => 'array',
         ];
     }
 

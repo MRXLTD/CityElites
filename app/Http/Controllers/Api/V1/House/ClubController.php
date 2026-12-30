@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Reputation;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\InfluencerProfile;
+use App\Models\User;
 use App\Services\ImageCropService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -68,10 +69,7 @@ class ClubController extends Controller
 
         $saved = DB::table('saved_creators')->where('brand_profile_id', $brand->id)->select('influencer_profile_id');
 
-        $everyone = InfluencerProfile::query()
-            ->whereNotNull('influencer_profiles.profile_completed_at')
-            ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
-            ->whereNotIn('influencer_profiles.user_id', Blocks::around($request->user()->id));
+        $everyone = self::members($request->user());
 
         $query = (clone $everyone)
             ->select('influencer_profiles.*', DB::raw('COALESCE(aud.audience, 0) as audience'))
@@ -135,5 +133,14 @@ class ClubController extends Controller
                 'saved' => (clone $everyone)->whereIn('influencer_profiles.id', clone $saved)->count(),
             ],
         ]);
+    }
+
+    /** Everybody a brand can meet. @return Builder<InfluencerProfile> */
+    public static function members(User $brand): Builder
+    {
+        return InfluencerProfile::query()
+            ->whereNotNull('influencer_profiles.profile_completed_at')
+            ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
+            ->whereNotIn('influencer_profiles.user_id', Blocks::around($brand->id));
     }
 }

@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Domain\Notices;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Reputation;
+use App\Domain\Collaboration\Status;
+use App\Models\AppNotification;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * What waits for a member, on top of the Notifications until it is done (user
+ * decision 2026-12-30): the bookings behind the number on Bookings
+ * (`Collaboration::scopeWaitingFor()`), so the two never disagree. The words are
+ * here alone: the apps show them as they are.
+ */
+final class Waiting
+{
+    /** kind => the updates that say the same; they are left out of Earlier while it waits. */
+    private const SAYS_THE_SAME = [
+        'request' => ['v2_requested', 'v2_answer_reminder', 'v2_promoted'],
+        'visit' => ['v2_arrival_asked', 'v2_reminder', 'v2_today'],
+        'date' => ['v2_reschedule_requested'],
+        'content' => ['v2_delivered'],
+        'overdue' => ['v2_delivery_overdue'],
+        'deliver' => ['v2_checked_in', 'v2_delivery_reminder', 'v2_changes_requested', 'v2_delivery_extended'],
+        'terms' => ['v2_terms_proposed'],
+    ];
+
+    /** @param Collection<int, Collaboration> $bookings */
+    private function __construct(private readonly User $user, private readonly Collection $bookings) {}
+
+    /** @param User $user the member, or the brand somebody works for */
+    public static function for(User $user): self
+    {
+        $brand = $user->account_type === 'brand';
+        $profile = $brand ? $user->brandProfile : $user->influencerProfile;
+        $bookings = $profile === null ? new Collection : Collaboration::query()
+            ->where($brand ? 'brand_profile_id' : 'influencer_profile_id', $profile->id)->waitingFor($user)
+            ->with('offer', 'brand.user', 'influencer.user', 'slot', 'proposedSlot')->latest('updated_at')->latest('id')->limit(50)->get()->toBase();
+
+        return new self($user, $bookings);
+    }
+
+    /**
+     * @param  Collection<int, AppNotification>  $unread  the member's new updates
+     * @return list<array{code: string, kind: string, title: string, invitation: string, starts_at: string|null, any_time: bool, button: string, url: string, name: string, image_url: string|null, elite: bool, new: bool}>
+     */
+    public function rows(Collection $unread): array
+    {
+        $brand = $this->user->account_type === 'brand';
+        $elite = $brand ? Reputation::elite($this->bookings->pluck('influencer_profile_id')) : [];
+        $new = $unread->map(fn (AppNotification $n) => self::codeIn($n).':'.$n->type)->flip();
+
+        return $this->bookings->map(function (Collaboration $c) use ($brand, $elite, $new) {
+            $kind = self::kind($c, $brand);
+            $name = $brand ? (string) ($c->influencer->known_as ?: $c->influencer->user->name) : (string) $c->brand->business_name;
+            [$title, $button] = self::words($kind, $name, $brand);
+            $slot = $kind === 'date' ? $c->proposedSlot : $c->slot;
+
+            return [
+                'code' => (string) $c->code,
+                'kind' => $kind,
+                'title' => $title,
+                'invitation' => (string) $c->offer->displayName(),
+                'starts_at' => $slot?->starts_at?->toIso8601String(),
+                'any_time' => (bool) $slot?->any_time,
+                'button' => $button,
+                'url' => ($brand ? '/requests/' : '/bookings/').$c->code,
+                'name' => $name,
+                'image_url' => $brand ? $c->influencer->profileImageUrl() : $c->brand->profileImageUrl(),
+                'elite' => $elite[$c->influencer_profile_id] ?? false,
+                'new' => collect(self::SAYS_THE_SAME[$kind])->contains(fn (string $type) => $new->has($c->code.':'.$type)),
+            ];
+        })->values()->all();
+    }
+
+    /** This update only says what stands under Waiting for you. */
+    public function covers(AppNotification $update): bool
+    {
+        $code = self::codeIn($update);
+        $c = $code === null ? null : $this->bookings->firstWhere('code', $code);
+
+        return $c !== null && in_array($update->type, self::SAYS_THE_SAME[self::kind($c, $this->user->account_type === 'brand')], true);
+    }
+
+    private static function codeIn(AppNotification $update): ?string
+    {
+        return preg_match('#/(C[A-Z]{4})$#', (string) $update->url, $m) ? $m[1] : null;
+    }
+
+    private static function kind(Collaboration $c, bool $brand): string
+    {
+        return match (true) {
+            $c->status === Status::Requested => 'request',
+            $c->status === Status::Delivered => 'content',
+            $c->status === Status::CheckedIn => $brand ? 'overdue' : 'deliver',
+            $c->arrival_asked_at !== null && ($brand || $c->arrival_asked_creator_at !== null) => 'visit',
+            $c->proposed_slot_id !== null && (int) $c->reschedule_by_user_id !== ($brand ? (int) $c->brand->user_id : (int) $c->influencer->user_id) => 'date',
+            default => 'terms',
+        };
+    }
+
+    /** @return array{string, string} what happened, and the button that leads there */
+    private static function words(string $kind, string $name, bool $brand): array
+    {
+        return match ($kind) {
+            'request' => $brand ? ["{$name} requests a spot", 'Look at it'] : ["{$name} invites you", 'Look at it'],
+            'visit' => $brand ? ["Did {$name} come?", 'Answer'] : ["Were you at {$name}?", 'Answer'],
+            'date' => ["{$name} proposes another time", 'Look at it'],
+            'content' => ["{$name} delivered", 'Review it'],
+            'overdue' => ["{$name}’s content is overdue", 'Decide'],
+            'deliver' => ["Your content for {$name}", 'Deliver'],
+            default => ["{$name} changed the terms", 'Look at it'],
+        };
+    }
+}

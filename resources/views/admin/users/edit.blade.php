@@ -245,7 +245,7 @@
             @if ($editedUser->account_type === 'influencer')
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h3 class="card-title">Cities ({{ $editedUser->influencerProfile?->locations->count() ?? 0 }} / 3, the first is home)</h3>
+                        <h3 class="card-title">City</h3>
                     </div>
                     <div class="table-responsive">
                         <table class="table card-table table-vcenter">
@@ -263,7 +263,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td class="text-secondary py-3">No locations yet.</td></tr>
+                                    <tr><td class="text-secondary py-3">No city yet.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -279,7 +279,7 @@
                                 </div>
                                 <input type="hidden" name="location_id" id="location-id">
                                 <button type="submit" class="btn btn-outline-primary" id="location-submit" disabled>
-                                    <i class="ti ti-plus me-1"></i> Add
+                                    Change
                                 </button>
                             </div>
                         </form>
@@ -288,9 +288,12 @@
 
                 @include('admin.users.socials', ['socials' => $editedUser->influencerProfile?->socials ?? collect(), 'counted' => true])
 
+            @endif
+
+            @if ($profile)
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h3 class="card-title">Niches</h3>
+                        <h3 class="card-title">{{ $editedUser->account_type === 'influencer' ? 'Niches and languages' : 'Niches' }}</h3>
                     </div>
                     <form method="POST" action="{{ route('admin.users.content.update', $editedUser) }}">
                         @csrf
@@ -305,6 +308,16 @@
                                     </label>
                                 @endforeach
                             </div>
+                            @if ($editedUser->account_type === 'influencer')
+                                @php $spoken = old('languages', \App\Domain\Identity\Languages::of($editedUser->influencerProfile)); @endphp
+                                <label class="form-label" for="languages">Languages (up to {{ \App\Domain\Identity\Languages::MAX }}; Ctrl or Cmd for several)</label>
+                                <select name="languages[]" id="languages" class="form-select" multiple size="7">
+                                    @foreach (\App\Domain\Identity\Languages::NAMES as $code => $name)
+                                        <option value="{{ $code }}" @selected(in_array($code, $spoken, true))>{{ $name }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-hint">{{ $spoken === [] ? 'None chosen yet: they count for every language until then.' : 'Now: '.\App\Domain\Identity\Languages::words($editedUser->influencerProfile) }}</div>
+                            @endif
 
                         </div>
                         <div class="card-footer text-end">
@@ -445,6 +458,17 @@
                             </form>
                         @endif
                         @if ($editedUser->account_type === 'influencer')
+                            <form method="POST" action="{{ route('admin.users.card-number.update', $editedUser) }}" class="mb-3">
+                                @csrf
+                                <label class="form-label" for="card-number">Card number</label>
+                                <div class="d-flex gap-2">
+                                    <input type="text" name="card_number" id="card-number" class="form-control font-monospace @error('card_number') is-invalid @enderror" inputmode="numeric" maxlength="9" value="{{ old('card_number', trim(chunk_split($editedUser->cardNumber(), 4, ' '))) }}">
+                                    <button type="submit" class="btn btn-outline-primary">Save</button>
+                                    <button type="submit" name="next" value="1" class="btn btn-outline-secondary text-nowrap" onclick="return confirm('Give this card another number?');">New number</button>
+                                </div>
+                                @error('card_number')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                <div class="form-hint">Never begins with 0 or 2. The member isn’t told; the QR code stays the same.</div>
+                            </form>
                             <form method="POST" action="{{ route('admin.users.card.update', $editedUser) }}" class="d-flex flex-column gap-2">
                                 @csrf
                                 <label class="form-label mb-0">Card finish</label>

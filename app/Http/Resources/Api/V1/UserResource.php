@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Identity\Languages;
 use App\Domain\Membership\Setup;
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Team\Acting;
@@ -106,6 +107,8 @@ class UserResource extends JsonResource
                 fn ($n) => (string) $n->contentNiche?->name,
                 $creator?->niches()->with('contentNiche')->orderBy('id')->get()->all() ?? [],
             ))),
+            /** A creator who has not said yet which languages they make content in: Home asks (user decision 2026-12-30). */
+            'languages_missing' => $creator !== null && Languages::of($creator) === [],
             'push_key' => config('services.webpush.public_key') ? (string) config('services.webpush.public_key') : null,
             /** Apple's key is in place: the iPhone app can offer push. */
             'iphone_push' => (bool) app(ApnsService::class)->isConfigured(),

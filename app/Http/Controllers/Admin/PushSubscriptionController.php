@@ -33,7 +33,7 @@ class PushSubscriptionController extends Controller
         $payload = [
             'title' => (string) config('app.name'),
             'body' => 'A test from the team: push works on this device.',
-            'url' => '/inbox?tab=updates',
+            'url' => '/notifications',
             'tag' => 'admin-test',
             'type' => 'admin_test',
         ];

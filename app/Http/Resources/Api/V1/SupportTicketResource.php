@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\SupportDesk\SupportTicket;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,6 +28,8 @@ class SupportTicketResource extends JsonResource
         return [
             'code' => $t->code,
             'subject' => $t->subject,
+            /** What it is about, as chosen when it was opened; null for older ones. */
+            'topic' => SupportDesk::topicLabel($t->topic),
             'open' => ! $t->isClosed(),
             /** Who closed it: `you` or `support`; null while open. */
             'closed_by' => $t->isClosed() ? ($t->closed_by_staff ? 'support' : 'you') : null,

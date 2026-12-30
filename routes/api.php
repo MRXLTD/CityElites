@@ -110,12 +110,14 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::post('account/photos', [AccountController::class, 'addPhoto'])->middleware('throttle:20,1')->name('api.v1.account.photos.store');
     Route::post('account/photos/{photo}', [AccountController::class, 'changePhoto'])->whereNumber('photo')->middleware('throttle:20,1')->name('api.v1.account.photos.update');
     Route::post('account/photos/{photo}/main', [AccountController::class, 'mainPhoto'])->whereNumber('photo')->name('api.v1.account.photos.main');
+    Route::put('account/photos/order', [AccountController::class, 'orderPhotos'])->name('api.v1.account.photos.order');
     Route::delete('account/photos/{photo}', [AccountController::class, 'removePhoto'])->whereNumber('photo')->name('api.v1.account.photos.destroy');
     Route::get('account/photos/{photo}/original', [AccountController::class, 'originalPhoto'])->whereNumber('photo')->middleware('throttle:60,1')->name('api.v1.account.photos.original');
     Route::get('account/about', [AboutController::class, 'show'])->name('api.v1.account.about.show');
     Route::put('account/about', [AboutController::class, 'update'])->middleware('throttle:60,1')->name('api.v1.account.about.update');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
     Route::put('account/niches', [AccountController::class, 'niches'])->name('api.v1.account.niches');
+    Route::put('account/languages', [AccountController::class, 'languages'])->name('api.v1.account.languages');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
     Route::put('account/cities', [AccountController::class, 'cities'])->name('api.v1.account.cities');
     Route::post('account/email', [AccountController::class, 'requestEmail'])->middleware('throttle:email-code')->name('api.v1.account.email');

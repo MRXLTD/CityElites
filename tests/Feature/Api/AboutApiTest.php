@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Identity\Languages;
 use App\Models\ProfileAbout;
 use App\Models\ProfilePhoto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,23 +33,46 @@ class AboutApiTest extends TestCase
 
         $this->putJson('/api/v1/account/about', [
             'answers' => [['key' => 'ask_me', 'answer' => 'Vinyl.'], ['key' => 'make_best', 'answer' => 'Short films.'], ['key' => 'style', 'answer' => '  ']],
-            'details' => [['key' => 'travel', 'value' => 'Lisbon'], ['key' => 'languages', 'value' => 'English, Latvian'], ['key' => 'days', 'value' => '']],
+            'details' => [['key' => 'ready', 'value' => 'In 3 days'], ['key' => 'formats', 'value' => 'Reels'], ['key' => 'days', 'value' => '']],
             'links' => [['name' => '', 'url' => 'www.marexkai.example/'], ['name' => 'My music', 'url' => 'http://sound.example/marex']],
             'hours' => [['day' => 1, 'opens' => '10:00', 'closes' => '11:00']],
             'more' => 'I bring my own light.',
-        ])->assertOk()->assertJsonCount(2, 'answers')->assertJsonPath('details.0.key', 'languages')->assertJsonPath('hours', null)->assertJsonPath('intro', 'Music by night, good tables by day.');
+        ])->assertOk()->assertJsonCount(2, 'answers')->assertJsonPath('details.0.key', 'formats')->assertJsonPath('hours', null)->assertJsonPath('intro', 'Music by night, good tables by day.');
 
         // Guests see it too; the answers in the order chosen, the facts in the order of the list.
         $this->app['auth']->forgetGuards();
         $about = $this->getJson("/api/v1/profiles/{$me->username}")->assertOk()->json('about');
         $this->assertSame(['Ask me about', 'What I make best'], array_column($about['answers'], 'question'));
-        $this->assertSame(['Languages', 'Travelling to'], array_column($about['details'], 'label'));
+        $this->assertSame(['What I make', 'Ready within'], array_column($about['details'], 'label'));
         $this->assertSame([['name' => 'marexkai.example', 'url' => 'https://www.marexkai.example/'], ['name' => 'My music', 'url' => 'http://sound.example/marex']], $about['links']);
         $this->assertSame([[], 'I bring my own light.'], [$about['hours'], $about['more']]);
 
         Sanctum::actingAs($me);
         $this->putJson('/api/v1/account/about', ['intro' => '', 'answers' => [], 'details' => null, 'links' => [], 'more' => null])->assertOk();
         $this->assertSame(0, ProfileAbout::query()->count());
+    }
+
+    public function test_a_creators_languages_come_from_a_list(): void
+    {
+        $creator = $this->makeInfluencer();
+        $me = $creator->user;
+        Sanctum::actingAs($me);
+        $this->getJson('/api/v1/me')->assertJsonPath('languages_missing', true);
+        $this->getJson('/api/v1/account')->assertJsonPath('language_codes', [])->assertJsonFragment(['code' => 'lv', 'name' => 'Latvian']);
+        foreach ([[], ['xx'], ['lv', 'lv'], array_slice(array_keys(Languages::NAMES), 0, Languages::MAX + 1)] as $wrong) {
+            $this->putJson('/api/v1/account/languages', ['codes' => $wrong])->assertStatus(422);
+        }
+        $this->putJson('/api/v1/account/languages', ['codes' => ['lv', 'en']])->assertOk()->assertJsonPath('language_codes', ['lv', 'en']);
+        $this->getJson('/api/v1/me')->assertJsonPath('languages_missing', false);
+        // Under Good to know, first; alone they don't make About the first page.
+        $this->getJson("/api/v1/profiles/{$me->username}")->assertJsonPath('about.details.0', ['key' => 'languages', 'label' => 'Languages', 'value' => 'Latvian, English'])->assertJsonPath('about_first', false);
+        $this->putJson('/api/v1/account/about', ['more' => 'Hello.'])->assertOk()->assertJsonPath('details', []);
+        $this->getJson("/api/v1/profiles/{$me->username}")->assertJsonPath('about_first', true);
+
+        $this->assertSame(['en', 'lv', 'es'], Languages::read('English, Latvian and a little spanish'));
+        Sanctum::actingAs($this->makeBrand()->user);
+        $this->getJson('/api/v1/me')->assertJsonPath('languages_missing', false);
+        $this->putJson('/api/v1/account/languages', ['codes' => ['en']])->assertForbidden();
     }
 
     public function test_only_what_there_is_to_choose_from_and_only_web_addresses(): void
