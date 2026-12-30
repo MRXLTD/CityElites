@@ -94,24 +94,34 @@ class StripeSetup
             }
         }
         if (! $known) {
-            $plan->forceFill(['stripe_product_id' => $this->stripe->post('products', $product)['id'], 'stripe_price_id' => null, 'stripe_price_cents' => null])->save();
+            $plan->forceFill(['stripe_product_id' => $this->stripe->post('products', $product)['id'], 'stripe_price_id' => null, 'stripe_price_cents' => null, 'stripe_gbp_price_id' => null, 'stripe_gbp_price_cents' => null])->save();
         }
-        if ($plan->stripe_price_id !== null && $plan->stripe_price_cents === $plan->price_cents) {
+        foreach (Currency::cases() as $in) {
+            $this->price($plan, $in);
+        }
+    }
+
+    /** One price for each currency, so that a subscription always says its own amount. */
+    private function price(Plan $plan, Currency $in): void
+    {
+        [$id, $cents] = $in === Currency::Eur ? ['stripe_price_id', 'stripe_price_cents'] : ['stripe_gbp_price_id', 'stripe_gbp_price_cents'];
+        $old = $plan->{$id};
+        $wanted = $plan->priceIn($in);
+        if ($old === null ? $wanted === null : $plan->{$cents} === $wanted) {
             return;
         }
 
-        $old = $plan->stripe_price_id;
-        $price = $this->stripe->post('prices', [
+        $new = $wanted === null ? null : $this->stripe->post('prices', [
             'product' => $plan->stripe_product_id,
-            'currency' => 'eur',
-            'unit_amount' => $plan->price_cents,
+            'currency' => $in->value,
+            'unit_amount' => $wanted,
             'recurring' => ['interval' => 'month'],
             // Shown and agreed without VAT.
             'tax_behavior' => 'exclusive',
-            'lookup_key' => 'plan_'.$plan->slug,
+            'lookup_key' => 'plan_'.$plan->slug.($in === Currency::Eur ? '' : '_'.$in->value),
             'transfer_lookup_key' => true,
-        ]);
-        $plan->forceFill(['stripe_price_id' => $price['id'], 'stripe_price_cents' => $plan->price_cents])->save();
+        ])['id'];
+        $plan->forceFill([$id => $new, $cents => $wanted])->save();
         if ($old !== null) {
             $this->stripe->post("prices/{$old}", ['active' => false]);
         }
@@ -133,7 +143,7 @@ class StripeSetup
             'subscription_update' => ['enabled' => false],
         ]]);
         $products = Plan::query()->where('offered', true)->whereNotNull('stripe_price_id')->inOrder()->get()
-            ->map(fn (Plan $p) => ['product' => $p->stripe_product_id, 'prices' => [$p->stripe_price_id]])->values()->all();
+            ->map(fn (Plan $p) => ['product' => $p->stripe_product_id, 'prices' => array_values(array_filter([$p->stripe_price_id, $p->stripe_gbp_price_id]))])->values()->all();
         if ($products !== []) {
             $this->page('stripe.portal_change', $about + ['features' => [
                 'payment_method_update' => ['enabled' => true],

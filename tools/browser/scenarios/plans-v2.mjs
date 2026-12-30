@@ -123,6 +123,16 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByRole('button', { name: 'End', exact: true }).click();
     await admin.getByText('Opening offer is over.').waitFor();
 
+    step('with prices in pounds, visitors and the brand can choose the currency');
+    for (const [plan, price] of [['Plus', '59'], ['Pro', '85']]) await admin.getByLabel(`${plan}: price a month in pounds`).fill(price);
+    await admin.getByRole('button', { name: 'Save plans' }).click();
+    await admin.getByText('Plans saved.').waitFor();
+    await go(guest, '/download');
+    await guest.getByRole('radio', { name: 'British Pound' }).click();
+    for (const words of ['£59', '£85']) await guest.getByText(words, { exact: true }).waitFor();
+    await settled(guest);
+    await shot(guest, 'plans-14-pounds', { full: true });
+
     step('its link says who invites');
     await go(guest, link.replace(/^[^/]+/, ''));
     await guest.getByText('Harbour Kitchen invites you').waitFor();

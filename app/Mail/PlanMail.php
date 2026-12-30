@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Domain\Billing\Currency;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Plan;
 use App\Models\BrandProfile;
@@ -25,7 +26,7 @@ class PlanMail extends Mailable
         return new self('Your invoice'.($invoice->number ? ' '.$invoice->number : ''), [
             "Thank you. This is the invoice for the plan of {$brand->business_name}. It’s paid, so there’s nothing left to do.",
         ], [
-            'Amount' => Plan::money($invoice->total_cents),
+            'Amount' => Plan::money($invoice->total_cents, Currency::of($invoice->currency)),
             'Date' => $invoice->issued_at->format('d.m.Y'),
         ], ['label' => 'See the invoice', 'url' => (string) ($invoice->page_url ?: self::page())], "You get this because invoices of {$brand->business_name} go to this address. Change it under Your plan, Card and billing.");
     }
@@ -33,7 +34,7 @@ class PlanMail extends Mailable
     public static function failed(BrandProfile $brand, Invoice $invoice): self
     {
         return new self('A payment didn’t go through', [
-            'We couldn’t collect '.Plan::money($invoice->total_cents)." for the plan of {$brand->business_name}.",
+            'We couldn’t collect '.Plan::money($invoice->total_cents, Currency::of($invoice->currency))." for the plan of {$brand->business_name}.",
             'Nothing changes for now: we try again over the next days. Please check that the card is still valid, or add another one.',
         ], [], ['label' => 'Look at your plan', 'url' => self::page()], self::because($brand));
     }

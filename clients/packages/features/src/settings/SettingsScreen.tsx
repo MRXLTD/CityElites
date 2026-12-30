@@ -1,14 +1,17 @@
 import { t } from '@collabhub/i18n';
 import { AccentPicker, Card, Column, Columns, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
 import { useMe } from '../session';
-import { NoticeSwitches } from './NoticeSwitches';
+import { NoticeColumns, NoticeSwitches } from './NoticeSwitches';
 import { usePush } from './push';
 import { useSavePreferences } from './queries';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, aside, children }: { title: string; /** Over the columns of what is below. */ aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="ch-caps px-4 text-2xs text-fg-muted">{title}</h2>
+      <div className="flex items-end justify-between gap-3 px-4">
+        <h2 className="ch-caps text-2xs text-fg-muted">{title}</h2>
+        {aside}
+      </div>
       {children}
     </section>
   );
@@ -116,7 +119,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
 
         </Column>
         <Column>
-        <Section title={t('settings.kinds')}>
+        <Section title={t('settings.kinds')} aside={<NoticeColumns />}>
           <NoticeSwitches />
         </Section>
         </Column>

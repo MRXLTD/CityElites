@@ -19,7 +19,7 @@
                     @foreach ($discounts as $d)
                         <tr class="{{ $d->isOpen() ? '' : 'text-secondary' }}">
                             <td>{{ $d->name }}</td>
-                            <td>{{ $d->off() }} {{ $d->months === null ? 'every month' : ($d->months === 1 ? 'for 1 payment' : "for {$d->months} payments") }}</td>
+                            <td>{{ $d->off() }}{{ $d->amount_gbp_cents === null ? '' : ' or '.$d->off(\App\Domain\Billing\Currency::Gbp) }} {{ $d->months === null ? 'every month' : ($d->months === 1 ? 'for 1 payment' : "for {$d->months} payments") }}</td>
                             <td>{{ $plans->whereIn('id', $d->plan_ids)->pluck('name')->implode(', ') }}</td>
                             <td>{{ collect($labels)->filter(fn ($l, $k) => $d->{"for_{$k}"})->implode(', ') }}</td>
                             <td>@if ($d->ends_at){{ $d->isOpen() ? 'until' : 'ended' }} @include('admin.partials.when', ['at' => $d->ends_at, 'day' => true])@else until you end it @endif</td>
@@ -47,7 +47,7 @@
         <div class="card-body border-top">
             <div class="row g-3">
                 <div class="col-md-4"><label class="form-label" for="d-name">Name</label><input id="d-name" type="text" name="name" value="{{ old('unit') ? old('name') : '' }}" maxlength="40" required placeholder="Opening offer" class="form-control"><div class="form-hint">Brands read it when they pay and on their invoices.</div></div>
-                <div class="col-md-3"><label class="form-label" for="d-off">Off, each month</label><div class="input-group"><input id="d-off" type="number" name="off" value="{{ old('off', 20) }}" step="0.01" min="1" required class="form-control"><select name="unit" class="form-select" aria-label="Percent or euros"><option value="percent">%</option><option value="euro" @selected(old('unit') === 'euro')>€</option></select></div></div>
+                <div class="col-md-3"><label class="form-label" for="d-off">Off, each month</label><div class="input-group"><input id="d-off" type="number" name="off" value="{{ old('off', 20) }}" step="0.01" min="1" required class="form-control"><select name="unit" class="form-select" aria-label="Percent or euros"><option value="percent">%</option><option value="euro" @selected(old('unit') === 'euro')>€</option></select></div>@if ($pounds)<div class="input-group mt-2" id="d-gbp" hidden><span class="input-group-text">£</span><input type="number" name="off_gbp" value="{{ old('off_gbp') }}" step="0.01" min="1" class="form-control" aria-label="The same in pounds"></div>@endif</div>
                 <div class="col-md-2"><label class="form-label" for="d-months">For how long</label><select id="d-months" name="months" class="form-select">@foreach ([1, 2, 3, 6, 9, 12, 24] as $m)<option value="{{ $m }}" @selected((int) old('months', 3) === $m)>{{ $m === 1 ? '1 payment' : "{$m} payments" }}</option>@endforeach<option value="" @selected(old('unit') && old('months') === null)>Every payment</option></select></div>
                 <div class="col-md-3"><label class="form-label" for="d-until">Offered until</label><input id="d-until" type="date" name="until" value="{{ old('until') }}" min="{{ now()->format('Y-m-d') }}" class="form-control"><div class="form-hint">Empty: until you end it.</div></div>
                 <div class="col-md-6">
@@ -59,7 +59,7 @@
                 <div class="col-md-6">
                     <div class="form-label">Plans</div>
                     @foreach ($paidPlans as $plan)
-                        <label class="form-check"><input type="checkbox" class="form-check-input" name="plans[]" value="{{ $plan->id }}" @checked(! old('unit') || in_array((string) $plan->id, array_map('strval', (array) old('plans', [])), true))><span class="form-check-label">{{ $plan->name }}</span><span class="form-check-description" data-cents="{{ $plan->price_cents }}">{{ Plan::money($plan->price_cents) }}</span></label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" name="plans[]" value="{{ $plan->id }}" @checked(! old('unit') || in_array((string) $plan->id, array_map('strval', (array) old('plans', [])), true))><span class="form-check-label">{{ $plan->name }}</span><span class="form-check-description" data-cents="{{ $plan->price_cents }}" @if ($pounds) data-gbp="{{ $plan->price_gbp_cents }}" @endif>{{ Plan::money($plan->price_cents) }}</span></label>
                     @endforeach
                 </div>
             </div>
@@ -71,13 +71,21 @@
 <script>
     (() => {
         const form = document.getElementById('new-discount');
-        const money = (c) => '€' + (c % 100 === 0 ? c / 100 : (c / 100).toFixed(2));
+        const money = (c, sign) => sign + (c % 100 === 0 ? c / 100 : (c / 100).toFixed(2));
         const show = () => {
-            const off = parseFloat(form.off.value) || 0;
+            const percent = form.unit.value === 'percent';
+            const line = (was, field, sign) => {
+                const off = parseFloat(field.value) || 0;
+                return money(was, sign) + ' → ' + money(Math.max(0, percent ? was - Math.round(was * off / 100) : was - Math.round(off * 100)), sign);
+            };
+            const pounds = document.getElementById('d-gbp');
+            if (pounds) {
+                pounds.hidden = percent;
+                form.off_gbp.disabled = percent;
+                form.off_gbp.required = !percent;
+            }
             form.querySelectorAll('[data-cents]').forEach((el) => {
-                const was = Number(el.dataset.cents);
-                const now = Math.max(0, form.unit.value === 'percent' ? was - Math.round(was * off / 100) : was - Math.round(off * 100));
-                el.textContent = money(was) + ' → ' + money(now);
+                el.textContent = line(Number(el.dataset.cents), form.off, '€') + (el.dataset.gbp ? ', ' + line(Number(el.dataset.gbp), percent ? form.off : form.off_gbp, '£') : '');
             });
         };
         form.addEventListener('input', show);

@@ -47,7 +47,7 @@ export function useRefreshPlan() {
 /** The page where they pay. */
 export function useCheckout() {
   const api = useApi();
-  return useMutation({ mutationFn: async (plan: string) => unwrap(await api.POST('/house/plan/checkout', { body: { plan } })).url });
+  return useMutation({ mutationFn: async ({ plan, currency }: { plan: string; currency: string }) => unwrap(await api.POST('/house/plan/checkout', { body: { plan, currency: currency === 'gbp' ? 'gbp' : 'eur' } })).url });
 }
 
 /** Another plan: the address of the page that confirms it, or null when it is done. */

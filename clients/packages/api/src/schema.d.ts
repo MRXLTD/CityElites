@@ -2262,7 +2262,8 @@ export interface paths {
          *     of a brand that brings in another one, `referral` says whose it is and how
          *     many free months both get. `sale` is what a new brand pays instead: `off`
          *     is "20%" or "€10", `months` how many payments it is for (null = all of
-         *     them), `until` the last moment to choose it.
+         *     them), `until` the last moment to choose it. `prices` has the same for
+         *     every currency in `currencies` (eur, gbp), the usual one first.
          */
         get: operations["v1.plans"];
         put?: never;
@@ -2285,7 +2286,10 @@ export interface paths {
          * @description What the brand is on, why (`source`: free, welcome, referral, gift, paid
          *     or subscription) and until when; what it uses of it; its subscription;
          *     the plans to choose from; its invoices; and its link for bringing in
-         *     other businesses. `open` is false as long as nobody can pay yet.
+         *     other businesses. `open` is false as long as nobody can pay yet. Prices
+         *     are in `currency`; as long as the brand may choose, `currencies` has more
+         *     than one (eur, gbp) and every plan its `prices` in each. The first paid
+         *     plan decides it for good.
          */
         get: operations["v1.house.plan.show"];
         put?: never;
@@ -2310,6 +2314,7 @@ export interface paths {
          * @description The address of the payment provider's page. Free time the brand has comes
          *     first: nothing is charged before it is over. The page sends them back to
          *     `/settings/plan?paid=…`; send that along to `POST /house/plan/refresh`.
+         *     `currency` counts for the first paid plan only; the brand stays with it.
          */
         post: operations["v1.house.plan.checkout"];
         delete?: never;
@@ -9750,6 +9755,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         currency: string;
+                        currencies: string[];
                         plans: {
                             slug: string;
                             name: string;
@@ -9766,6 +9772,16 @@ export interface operations {
                                 months: number | null;
                                 until: string | null;
                             } | null;
+                            prices: {
+                                currency: string;
+                                price_cents: number;
+                                sale: {
+                                    price_cents: number;
+                                    off: string;
+                                    months: number | null;
+                                    until: string | null;
+                                } | null;
+                            }[];
                         }[];
                         same: boolean;
                         welcome: {
@@ -9810,6 +9826,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        currency: string;
+                        currencies: string[];
                         current: {
                             slug: string;
                             name: string;
@@ -9856,6 +9874,16 @@ export interface operations {
                                 months: number | null;
                                 until: string | null;
                             } | null;
+                            prices: {
+                                currency: string;
+                                price_cents: number;
+                                sale: {
+                                    price_cents: number;
+                                    off: string;
+                                    months: number | null;
+                                    until: string | null;
+                                } | null;
+                            }[];
                             buyable: boolean;
                             first_charge_at: string | null;
                         }[];
@@ -9865,6 +9893,7 @@ export interface operations {
                             number: string | null;
                             issued_at: string;
                             total_cents: number;
+                            currency: string;
                             url: string | null;
                         }[];
                         referral: {
@@ -9890,6 +9919,8 @@ export interface operations {
             content: {
                 "application/json": {
                     plan: string;
+                    /** @enum {string|null} */
+                    currency?: "eur" | "gbp" | null;
                 };
             };
         };
@@ -9941,6 +9972,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        currency: string;
+                        currencies: string[];
                         current: {
                             slug: string;
                             name: string;
@@ -9987,6 +10020,16 @@ export interface operations {
                                 months: number | null;
                                 until: string | null;
                             } | null;
+                            prices: {
+                                currency: string;
+                                price_cents: number;
+                                sale: {
+                                    price_cents: number;
+                                    off: string;
+                                    months: number | null;
+                                    until: string | null;
+                                } | null;
+                            }[];
                             buyable: boolean;
                             first_charge_at: string | null;
                         }[];
@@ -9996,6 +10039,7 @@ export interface operations {
                             number: string | null;
                             issued_at: string;
                             total_cents: number;
+                            currency: string;
                             url: string | null;
                         }[];
                         referral: {

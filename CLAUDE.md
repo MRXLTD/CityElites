@@ -582,6 +582,9 @@ spec is not in the repo: ask the user.
   brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
   brands runs, the plans stand on the site's Home too. Visitors can't choose a plan, only "Request brand access" (U).
+- **Euro or British Pound (U 2026-12-30)**, by name on the switch, never by the sign: chosen with the first paid plan and kept
+  (`Billing\Currency`, `Plans::currencyOf()`). A plan has a price of its own at Stripe per currency, an amount off a coupon per currency;
+  pounds are offered once every plan on offer has a price in them. Stripe's own conversion on its page is off (`adaptive_pricing`).
 - **The free plan may get a price (U 2026-12-30)**: then nobody pays nothing (`Plan::none()`, slug `none`); brands on it keep it a month.
 
 ## Inbox, updates, support

@@ -14,6 +14,8 @@ between two builds: those lines stand first and move under the next build's numb
 ## On the website since 0.19.1
 
 - Discounts on plans, made in the admin: a percentage or an amount, for some payments or for good, for new brands, for a first paid plan or for brands that pay already. Stripe takes them off by itself. The price lists show the new price large and the old one struck through; while one runs for new brands, the plans also stand on Home. Free months come first and don't use a discount up.
+- Brands can pay in Euro or British Pound, with a switch on the price lists. The first paid plan decides it, and it stays that way. The admin sets both prices of every plan, and both amounts of a discount.
+- App settings: Email and Push stand above the list, on the line of its title.
 - The free plan can have another name and a price. Brands on it then keep it for another month and are told; what they have stays.
 - Admin → Plans: pasting the live Stripe key moves plans, prices and discounts over and clears what was tried out in the test account.
 - The website says "Plans for brands", "Request brand access" and "Submit request", as we look at every brand first.

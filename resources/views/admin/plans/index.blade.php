@@ -12,7 +12,7 @@
     @endif
 
     <div class="row row-deck row-cards mb-3">
-        @foreach ([['Brands paying', $income['paying'], $income['failing'] ? $income['failing'].' with a payment that failed' : ''], ['A month', $money($income['cents']), 'Without VAT'], ['Pay later', $income['later'], 'Subscribed, in their free time']] as [$text, $value, $small])
+        @foreach ([['Brands paying', $income['paying'], $income['failing'] ? $income['failing'].' with a payment that failed' : ''], ['A month', $income['money'], 'Without VAT'], ['Pay later', $income['later'], 'Subscribed, in their free time']] as [$text, $value, $small])
             <div class="col-md-4">
                 <div class="card"><div class="card-body">
                     <div class="text-secondary mb-1">{{ $text }}</div>
@@ -42,10 +42,11 @@
                         @endforeach
                     </tr>
                     <tr>
-                        <th class="text-wrap">Price a month<div class="text-secondary small fw-normal">In euros, without VAT. A new price is for those who choose the plan from now on. One plan can cost nothing.</div></th>
+                        <th class="text-wrap">Price a month<div class="text-secondary small fw-normal">Without VAT. A new price is for those who choose the plan from now on. One plan can cost nothing.<div class="mt-1">{{ $pounds ? 'Brands choose Euro or British Pound with their first paid plan and stay with it.' : 'Once every plan on offer has a price in pounds, brands can choose between Euro and British Pound.' }}</div></div></th>
                         @foreach ($plans as $plan)
                             <td>
                                     <div class="input-group"><span class="input-group-text">€</span><input type="number" step="0.01" min="0" max="10000" name="plans[{{ $plan->id }}][price]" value="{{ old("plans.{$plan->id}.price", rtrim(rtrim(number_format($plan->price_cents / 100, 2, '.', ''), '0'), '.')) }}" required class="form-control" aria-label="{{ $plan->name }}: price a month"></div>
+                                    <div class="input-group mt-2"><span class="input-group-text">£</span><input type="number" step="0.01" min="1" max="10000" name="plans[{{ $plan->id }}][price_gbp]" value="{{ old("plans.{$plan->id}.price_gbp", $plan->price_gbp_cents === null ? '' : rtrim(rtrim(number_format($plan->price_gbp_cents / 100, 2, '.', ''), '0'), '.')) }}" placeholder="{{ $plan->isFree() ? '0' : 'No price yet' }}" class="form-control" aria-label="{{ $plan->name }}: price a month in pounds"></div>
                                     @if ($oldPrices[$plan->id] ?? 0)<div class="text-secondary small mt-1">{{ $oldPrices[$plan->id] }} {{ $oldPrices[$plan->id] === 1 ? 'brand pays' : 'brands pay' }} an earlier price.</div>@endif
                                     @if ($plan->isFree())<div class="text-secondary small mt-1">With a price, no plan is free any more: brands on it keep it for another month, then they have to choose one. Everything they have stays.</div>@endif
                             </td>
@@ -157,7 +158,8 @@
             <div class="card-body row g-3">
                 <div class="col-md-3"><label class="form-label" for="new-name">Name</label><input id="new-name" type="text" name="name" maxlength="40" required class="form-control"></div>
                 <div class="col-md-2"><label class="form-label" for="new-price">Price a month (€)</label><input id="new-price" type="number" step="0.01" min="1" max="10000" name="price" required class="form-control"></div>
-                <div class="col-md-7"><label class="form-label" for="new-tagline">Line below the name</label><input id="new-tagline" type="text" name="tagline" maxlength="160" class="form-control"></div>
+                <div class="col-md-2"><label class="form-label" for="new-price-gbp">In pounds (£)</label><input id="new-price-gbp" type="number" step="0.01" min="1" max="10000" name="price_gbp" @required($pounds) class="form-control"></div>
+                <div class="col-md-5"><label class="form-label" for="new-tagline">Line below the name</label><input id="new-tagline" type="text" name="tagline" maxlength="160" class="form-control"></div>
             </div>
             <div class="card-footer"><button type="submit" class="btn btn-outline-primary">Add plan</button></div>
         </form>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, money } from '../format';
 import { useMe } from '../session';
+import { CurrencySwitch, inCurrency } from './CurrencySwitch';
 import { PlanPanel } from './PlanPanel';
 import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan } from './queries';
 
@@ -20,8 +21,8 @@ function standsAt(d: HousePlan): string {
   if (!sub) return now.until ? (free ? t('plan.free', { date: until, free }) : t('plan.freeNone', { date: until })) : now.slug === 'none' ? t('plan.none') : t('plan.nothing');
   if (owes(d)) return t('plan.owed');
   if (sub.ends_at) return free ? t('plan.ending', { date: until || formatDay(sub.ends_at), free }) : t('plan.endingNone', { date: until || formatDay(sub.ends_at) });
-  const price = money(sub.sale?.price_cents ?? sub.price_cents);
-  const later = sub.sale?.until ? ` ${t('plan.saleUntil', { date: formatDay(sub.sale.until), price: money(sub.price_cents) })}` : '';
+  const price = money(sub.sale?.price_cents ?? sub.price_cents, d.currency);
+  const later = sub.sale?.until ? ` ${t('plan.saleUntil', { date: formatDay(sub.sale.until), price: money(sub.price_cents, d.currency) })}` : '';
   if (now.slug !== sub.slug && until) return t('plan.then', { date: until, next: sub.plan, price }) + later;
   const date = sub.renews_at ? formatDay(sub.renews_at) : '';
   return t(sub.status === 'trialing' ? 'plan.firstPayment' : 'plan.renews', { price, date }) + later;
@@ -68,6 +69,7 @@ function Ours({ d }: { d: HousePlan }) {
   const keep = useKeepPlan();
   const toast = useToast();
   const [chosen, setChosen] = useState<OurPlan | 'end' | null>(null);
+  const [currency, setCurrency] = useState(d.currency);
   const sub = d.subscription;
   const ends = !!sub?.ends_at;
   const go = { onSuccess: (url: string) => window.location.assign(url) };
@@ -89,7 +91,7 @@ function Ours({ d }: { d: HousePlan }) {
     if (sub) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
     return (
       <div className="flex flex-col gap-3">
-        <Button variant={onAccent ? 'quiet' : 'primary'} className="w-full" disabled={busy} onClick={() => checkout.mutate(p.slug, go)}>{t('plan.choose', { plan: p.name })}</Button>
+        <Button variant={onAccent ? 'quiet' : 'primary'} className="w-full" disabled={busy} onClick={() => checkout.mutate({ plan: p.slug, currency }, go)}>{t('plan.choose', { plan: p.name })}</Button>
         {p.first_charge_at ? <Small onAccent={onAccent}>{t('plan.nothingBefore', { date: formatDay(p.first_charge_at) })}</Small> : null}
       </div>
     );
@@ -124,10 +126,13 @@ function Ours({ d }: { d: HousePlan }) {
       </Card>
 
       <section className="flex flex-col gap-3" aria-labelledby="plan-all">
-        <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
+          <CurrencySwitch of={d.currencies} value={currency} onChange={setCurrency} />
+        </div>
         {d.open ? null : <p className="text-fg-muted">{t('plan.closed')}</p>}
-        <PlanPanel plans={d.plans} same={d.same} accent={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
-        <p className="text-sm text-fg-muted">{t('plans.vat')}</p>
+        <PlanPanel plans={inCurrency(d.plans, currency)} currency={currency} same={d.same} accent={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
+        <p className="text-sm text-fg-muted">{t('plans.vat')}{d.currencies.length > 1 ? ` ${t('plans.currencyStays')}` : ''}</p>
       </section>
 
       {d.referral ? <Refer referral={d.referral} /> : null}
@@ -141,7 +146,7 @@ function Ours({ d }: { d: HousePlan }) {
                 key={i.number ?? i.issued_at}
                 title={i.number ?? formatDay(i.issued_at)}
                 subtitle={formatDay(i.issued_at)}
-                trailing={<span className="flex items-center gap-3 font-display tabular-nums">{money(i.total_cents)}{i.url ? <Icon name="arrowUpRight" size="sm" className="text-fg-muted" /> : null}</span>}
+                trailing={<span className="flex items-center gap-3 font-display tabular-nums">{money(i.total_cents, i.currency)}{i.url ? <Icon name="arrowUpRight" size="sm" className="text-fg-muted" /> : null}</span>}
                 onClick={i.url ? () => window.open(i.url ?? '', '_blank', 'noopener') : undefined}
               />
             ))}
@@ -181,8 +186,8 @@ function ChangeSheet({ d, to, onClose }: { d: HousePlan; to: OurPlan | 'end' | n
       </Sheet>
     );
   }
-  const price = money(to.sale?.price_cents ?? to.price_cents);
-  const full = money(to.price_cents);
+  const price = money(to.sale?.price_cents ?? to.price_cents, d.currency);
+  const full = money(to.price_cents, d.currency);
   const later = !to.sale ? '' : to.sale.months ? (to.sale.months === 1 ? t('plan.saleOne', { price: full }) : t('plan.saleMonths', { months: to.sale.months, price: full })) : sub.sale?.until ? t('plan.saleUntil', { date: formatDay(sub.sale.until), price: full }) : '';
   const waits = sub.status === 'trialing';
   const dearer = to.price_cents > sub.price_cents;

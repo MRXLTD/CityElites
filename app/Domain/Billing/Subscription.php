@@ -39,6 +39,12 @@ class Subscription extends Model
         return $this->belongsTo(Discount::class);
     }
 
+    /** What they pay in, for good. */
+    public function in(): Currency
+    {
+        return Currency::of($this->currency);
+    }
+
     /** What the next payment is, with a discount that runs. */
     public function pays(): int
     {

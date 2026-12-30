@@ -2,6 +2,7 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Billing\Currency;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\PlanGrant;
@@ -127,7 +128,7 @@ final class DataExport
             ]),
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,
             'Plan' => $brand ? $this->plan($brand, $when) : null,
-            'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->format('d.m.Y'), 'Amount' => Plan::money($i->total_cents), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
+            'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->format('d.m.Y'), 'Amount' => Plan::money($i->total_cents, Currency::of($i->currency)), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
             'Social media profiles' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at),
             ])->all() ?? array_map(fn (array $s) => ['Platform' => $s['platform'], 'Account' => '@'.$s['username']], $brand->socials ?? []),
@@ -186,7 +187,7 @@ final class DataExport
         return [
             'On' => $now->plan->name,
             'Until' => $when($now->until),
-            'Subscription' => $paid?->plan ? $paid->plan->name.', '.Plan::money($paid->pays()).' a month, '.$paid->status : null,
+            'Subscription' => $paid?->plan ? $paid->plan->name.', '.Plan::money($paid->pays(), $paid->in()).' a month, '.$paid->status : null,
             'Card' => $paid?->card_last4 ? $paid->card_brand.' ending in '.$paid->card_last4 : null,
             'Free time' => PlanGrant::query()->with('plan')->where('brand_profile_id', $brand->id)->where('reason', '!=', 'paid')->orderBy('id')->get()->map(fn (PlanGrant $g) => $g->plan->name.', '.$g->starts_at->format('d.m.Y').' to '.$g->ends_at->format('d.m.Y').': '.PlanGrant::REASONS[$g->reason])->all(),
             'Brought in by' => $brand->referredBy?->business_name,

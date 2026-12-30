@@ -1140,6 +1140,10 @@ export const en = {
   plans: {
     month: 'a month',
     vat: 'Prices are for a month and without VAT.',
+    currency: 'Currency',
+    eur: 'Euro',
+    gbp: 'British Pound',
+    currencyStays: 'You pay in the currency of your first paid plan from then on.',
     without: 'Not included',
     everything: 'Included in every plan',
     eyebrow: 'Personal influencer marketing',

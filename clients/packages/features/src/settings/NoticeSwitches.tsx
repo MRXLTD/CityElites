@@ -8,6 +8,14 @@ import { useSavePreferences, type Preferences } from './queries';
 type Channel = 'email' | 'push';
 type Kind = NonNullable<Preferences['notifications']>[number]['kind'];
 
+/** What the two ticks of every row are, above the card on its caption's line (user decision 2026-12-30). */
+export const NoticeColumns = () => (
+  <div aria-hidden="true" className="ch-caps flex shrink-0 gap-1 text-2xs text-fg-muted">
+    <span className="w-11 text-center">{t('settings.email')}</span>
+    <span className="w-11 text-center">{t('settings.pushShort')}</span>
+  </div>
+);
+
 /** One row for each kind of notice, to tick for Email and for Push (user decision 2026-12-30). The kinds and their words come from the server. */
 export function NoticeSwitches() {
   const me = useMe();
@@ -34,10 +42,6 @@ export function NoticeSwitches() {
   return (
     <div className="flex flex-col gap-2">
       <Card tone="list" padding="none">
-        <div aria-hidden="true" className="ch-caps flex justify-end gap-1 px-4 pt-3 text-2xs text-fg-muted">
-          <span className="w-11 text-center">{t('settings.email')}</span>
-          <span className="w-11 text-center">{t('settings.pushShort')}</span>
-        </div>
         {rows.map((row) => (
           <div key={row.kind} className="flex items-center gap-1 px-4 py-2.5">
             <div className="min-w-0 flex-1 pr-2">

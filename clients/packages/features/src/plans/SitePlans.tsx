@@ -1,10 +1,12 @@
 import { t } from '@collabhub/i18n';
 import { Button, Pill, Skeleton } from '@collabhub/ui';
+import { useState } from 'react';
 import { artwork, folds } from '../folds';
 import { useMe } from '../session';
 import { Reveal } from '../site/blocks';
 import type { SiteNav } from '../site/SiteLayout';
 import { PlanPanel } from './PlanPanel';
+import { CurrencySwitch, inCurrency } from './CurrencySwitch';
 import { usePriceList } from './queries';
 
 /**
@@ -14,6 +16,7 @@ import { usePriceList } from './queries';
 export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
   const me = useMe();
   const list = usePriceList();
+  const [currency, setCurrency] = useState('eur');
   if (list.isError) return null;
   const start = list.data?.welcome;
   const accent = list.data?.plans.find((p) => p.name === start?.plan)?.slug;
@@ -26,12 +29,16 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
       <div className="mb-10 flex flex-col items-start gap-5">
         <Reveal><Pill tone="accent">{t('plans.eyebrow')}</Pill></Reveal>
         <Reveal as="h2" delay={1} className="font-display ch-head text-4xl md:text-6xl"><span id="plans">{t('plans.title')}</span></Reveal>
-        <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('plans.lead')}</Reveal>
+        <div className="flex w-full flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('plans.lead')}</Reveal>
+          <CurrencySwitch of={list.data?.currencies ?? []} value={currency} onChange={setCurrency} />
+        </div>
       </div>
       {list.data ? (
         <Reveal delay={2}>
           <PlanPanel
-            plans={list.data.plans}
+            plans={inCurrency(list.data.plans, currency)}
+            currency={currency}
             same={list.data.same}
             accent={accent}
             art={me.data ? folds : artwork}

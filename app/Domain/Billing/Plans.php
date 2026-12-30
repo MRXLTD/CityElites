@@ -109,6 +109,24 @@ final class Plans
         return Subscription::query()->with('plan')->where('brand_profile_id', $brand->id)->first();
     }
 
+    // ---- euro or pound ------------------------------------------------
+
+    /** What can be chosen, the usual one first: pounds once every plan on offer has a price in them. @return list<Currency> */
+    public static function currencies(): array
+    {
+        $paid = self::offered()->reject(fn (Plan $p) => $p->isFree());
+
+        return $paid->isNotEmpty() && $paid->every(fn (Plan $p) => $p->priceIn(Currency::Gbp) !== null) ? Currency::cases() : [Currency::Eur];
+    }
+
+    /** What this brand pays in, fixed with its first paid plan (user decision 2026-12-30); null = it may still choose. */
+    public static function currencyOf(BrandProfile $brand): ?Currency
+    {
+        $has = self::subscription($brand);
+
+        return $has?->stripe_subscription_id === null ? null : $has->in();
+    }
+
     // ---- what a plan allows ------------------------------------------
 
     /** Whether one more would be all right. */
@@ -191,7 +209,8 @@ final class Plans
                 continue;
             }
             $until = self::grant($brand, $was, 1, 'notice')->ends_at->format('d.m.Y');
-            AppNotification::send($brand->user, 'plan_ending', "{$was->name} costs ".Plan::money($was->price_cents)." a month from {$until}", 'Until then nothing changes for you, and nothing is charged by itself. Choose a plan before that date to go on.', '/settings/plan');
+            $in = self::currencyOf($brand) ?? Currency::Eur;
+            AppNotification::send($brand->user, 'plan_ending', "{$was->name} costs ".$in->money($was->priceIn($in) ?? $was->price_cents)." a month from {$until}", 'Until then nothing changes for you, and nothing is charged by itself. Choose a plan before that date to go on.', '/settings/plan');
             $n++;
         }
 

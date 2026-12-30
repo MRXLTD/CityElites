@@ -15410,7 +15410,7 @@
         "/plans": {
             "get": {
                 "operationId": "v1.plans",
-                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it.",
+                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it. `prices` has the same for\nevery currency in `currencies` (eur, gbp), the usual one first.",
                 "summary": "Plans for brands",
                 "tags": [
                     "Plan"
@@ -15438,6 +15438,12 @@
                                     "properties": {
                                         "currency": {
                                             "type": "string"
+                                        },
+                                        "currencies": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "plans": {
                                             "type": "array",
@@ -15512,6 +15518,57 @@
                                                             "months",
                                                             "until"
                                                         ]
+                                                    },
+                                                    "prices": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "currency": {
+                                                                    "type": "string"
+                                                                },
+                                                                "price_cents": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "sale": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "price_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "off": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "months": {
+                                                                            "type": [
+                                                                                "integer",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "until": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "price_cents",
+                                                                        "off",
+                                                                        "months",
+                                                                        "until"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "currency",
+                                                                "price_cents",
+                                                                "sale"
+                                                            ]
+                                                        }
                                                     }
                                                 },
                                                 "required": [
@@ -15520,7 +15577,8 @@
                                                     "tagline",
                                                     "price_cents",
                                                     "features",
-                                                    "sale"
+                                                    "sale",
+                                                    "prices"
                                                 ]
                                             }
                                         },
@@ -15573,6 +15631,7 @@
                                     },
                                     "required": [
                                         "currency",
+                                        "currencies",
                                         "plans",
                                         "same",
                                         "welcome",
@@ -15611,7 +15670,7 @@
         "/house/plan": {
             "get": {
                 "operationId": "v1.house.plan.show",
-                "description": "What the brand is on, why (`source`: free, welcome, referral, gift, paid\nor subscription) and until when; what it uses of it; its subscription;\nthe plans to choose from; its invoices; and its link for bringing in\nother businesses. `open` is false as long as nobody can pay yet.",
+                "description": "What the brand is on, why (`source`: free, welcome, referral, gift, paid\nor subscription) and until when; what it uses of it; its subscription;\nthe plans to choose from; its invoices; and its link for bringing in\nother businesses. `open` is false as long as nobody can pay yet. Prices\nare in `currency`; as long as the brand may choose, `currencies` has more\nthan one (eur, gbp) and every plan its `prices` in each. The first paid\nplan decides it for good.",
                 "summary": "Our plan",
                 "tags": [
                     "Plan"
@@ -15624,6 +15683,15 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "currencies": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
                                         "current": {
                                             "type": "object",
                                             "properties": {
@@ -15843,6 +15911,57 @@
                                                             "until"
                                                         ]
                                                     },
+                                                    "prices": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "currency": {
+                                                                    "type": "string"
+                                                                },
+                                                                "price_cents": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "sale": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "price_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "off": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "months": {
+                                                                            "type": [
+                                                                                "integer",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "until": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "price_cents",
+                                                                        "off",
+                                                                        "months",
+                                                                        "until"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "currency",
+                                                                "price_cents",
+                                                                "sale"
+                                                            ]
+                                                        }
+                                                    },
                                                     "buyable": {
                                                         "type": "boolean"
                                                     },
@@ -15860,6 +15979,7 @@
                                                     "price_cents",
                                                     "features",
                                                     "sale",
+                                                    "prices",
                                                     "buyable",
                                                     "first_charge_at"
                                                 ]
@@ -15888,6 +16008,9 @@
                                                     "total_cents": {
                                                         "type": "integer"
                                                     },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
                                                     "url": {
                                                         "type": [
                                                             "string",
@@ -15899,6 +16022,7 @@
                                                     "number",
                                                     "issued_at",
                                                     "total_cents",
+                                                    "currency",
                                                     "url"
                                                 ]
                                             }
@@ -15931,6 +16055,8 @@
                                         }
                                     },
                                     "required": [
+                                        "currency",
+                                        "currencies",
                                         "current",
                                         "subscription",
                                         "plans",
@@ -15952,7 +16078,7 @@
         "/house/plan/checkout": {
             "post": {
                 "operationId": "v1.house.plan.checkout",
-                "description": "The address of the payment provider's page. Free time the brand has comes\nfirst: nothing is charged before it is over. The page sends them back to\n`/settings/plan?paid=\u2026`; send that along to `POST /house/plan/refresh`.",
+                "description": "The address of the payment provider's page. Free time the brand has comes\nfirst: nothing is charged before it is over. The page sends them back to\n`/settings/plan?paid=\u2026`; send that along to `POST /house/plan/refresh`.\n`currency` counts for the first paid plan only; the brand stays with it.",
                 "summary": "Pay for a plan",
                 "tags": [
                     "Plan"
@@ -15966,6 +16092,17 @@
                                 "properties": {
                                     "plan": {
                                         "type": "string"
+                                    },
+                                    "currency": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "eur",
+                                            "gbp",
+                                            null
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -16057,6 +16194,15 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "currencies": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
                                         "current": {
                                             "type": "object",
                                             "properties": {
@@ -16276,6 +16422,57 @@
                                                             "until"
                                                         ]
                                                     },
+                                                    "prices": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "currency": {
+                                                                    "type": "string"
+                                                                },
+                                                                "price_cents": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "sale": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "price_cents": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "off": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "months": {
+                                                                            "type": [
+                                                                                "integer",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "until": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "price_cents",
+                                                                        "off",
+                                                                        "months",
+                                                                        "until"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "currency",
+                                                                "price_cents",
+                                                                "sale"
+                                                            ]
+                                                        }
+                                                    },
                                                     "buyable": {
                                                         "type": "boolean"
                                                     },
@@ -16293,6 +16490,7 @@
                                                     "price_cents",
                                                     "features",
                                                     "sale",
+                                                    "prices",
                                                     "buyable",
                                                     "first_charge_at"
                                                 ]
@@ -16321,6 +16519,9 @@
                                                     "total_cents": {
                                                         "type": "integer"
                                                     },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
                                                     "url": {
                                                         "type": [
                                                             "string",
@@ -16332,6 +16533,7 @@
                                                     "number",
                                                     "issued_at",
                                                     "total_cents",
+                                                    "currency",
                                                     "url"
                                                 ]
                                             }
@@ -16364,6 +16566,8 @@
                                         }
                                     },
                                     "required": [
+                                        "currency",
+                                        "currencies",
                                         "current",
                                         "subscription",
                                         "plans",

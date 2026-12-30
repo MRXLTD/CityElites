@@ -20,7 +20,7 @@ class Plan extends Model
 
     protected function casts(): array
     {
-        return ['features' => 'array', 'offered' => 'boolean', 'price_cents' => 'integer', 'position' => 'integer', 'stripe_price_cents' => 'integer'];
+        return ['features' => 'array', 'offered' => 'boolean', 'price_cents' => 'integer', 'position' => 'integer', 'stripe_price_cents' => 'integer', 'price_gbp_cents' => 'integer', 'stripe_gbp_price_cents' => 'integer'];
     }
 
     protected static function booted(): void
@@ -96,15 +96,28 @@ class Plan extends Model
         return array_map(fn (Feature $f) => ['key' => $f->value, 'text' => $f->words($this->includes($f) ? $this->limit($f) : null), 'included' => $this->includes($f)], Feature::cases());
     }
 
-    /** "€69" or "€69.50". */
-    public static function money(int $cents): string
+    /** "€69", "£59.50". */
+    public static function money(int $cents, Currency $in = Currency::Eur): string
     {
-        return '€'.number_format($cents / 100, $cents % 100 === 0 ? 0 : 2);
+        return $in->money($cents);
+    }
+
+    /** What it costs a month; null = it can't be paid in that. The euro price is the one plans are compared by. */
+    public function priceIn(Currency $in): ?int
+    {
+        return $in === Currency::Eur || $this->isFree() ? $this->price_cents : $this->price_gbp_cents;
+    }
+
+    /** Its price at Stripe. */
+    public function stripePrice(Currency $in): ?string
+    {
+        return $in === Currency::Eur ? $this->stripe_price_id : $this->stripe_gbp_price_id;
     }
 
     /** Whether brands can pay for it: it has its price at Stripe. */
-    public function canBeBought(): bool
+    public function canBeBought(Currency $in = Currency::Eur): bool
     {
-        return ! $this->isFree() && $this->offered && $this->stripe_price_id !== null && $this->stripe_price_cents === $this->price_cents;
+        return ! $this->isFree() && $this->offered && $this->priceIn($in) !== null && $this->stripePrice($in) !== null
+            && ($in === Currency::Eur ? $this->stripe_price_cents : $this->stripe_gbp_price_cents) === $this->priceIn($in);
     }
 }

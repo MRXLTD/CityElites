@@ -22,7 +22,7 @@ class Discount extends Model
     protected function casts(): array
     {
         return [
-            'percent' => 'integer', 'amount_cents' => 'integer', 'months' => 'integer', 'plan_ids' => 'array',
+            'percent' => 'integer', 'amount_cents' => 'integer', 'amount_gbp_cents' => 'integer', 'months' => 'integer', 'plan_ids' => 'array',
             'for_new' => 'boolean', 'for_first' => 'boolean', 'for_existing' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime',
         ];
     }
@@ -46,15 +46,23 @@ class Discount extends Model
         return $this->starts_at->lte(now()) && ($this->ends_at === null || $this->ends_at->isFuture());
     }
 
-    public function covers(?Plan $plan): bool
+    public function covers(?Plan $plan, Currency $in = Currency::Eur): bool
     {
-        return $plan !== null && ! $plan->isFree() && in_array($plan->id, $this->plan_ids, true) && $this->price($plan->price_cents) < $plan->price_cents;
+        $price = $plan?->priceIn($in);
+
+        return $price !== null && ! $plan->isFree() && in_array($plan->id, $this->plan_ids, true) && $this->price($price, $in) < $price;
     }
 
     /** What is left to pay of a price. */
-    public function price(int $cents): int
+    public function price(int $cents, Currency $in = Currency::Eur): int
     {
-        return max(0, $this->percent !== null ? $cents - (int) round($cents * $this->percent / 100) : $cents - (int) $this->amount_cents);
+        return max(0, $this->percent !== null ? $cents - (int) round($cents * $this->percent / 100) : $cents - $this->amount($in));
+    }
+
+    /** So much off in that currency; an amount nobody set there is nothing off. */
+    public function amount(Currency $in): int
+    {
+        return (int) ($in === Currency::Eur ? $this->amount_cents : $this->amount_gbp_cents);
     }
 
     /**
@@ -71,9 +79,9 @@ class Discount extends Model
     }
 
     /** "20%" or "€10". */
-    public function off(): string
+    public function off(Currency $in = Currency::Eur): string
     {
-        return $this->percent !== null ? $this->percent.'%' : Plan::money((int) $this->amount_cents);
+        return $this->percent !== null ? $this->percent.'%' : $in->money($this->amount($in));
     }
 
     /**

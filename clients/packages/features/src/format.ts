@@ -56,8 +56,8 @@ export const formatMonth = (iso: string): string => {
 /** When a message came: "19:30" today, else its day. */
 export const formatWhen = (iso: string): string => (formatDay(iso) === date.format(new Date()) ? formatTime(iso) : formatDay(iso));
 
-/** "€69", "€74.50". */
-export const money = (cents: number): string => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+/** "€69", "£74.50": what it costs in the currency the server names. */
+export const money = (cents: number, currency = 'eur'): string => new Intl.NumberFormat('en-IE', { style: 'currency', currency: currency.toUpperCase(), minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
 
 /** The day of the next date still ahead (invitations keep their past dates), or null when none is. */
 export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean }[], now = Date.now()): string | null => {

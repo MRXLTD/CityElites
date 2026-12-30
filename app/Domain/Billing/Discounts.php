@@ -30,17 +30,17 @@ class Discounts
     }
 
     /** For somebody who isn't here yet: what the price list shows. */
-    public static function forNew(Plan $plan): ?Discount
+    public static function forNew(Plan $plan, Currency $in = Currency::Eur): ?Discount
     {
-        return self::best(self::open()->filter(fn (Discount $d) => $d->for_new), $plan);
+        return self::best(self::open()->filter(fn (Discount $d) => $d->for_new), $plan, $in);
     }
 
     /** What this brand would get, if it chose the plan now. */
-    public static function forBrand(BrandProfile $brand, Plan $plan): ?Discount
+    public static function forBrand(BrandProfile $brand, Plan $plan, Currency $in = Currency::Eur): ?Discount
     {
         $has = Plans::subscription($brand);
         // One they have goes with them to every plan it is for.
-        if ($has?->isRunning() && $has->discount?->covers($plan) && ($has->sale_until === null || $has->sale_until->isFuture())) {
+        if ($has?->isRunning() && $has->discount?->covers($plan, $in) && ($has->sale_until === null || $has->sale_until->isFuture())) {
             return $has->discount;
         }
 
@@ -50,7 +50,7 @@ class Discounts
         }
         $had = DB::table(self::USES)->where('brand_profile_id', $brand->id)->pluck('discount_id')->all();
 
-        return self::best($open->reject(fn (Discount $d) => in_array($d->id, $had, true)), $plan);
+        return self::best($open->reject(fn (Discount $d) => in_array($d->id, $had, true)), $plan, $in);
     }
 
     /** They have it, and with that they have had it. */
@@ -66,28 +66,32 @@ class Discounts
     }
 
     /** @param Collection<int, Discount> $of */
-    private static function best(Collection $of, Plan $plan): ?Discount
+    private static function best(Collection $of, Plan $plan, Currency $in): ?Discount
     {
         // Of two alike the one that lasts longer.
-        return $of->filter(fn (Discount $d) => $d->covers($plan))
-            ->sort(fn (Discount $a, Discount $b) => [$a->price($plan->price_cents), $b->months ?? PHP_INT_MAX] <=> [$b->price($plan->price_cents), $a->months ?? PHP_INT_MAX])->first();
+        $price = (int) $plan->priceIn($in);
+
+        return $of->filter(fn (Discount $d) => $d->covers($plan, $in))
+            ->sort(fn (Discount $a, Discount $b) => [$a->price($price, $in), $b->months ?? PHP_INT_MAX] <=> [$b->price($price, $in), $a->months ?? PHP_INT_MAX])->first();
     }
 
     /**
      * Its coupon for so many months (null = for good). There is one for every
-     * length, made when it is needed the first time.
+     * length, made when it is needed the first time; an amount has one of its
+     * own for each currency, as Stripe takes it off no other.
      */
-    public function coupon(Discount $discount, ?int $months): string
+    public function coupon(Discount $discount, ?int $months, Currency $in = Currency::Eur): string
     {
-        $id = $discount->code.'-'.($months ?? 'ALWAYS');
+        $amount = $discount->percent === null;
+        $id = $discount->code.($amount && $in !== Currency::Eur ? '-'.strtoupper($in->value) : '').'-'.($months ?? 'ALWAYS');
         try {
             $this->stripe->post('coupons', [
                 'id' => $id,
                 // Stands on the page where they pay and on every invoice.
                 'name' => $discount->name,
                 'percent_off' => $discount->percent,
-                'amount_off' => $discount->amount_cents,
-                'currency' => $discount->amount_cents === null ? null : 'eur',
+                'amount_off' => $amount ? $discount->amount($in) : null,
+                'currency' => $amount ? $in->value : null,
                 'duration' => $months === null ? 'forever' : 'repeating',
                 'duration_in_months' => $months,
                 'applies_to' => ['products' => Plan::query()->whereKey($discount->plan_ids)->whereNotNull('stripe_product_id')->pluck('stripe_product_id')->all()],
@@ -106,7 +110,7 @@ class Discounts
     public function put(Subscription $on, Discount $discount, ?int $payments = null, ?Carbon $firstPayment = null): void
     {
         $lasts = $discount->lasts($firstPayment ?? $on->renews_at ?? now(), $payments);
-        $this->stripe->post("subscriptions/{$on->stripe_subscription_id}", ['discounts' => [['coupon' => $this->coupon($discount, $lasts)]]]);
+        $this->stripe->post("subscriptions/{$on->stripe_subscription_id}", ['discounts' => [['coupon' => $this->coupon($discount, $lasts, $on->in())]]]);
     }
 
     /** What they have already lasts longer: the new one waits until that is over. */
@@ -132,7 +136,7 @@ class Discounts
         $all = Subscription::query()->with('brand.user', 'plan', 'discount')->whereIn('status', ['active', 'trialing'])->whereNull('ends_at')
             ->whereNotIn('brand_profile_id', DB::table(self::USES)->where('discount_id', $discount->id)->select('brand_profile_id'))->get();
         foreach ($all as $has) {
-            if (! $discount->covers($has->plan) || $discount->price((int) $has->price_cents) >= $has->pays() || $this->endsSooner($discount, $has)) {
+            if (! $discount->covers($has->plan, $has->in()) || $discount->price((int) $has->price_cents, $has->in()) >= $has->pays() || $this->endsSooner($discount, $has)) {
                 continue;
             }
             try {
@@ -144,7 +148,7 @@ class Discounts
                     1 => 'your next payment',
                     default => "your next {$discount->months} payments",
                 };
-                AppNotification::send($has->brand->user, 'plan_gift', $discount->off().' off '.$has->plan->name, $discount->name.': '.$discount->off().' off '.$time.'. There’s nothing you need to do.', '/settings/plan');
+                AppNotification::send($has->brand->user, 'plan_gift', $discount->off($has->in()).' off '.$has->plan->name, $discount->name.': '.$discount->off($has->in()).' off '.$time.'. There’s nothing you need to do.', '/settings/plan');
             } catch (Throwable $e) {
                 report($e);
             }
