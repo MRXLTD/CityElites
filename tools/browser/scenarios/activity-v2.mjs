@@ -1,7 +1,7 @@
-// The Inbox holds messages and updates in two tabs, one badge for both; update
-// rows line up (system rows get an avatar-sized tile); the thread bar's name/photo opens their profile.
+// The Inbox holds what people wrote, the bell on Home what happened (user decision
+// 2026-12-30); the thread bar's name and photo open their profile.
 export default async function ({ as, shot, step, expect }) {
-    step('creator writes, the brand sees it under Messages, never under Updates');
+    step('creator writes, the brand sees it in its Inbox');
     const mia = await as('influencer');
     await mia.goto('/inbox');
     await mia.getByText('Sunday Brunch Club').first().click();
@@ -13,7 +13,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('button', { name: /Open Harbour Kitchen.s profile/ }).click();
     await mia.getByRole('heading', { name: 'Harbour Kitchen', level: 1 }).waitFor();
 
-    step('she cancels: that is an update');
+    step('she cancels: that is a notification');
     const cancelled = await mia.evaluate(async () => {
         const list = await fetch('/api/v1/collaborations?scope=upcoming', { headers: { Accept: 'application/json' } }).then((r) => r.json());
         const code = list.data.find((c) => c.offer.title === 'Sunday Brunch Club').code;
@@ -26,21 +26,33 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
-    expect((await brand.getByRole('button', { name: /Recent Activity|Activity/ }).count()) === 0, 'no bell on the Desk');
+    const bell = brand.getByRole('button', { name: /^Notifications, \d+ new$/ });
+    await bell.waitFor();
+    await shot(brand, 'activity-0-home');
     await brand.goto('/inbox');
     await brand.getByText('See you on Sunday!').first().waitFor();
-    await brand.getByRole('radio', { name: /^Messages/, checked: true }).waitFor();
-    await shot(brand, 'activity-0-messages');
-    await brand.getByRole('radio', { name: /^Updates/ }).click();
-    expect(brand.url().includes('tab=updates'), 'the tab is in the address');
-    await brand.waitForTimeout(800);
-    expect((await brand.getByText('See you on Sunday!').count()) === 0, 'messages are not repeated in Updates');
-    const sizes = await brand.evaluate(() =>
-        [...document.querySelectorAll('main button, [role=main] button, button')]
-            .filter((b) => b.querySelector('span.min-w-0'))
-            .map((b) => Math.round(b.firstElementChild.getBoundingClientRect().width))
-            .filter((w) => w > 0),
-    );
-    expect(sizes.length > 0 && sizes.every((w) => w === sizes[0]), `leading tiles all the same width (${[...new Set(sizes)].join(', ')})`);
-    await shot(brand, 'activity-1-brand');
+    expect((await brand.getByRole('radio').count()) === 0, 'one list, no tabs');
+    await brand.getByRole('button', { name: 'Unread', exact: true }).click();
+    await brand.getByText('See you on Sunday!').first().waitFor();
+    await shot(brand, 'activity-1-inbox');
+
+    step('the bell: what waits for an answer first, then what happened');
+    await brand.goto('/');
+    await bell.click();
+    await brand.waitForURL('**/notifications');
+    await brand.getByRole('heading', { name: 'Notifications', level: 1 }).waitFor();
+    await brand.getByRole('heading', { name: 'Waiting for you' }).waitFor();
+    await brand.getByRole('heading', { name: 'Earlier' }).waitFor();
+    await brand.waitForTimeout(600);
+    expect((await brand.getByText('See you on Sunday!').count()) === 0, 'messages are not repeated here');
+    const sizes = await brand.evaluate(() => [...document.querySelectorAll('.ch-rows > li')].map((li) => Math.round((li.querySelector('button, div') ?? li).firstElementChild.getBoundingClientRect().width)));
+    expect(sizes.length > 1 && sizes.every((w) => w === sizes[0]), `every row begins the same (${[...new Set(sizes)].join(', ')})`);
+    await shot(brand, 'activity-2-notifications', { full: true });
+
+    step('seen: the red number is gone; the old address still leads here');
+    await brand.waitForTimeout(1800);
+    await brand.getByRole('button', { name: 'Back' }).first().click();
+    await brand.getByRole('button', { name: 'Notifications', exact: true }).waitFor();
+    await brand.goto('/inbox?tab=updates');
+    await brand.getByRole('heading', { name: 'Notifications', level: 1 }).waitFor();
 }

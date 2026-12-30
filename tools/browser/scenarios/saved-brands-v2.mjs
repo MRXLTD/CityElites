@@ -5,7 +5,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('nobody saved yet: Saved says how');
     await go(mia, '/discover');
-    await mia.getByRole('radio', { name: 'Saved' }).click();
+    await mia.getByRole('button', { name: 'Saved', exact: true }).click();
     await mia.getByText('No brand saved yet').waitFor();
 
     step('the heart on a brand');
@@ -16,7 +16,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('Discover, Saved: the brand and only its invitations');
     await go(mia, '/discover');
-    await mia.getByRole('radio', { name: 'Saved' }).click();
+    await mia.getByRole('button', { name: 'Saved', exact: true }).click();
     const kept = mia.getByRole('region', { name: 'Saved brands' });
     await kept.getByText('Harbour Kitchen').first().waitFor();
     await mia.getByText('Tasting menu for two').first().waitFor();

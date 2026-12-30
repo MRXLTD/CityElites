@@ -1,79 +1,90 @@
-// Your profile saves by itself (user decision 2026-12-25): each field when it
-// is left, with a short "Saved" beside it; niches and cities at every tap;
-// only a new email address asks for a code. Changes data: reseed after.
+// Your profile: a block shows Save once something in it has changed; saved, it
+// goes grey and says so (user decision 2026-12-30). Photos change places by hand,
+// a new email address asks for a code. Changes data: reseed after.
 //   bin/browse run account-v2 --width mobile|desktop
 export default async function ({ as, shot, step, expect, allow }) {
     allow(/422/);
     const mia = await as('influencer');
-    const saved = () => mia.waitForResponse((r) => r.url().includes('/api/v1/account') && r.request().method() !== 'GET');
+    mia.setDefaultTimeout(8_000);
+    const block = (title) => mia.locator('section').filter({ has: mia.getByRole('heading', { name: title, exact: true }) });
+    const save = (title) => block(title).getByRole('button', { name: 'Save', exact: true });
+    const done = (title) => block(title).getByRole('button', { name: 'Saved', exact: true });
 
-    step('a field is saved when it is left, and says so');
+    step('no Save until something has changed, and none when it is as before again');
     await mia.goto('/me/account');
     const known = mia.getByLabel('Known as');
     await known.waitFor();
     await mia.waitForTimeout(700); // the page has come in
-    expect((await mia.getByRole('button', { name: 'Save', exact: true }).count()) === 0, 'no Save button is left');
-    const box = () => mia.getByLabel('Name', { exact: true }).evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
-    const at = await box();
+    const saves = () => mia.getByRole('button', { name: 'Save', exact: true }).count();
+    expect((await saves()) === 0, 'nothing has changed yet');
+    const was = await known.inputValue();
     await known.fill('Mia of Lisbon');
-    let answer = saved();
-    await known.press('Enter');
-    expect((await answer).status() === 200, 'left with Enter: saved');
-    await mia.locator('[data-field=known_as]').getByText('Saved').waitFor();
-    expect((await box()) === at, `"Saved" moves nothing (${at} to ${await box()})`);
+    await save('Details').waitFor();
+    expect((await saves()) === 1, 'only the block that has changed');
+    await shot(mia, 'account-0-changed');
+    await known.fill(was);
+    expect((await saves()) === 0, 'as before: nothing to save');
+
+    step('Save, then a grey Saved until the next change');
+    await known.fill('Mia of Lisbon');
+    await save('Details').click();
+    await done('Details').waitFor();
+    expect(await done('Details').isDisabled(), 'it rests');
     await shot(mia, 'account-0-saved');
-    await mia.locator('[data-field=known_as]').getByText('Saved').waitFor({ state: 'detached' });
+    await known.fill('Mia Travels');
+    await save('Details').waitFor();
+    await known.press('Enter');
+    await done('Details').waitFor();
 
-    step('typing in the next field is not lost when the answer of the last one comes');
-    await mia.route('**/api/v1/account', async (route) => {
-        if (route.request().method() === 'PATCH') await new Promise((r) => setTimeout(r, 1200));
-        await route.continue();
-    });
-    await known.fill('Mia');
-    answer = saved();
-    await mia.getByLabel('Name', { exact: true }).fill('Mia Tra');
-    await answer;
-    await mia.waitForTimeout(300);
-    expect((await mia.getByLabel('Name', { exact: true }).inputValue()) === 'Mia Tra', 'what is being typed stays');
-    await mia.getByLabel('Name', { exact: true }).fill('Mia Travels');
-    await mia.unrouteAll({ behavior: 'wait' });
-
-    step('a needed field left empty gets its old value back');
+    step('a needed field left empty cannot be saved');
     const name = mia.getByLabel('Name', { exact: true });
-    await name.press('Enter');
-    await mia.waitForTimeout(400);
+    expect((await name.getAttribute('placeholder')) === 'Name Surname' && (await known.getAttribute('placeholder')) === 'Nickname', 'what stands in an empty field is not its name again');
+    const own = await name.inputValue();
     await name.fill('');
-    await name.press('Enter');
-    await mia.waitForTimeout(300);
-    expect((await name.inputValue()) !== '', `the name stands (${await name.inputValue()})`);
+    expect(await save('Details').isDisabled(), 'a name is needed');
+    await name.fill(own);
 
     step('a wrong number says why, right there');
     const phone = mia.getByRole('group', { name: 'Phone number' }).getByRole('textbox');
     await phone.fill('12');
-    await phone.press('Tab');
+    await save('Details').click();
     await mia.getByText('Start with + and the country code.').waitFor();
     await shot(mia, 'account-1-wrong');
     await phone.fill('912 345 678');
-    answer = saved();
-    await name.focus();
-    expect((await answer).status() === 200, 'the right one is saved');
+    await save('Details').click();
+    await done('Details').waitFor();
 
-    step('niches at every tap');
-    const niches = mia.locator('section').filter({ has: mia.getByRole('heading', { name: 'Niches', exact: true }) });
-    await niches.scrollIntoViewIfNeeded();
-    answer = saved();
-    await niches.getByRole('button', { name: /^Remove / }).last().click();
-    expect((await answer).status() === 200, 'one less, saved');
-    await niches.getByText('Saved').waitFor();
+    step('niches and languages, one Save each');
+    await block('Niches').scrollIntoViewIfNeeded();
+    await block('Niches').getByRole('button', { name: /^Remove / }).last().click();
+    await save('Niches').click();
+    await done('Niches').waitFor();
     await shot(mia, 'account-2-niches');
+    await block('Languages').getByLabel('Add a language').selectOption({ label: 'French' });
+    await save('Languages').click();
+    await done('Languages').waitFor();
+    await shot(mia, 'account-2-languages');
 
-    step('a page left in the middle of a word saves it too');
-    await mia.goto('/settings');
-    await mia.getByRole('button', { name: 'Your profile' }).click();
-    await mia.getByLabel('Known as').fill('Mia T');
-    answer = saved();
-    await mia.goBack();
-    expect((await answer).status() === 200, 'saved on the way out');
+    step('a small photo held and dragged to the front is the main one');
+    const photos = mia.getByRole('button', { name: /^Photo \d$/ });
+    const count = await photos.count();
+    if (count > 1) {
+        await photos.first().scrollIntoViewIfNeeded();
+        const pictures = () => photos.evaluateAll((all) => all.map((b) => b.querySelector('img')?.getAttribute('src')));
+        const before = await pictures();
+        const [from, to] = [await photos.nth(1).boundingBox(), await photos.first().boundingBox()];
+        const saved = mia.waitForResponse((r) => r.url().includes('/account/photos/order'));
+        await mia.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await mia.mouse.down();
+        await mia.waitForTimeout(500);
+        await mia.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 10 });
+        await shot(mia, 'account-3-drag');
+        await mia.mouse.up();
+        expect((await saved).status() === 200, 'the order is saved');
+        await mia.waitForTimeout(600);
+        const after = await pictures();
+        expect(after[0] === before[1] && after[1] === before[0], `the two changed places (${before.join()} to ${after.join()})`);
+    }
 
     step('a new email address needs its six digits');
     await mia.goto('/me/account');
@@ -86,5 +97,5 @@ export default async function ({ as, shot, step, expect, allow }) {
     await code.fill('123456');
     await mia.getByRole('button', { name: 'Confirm' }).click();
     await mia.getByText('The confirmation code is incorrect.').waitFor();
-    await shot(mia, 'account-3-code');
+    await shot(mia, 'account-4-code');
 }

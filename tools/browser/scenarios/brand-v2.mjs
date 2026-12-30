@@ -1,4 +1,4 @@
-// The brand side of the v2 app: desk, accept a request, publish an invitation,
+// The brand side of the v2 app: Home, accept a request, publish an invitation,
 // manage dates, check a creator in by typing their card number, approve a delivery.
 // Dates ahead of today, so the scenario never ages out.
 const ahead = (n) => new Date(Date.now() + n * 86400000);
@@ -21,7 +21,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     await shot(page, 'b-1-desk');
 
-    step('accept the waiting request from the desk');
+    step('accept the waiting request from Home');
     // The requests are faces on a tile; each opens its request (user decision 2026-12-26).
     await page.getByRole('region', { name: /request.* waiting/ }).getByRole('button', { name: /^Leo Eats/ }).click();
     const accept = page.getByRole('button', { name: 'Accept' }).first();
@@ -90,7 +90,7 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(/^\d{8}$/.test(pass.number), 'the creator has a card number');
 
     step('the brand checks the creator in by typing the card number');
-    await page.getByRole('link', { name: 'Desk' }).filter({ visible: true }).first().click();
+    await page.getByRole('link', { name: 'Home' }).filter({ visible: true }).first().click();
     await page.getByRole('button', { name: 'Scan' }).filter({ visible: true }).first().click();
     await page.getByRole('heading', { name: 'Scan a card' }).waitFor();
     const wrong = pass.number.slice(0, 7) + String((Number(pass.number[7]) + 1) % 10);

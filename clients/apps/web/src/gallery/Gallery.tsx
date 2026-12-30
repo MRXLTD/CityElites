@@ -3,11 +3,16 @@ import {
   Avatar,
   Button,
   Card,
+  Checkbox,
   EmptyState,
+  FilterChips,
   Icon,
   iconPaths,
   ListRow,
+  PhotoCard,
   Pill,
+  QuietLink,
+  RedCount,
   SegmentedControl,
   Sheet,
   Skeleton,
@@ -32,6 +37,8 @@ export function Gallery() {
   const { theme, themes, setTheme } = useTheme();
   const [view, setView] = useState('all');
   const [on, setOn] = useState(true);
+  const [ticked, setTicked] = useState(true);
+  const [chip, setChip] = useState('all');
   const [sheet, setSheet] = useState(false);
 
   return (
@@ -86,7 +93,21 @@ export function Gallery() {
                   <Switch id="push-switch" checked={on} onCheckedChange={setOn} label="Push notifications" />
                   <label htmlFor="push-switch">Push notifications</label>
                 </div>
+                <Checkbox checked={ticked} onCheckedChange={setTicked} label="Reminders: Email" />
+                <Checkbox checked={!ticked} onCheckedChange={(v) => setTicked(!v)} label="Reminders: Push" />
+                <RedCount count={3} label="3 new" />
+                <QuietLink onClick={() => undefined}>Log out</QuietLink>
               </div>
+              <FilterChips
+                label="Which conversations"
+                value={chip}
+                onValueChange={setChip}
+                options={[
+                  { value: 'all', label: 'All' },
+                  { value: 'unread', label: 'Unread' },
+                  { value: 'past', label: 'Past' },
+                ]}
+              />
             </Section>
 
             <Section title="Pills and photos">
@@ -102,6 +123,14 @@ export function Gallery() {
                 <Avatar name="Elena Vitola" size="sm" elite />
                 <Avatar name="Elena Vitola" elite />
                 <Avatar name="Elena Vitola" size="lg" elite />
+              </div>
+            </Section>
+
+            <Section title="Photo cards">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                <PhotoCard shape="wide" className="col-span-2 sm:col-span-1" eyebrow="Maison Verde · 1.2 km" title="Chef's tasting" tag="Instant" tagIcon="time" facts={[{ icon: 'calendar', text: '05/12/2026' }, { icon: 'users', text: 'You plus 1' }]} onClick={() => undefined} />
+                <PhotoCard shape="low" className="col-span-2 sm:col-span-1" eyebrow="Maison Verde" title="Suite weekend" tag="Requested" tagState="warning" facts={[{ icon: 'calendar', text: '05/12/2026' }]} onClick={() => undefined} />
+                <PhotoCard shape="tall" eyebrow="Aman Riga" title="Sunday brunch" facts={[{ icon: 'calendar', text: 'From 05/12/2026' }]} onClick={() => undefined} />
               </div>
             </Section>
 

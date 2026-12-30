@@ -20,7 +20,8 @@ export default async function ({ as, go, step, expect, shot }) {
     await group.waitFor();
     await mia.getByRole('group', { name: 'Niches', exact: true }).getByRole('button', { name: /^Remove / }).first().click();
     await group.getByRole('button').first().click();
-    await mia.getByText('Saved').first().waitFor();
+    await mia.getByRole('button', { name: 'Save', exact: true }).click();
+    await mia.getByRole('button', { name: 'Saved', exact: true }).waitFor();
     await group.scrollIntoViewIfNeeded();
     await shot(mia, 'niches');
     await go(mia, '/settings');

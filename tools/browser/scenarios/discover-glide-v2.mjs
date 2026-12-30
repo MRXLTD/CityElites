@@ -34,7 +34,7 @@ export default async function ({ as, shot, step, expect }) {
             await route.fulfill({ response: answer, json: body });
         });
         await page.goto('/discover');
-        await page.getByRole('radio', { name: 'All', exact: true }).click();
+        await page.getByRole('button', { name: 'All', exact: true }).click();
         await page.locator(CARDS).nth(made.length - 1).waitFor();
         await page.waitForTimeout(700);
         return page;
@@ -57,7 +57,8 @@ export default async function ({ as, shot, step, expect }) {
             };
             look();
         }), [CARDS, made.map(([title]) => title)]);
-        await mia.getByRole('radio', { name: radio, exact: true }).click();
+        if (['For you', 'All'].includes(radio)) await mia.getByRole('button', { name: radio, exact: true }).click();
+        else await mia.getByLabel('Sort by').selectOption({ label: radio });
         return seen;
     };
     const by = (key) => [...made].sort((a, b) => a[key] - b[key]).map(([title]) => title).join();
@@ -103,11 +104,11 @@ export default async function ({ as, shot, step, expect }) {
         await mia.goto('/discover');
         await mia.getByText(said).first().waitFor({ timeout: 10000 });
         await mia.waitForTimeout(500);
-        const near = mia.getByRole('radio', { name: 'Near you', exact: true });
+        const near = mia.getByLabel('Sort by');
         const top = async () => Math.round((await near.boundingBox()).y);
         const start = await top();
         for (const order of ['Latest', 'Earliest', 'Near you']) {
-            await mia.getByRole('radio', { name: order, exact: true }).click();
+            await near.selectOption({ label: order });
             await mia.waitForTimeout(150);
             expect((await top()) === start, `${order} leaves it at ${start} (${await top()})`);
         }
@@ -117,7 +118,7 @@ export default async function ({ as, shot, step, expect }) {
     step('members who asked for less motion see no glide');
     const calm = await open();
     await calm.emulateMedia({ reducedMotion: 'reduce' });
-    await calm.getByRole('radio', { name: 'Latest' }).click();
+    await calm.getByLabel('Sort by').selectOption({ label: 'Latest' });
     const running = await calm.evaluate((which) => [...document.querySelectorAll(which)].flatMap((c) => c.getAnimations()).filter((a) => a.playState === 'running' && !(a instanceof CSSTransition)).length, CARDS);
     expect(running === 0, 'no card is animated');
 }

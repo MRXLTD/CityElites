@@ -137,7 +137,7 @@ private struct AccountForm: View {
         Section {
             if isBrand {
                 field("Business name", .businessName, content: .organizationName)
-                field("Your name", .contactName, hint: "Name Surname", content: .name)
+                field(account.ownName == nil ? "Your name" : "Who we reach", .contactName, hint: "Name Surname", content: .name)
                 phone(.contactPhone)
             } else {
                 field("Name", .name, hint: "Name Surname", content: .name)

@@ -15,9 +15,8 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('heading', { name: 'Your profile', exact: true }).waitFor();
     for (const name of ['Mia on tour', 'Mia Travels']) {
         await mia.getByLabel('Known as').fill(name);
-        await mia.getByLabel('Known as').blur();
-        await mia.locator('[data-field=known_as]').getByText('Saved').waitFor();
-        await mia.locator('[data-field=known_as]').getByText('Saved').waitFor({ state: 'detached' });
+        await mia.getByRole('button', { name: 'Save', exact: true }).click();
+        await mia.getByRole('button', { name: 'Saved', exact: true }).waitFor();
     }
     await shot(mia, 'r-1-account');
     await mia.getByRole('button', { name: 'View my profile' }).click();
@@ -102,6 +101,15 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByText('Invitation updated').first().waitFor();
 
     step('brand opens a creator profile from a request and invites them');
+    // Leo comes in two days: that visit is called off first.
+    const off = await brand.evaluate(async () => {
+        const list = await fetch('/api/v1/collaborations?scope=upcoming', { headers: { Accept: 'application/json' } }).then((r) => r.json());
+        const code = list.data.find((c) => /Leo/.test(JSON.stringify(c.creator ?? c)) && c.offer.title === 'Sunday Brunch Club').code;
+        await fetch('/sanctum/csrf-cookie');
+        const xsrf = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1]);
+        return (await fetch(`/api/v1/collaborations/${code}/cancel`, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } })).status;
+    });
+    expect(off === 200, `called off (${off})`);
     await nav(brand, 'Bookings').click();
     await brand.getByText('Leo Eats').first().click();
     await brand.getByRole('button', { name: /Leo Eats/ }).click();

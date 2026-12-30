@@ -17,8 +17,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).waitFor();
     await page.waitForTimeout(1200);
     await shot(page, 'shell-2-discover');
-    await page.getByRole('radio', { name: 'All', exact: true }).click();
-    await page.getByRole('radio', { name: 'Latest' }).click();
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await page.getByLabel('Sort by').selectOption({ label: 'Latest' });
 
     step('the invitation opens as a drawer over Discover');
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).click();
@@ -55,7 +55,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('radio', { name: 'Lime' }).click();
     await back;
 
-    step('me, settings and updates');
+    step('me, settings and notifications');
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     // The two last numbers stand above the invitations (user decision 2026-12-26).
@@ -79,13 +79,13 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Log out' }).waitFor();
     await shot(page, 'shell-6-me');
-    // The old Activity page is the Inbox's Updates tab now.
+    // The old Activity page is what the bell opens now.
     await page.goto('/activity');
-    await page.getByRole('radio', { name: /^Updates/, checked: true }).waitFor();
+    await page.getByRole('heading', { name: 'Notifications', level: 1 }).waitFor();
     await page.waitForTimeout(400);
     await shot(page, 'shell-7-activity');
 
-    step('brand desk');
+    step('a brand’s Home');
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();

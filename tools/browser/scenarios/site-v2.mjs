@@ -101,7 +101,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const hero = await page.evaluate(() => document.querySelector('h1').closest('.isolate').getBoundingClientRect().height / innerHeight);
     expect(hero < 0.7, `the photo leaves room for what follows (${Math.round(hero * 100)}% of the screen)`);
     const ways = (await page.locator('main h3').allTextContents()).join(', ');
-    expect(ways === 'iPhone, Android, Web version', ways);
+    // The plans stand below them.
+    expect(ways.startsWith('iPhone, Android, Web version'), ways);
     await shot(page, 'site-8-download', { full: true });
     for (const [store, device] of [['App Store', 'iPhone'], ['Google Play', 'Android']]) {
         await page.getByRole('button', { name: new RegExp(store) }).click();

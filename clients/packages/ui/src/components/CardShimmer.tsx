@@ -22,7 +22,10 @@ const place = ({ x, y }: Point) => {
 /** A soft band of light that crosses the card; out of sight when it starts again. */
 function Band({ finish, light, soft }: { finish: CardFinish; light: CardLight; soft?: boolean }) {
   const band = useRef<HTMLSpanElement>(null);
-  useEffect(() => light.on((at) => void (band.current!.style.transform = `translate3d(${place(at) * 120}%, 0, 0)`)), [light]);
+  // A page that has just gone gets one more picture before it lets go of the light.
+  useEffect(() => light.on((at) => {
+    if (band.current) band.current.style.transform = `translate3d(${place(at) * 120}%, 0, 0)`;
+  }), [light]);
   return <span ref={band} className={cx('ch-card-band', isDarkFinish(finish) && 'is-dark', soft && 'is-soft')} />;
 }
 
@@ -38,8 +41,7 @@ function Holo({ finish, light }: { finish: CardFinish; light: CardLight }) {
     () =>
       light.on((at) => {
         const transform = `rotate(-29deg) translate3d(0, ${(place(at) * 100) / HOLO_BANDS}%, 0)`;
-        wash.current!.style.transform = transform;
-        lines.current!.style.transform = transform;
+        for (const sheet of [wash.current, lines.current]) if (sheet) sheet.style.transform = transform;
       }),
     [light],
   );

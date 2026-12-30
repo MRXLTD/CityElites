@@ -19,12 +19,15 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const rows = async (page) => (await page.getByRole('main').getByRole('button').allInnerTexts()).map((x) => x.trim()).filter((x) => x && !/log out/i.test(x));
     await go(mia, '/settings');
     await mia.getByRole('button', { name: 'Privacy & security' }).waitFor();
-    expect((await rows(mia)).join() === 'Your profile,Card settings,App settings,Privacy & security,Member support', `the creator's settings (${await rows(mia)})`);
+    // On phones the profile stands above them.
+    const list = (await rows(mia)).filter((x) => !x.includes('View my profile'));
+    expect(list.join() === 'Your profile,Card settings,App settings,Privacy & security,Member support', `the creator's settings (${list})`);
     const brand = await as('brand');
     brand.setDefaultTimeout(8_000);
     await go(brand, '/settings');
     await brand.getByRole('button', { name: 'Privacy & security' }).waitFor();
-    expect((await rows(brand)).join() === 'Your profile,Manage team,Manage locations,App settings,Your plan,Privacy & security,Support', `the brand's settings (${await rows(brand)})`);
+    const theirs = (await rows(brand)).filter((x) => !x.includes('View my profile'));
+    expect(theirs.join() === 'Your profile,Manage team,Manage locations,App settings,Your plan,Privacy & security,Support', `the brand's settings (${theirs})`);
     await shot(brand, 'privacy-1-settings');
 
     step('a second browser is logged in, and out again');

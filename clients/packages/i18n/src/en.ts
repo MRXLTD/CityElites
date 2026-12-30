@@ -377,6 +377,8 @@ export const en = {
     distance: '{km} km',
     newBadge: 'New',
     datesFrom: '{count} dates from {day}',
+    /** Several dates, on a narrow card. */
+    from: 'From {day}',
   },
   invitation: {
     reach: 'Minimum reach',
@@ -1135,6 +1137,8 @@ export const en = {
     knownAsHint: 'Optional. Shown first, with your name below it on your profile.',
     businessName: 'Business name',
     contactName: 'Your name',
+    /** For somebody of the team, who has a name of their own further down. */
+    contactNameTeam: 'Who we reach',
     ownName: 'Your name',
     ownNameHint: 'Your team sees it, next to what you do.',
     you: 'You',

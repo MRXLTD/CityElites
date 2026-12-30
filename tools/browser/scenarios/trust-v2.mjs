@@ -32,6 +32,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const mia = await as('influencer');
     mia.setDefaultTimeout(8_000);
     await go(mia, '/harbour-kitchen');
+    await mia.getByRole('radio', { name: 'Collaborate' }).click();
+    await settled(mia);
     await mia.getByRole('button', { name: /Tasting menu for two/ }).first().click();
     await mia.getByRole('button', { name: 'Report this invitation' }).click();
     await send(mia, 'False or misleading');
@@ -71,6 +73,15 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const inClub = () => brand.getByRole('main').getByRole('button').filter({ hasText: 'Leo Eats' });
     await go(brand, '/club');
     await inClub().first().waitFor();
+    // Leo comes in two days: that visit is called off first.
+    const off = await brand.evaluate(async () => {
+        const list = await fetch('/api/v1/collaborations?scope=upcoming', { headers: { Accept: 'application/json' } }).then((r) => r.json());
+        const code = list.data.find((c) => /Leo/.test(JSON.stringify(c.creator ?? c)) && c.offer.title === 'Sunday Brunch Club').code;
+        await fetch('/sanctum/csrf-cookie');
+        const xsrf = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1]);
+        return (await fetch(`/api/v1/collaborations/${code}/cancel`, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } })).status;
+    });
+    expect(off === 200, `called off (${off})`);
     await go(brand, '/leo-eats');
     await more(brand);
     await brand.getByRole('button', { name: 'Block Leo Eats' }).click();

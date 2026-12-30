@@ -11,6 +11,43 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.19.0
+
+New
+- Notifications have a page of their own, behind a bell on Home for creators and brands. What waits for your answer stands on top until it is done; what happened comes below. The Inbox is only for conversations.
+- The Inbox is made of cards: the invitation's photo with the other side's photo on it, and pills for All, Unread, Upcoming, Requests and Past.
+- Invitations and bookings are large photos with their words on them, one in a row. Home, past collaborations and a brand's own invitations show them two in a row, as tall cards.
+- Support is back in the settings, with every conversation in one list. A new request begins with what it is about. A new answer shows as a red dot on Me and a red number on Support.
+- Creators choose the languages they create in from a list. They stand under Good to know on the profile.
+- Brands can choose their niches.
+- Photos on your profile change places when you hold and drag them; the first is the main one.
+- A brand's "3 locations" opens the list of them.
+
+Better
+- Brands: the Desk is called Home, with your own photo at the top right. The next arrivals can be swiped through, and The Club is a card with a few faces from it.
+- The number tiles on Home have a large, dim icon. My Card on Home shows its own shimmer. The invitations below are headed "Fresh, for you".
+- Your profile has a Save button again: it appears below what you changed and turns grey once it is saved.
+- Social accounts are called social media profiles, with one field for every platform and no plus or minus.
+- Discover shows more of the invitations: the order and what to show share one row, the niches have the second. "For you" lists your own niches, "All" lists every niche.
+- The heart on an invitation saves its brand.
+- Your location button on Discover's map works with one tap and always moves to where you are.
+- App settings stand in blocks, and the kinds of notifications are ticked instead of switched. Single switches have the usual green.
+- Colours of a booking: requested orange, confirmed white, delivered in the accent, completed green, declined and no-show red, expired and cancelled faded.
+- A photo or file you choose in a conversation waits beside your words until you press Send.
+- Profiles: a brand's second tab is called Collaborate. The first six collaborations show, the rest open with Show more, and collaborators swipe in one row. Share profile is the first line behind the three dots.
+- "Make main photo" and "Remove photo" also stand there for the main photo.
+- The tabs above lists get a little smaller as a page scrolls, and there is more room below them.
+- Early access says "As an Insider Member, you have special early access to this invitation". "You're eligible" is gone, as it goes without saying.
+- Creators have one city.
+- Website on tablets and desktops: pages in the menu have no Back, and only their tabs stay when you scroll. Pages opened from another one always have Back in the same place. Titles no longer slide sideways.
+- Log out, Leave and other small links stand in the middle, each with a small arrow.
+- "Your name" instead of "Contact person"; the scanner has no caption any more; "Travelling to" is gone from Good to know.
+- Admin: a member's card number can be changed. No card number begins with 0 or 2.
+
+Fixed
+- iPhone: the title of Manage locations no longer changes its typeface as the page opens.
+- Website: Back leads to the page above when a page was opened from a link.
+
 ## 0.18.1
 
 Better

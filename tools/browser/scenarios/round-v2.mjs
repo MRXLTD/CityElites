@@ -11,9 +11,9 @@ export default async function ({ as, shot, step, expect }) {
     step('Discover: For you first (the default), then All, ineligible cards are grey with a quiet tag');
     await mia.goto('/discover');
     await mia.getByRole('heading', { name: 'Discover' }).waitFor();
-    const radios = await mia.getByRole('radiogroup', { name: 'Show' }).getByRole('radio').allTextContents();
-    expect(radios.join('|').toLowerCase() === 'for you|all', `Show options: ${radios.join(', ')}`);
-    await mia.getByRole('radio', { name: 'All', exact: true }).click();
+    const radios = await mia.getByRole('group', { name: 'Show' }).getByRole('button').allTextContents();
+    expect(radios.join('|').toLowerCase() === 'for you|all|saved', `Show options: ${radios.join(', ')}`);
+    await mia.getByRole('button', { name: 'All', exact: true }).click();
     await mia.waitForTimeout(400);
     expect((await mia.getByText('Eligible', { exact: true }).filter({ visible: true }).count()) === 0, 'no Eligible pill on cards');
     const greys = await mia.evaluate(() => [...document.querySelectorAll('img')].filter((i) => getComputedStyle(i).filter.includes('grayscale')).length);
@@ -46,7 +46,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('thread: full-width bar, no page scroll from tablets up');
     await mia.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await mia.getByRole('heading', { name: 'Messages' }).waitFor();
+    await mia.getByRole('heading', { name: 'Inbox', level: 1 }).waitFor();
     await mia.getByText('Sunday Brunch Club').first().click();
     await mia.getByLabel('Write a message').waitFor();
     await mia.waitForTimeout(300);
@@ -111,7 +111,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByText('Add a cover photo').waitFor();
     await shot(brand, 'round-9-builder');
 
-    step('brand: Scan is in the menu, on phones on the Desk; the menu\'s own closes it again');
+    step('brand: Scan is in the menu, on phones on Home; the menu\'s own closes it again');
     await brand.goto('/');
     await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     const scan = brand.getByRole('button', { name: 'Scan', exact: true }).filter({ visible: true }).first();

@@ -1,4 +1,4 @@
-// Profiles with several photos, the Collaborations and About tabs, and writing
+// Profiles with several photos, the About and Collaborate tabs, and writing
 // them (user decisions 2026-12-26). Reseed after.
 //   bin/browse run about-v2 --width mobile|tablet|desktop
 import { fileURLToPath } from 'node:url';
@@ -34,7 +34,7 @@ export default async function ({ as, go, shot, step, expect }) {
     const strip = mia.locator('.ch-strip-fit').first();
     await strip.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
     await mia.waitForTimeout(800);
-    expect((await mia.getByRole('radio', { name: 'Collaborations' }).getAttribute('aria-checked')) === 'true', 'swiped to Collaborations');
+    expect((await mia.getByRole('radio', { name: 'Collaborate' }).getAttribute('aria-checked')) === 'true', 'swiped to Collaborate');
 
     step('the photos: large, one after the other');
     await mia.getByRole('button', { name: /photo/i }).first().click();
@@ -88,6 +88,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await mia.getByRole('dialog').waitFor({ state: 'detached' });
     await mia.getByRole('button', { name: 'Make main photo' }).click();
     await mia.getByText('Main', { exact: true }).waitFor();
+    // Both stay on the main photo, the first one resting (user decision 2026-12-30).
+    expect(await mia.getByRole('button', { name: 'Make main photo' }).isDisabled(), 'the main one is the main one');
     await photos.nth(1).click();
     await mia.getByRole('button', { name: 'Remove photo' }).click();
     await mia.getByRole('dialog').getByRole('button', { name: 'Remove photo' }).click();
@@ -96,6 +98,8 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('the About page is written');
     await mia.getByLabel('Intro line').fill('Slow travel and long lunches.');
+    await mia.getByRole('button', { name: 'Save', exact: true }).click();
+    await mia.getByRole('button', { name: 'Saved', exact: true }).waitFor();
     await mia.getByRole('button', { name: 'Edit your About page' }).click();
     await mia.getByRole('heading', { name: 'In your own words' }).waitFor();
     await settled(mia);

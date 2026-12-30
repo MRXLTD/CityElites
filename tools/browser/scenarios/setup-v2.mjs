@@ -74,7 +74,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('name and city, as they applied');
     await at(nora, 'Your name');
     expect((await nora.getByLabel('Name', { exact: true }).inputValue()) === 'Nora Lind', 'their name is there');
-    await nora.getByText('Lisbon').first().waitFor();
+    expect((await nora.getByLabel('City').inputValue()).startsWith('Lisbon'), 'and their city');
     // Chosen once: the one we made is there, a taken one is refused at once.
     const username = nora.getByLabel('Username');
     expect((await username.inputValue()) === 'noralind', 'the username we made is there');
@@ -91,16 +91,12 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await next(nora);
 
     step('an account of their own');
-    await at(nora, 'Your accounts');
+    await at(nora, 'Your social media profiles');
     expect((await nora.getByLabel('Instagram handle').inputValue()) === 'noralind', 'the handle they applied with');
     expect(await nora.getByText('Your code').count() === 0, 'nothing to show: the handle is enough');
-    await nora.getByRole('button', { name: 'Remove Instagram' }).click();
-    await nora.getByRole('button', { name: 'Add Instagram' }).waitFor();
-    await nora.waitForTimeout(800);
+    await nora.getByLabel('Instagram handle').fill('');
     expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'one account is needed');
     await nora.getByLabel('Instagram handle').fill('noralind');
-    await nora.getByRole('button', { name: 'Add Instagram' }).click();
-    await nora.getByRole('button', { name: 'Remove Instagram' }).waitFor();
     await settled(nora);
     await shot(nora, 'setup-4-accounts', { full: true });
     await next(nora);
@@ -138,7 +134,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await phone(nora, 'Phone number').waitFor();
     await shot(nora, 'setup-10-account', { full: true });
     await go(nora, '/nora-lind');
-    await nora.getByRole('list', { name: 'Accounts' }).getByRole('link', { name: /noralind/ }).waitFor();
+    await nora.getByRole('list', { name: 'Social media profiles' }).getByRole('link', { name: /noralind/ }).waitFor();
     await shot(nora, 'setup-11-profile');
 
     step('a brand: picture, first location, contact');
@@ -167,9 +163,9 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await settled(rui);
     await shot(rui, 'setup-13-location-added');
     await next(rui);
-    await at(rui, 'Contact person');
-    expect((await rui.getByLabel('Contact person').inputValue()) === 'Rui Matos', 'who registered is there');
-    await phone(rui, 'Contact phone').fill('912345679');
+    await at(rui, 'How we reach you');
+    expect((await rui.getByLabel('Your name').inputValue()) === 'Rui Matos', 'who registered is there');
+    await phone(rui, 'Phone number').fill('912345679');
     await shot(rui, 'setup-14-contact');
     await next(rui, 'Finish');
 

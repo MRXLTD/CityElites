@@ -43,13 +43,13 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
   return next ? formatDay(next.starts_at, next.any_time) : null;
 };
 
-/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05/01/2027". */
+/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05/01/2027" (on a narrow card "From 05/01/2027"). */
 export const datesLine = (slots: readonly { starts_at: string; any_time?: boolean }[], short = false, now = Date.now()): string | null => {
   const ahead = slots.filter((s) => new Date(s.starts_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const first = ahead[0];
   if (!first) return null;
   const day = formatDay(first.starts_at, first.any_time);
-  if (ahead.length > 1) return t('discover.datesFrom', { count: ahead.length, day });
+  if (ahead.length > 1) return short ? t('discover.from', { day }) : t('discover.datesFrom', { count: ahead.length, day });
   return short || first.any_time ? day : formatSlot(first.starts_at);
 };
 

@@ -1,4 +1,4 @@
-// App settings: an Email and a Push switch for each kind of notice, kept by the
+// App settings: a tick for Email and one for Push for each kind of notice, kept by the
 // account; "Turn these emails off" from an email, without a login; a page that
 // breaks says so and is reported to the admin.
 //   bin/browse run notices-v2 --width mobile|tablet|desktop
@@ -16,27 +16,27 @@ const offLink = (email, kind) =>
 
 export default async function ({ as, go, shot, step, expect, allow }) {
     for (const [who, kinds] of [['influencer', 7], ['brand', 5]]) {
-        step(`${who}: every kind has its two switches`);
+        step(`${who}: every kind has its two ticks`);
         const page = await as(who);
         await go(page, '/settings/app');
-        const switches = page.getByRole('switch', { name: /: (Email|Push)$/ });
+        const switches = page.getByRole('checkbox', { name: /: (Email|Push)$/ });
         await switches.first().waitFor();
         expect((await switches.count()) === kinds * 2, `${who} has ${kinds} kinds: ${await switches.count()}`);
         // In one line each: no switch is pushed out of the page, and the heads stand over their columns.
         const lines = await page.evaluate(() => {
             const wide = document.documentElement.clientWidth;
-            const all = [...document.querySelectorAll('[role=switch][id^=notice-]')].map((s) => s.getBoundingClientRect());
+            const all = [...document.querySelectorAll('[role=checkbox]')].map((s) => s.getBoundingClientRect());
             return { over: all.filter((r) => r.right > wide - 16).length, columns: new Set(all.map((r) => Math.round(r.left))).size };
         });
         expect(lines.over === 0 && lines.columns === 2, `two straight columns inside the page: ${JSON.stringify(lines)}`);
         await switches.last().scrollIntoViewIfNeeded();
         await shot(page, `${who}-switches`);
 
-        const email = page.getByRole('switch', { name: 'Reminders: Email' });
-        const push = page.getByRole('switch', { name: 'Messages: Push' });
+        const email = page.getByRole('checkbox', { name: 'Reminders: Email' });
+        const push = page.getByRole('checkbox', { name: 'Messages: Push' });
         const was = [await email.getAttribute('aria-checked'), await push.getAttribute('aria-checked')];
         // Two at once: both are kept.
-        await page.evaluate(() => ['notice-reminders-email', 'notice-messages-push'].forEach((id) => document.getElementById(id).click()));
+        await page.evaluate(() => ['Reminders: Email', 'Messages: Push'].forEach((name) => document.querySelector(`[role=checkbox][aria-label="${name}"]`).click()));
         await page.waitForTimeout(1200);
         await page.reload();
         await email.waitFor();
@@ -57,7 +57,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(guest, 'emails-off-done');
     const leo = await as('influencer2');
     await go(leo, '/settings/app');
-    const off = leo.getByRole('switch', { name: 'Requests and answers: Email' });
+    const off = leo.getByRole('checkbox', { name: 'Requests and answers: Email' });
     await off.waitFor();
     expect((await off.getAttribute('aria-checked')) === 'false', 'the switch in App settings is off');
     await off.click();

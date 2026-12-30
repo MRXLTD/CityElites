@@ -231,7 +231,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
             <div className="shrink-0">{showing}</div>
             <div className="grid min-w-0 basis-full grid-cols-2 gap-4 max-xl:order-last xl:flex-1">{audienceAndOrder}</div>
             {platformPills || nichePills ? (
-              <Button variant="secondary" size="sm" className="h-10 shrink-0" aria-expanded={more} aria-controls="club-more" onClick={() => setMore(!more)}>
+              <Button variant="secondary" size="sm" className="h-8 shrink-0" aria-expanded={more} aria-controls="club-more" onClick={() => setMore(!more)}>
                 {t('club.moreFilters')}
                 {hidden ? <span className="-my-1 flex size-5 items-center justify-center rounded-round bg-action-gradient leading-none tracking-normal text-action-fg">{hidden}</span> : null}
                 <Icon name="chevron" size="sm" className={cx('text-accent transition-transform transition-base', more ? '-rotate-90' : 'rotate-90')} />

@@ -178,8 +178,14 @@ spec is not in the repo: ask the user.
   `AppConfig.displayName`.
 - **Photos never animate (U)**; carousels swipe, dots are buttons, no arrows;
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
-  Log out is a small plain link, never a pill. No bell button: updates live in
-  the Inbox.
+  Small ways out (Log out, Leave, Report) stand in the middle with a small arrow, all alike
+  (U 2026-12-30: web `QuietLink`, iOS `QuietLabel`).
+- **A single switch has the system's green (`switchOn`), never the accent; several things to
+  tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
+- **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, in
+  three shapes: `wide` (Discover, one in a row on phones), `low` (bookings), `tall`, two in a
+  row where more must fit (Home, past collaborations, a brand's own Invitations). A tag stands
+  top left on glass, a heart top right; with the other side's photo (left) the tag moves right.
 - **Headers are glass (U 2026-12-24, after the user's own example):** a page
   goes in sharp just below its header and is blurred more and more towards the
   top, as it sinks into the bar's colour; no edge anywhere. `HeaderGlass` on both
@@ -190,17 +196,18 @@ spec is not in the repo: ask the user.
   A tab's page has its title and button on one line, to save space, and a
   page's own button is a round icon there (New request, New invitation), never
   a large pill below.
-- **Titles shrink on scroll (U 2026-12-24):** a page's title gets smaller
+- **Titles shrink on scroll (U 2026-12-24), on phones:** a page's title gets smaller
   as the page scrolls and grows back at the top. Tabs that open lists (Inbox,
-  Bookings/Requests, Invitations) stay below it and keep their size: every slider of
-  tabs is 2rem / 32pt high, everywhere (U 2026-12-26). **Home, the Desk
+  Bookings/Requests, Invitations) stay below it: every slider of
+  tabs is 2rem / 32pt high, everywhere (U 2026-12-26), and gets 6% smaller with the title (U
+  2026-12-30). **Both Homes
   and Discover: the title is the page's first line and scrolls away (U
   2026-12-25)**: web `PageHeader scrolls`, iOS `HeaderPage`. Web: `PageHeader` with
-  `tabs`, sizes in `.ch-top*`; iOS: `ShrinkingHeader` (in `TabPages`). Pages opened
+  `tabs`, sizes in `.ch-top*`; iOS: `ShrinkingHeader` (in `TabPages`, `ChipsPage`). Pages opened
   from another one have the small title in the middle of the bar on the iPhone.
   What a header loses in height it gives back below: a page never jumps (`tops-v2`).
 - **Titles name the open list (U 2026-12-23):** Upcoming bookings / Requests /
-  Delivery / Past bookings (brands: Sent invitations, no Delivery), Messages / Updates,
+  Delivery / Past bookings (brands: Sent invitations, no Delivery),
   Live / Ended / All invitations, on the web and on iPhone, changing with the
   tab or swipe.
 
@@ -208,7 +215,7 @@ spec is not in the repo: ask the user.
 
 - **Shell** (`AppShell`): phones = floating glass tab bar, creators with a floating
   My Card. **Scan (U 2026-12-25): never floating**; always in the brands' rail and
-  sidebar, a tile on the Desk, on phones in the bar of
+  sidebar, a tile on Home, on phones in the bar of
   Invitations (right of the plus, U) and Bookings, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
   sidebar with Settings and the account. The bar and rail use
   `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
@@ -221,11 +228,12 @@ spec is not in the repo: ask the user.
   own profile has no Settings cog (U 2026-12-26): on phones Me opens `/settings`, as on the iPhone (one's profile first,
   no title), beside the menu Me is the profile. **Bookings and Inbox wear a red bubble with a number (U 2026-12-26)**:
   `bookings` in `GET /inbox/summary`, `Collaboration::scopeWaitingFor()`, which a test holds to `availableActionsFor()`.
-- `PageHeader`: on phones a page without Back has its large title in the bar
-  itself (one line that shrinks to fit). Elsewhere the large title moves up with
-  the page and lands in the bar, small, clear of Back and the `BarButton`s; one too
-  long for that goes under the bar and a small one takes over. `hero` replaces the
-  title on profiles. `Sheet` = drawer (dialog
+- **`PageHeader` knows two kinds of pages (U 2026-12-30).** Of the menu: no Back; phones have the
+  large title in the bar itself (one line that shrinks to fit), wider screens as the page's first
+  line, which scrolls away, and only the tabs stay. Opened from another page: Back above the
+  title, always in the same place; scrolled, it stays and a small title fades in beside it. No
+  title slides from one place to another. Back leads to the page above when a page was opened
+  from a link. `hero` replaces the title on profiles. `Sheet` = drawer (dialog
   at lg) with a `footer`. Feedback = `useToast()` banners. `SegmentedControl
   block` shares the width but never goes narrower than its words (it scrolls).
   Pills keep their own width and wrap; on phones rows of them may scroll.
@@ -245,10 +253,10 @@ spec is not in the repo: ask the user.
   photo comes first, the words follow, the menu's accent bar glides; all there
   within two thirds of a second (U: longer felt slow). App pages, login and
   logout change at once. No `img.decode()` inside: drawing is paused.
-- Pages: `/` (Home, Desk or the landing page), `/discover[/EXXXX]`,
+- Pages: `/` (Home or the landing page), `/notifications`, `/discover[/EXXXX]`,
   `/bookings[/CXXXX]`, `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`,
-  `/club`, `/inbox[/CXXXX]` (`?tab=updates`), `/scan`, `/card`, `/me` (→ your
-  own profile), `/me/account|card|support|leave`, `/house/locations`,
+  `/club`, `/inbox[/CXXXX]`, `/scan`, `/card`, `/me` (→ your
+  own profile), `/me/account|card|support[/TXXXX]|leave`, `/house/locations`,
   `/house/team`, `/team/:token`, `/settings` (list), `/settings/app|privacy|plan`,
   `/{username}`, `/login*`, `/join`, `/join/brand` (`?from=BXXXX`), `/activate[/:number]`, `/password/*`, the
   site pages, `/gallery`. The list for the server is in `routes/web.php`; every
@@ -274,7 +282,7 @@ spec is not in the repo: ask the user.
   message), `TokenStore` (Keychain), `Session` (401 anywhere signs out;
   `handle(_:)`), `String?.url` for picture links, `OpenRoute` to push a page
   from code (each tab passes its `path` to `.appRoutes`).
-- **Tabs that page** (Bookings/Requests, Inbox, Invitations) are DesignSystem
+- **Tabs that page** (Bookings/Requests, Invitations) are DesignSystem
   `TabPages`: a title that follows the page, the slider, and pages swiped with
   a page-style `TabView`, never a drag gesture (rows would open). That pager
   fills the screen, so it must not inset itself for the bars (`PagerStaysPut`),
@@ -288,8 +296,8 @@ spec is not in the repo: ask the user.
 - Sizes follow Apple: buttons 50pt (compact 34, 44pt tap), titles
   34/28/22/20/17; Next booking's title is `.headline` (U). Only My Card may
   turn (`Orientation`). Splash: crown + name in Extra Bold, ≥1 s (U).
-- Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Desk, Invitations,
-  Bookings (U 2026-12-26: never "Requests" in the menu; the page stays `/requests`), Inbox, Me (the Club opens from the Desk). Tapping a tab again
+- Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Home (never "Desk" on screen, U 2026-12-30; the code still says so), Invitations,
+  Bookings (U 2026-12-26: never "Requests" in the menu; the page stays `/requests`), Inbox, Me (the Club opens from Home). Tapping a tab again
   reopens its first screen. Me has no title.
 - **No sign-up in the app (U)**: joining is on the web; the login has Activate
   your card. The icon follows the accent only if App Settings → Apply to app
@@ -394,7 +402,8 @@ spec is not in the repo: ask the user.
 - **Without internet (U)**: `features/src/offline.ts` (IndexedDB) and iOS `LastAnswers` keep
   what was loaded for 14 days, for this member alone; Log out takes it away. What changes
   something is never queued. The words: just "You’re offline" (U).
-- **The profile's fields save themselves (U)**: a needed one left empty gets its old value back.
+- **Your profile saves by a button (U 2026-12-30; saving by itself is gone)**: every block shows Save once something in it has
+  changed, then a grey Saved (web `Block`/`useBlock`, iOS `SaveRow`/`BlockSaves`). Ticks and App settings still save at once.
 - **Statistics** (`Domain/Stats`, Admin → Statistics): numbers per day and which members
   used the app on which day, 13 months. No cookies, nobody named.
 - **Link previews** (`Site\LinkPreview`, `/share/{code}.jpg`). What is hidden from guests
@@ -421,8 +430,8 @@ spec is not in the repo: ask the user.
   (`tokens/src/cardFoil.ts`, tests keep the ink readable); the drawings are the same
   on both sides (`cardFoil.ts`, `CardArt.swift`). Look at all ten: `bin/browse run
   card-light-v2` (reads every code too) and the pictures `dark-cards-*`. Number:
-  `User::newCardNumber()` (first two digits in a pattern, Luhn check digit),
-  never the M-code, never reissued.
+  `User::newCardNumber()` (first two digits in a pattern, never 0 or 2 first (U 2026-12-30), Luhn check digit),
+  never the M-code, never reissued; the admin can give a member another one.
 - The profile row shows Status, Collaborations, Replies; Audience = each
   platform's rounded count, linked.
 
@@ -502,8 +511,10 @@ spec is not in the repo: ask the user.
 - Account: name / known as, photo (500²; framed in its rounded square first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
-  input with `data-frame`), socials (one row per platform, + and
-  − buttons), 1–3 cities (first = home), 1–4 niches, email change by code. No
+  input with `data-frame`; held and dragged into another order, the first is the main one),
+  "social media profiles" (never "social accounts", U 2026-12-30; a field per platform, empty =
+  none), **one city (U 2026-12-30)**, 1–4 niches (brands may have some too, `brand_content_niches`), languages from a list
+  (`Identity\Languages`; whoever chose none counts for all; a line on Home asks for them), email change by code. No
   username changes (U). Handles are stored without `@`, phones start with `+`
   (`PhoneField`, a country and the rest; one list of codes on each side).
 
@@ -546,10 +557,13 @@ spec is not in the repo: ask the user.
 
 ## Inbox, updates, support
 
-- **Inbox = Messages | Updates (U)**, one badge (`GET /inbox/summary`), the
-  chime for messages only. Updates are `app_notifications` rows (not
-  `message`), created only by `AppNotification::send()`; rows show the
-  member's current name and photo (`subject_user_id`), `headline` + `action`.
+- **The Inbox is what people write, the bell on Home what happened (U 2026-12-30).** Inbox: one list of
+  photo cards with the OTHER side's photo, pills All, Unread, Upcoming, Requests, Past. Notifications
+  (`GET /notifications`, `/notifications`): `waiting` on top, worked out each time from what the member has to answer, then
+  `app_notifications` rows (never `message`), created only by `AppNotification::send()`; rows show the
+  member's current name and photo (`subject_user_id`), `headline` + `action`. The bell counts new notifications, the
+  Inbox unread messages (`GET /inbox/summary`); the chime is for messages only. iPhone builds before 0.19.0
+  (`AppVersion::HAS_BELL`) get the old answers.
 - **No list stands straight on the background (U 2026-12-26)**: rows are on a rounded surface, on the
   iPhone an inset grouped `List` with `theme.surface` behind its rows.
 - Messages lists only conversations someone has written in (U 2026-12-25); older
@@ -562,10 +576,10 @@ spec is not in the repo: ask the user.
   window; a request is never held open (it took a PHP process each). The first notice shows the
   invitation's card (`invitation` in the thread answer). Attachments: photo,
   file ≤10 MB, location (private disk).
-- **Support** = conversations (`SupportDesk`, codes TXXXX). **They are in the Inbox (U
-  2026-12-26)**, `kind` support, `/inbox/TXXXX`, open and closed; the other side is "Member
-  Support" with the lime crown whatever the accent (web `SupportAvatar`). The support page is only the form for a new
-  one. Either side closes, a closed one is never reopened; support and the site's
+- **Support** = conversations (`SupportDesk`, codes TXXXX) **on their own page under Settings (U
+  2026-12-30)**, never in the Inbox: `/me/support` lists them and begins a new one with a topic
+  (`SupportDesk::TOPICS`), `/me/support/TXXXX`; the other side is "Member
+  Support" with the lime crown whatever the accent (web `SupportAvatar`). An answer is a red dot on Me and a red number on Support. Either side closes, a closed one is never reopened; support and the site's
   Contact form are one Inbox in the admin (`SupportDesk\AdminInbox`); a website message
   waits there until answered or put away.
 - **Announcements** (`Notices\Announcement`, Admin): to creators, brands or both, a hundred
@@ -584,7 +598,7 @@ spec is not in the repo: ask the user.
   Admins get emails too (`AdminAlerts`), each with their own switches.
 - **iPhone push** (`ApnsService`, iOS `Core/Push.swift`) is complete but for Apple's key
   (`APNS_*` in Admin → Settings): with it `/me` says `iphone_push` and the app offers
-  push on Home and the Desk. A tapped notice opens its `url`.
+  push on Home. A tapped notice opens its `url`.
 - **Web push** (opt-in per device): VAPID keys in `.env`; rotating the keys orphans every
   subscription. `/push-sw.js` is also what opens the web app without internet: its
   `fetch` handler goes to the network first, and only for the app's own pages and files.
@@ -597,29 +611,30 @@ spec is not in the repo: ask the user.
 - **Discover**: cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
-  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then sort
-  Near you / Latest / Earliest, show For you (default) / All / Saved, niche pills: **always visible, never behind
-  a button, and no trips (U 2026-12-26)**; no search. Ineligible invitations are greyscale:
+  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small
+  menu (Near you / Latest / Earliest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
+  All: always visible, never behind a button, and no trips (U 2026-12-26); no search. Ineligible invitations are greyscale:
   "By request" (the message in orange) where one may still ask, "Not eligible" (red) where not (U). A brand may
-  invite anybody, who then sees "{brand} invited you." (`by_brand`). Two columns.
-- **Home / Desk are a mosaic of tiles (U 2026-12-26)**: two columns, four from tablets
+  invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.
+- **Both Homes are a mosaic of tiles (U 2026-12-26)**, the bell and one's own photo at the top right (U 2026-12-30): two columns, four from tablets
   up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large (without
   one the best new invitation), My Card in its finish, Eligible now on the accent,
-  numbers that open their lists, all of them above (U) two new invitations; the rest in a row below. On phones their own
-  photo beside the greeting opens their profile, and no floating card here. Desk
-  (`next`, `next_photo_url`, `rating` in `GET /house/desk`): the next arrival large, Scan,
+  numbers with a large dim icon that open their lists; below, "Fresh, for you" with tall cards. My Card wears its
+  shimmer; no floating card here. A brand's
+  (`coming`, `club_faces`, `rating` in `GET /house/desk`): the next arrivals large, to swipe, The Club with faces, Scan,
   the requests by their faces (answered on their own page, not here), numbers, rating;
   below, "How it's going" and the **top three invitations** (U).
 - **Lists (U 2026-12-25)**: creators Upcoming, Requests, Delivery, Past; brands
   Upcoming, Requests (received), Sent (their own), Past, which begins with content
-  to approve and to be delivered. The Desk counts only what the brand has to answer.
+  to approve and to be delivered. Home counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
-  with the invitation's cover, on it the status on glass, coloured (U 2026-12-26: orange waits, accent is on,
-  green done, red off, grey expired; web `Pill`'s tones, iOS `StatusTone`) and the other side's
-  photo (`person`); two columns, three on desktop. Each needs its full name for
+  with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed white, delivered
+  accent, completed green, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
+  photo (`person`); one in a row on phones. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark; on a profile the buttons
-  stand in the order Invite, heart, Share, three dots (one's own: Share, Edit), on both sides (iOS: one toolbar, `moreActions(before:)`).
+  stand in the order Invite, heart, three dots (one's own: Edit, three dots), on both sides (iOS: one toolbar, `moreActions(before:)`);
+  Share profile is the first line behind the dots (U 2026-12-30).
   **Creators save brands the same way (U 2026-12-26)**: `saved_brands`, `/saved/brands`, Discover → Saved (the
   brands as cards, their open invitations below).
 - **The Club (U 2026-12-26)**: every creator a large photo with status, name, city and
@@ -644,11 +659,11 @@ spec is not in the repo: ask the user.
   (U). A tap opens the gallery, rounded squares to swipe; one's own asks View or Change. The whole upload is kept,
   so a photo can be framed again (Reframe); ones from before 0.18.0 can only be zoomed into.
 - **A profile's two tabs (U 2026-12-26)**, full width, to tap or swipe (web `Strip`, iOS
-  `SwipePages`), **About first; while it is empty the page opens on Collaborations (U)**: *Collaborations* (Recent collaborations, a brand's Open invitations; then **Collaborators**,
+  `SwipePages`), **About first; while it is empty the page opens on Collaborations (U)**: *Collaborations* (a brand's is called **Collaborate**, U 2026-12-30; a brand's Open invitations, Recent collaborations: six, then Show more; then **Collaborators** in one row to swipe,
   cards like the Club's: a brand's creators, a creator's brands with their stars; hidden while there are none) and
   *About* (`Identity\About` has the catalogue: three answers out of ten questions per type, good to know, free
   text; edited at `/me/about`; visitors see no empty About). The `intro` line (≤100) stands under the handle.
-- **Brands' social accounts** (`brand_profiles.socials`) are links, never counted.
+- **Brands' social media profiles** (`brand_profiles.socials`) are links, never counted.
 - `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
@@ -659,6 +674,7 @@ spec is not in the repo: ask the user.
 - **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
   on the server, `label` in every answer. Picking every one is "All locations"
   (`togglePlace`, iOS `ChosenPlaces`); one where a creator is booked cannot go.
+- **Never count down what a brand has (U 2026-12-30)**: "all your locations", "your entire team"; the limit of 20 (`BrandProfile::MAX_LOCATIONS`) is said only once reached.
 - **Locations** (`/house/locations`): LocationIQ search, added by cached
   `place_id`; never the last one or one in use.
 - Uploads are cropped again on the server to WebP (`ImageCropService`).
@@ -692,7 +708,7 @@ stores' official badges. Photos greyscale only (Unsplash,
 it works slider), accent tiles over photos, photo galleries/marquees, all-caps
 manifestos, hover photos, any photo zoom or parallax. Section labels are
 `<Pill tone="accent">`; FAQs use `Accordion`. The sample card is always
-Electric (`standard` in the data, U 2026-12-26) + Sheen, MEMBER, 0000 1111. The status scale lists the four
+Electric (`standard` in the data, U 2026-12-26) + Sheen, MEMBER, 1111 0000. The status scale lists the four
 statuses and what earns each. The marquee video and `Banner-img-1.jpg` are
 template art, licensed and staying (U 2026-12-25);
 `clients/scripts/banner-folds.php` makes that artwork's folds without their

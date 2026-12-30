@@ -36,15 +36,20 @@ export default async function ({ as, shot, step, expect }) {
     for (const word of ['Collaborations', 'Replies']) expect(await brand.getByText(word, { exact: true }).filter({ visible: true }).count() > 0, `${word} stands there`);
     await fits(brand, 'a creator');
     await shot(brand, 'pr-3-creator');
-    step('Share: before the three dots, on one\'s own before Edit');
+    step('Share: first in the three dots, also on one\'s own');
     const order = (p) => p.locator('.ch-top-row button').filter({ visible: true }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') ?? b.textContent.trim()));
     const theirs = await order(brand);
-    expect(theirs.at(-2) === 'Share profile' && theirs.at(-1) === 'More', `theirs: ${theirs}`);
+    expect(!theirs.includes('Share profile') && theirs.at(-1) === 'More', `theirs: ${theirs}`);
     const own = await order(mia);
-    expect(own.at(-2) === 'Share profile' && own.at(-1) === 'Edit', `own: ${own}`);
+    expect(own.at(-2) === 'Edit' && own.at(-1) === 'More', `own: ${own}`);
     await brand.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     // Phones open their own sheet, which a test cannot see: it says what it was given.
     await brand.evaluate(() => { navigator.share = async (d) => { window.given = d; }; });
+    await brand.getByRole('button', { name: 'More', exact: true }).click();
+    await brand.getByRole('dialog').waitFor();
+    await brand.waitForTimeout(400);
+    await shot(brand, 'pr-3-more');
+    expect((await brand.getByRole('dialog').getByRole('button').filter({ hasText: /\w/ }).first().innerText()).trim() === 'Share profile', 'Share comes first');
     await brand.getByRole('button', { name: 'Share profile' }).click();
     const link = await brand.evaluate(async () => window.given?.url ?? await navigator.clipboard.readText());
     expect(new URL(link).pathname === '/mia-travels', `the link (${link})`);

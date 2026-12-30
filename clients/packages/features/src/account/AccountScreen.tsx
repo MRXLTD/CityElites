@@ -81,7 +81,7 @@ function Details({ account: a }: { account: Account }) {
       {brand ? (
         <>
           <TextField label={t('account.businessName')} {...text('business_name')} />
-          <TextField label={t('account.contactName')} icon="user" autoComplete="name" {...text('contact_name')} />
+          <TextField label={t(a.own_name === null ? 'account.contactName' : 'account.contactNameTeam')} icon="user" autoComplete="name" {...text('contact_name')} />
           <PhoneField label={t('account.contactPhone')} {...phone('contact_phone')} />
         </>
       ) : (

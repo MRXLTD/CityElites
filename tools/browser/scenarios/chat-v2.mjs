@@ -11,7 +11,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('creator opens the inbox and the confirmed brunch thread');
     await mia.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await mia.getByRole('heading', { name: 'Messages' }).waitFor();
+    await mia.getByRole('heading', { name: 'Inbox', level: 1 }).waitFor();
     await shot(mia, 'chat-1-inbox');
     await mia.getByText('Sunday Brunch Club').first().click();
     await mia.getByLabel('Write a message').waitFor();
@@ -26,7 +26,7 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await brand.getByText(/\d unread/).first().waitFor();
+    await brand.getByRole('img', { name: /\d unread/ }).or(brand.getByText(/\d unread/)).first().waitFor();
     await shot(brand, 'chat-3-brand-inbox');
     await brand.getByText('Sunday Brunch Club').first().click();
     await brand.getByText('Is a table by the window possible?').waitFor();

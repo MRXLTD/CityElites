@@ -14,12 +14,12 @@ export default async function ({ as, go, shot, step, expect }) {
     }, [path, body]);
     const get = (page, path) => page.evaluate(async (p) => (await fetch(`/api/v1${p}`, { headers: { Accept: 'application/json' } })).json(), path);
 
-    step('Scan: no floating button on phones, but on the Desk and in two bars; always in the side menu');
+    step('Scan: no floating button on phones, but on Home and in two bars; always in the side menu');
     await go(brand, '/');
     const scans = (page) => page.getByRole('button', { name: 'Scan', exact: true }).filter({ visible: true });
     await brand.getByRole('region', { name: /waiting/ }).waitFor();
-    // A tile on the Desk, beside the menu's own from tablets up.
-    expect((await scans(brand).count()) === (brand.viewportSize().width < 768 ? 1 : 2), 'the Desk has its tile');
+    // A tile on Home, beside the menu's own from tablets up.
+    expect((await scans(brand).count()) === (brand.viewportSize().width < 768 ? 1 : 2), 'Home has its tile');
     for (const [path, wanted] of [['/requests', 1], ['/invitations', 1], ['/inbox', 0], ['/club', 0], ['/me/account', 0], ['/invitations/new', 0]]) {
         await go(brand, path);
         await brand.waitForTimeout(500);
@@ -57,8 +57,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await brand.getByLabel('Country code').selectOption('UA');
     await brand.getByLabel('Number', { exact: true }).fill('050 123 45 67');
     await shot(brand, 'restored-phone');
-    await brand.getByLabel('Number', { exact: true }).blur();
-    await brand.waitForTimeout(800);
+    await brand.getByRole('button', { name: 'Save', exact: true }).click();
+    await brand.getByRole('button', { name: 'Saved', exact: true }).waitFor();
     const saved = (await get(brand, '/account')).contact_phone;
     expect(saved === '+380501234567', `saved with the plus and the code (${saved})`);
 

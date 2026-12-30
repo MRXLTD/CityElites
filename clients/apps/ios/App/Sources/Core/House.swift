@@ -164,12 +164,12 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     var extra: Invitation.Extra? = nil
 
     var isLive: Bool { status == "active" }
-    /// Its next date, or "9 dates from 05/01/2027".
+    /// Its date, or "From 05/01/2027" when there are several.
     var dates: String? {
         let ahead = slots.filter(\.isAhead).sorted { $0.startsAt < $1.startsAt }
         guard let first = ahead.first else { return nil }
         let day = BookingText.day(first.startsAt, anyTime: first.anyTime)
-        return ahead.count > 1 ? "\(ahead.count) dates from \(day)" : day
+        return ahead.count > 1 ? "From \(day)" : day
     }
     var imageURLs: [URL] { images.compactMap { URL(string: $0.url) } }
 }

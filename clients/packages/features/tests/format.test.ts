@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { collaborationsLine, countLine, figure, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
+import { collaborationsLine, countLine, datesLine, figure, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
+
+describe('datesLine (when an invitation takes place)', () => {
+  const now = Date.parse('2026-12-30T10:00:00Z');
+  const past = { starts_at: '2026-12-01T19:00:00Z' };
+  const one = { starts_at: '2027-01-05T19:00:00Z' };
+  const two = { starts_at: '2027-01-09T19:00:00Z' };
+  it('says its one date still ahead', () => expect(datesLine([past, one], true, now)).toBe('05/01/2027'));
+  it('counts several', () => expect(datesLine([two, one], false, now)).toBe('2 dates from 05/01/2027'));
+  it('says from when on a narrow card', () => expect(datesLine([two, one], true, now)).toBe('From 05/01/2027'));
+  it('says nothing when all are over', () => expect(datesLine([past], true, now)).toBeNull());
+});
 
 describe('shortCount (follower counts, one decimal rounded half up)', () => {
   it.each([

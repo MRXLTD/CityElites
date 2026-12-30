@@ -12,6 +12,8 @@ export default async function ({ as, go, step, expect, shot }) {
         const list = [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY === 'auto');
         if (list) list.scrollTop = 60;
     });
+    // The card is on screen before the test looks: a tap must not have to scroll to it.
+    await card.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
 
     const watch = async (act, name) => {
