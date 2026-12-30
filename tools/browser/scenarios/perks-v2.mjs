@@ -20,12 +20,12 @@ export default async function ({ as, shot, step, expect }) {
     await shot(mia, 'perks-6-extra');
     await brand.goto('/club');
     await brand.getByText('Mia Travels').first().waitFor();
-    const wide = !(await brand.getByRole('button', { name: 'Filters' }).isVisible());
+    const wide = !(await brand.getByRole('button', { name: 'Filters', exact: true }).isVisible());
 
     step('Saving a creator');
     await brand.getByRole('button', { name: 'Save Mia Travels' }).click();
     await brand.getByRole('button', { name: 'Remove Mia Travels from your saved creators' }).waitFor();
-    if (!wide) await brand.getByRole('button', { name: 'Filters' }).click();
+    if (!wide) await brand.getByRole('button', { name: 'Filters', exact: true }).click();
     await brand.getByRole('radio', { name: /^Saved/ }).click();
     if (!wide) await brand.getByRole('button', { name: 'Done' }).click();
     await brand.waitForFunction(() => document.querySelectorAll('section[aria-labelledby^="club-"] li').length === 2);

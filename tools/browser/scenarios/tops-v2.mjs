@@ -17,7 +17,7 @@ export default async function ({ as, go, shot, step, expect }) {
         const box = (el) => { const r = el?.getBoundingClientRect(); return r && r.width > 2 ? { top: r.top, left: r.left, right: r.right, bottom: r.bottom, height: r.height } : null; };
         const top = document.querySelector('.ch-top');
         return {
-            title: box([...document.querySelectorAll('.ch-top-line, .ch-top-word')].find((el) => el.getBoundingClientRect().width > 2)),
+            title: box([...document.querySelectorAll('.ch-top-line, .ch-top h1')].find((el) => el.getBoundingClientRect().width > 2)),
             bar: box(document.querySelector('.ch-top-bar')),
             tabs: box(document.querySelector('.ch-top-slider > *')),
             page: top.nextElementSibling.getBoundingClientRect().top + window.scrollY,

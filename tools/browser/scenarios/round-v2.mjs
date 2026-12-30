@@ -89,7 +89,7 @@ export default async function ({ as, shot, step, expect }) {
     const side = await mia.evaluate(() => {
         const h1 = document.querySelector('header h1');
         const h = h1.getBoundingClientRect();
-        const img = h1.parentElement.parentElement.querySelector('button').getBoundingClientRect();
+        const img = [...h1.closest('.relative').querySelectorAll('.shadow-lg')].find((b) => b.offsetWidth)?.getBoundingClientRect() ?? { right: Infinity, bottom: 0 };
         return h.left > img.right && h.top < img.bottom;
     });
     // On phones the photo fills the top, with the name on it (user decision 2026-12-26).
