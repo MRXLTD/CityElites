@@ -124,7 +124,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       <header className="sticky top-0 z-30 pt-safe">
         <HeaderGlass shown={scrolled} />
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
-          <SiteLink path="/" onNavigate={nav.onNavigate} className="outline-focus focus-visible:outline-2">
+          <SiteLink path="/" onNavigate={nav.onNavigate} className="ch-menu-logo outline-focus focus-visible:outline-2">
             <Wordmark {...wordmarkParts()} />
           </SiteLink>
 

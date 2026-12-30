@@ -6,11 +6,11 @@ import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
 import { typeIcons } from '../typeIcons';
 import { AddressLink, CreateTile, PlaceCard, ReceiveTile, RemoteTile, WhatToShow, rewardFits } from '../facts';
-import { formatDay, formatSlot, slotTime, statusLabel, statusTone } from '../format';
+import { formatDay, formatSlot, slotTime, statusLabel, statusTone, whoseLine } from '../format';
 import { SaveButton } from '../house/SaveButton';
 import { PhotoCardTop } from '../photo/PhotoTop';
 import { RewardsList } from '../rewards';
-import { tagOf } from './InvitationCard';
+import { mainFacts, tagOf } from './InvitationCard';
 import { ReportSheet } from '../trust/ReportSheet';
 import { useInvitation, useSavedBrands } from './queries';
 import { Similar } from './Similar';
@@ -104,7 +104,9 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
     <PhotoCardTop
       heading={false}
       images={inv.images.length ? inv.images : inv.cover_url ? [inv.cover_url] : []}
+      eyebrow={whoseLine(inv.brand.name, inv.collaboration_type)}
       title={inv.title}
+      facts={[...(inv.remote ? [{ icon: 'route' as const, text: t('locations.remote') }] : inv.locations.length === 1 && (!gift || gift.by === 'pickup') ? [{ icon: 'pin' as const, text: inv.locations[0]!.label }] : []), ...mainFacts(inv).map((f) => ({ ...f, wide: f.icon === 'calendar' }))]}
       muted={!fits}
       tag={tag ? <Pill state={tagState} className="gap-1.5">{tagIcon ? <Icon name={tagIcon} size="xs" /> : null}{tag}</Pill> : null}
     />

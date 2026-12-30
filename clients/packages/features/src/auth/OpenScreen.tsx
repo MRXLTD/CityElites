@@ -27,3 +27,16 @@ export function OpenScreen({ to, app, onWeb }: { to: string; app: string | null;
   }, [asks, onWeb]);
   return asks ? <OpenChoice url={`${app}://open${to}`} onWeb={onWeb} /> : null;
 }
+
+const FROM_APP = 'from-app';
+
+/** The app sent them to one of our pages: remembered for this window, also while they pay. */
+export function keepApp(app: string) {
+  if (canOpenApp(app)) sessionStorage.setItem(FROM_APP, app);
+}
+
+/** The way back to the page of the app they came from. */
+export function cameFromApp(): (() => void) | undefined {
+  const app = sessionStorage.getItem(FROM_APP);
+  return canOpenApp(app) ? () => { window.location.href = `${app}://open/settings/plan`; } : undefined;
+}

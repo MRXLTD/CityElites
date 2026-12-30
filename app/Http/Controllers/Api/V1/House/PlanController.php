@@ -12,6 +12,8 @@ use App\Domain\Billing\Plan;
 use App\Domain\Billing\Plans;
 use App\Domain\Billing\Referrals;
 use App\Domain\Billing\Subscription;
+use App\Domain\Identity\WebLinks;
+use App\Domain\Team\Acting;
 use App\Http\Controllers\Api\V1\PlanController as PublicPlanController;
 use App\Http\Controllers\Controller;
 use App\Models\BrandProfile;
@@ -43,6 +45,22 @@ class PlanController extends Controller
     public function show(Request $request): array
     {
         return $this->present($request);
+    }
+
+    /**
+     * Our plan on the website
+     *
+     * For the iPhone app, where nothing is sold: the address of the website's
+     * plan page, already signed in. It works once and for two minutes, so ask
+     * right before opening it. `app_scheme` gives the page a way back to the app.
+     *
+     * @return array{url: string}
+     */
+    public function website(Request $request, WebLinks $links): array
+    {
+        $data = $request->validate(['app_scheme' => ['nullable', 'string', 'max:100']]);
+
+        return ['url' => $links->to(Acting::login($request), '/settings/plan', $data['app_scheme'] ?? null)];
     }
 
     /**

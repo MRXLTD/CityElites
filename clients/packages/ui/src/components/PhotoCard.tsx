@@ -25,15 +25,11 @@ export interface PhotoCardProps {
   label?: string;
   /** What else there is to know, each with its icon (small cards: one line, without). */
   facts?: { icon: IconName; text: string }[];
-  /** A label on the photo, for example "New". */
+  /** A label at the top left of the photo, for example "New"; nobody's photo stands on a card (user decision 2026-12-30). */
   tag?: string;
   tagIcon?: IconName;
   /** Always glass, in the colour of what it says (user decision 2026-12-30). */
   tagState?: StatusTone;
-  /** Whose it is (an Avatar), at the top left; the label moves to the right. */
-  person?: ReactNode;
-  /** The label at the right, also without anybody's photo. */
-  tagRight?: boolean;
   /** A round button of its own at the top right (the heart). */
   corner?: ReactNode;
   /** Greyscale photo, for something the member cannot take up. */
@@ -42,12 +38,12 @@ export interface PhotoCardProps {
   className?: string;
 }
 
-/** Dates, places and rewards on a photo. `line`: one line, what does not fit beside the others is left out; the first ones matter most. */
-export function PhotoFacts({ facts, line }: { facts: { icon: IconName; text: string }[]; line?: boolean }) {
+/** Dates, places and rewards on a photo. `wide`: from tablets up only. `line`: one line, what does not fit beside the others is left out; the first ones matter most. */
+export function PhotoFacts({ facts, line }: { facts: { icon: IconName; text: string; wide?: boolean }[]; line?: boolean }) {
   return (
     <span className={cx('flex flex-wrap gap-x-4 text-sm', line ? 'h-5 overflow-hidden' : 'gap-y-1')}>
       {facts.map((f) => (
-        <span key={f.icon} className="flex min-w-0 items-center gap-1.5">
+        <span key={f.icon} className={cx('min-w-0 items-center gap-1.5', f.wide ? 'hidden md:flex' : 'flex')}>
           <Icon name={f.icon} size="sm" />
           <span className="truncate">{f.text}</span>
         </span>
@@ -74,11 +70,11 @@ function Previews({ photos, small, muted }: { photos: string[]; small: boolean; 
  * The whole card opens it; the title is the button keyboards and screen readers use,
  * as the heart is a button of its own.
  */
-export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, title, label, facts = [], tag, tagIcon, tagState = 'accent', person, tagRight = !!person, corner, muted, onClick, className }: PhotoCardProps) {
+export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, title, label, facts = [], tag, tagIcon, tagState = 'accent', corner, muted, onClick, className }: PhotoCardProps) {
   const small = shape === 'small';
   const photos = images?.length ? images : src ? [src] : [];
   const previews = <Previews photos={photos.slice(1)} small={small} muted={muted} />;
-  const name = cx('block w-full text-left font-display tracking-tight line-clamp-2', small ? 'ch-card-title' : 'text-xl leading-tight text-on-photo');
+  const name = cx('w-full text-left font-display tracking-tight line-clamp-2', small ? 'ch-card-title' : 'text-xl leading-tight text-on-photo');
   const heading = onClick ? (
     <button
       type="button"
@@ -109,14 +105,12 @@ export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, t
           <span aria-hidden="true" className="ch-head absolute inset-x-0 top-1/4 text-center font-display text-6xl text-fg-subtle">{initials(initialsOf)}</span>
         ) : null}
         {small ? null : <span aria-hidden="true" className="ch-card-shade pointer-events-none absolute inset-0" />}
-        {person ? <span className={cx('pointer-events-none absolute flex', small ? 'left-2.5 top-2.5' : 'left-4 top-3')}>{person}</span> : null}
         {tag ? (
           <span
             className={cx(
               'ch-photo-tag ch-caps pointer-events-none absolute flex items-center gap-1.5 rounded-pill text-2xs',
               // Tighter on a narrow card: its longest words stand beside the heart.
-              small ? 'ch-caps-tight top-2.5 px-2 py-0.5' : 'top-3 px-2.5 py-1',
-              tagRight ? (small ? 'right-2.5' : 'right-4') : small ? 'left-2.5' : 'left-4',
+              small ? 'ch-caps-tight top-2.5 left-2.5 px-2 py-0.5' : 'top-3 left-4 px-2.5 py-1',
               glassTones[tagState],
             )}
           >

@@ -1,6 +1,7 @@
 import { t, type MessageKey } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, MessageField, Pill, Sheet, Skeleton, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useIncomingChime } from '../chime';
 import { errorMessage } from '../errors';
 import { HeldAttachment } from './HeldAttachment';
 import { useStaysAtEnd } from './useStaysAtEnd';
@@ -129,6 +130,7 @@ export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage;
 
 export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlocked, onOpenOther }: { code: string; onBack: () => void; onOpenBooking: () => void; onOpenProfile?: (username: string) => void; onBlocked: () => void; /** Another booking with them, to cancel before blocking. */ onOpenOther: (code: string) => void }) {
   const { meta, messages, error, send, unsend, edit, older, hasOlder } = useThread(code);
+  useIncomingChime(code, meta ? messages : undefined);
   const toast = useToast();
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);

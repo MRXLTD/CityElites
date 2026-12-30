@@ -22,6 +22,9 @@ export const slotTime = (s: SlotTime): string => (!s.any_time ? time.format(new 
 /** "05.12.2026 · 19:30", or "05.12.2026 · Any time" when the date has no time of day. */
 export const formatSlot = (iso: string, anyTime?: boolean): string => slotLine({ starts_at: iso, any_time: anyTime });
 
+/** "Rooftop 22 · Review": whose it is and what kind, above the title on its photo. */
+export const whoseLine = (who: string | null | undefined, type?: string | null): string => [who, type ? t(`editor.types.${type}` as MessageKey) : null].filter(Boolean).join(' · ');
+
 /** The same with the hours of an any-time date. */
 export const slotLine = (s: SlotTime): string => `${formatDay(s.starts_at, s.any_time)} · ${slotTime(s)}`;
 

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
 import { audienceLine, formatDay } from '../format';
-import { PhotoCardTop, usePhotoTop } from '../photo/PhotoTop';
+import { PhotoCardTop, usePhotoTop, type PhotoTopProps } from '../photo/PhotoTop';
 
 /**
  * A past collaboration as everybody may see it, guests too (user decision 2026-12-30,
@@ -17,7 +17,7 @@ export function PastCollaborationScreen({ code, onBack, onProfile, onInvitations
   const phone = usePhone();
   const wide = useWide();
   const c = query.data;
-  const top = { images: c?.images ?? [], title: c?.title ?? '', detail: c ? [c.date ? formatDay(c.date) : null, c.brand.city].filter(Boolean).join(' · ') : null };
+  const top: PhotoTopProps = { eyebrow: c?.brand.name, facts: c ? [...(c.date ? [{ icon: 'calendar' as const, text: formatDay(c.date) }] : []), ...(c.brand.city ? [{ icon: 'pin' as const, text: c.brand.city }] : [])] : [], images: c?.images ?? [], title: c?.title ?? '', detail: c ? [c.date ? formatDay(c.date) : null, c.brand.city].filter(Boolean).join(' · ') : null };
   const { photo, hero } = usePhotoTop(top);
   if (query.isError) return (
     <div className="mx-auto max-w-6xl pb-10">

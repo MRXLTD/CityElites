@@ -99,7 +99,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
     <div className="bg-backdrop min-h-dvh">
       {/* Tablet rail */}
       <aside className="glass glass-bar tap fixed inset-y-0 left-0 z-30 hidden w-24 flex-col items-center gap-2 border-r border-border pt-safe md:flex lg:hidden">
-        <a href="/" onClick={go('/')} className="mb-4 mt-5 outline-focus focus-visible:outline-2">
+        <a href="/" onClick={go('/')} className="ch-menu-logo mb-4 mt-5 outline-focus focus-visible:outline-2">
           {brandMark}
         </a>
         {action ? (
@@ -141,7 +141,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
 
       {/* Desktop sidebar */}
       <aside className="glass glass-bar tap fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-4 pb-4 pt-safe lg:flex">
-        <a href="/" onClick={go('/')} className="mx-3 mb-6 mt-7 outline-focus focus-visible:outline-2">
+        <a href="/" onClick={go('/')} className="ch-menu-logo mx-3 mb-6 mt-7 outline-focus focus-visible:outline-2">
           {brand}
         </a>
         {action ? (

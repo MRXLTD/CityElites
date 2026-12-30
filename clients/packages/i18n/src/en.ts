@@ -1256,6 +1256,7 @@ export const en = {
   /** Settings → Your plan. */
   plan: {
     title: 'Your plan',
+    backToApp: 'Back to the app',
     see: 'See plans',
     all: 'Plans',
     nothing: 'You pay nothing, for as long as you like.',

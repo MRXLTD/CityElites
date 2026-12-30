@@ -205,6 +205,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::delete('team/{seat}', [House\TeamController::class, 'destroy'])->middleware('manager')->name('api.v1.house.team.destroy');
         Route::post('team/{seat}/owner', [House\TeamController::class, 'handOver'])->middleware('throttle:5,1')->name('api.v1.house.team.owner');
         Route::get('plan', [House\PlanController::class, 'show'])->middleware('manager')->name('api.v1.house.plan.show');
+        Route::post('plan/website', [House\PlanController::class, 'website'])->middleware('throttle:20,1')->middleware('manager')->name('api.v1.house.plan.website');
         Route::post('plan/checkout', [House\PlanController::class, 'checkout'])->middleware('throttle:20,1')->middleware('manager')->name('api.v1.house.plan.checkout');
         Route::post('plan/refresh', [House\PlanController::class, 'refresh'])->middleware('throttle:20,1')->middleware('manager')->name('api.v1.house.plan.refresh');
         Route::post('plan/change', [House\PlanController::class, 'change'])->middleware('throttle:20,1')->middleware('manager')->name('api.v1.house.plan.change');

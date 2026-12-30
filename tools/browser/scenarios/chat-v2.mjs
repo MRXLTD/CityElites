@@ -39,10 +39,14 @@ export default async function ({ as, shot, step, expect, args }) {
     await brand.getByText('Sunday Brunch Club').first().click();
     await brand.getByText('Is a table by the window possible?').waitFor();
 
-    step('brand replies and it arrives live for the creator');
+    step('brand replies and it arrives live for the creator, with its sound');
+    let chimes = 0;
+    mia.on('request', (r) => { if (r.url().includes('chime-conversation')) chimes++; });
     await brand.getByLabel('Write a message').fill('Of course, we will reserve it.');
     await brand.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('we will reserve it').waitFor({ timeout: 25000 });
+    await mia.waitForTimeout(500);
+    expect(chimes === 1, `one sound while the conversation is open (${chimes})`);
     await shot(mia, 'chat-4-live-reply');
     await shot(brand, 'chat-5-brand-thread');
 

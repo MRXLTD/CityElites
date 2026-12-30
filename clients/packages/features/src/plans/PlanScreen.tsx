@@ -37,7 +37,7 @@ function standsAt(d: HousePlan): string {
  * on the payment provider's pages; `paid` and `changed` say that they come back
  * from one.
  */
-export function PlanScreen({ onBack, paid, changed, onReturned }: { onBack: () => void; paid?: string; changed?: boolean; onReturned: () => void }) {
+export function PlanScreen({ onBack, paid, changed, onReturned, onApp }: { /** Opened from the iPhone app: back there. */ onApp?: () => void; onBack: () => void; paid?: string; changed?: boolean; onReturned: () => void }) {
   const me = useMe();
   const plan = useHousePlan();
   const refresh = useRefreshPlan();
@@ -60,6 +60,7 @@ export function PlanScreen({ onBack, paid, changed, onReturned }: { onBack: () =
       <div className="flex flex-col gap-8 px-5 md:px-8">
         {plan.isPending || refresh.isPending ? <><SkeletonRows count={1} title /><SkeletonRows count={5} title /></> : null}
         {plan.isError ? <Banner>{errorMessage(plan.error)}</Banner> : null}
+        {onApp ? <Button size="lg" variant="secondary" arrow={false} onClick={onApp}>{t('plan.backToApp')}</Button> : null}
         {plan.data && !refresh.isPending ? <Ours d={plan.data} /> : null}
       </div>
     </div>

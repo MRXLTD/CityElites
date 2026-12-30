@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, HeaderGlass, Icon, MessageField, Sheet, cx, useToast, SkeletonBubbles } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useIncomingChime } from '../chime';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { HeldAttachment } from '../inbox/HeldAttachment';
@@ -17,6 +18,7 @@ import { useCloseTicket, useSupportReply, useSupportThread } from './queries';
  */
 export function SupportThreadScreen({ code, onBack }: { code: string; onBack: () => void }) {
   const query = useSupportThread(code);
+  useIncomingChime(code, query.data?.messages);
   const reply = useSupportReply(code);
   const close = useCloseTicket(code);
   const toast = useToast();

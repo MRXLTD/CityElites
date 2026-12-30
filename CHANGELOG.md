@@ -13,6 +13,11 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## On the website since 0.19.1
 
+- An opened invitation or booking says more on its photo: whose it is and what kind, the place, what one receives, with the status at the top left. On phones the date is in its own tile right below. Several photos have their strip of small ones at the right, halfway up, on every one of these pages.
+- From the iPhone app a brand can open its plan on the website, already signed in, and go back to the app from there.
+- Cards of bookings look like all others: the status at the top left, no photo of the other side.
+- The conversation sound also plays while a conversation is open and the other side writes.
+- In light mode the crown in the menu is black on tablets and computers. An account that is not counted yet shows its icon alone.
 - Plans can be paid by the year, for less: a switch between Monthly and Yearly beside Euro and British Pound. The admin sets for each plan what a year saves: a percentage, an amount in both currencies, or free months. The saving stands beside the price, with what it comes to a month. From months to a year at once, the other way when the paid year is over.
 - A brand can change the address of a location, or remove one that is in use by moving its invitations and bookings to another. Creators who are booked are asked first.
 - Brands without a place of their own can be Remote: they choose the cities they work in and how far around them. Their invitations say Remote and have a filter of their own in Discover, and the creator starts the collaboration with a button in place of the check-in.

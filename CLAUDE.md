@@ -204,7 +204,7 @@ spec is not in the repo: ask the user.
   third: `large` (one in a row on phones: Discover, bookings, a brand's own Invitations; flat, 2:1) and `small` (8:5, words below; two in a row where
   more must fit). **One design however many photos (U, picture F)**: the first fills the card, the others are small round previews on
   glass at the bottom right (two and "+n"; three when there are exactly three), on every card that IS an invitation; bookings, requests and past ones keep the cover alone. A tag stands
-  top left on glass, a heart top right; with the other side's photo (left) the tag moves right. **People are squares of ONE size, City Elites a little larger (U)** (`PortraitCard`).
+  top left on glass, a heart top right; never the other side's photo (U 2026-12-30). **People are squares of ONE size, City Elites a little larger (U)** (`PortraitCard`).
 - **A row of niches is one line that a round button unfolds (U 2026-12-30)** (`FoldChips`). **Fields with a least or most count along below (U)** (`Count`).
   **Several photos are switched by small round photos on glass (U)** (`PhotoDots`), never by thin lines.
 - **What the plan leaves out stays visible, dimmed, and says which plan opens it (U 2026-12-30)** (`UpgradeCard`); on the iPhone "Included in {plan}", no price, no offer.
@@ -411,6 +411,7 @@ spec is not in the repo: ask the user.
 - **A booking's own texts are plain blocks, no accordion; proposing another date, withdrawing and cancelling are buttons, on a desktop in the right column (U 2026-12-30).** Every action the conversation shows (delivering, a new date, changed terms, completing…) leads there, where it is open (`posted`).
 - The name above the title of an opened invitation or booking opens that profile (web `NameLink`), **never on a card, where it would be tapped by mistake** (U 2026-12-30).
 - On a desktop a booking has the other side's card first in the sidebar, and its buttons under the photo, above the brief (U 2026-12-30).
+- **The photo of an opened invitation or booking (U 2026-12-30)** carries the tag at the top left, brand · kind, title and facts (`PhotoTop`, iOS `PhotoPage`); **no dates on phones** (`wide`), their tile stands below; with two photos or more the strip of small ones is at the right, halfway up. A brand's own invitation on phones opens the same way.
 - The booking page looks like the invitation (U): photos, brand, When, Where,
   Guests, Type, actions, brief, What you receive; **no timeline, on either side** (U 2026-12-26; the admin has it).
 
@@ -597,7 +598,7 @@ spec is not in the repo: ask the user.
   (`GET /notifications`, `/notifications`): `waiting` on top, worked out each time from what the member has to answer, then
   `app_notifications` rows (never `message`), created only by `AppNotification::send()`; rows show the
   member's current name and photo (`subject_user_id`), `headline` + `action`. The bell counts new notifications, the
-  Inbox unread messages (`GET /inbox/summary`); two sounds (U 2026-12-30): `chime-conversation` for chats and support, `chime-update` for the rest. iPhone builds before 0.19.0
+  Inbox unread messages (`GET /inbox/summary`); two sounds (U 2026-12-30): `chime-conversation` for chats and support, in an open one too (`chime.ts`, iOS `Chime`), `chime-update` for the rest. iPhone builds before 0.19.0
   (`AppVersion::HAS_BELL`) get the old answers.
 - **A notice that a list is empty stands on the plain background, never on a card (U 2026-12-30)** (Home's large tile stays one).
 - **No list stands straight on the background (U 2026-12-26)**: rows are on a rounded surface, on the
@@ -666,7 +667,7 @@ spec is not in the repo: ask the user.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
   with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed green, delivered
   accent, completed dim white, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
-  photo (`person`); one in a row on phones. Each needs its full name for
+  name; one in a row on phones. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark, red once saved in every theme (U 2026-12-30, token `badge`); on a profile the buttons
   stand in the order Invite, heart, three dots (one's own: Edit, three dots), on both sides (iOS: one toolbar, `moreActions(before:)`);
@@ -699,7 +700,7 @@ spec is not in the repo: ask the user.
   cards like the Club's: a brand's creators, a creator's brands with their stars; hidden while there are none) and
   *About* (`Identity\About` has the catalogue: three answers out of ten questions per type, good to know, free
   text; edited at `/me/about`; visitors see no empty About). The `intro` line (≤100) stands under the handle.
-- **Brands' accounts are counted like creators' (U 2026-12-30)**; the username stands small under every network.
+- **Brands' accounts are counted like creators' (U 2026-12-30)**; one not counted yet shows its icon alone, never the platform's name; the username stands small under every network.
 - `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.

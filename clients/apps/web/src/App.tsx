@@ -2,6 +2,8 @@ import { t, wordmarkParts } from '@collabhub/i18n';
 import {
   BookingScreen,
   OpenScreen,
+  cameFromApp,
+  keepApp,
   PastCollaborationScreen,
   PastScreen,
   CardScreen,
@@ -18,6 +20,7 @@ import {
   useMissing,
   useOnline,
   useUnread,
+  playChime,
   InvitationScreen,
   ActivateScreen,
   JoinScreen,
@@ -225,7 +228,7 @@ function AccountEffects() {
     seen.current = now;
     if (!was || !me.data?.notification_sound_enabled) return;
     const sound = now.messages > was.messages ? 'conversation' : now.updates > was.updates ? 'update' : null;
-    if (sound) void new Audio(`/gfx/sounds/chime-${sound}.mp3`).play().catch(() => undefined);
+    if (sound) playChime(sound);
   }, [unread.data, me.data?.notification_sound_enabled]);
 
   return null;
@@ -561,7 +564,10 @@ function LoginLink() {
   const navigate = useNavigate();
   const { token = '' } = useParams();
   const [params] = useSearchParams();
-  return <LoginLinkScreen token={token} app={params.get('app')} onDone={() => navigate(takeReturn(), { replace: true })} onLogin={() => navigate('/login', { replace: true })} />;
+  // From the app to one page of ours, already signed in: no question, and a way back there.
+  const to = ownPath(params.get('to'));
+  const app = params.get('app');
+  return <LoginLinkScreen token={token} app={to ? null : app} onDone={() => { if (to && app) keepApp(app); navigate(to ?? takeReturn(), { replace: true }); }} onLogin={() => navigate('/login', { replace: true })} />;
 }
 
 /** "Turn these emails off" at the foot of an email. */
@@ -837,7 +843,7 @@ function PlanRoute() {
   const [params, setParams] = useSearchParams();
   const paid = params.get('paid') ?? '';
   const returned = useCallback(() => setParams({}, { replace: true }), [setParams]);
-  return <PlanScreen onBack={back('/settings', true)} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} />;
+  return <PlanScreen onBack={back('/settings', true)} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} onApp={cameFromApp()} />;
 }
 
 function PrivacyRoute() {

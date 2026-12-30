@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { NichePicker } from '../account/NichePicker';
 import { typeIcons } from '../typeIcons';
 import { errorMessage } from '../errors';
-import { datesLine, shortCount } from '../format';
+import { datesLine, shortCount, whoseLine } from '../format';
 import { PhotoCardTop } from '../photo/PhotoTop';
 import { UpgradeCard } from '../plans/UpgradeCard';
 import { Problem, SeePlans } from '../Problem';
@@ -228,7 +228,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
         {step === STEPS ? (
           <Columns>
             <Column>
-              <PhotoCardTop heading={false} images={photos.map((p) => p.url)} title={title} detail={[gift ? o.gift_by.find((g) => g.by === giftBy)?.label : datesLine(slots.map((s) => ({ starts_at: slotMoment(s).starts_at, any_time: s.any })), true), rewardsLine(promised)].filter(Boolean).join(' · ')} />
+              <PhotoCardTop heading={false} images={photos.map((p) => p.url)} title={title} eyebrow={whoseLine(null, type)} facts={[{ icon: gift ? 'route' : 'calendar', text: (gift ? o.gift_by.find((g) => g.by === giftBy)?.label : datesLine(slots.map((x) => ({ starts_at: slotMoment(x).starts_at, any_time: x.any })))) ?? '' }, { icon: 'gift', text: rewardsLine(promised) }]} />
               {count === undefined ? null : <p className="px-1 text-sm text-fg-muted">{fits(count)}</p>}
             </Column>
             {people.length ? (

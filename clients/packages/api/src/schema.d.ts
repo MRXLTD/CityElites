@@ -2386,6 +2386,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/plan/website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Our plan on the website
+         * @description For the iPhone app, where nothing is sold: the address of the website's
+         *     plan page, already signed in. It works once and for two minutes, so ask
+         *     right before opening it. `app_scheme` gives the page a way back to the app.
+         */
+        post: operations["v1.house.plan.website"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/plan/checkout": {
         parameters: {
             query?: never;
@@ -10288,6 +10310,47 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.house.plan.website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    app_scheme?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.house.plan.checkout": {

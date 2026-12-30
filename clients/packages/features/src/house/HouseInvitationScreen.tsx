@@ -1,10 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Column, Columns, Icon, ListRow, NumberTile, PageHeader, Pill, QuietLink, Sheet, SkeletonDetail, Switch, useToast, usePhone } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, Icon, ListRow, NumberTile, PageHeader, Pill, QuietLink, Sheet, SkeletonDetail, Switch, useToast, usePhone } from '@collabhub/ui';
 import { useState } from 'react';
 import { useCollaborations } from '../bookings/queries';
 import { errorMessage } from '../errors';
-import { slotLine, statusLabel, statusTone } from '../format';
-import { PhotoCardTop } from '../photo/PhotoTop';
+import { datesLine, slotLine, statusLabel, statusTone, whoseLine } from '../format';
+import { rewardsLine } from '../rewards';
+import { PhotoCardTop, usePhotoTop, type PhotoTopProps } from '../photo/PhotoTop';
 import { Problem } from '../Problem';
 import { isTop } from '../standing';
 import { useInvite } from '../profile/queries';
@@ -26,6 +27,15 @@ export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpco
   const phone = usePhone();
   const [more, setMore] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const i = query.data;
+  const top: PhotoTopProps = {
+    images: i?.images.map((x) => x.url) ?? [],
+    eyebrow: whoseLine(null, i?.collaboration_type),
+    title: i?.title ?? '',
+    facts: i ? [{ icon: 'calendar', wide: true, text: datesLine(i.slots) ?? t('invitations.noDates') }, { icon: 'gift', text: rewardsLine(i.rewards) }] : [],
+    tag: i ? <Pill state={i.status !== 'active' ? 'warning' : i.is_live ? 'positive' : 'neutral'}>{t(i.status !== 'active' ? 'invitations.paused' : i.is_live ? 'invitations.open' : 'invitations.ended')}</Pill> : null,
+  };
+  const { photo, hero } = usePhotoTop(top);
 
   if (query.isPending) return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -39,27 +49,26 @@ export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpco
   const coming = upcoming.filter((c) => c.offer.code === code);
 
   return (
-    <div className="mx-auto max-w-6xl pb-10">
+    <div className="relative mx-auto max-w-6xl pb-10">
+      {phone ? photo : null}
       <PageHeader
         eyebrow={t('invitations.eyebrow')}
         title={inv.title}
+        hero={phone ? hero : <span aria-hidden="true" />}
         onBack={onBack}
         backLabel={t('common.back')}
         actions={
           <>
-            <Button size="bar" variant="secondary" onClick={onEdit}>{t('builder.edit')}</Button>
+            {phone ? <BarButton icon="pencil" label={t('builder.edit')} onClick={onEdit} /> : <Button size="bar" variant="secondary" onClick={onEdit}>{t('builder.edit')}</Button>}
             <BarButton icon="more" label={t('report.more')} onClick={() => setMore(true)} />
           </>
         }
       />
-      <Columns layout="aside" gap="close" className="px-5 md:px-8">
+      <Columns layout="aside" gap="close" className="relative px-5 md:px-8">
         <Column>
-          <PhotoCardTop
-            heading={false}
-            images={inv.images.map((i) => i.url)}
-            title={phone ? '' : inv.title}
-            tag={<Pill state={!live ? 'warning' : inv.is_live ? 'positive' : 'neutral'}>{t(!live ? 'invitations.paused' : inv.is_live ? 'invitations.open' : 'invitations.ended')}</Pill>}
-          />
+          {phone ? null : <PhotoCardTop {...top} />}
+          {/* On phones the dates are off the photo (user decision 2026-12-30), and nowhere else on this page. */}
+          {phone ? <FactTile icon="calendar" label={t('bookings.when')} value={datesLine(inv.slots) ?? t('invitations.noDates')} /> : null}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <NumberTile icon="chat" value={inv.counts.requests} label={t('house.requestsTitle')} onClick={onRequests} />
             <NumberTile icon="calendar" value={inv.counts.booked} label={t('editor.booked')} onClick={onUpcoming} />

@@ -6,10 +6,10 @@ import { CreateTile, ReceiveTile, RemoteTile, WhatToShow, WhenTile, WhereTile, r
 import { Problem } from '../Problem';
 import { Similar } from '../discover/Similar';
 import { useInbox } from '../inbox/queries';
-import { PhotoCardTop, usePhotoTop } from '../photo/PhotoTop';
-import { audienceLine, formatDay, formatSlot, isPlatform, platformName, slotLine, statusLabel, statusTone } from '../format';
+import { PhotoCardTop, usePhotoTop, type PhotoTopProps } from '../photo/PhotoTop';
+import { audienceLine, formatDay, formatSlot, isPlatform, platformName, slotLine, statusLabel, statusTone, whoseLine } from '../format';
 import { StandingSeal, isTop } from '../standing';
-import { RewardsList } from '../rewards';
+import { RewardsList, rewardsLine } from '../rewards';
 import { BookingQuestions, RatingCard, RescheduleCard } from './BookingExtras';
 import { CalendarButton } from './CalendarSheet';
 import { DeliverSheet, DeliveryCard } from './Delivery';
@@ -58,8 +58,14 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     if (['confirmed', 'checked_in', 'delivered', 'completed', 'disputed'].includes(next.status)) onConversation?.();
   };
   const images = c?.offer.images.length ? c.offer.images : c?.offer.cover_url ? [c.offer.cover_url] : [];
-  const top = {
+  const top: PhotoTopProps = {
     images,
+    eyebrow: c ? whoseLine(c.brand.name, c.offer.collaboration_type) : null,
+    facts: !c ? [] : [
+      c.gift ? { icon: 'gift', text: c.gift.label } : { icon: 'calendar', wide: true, text: c.slot ? slotLine(c.slot) : t('bookings.tbc') },
+      ...(c.remote ? [{ icon: 'route' as const, text: t('locations.remote') }] : c.location ? [{ icon: 'pin' as const, text: c.location.label }] : []),
+      ...(c.gift ? [] : [{ icon: 'gift' as const, text: rewardsLine(c.offer.rewards) }]),
+    ],
     title: c?.offer.title ?? '',
     detail: !c ? null : c.gift ? c.gift.label : c.slot ? slotLine(c.slot) : t('bookings.tbc'),
     // A small tag, so it has its colour (user decision 2026-12-30).

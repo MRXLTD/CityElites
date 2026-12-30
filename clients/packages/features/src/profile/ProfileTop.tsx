@@ -198,12 +198,12 @@ type Social = { platform: string; username: string; followers: number | null };
 
 /**
  * Their platforms on one line over the whole width (one or two stand together at
- * its beginning), however narrow the page: the icon and its count (rounded, see shortCount); a
- * brand's not counted yet has the platform's name in its place (five of them only the icons). What stands in it decides the size of the letters
+ * its beginning), however narrow the page: the icon and its count (rounded, see shortCount); one
+ * not counted yet is its icon alone, never the platform's name (user decision 2026-12-30). What stands in it decides the size of the letters
  * (`.ch-accounts`; user decisions 2026-12-26).
  */
 function Socials({ socials }: { socials: Social[] }) {
-  const words = (x: Social) => (x.followers !== null ? shortCount(x.followers) : socials.length < 5 ? platformName(x.platform) : '');
+  const words = (x: Social) => (x.followers !== null ? shortCount(x.followers) : '');
   const letters = socials.reduce((n, x) => n + words(x).replace('.', '').length, 0);
   return (
     <div className={cx('ch-accounts mt-3 w-full md:mt-2', socials.length < 3 && 'ch-accounts-near')} style={{ '--ch-accounts-count': socials.length, '--ch-accounts-letters': letters } as React.CSSProperties}>

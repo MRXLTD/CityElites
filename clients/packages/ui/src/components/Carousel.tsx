@@ -55,7 +55,7 @@ export function Carousel({ images, label, photoLabel, muted, className }: Carous
         ))}
       </div>
       {/* The same small round photos as on profiles and bookings, the one way to say which is open (user decision 2026-12-30). */}
-      {photoLabel ? <span className="absolute top-3 right-3"><PhotoDots kind="photos" photos={images} index={index} onIndex={go} photoLabel={photoLabel} /></span> : null}
+      {photoLabel ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center"><PhotoDots kind="photos" photos={images} index={index} onIndex={go} photoLabel={photoLabel} /></span> : null}
     </div>
   );
 }

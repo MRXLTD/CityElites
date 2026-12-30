@@ -1,8 +1,7 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Button, PhotoCard } from '@collabhub/ui';
+import { Button, PhotoCard } from '@collabhub/ui';
 import type { components } from '@collabhub/api';
 import { formatDay, formatSlot, formatTime, statusLabel, statusTone } from '../format';
-import { isTop } from '../standing';
 import { groupBookings } from './groups';
 
 type Booking = components['schemas']['CollaborationResource'];
@@ -28,9 +27,6 @@ export function BookingCards({ items, scope, brand: side, onOpen, onCard, onConv
             ) : null}
             {g.items.map((c) => {
               const brand = c.my_role === 'brand';
-              const other = brand ? c.creator : c.brand;
-              // What is over shows a creator no photo of the host (user decision 2026-12-30).
-              const alone = scope === 'past' && !brand;
               const words = brand ? [c.creator.name, c.offer.title] : [c.offer.title, c.brand.name];
               const line = scope === 'now' ? standsAt(c) : when(c, scope === 'upcoming' && g.title !== undefined);
               const card = (
@@ -40,8 +36,6 @@ export function BookingCards({ items, scope, brand: side, onOpen, onCard, onConv
                   src={c.offer.cover_url}
                   tag={statusLabel(c.status)}
                   tagState={statusTone(c.status)}
-                  tagRight
-                  person={alone ? undefined : <Avatar size="chat" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
                   title={words[0] ?? ''}
                   label={[...words, line?.text, statusLabel(c.status)].filter(Boolean).join(', ')}
                   facts={line ? [line] : []}
