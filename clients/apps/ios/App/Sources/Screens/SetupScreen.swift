@@ -165,7 +165,7 @@ struct SetupScreen: View {
 
 /// The foot of every step: what went wrong, what finishing accepts, and the
 /// button. It saves what the step asked for, then says that the step is right.
-private struct NextStep: View {
+private struct SetupFoot: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     let step: SetupStep
@@ -231,7 +231,7 @@ private struct PasswordStep: View {
                 SecureField("", text: $again).textContentType(kind).submitLabel(.done)
             }
             if mismatch { FormMessage("The passwords do not match.") }
-            NextStep(step: .password, last: last, ready: password.count >= 8 && password == again, save: {
+            SetupFoot(step: .password, last: last, ready: password.count >= 8 && password == again, save: {
                 try await AccountAPI.confirmPassword(password, session)
             }, confirms: true)
         }
@@ -370,7 +370,7 @@ private struct PhotoStep: View {
             }
             if let failure { FormMessage(failure) }
             if account.user.isBrand { UsernameField(choice: username) }
-            NextStep(step: .photo, last: last, ready: isReady) {
+            SetupFoot(step: .photo, last: last, ready: isReady) {
                 guard account.user.isBrand, let new = username.change else { return }
                 changed(try await AccountAPI.update(AccountPatch(username: new), session))
             }
@@ -456,7 +456,7 @@ private struct NameStep: View {
             }
             UsernameField(choice: username)
             CityField(city: $city, boxed: true)
-            NextStep(step: .name, last: last, ready: !called.isEmpty && city != nil && username.isReady) {
+            SetupFoot(step: .name, last: last, ready: !called.isEmpty && city != nil && username.isReady) {
                 let nick = knownAs.trimmingCharacters(in: .whitespacesAndNewlines)
                 _ = try await AccountAPI.update(AccountPatch(name: called, knownAs: nick, username: username.change), session)
                 if let city { changed(try await AccountAPI.cities([city.id], session)) }
@@ -486,7 +486,7 @@ private struct SocialsStep: View {
             VStack(spacing: 10) {
                 ForEach(account.platforms, id: \.self) { platform in row(platform) }
             }
-            NextStep(step: .socials, last: last, ready: !account.socialItems(handles).isEmpty) {
+            SetupFoot(step: .socials, last: last, ready: !account.socialItems(handles).isEmpty) {
                 changed(try await AccountAPI.socials(account.socialItems(handles), session))
             }
         }
@@ -523,7 +523,7 @@ private struct BirthdayStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             BirthdayField(day: $day)
-            NextStep(step: .birthday, last: last, ready: day != nil) {
+            SetupFoot(step: .birthday, last: last, ready: day != nil) {
                 guard let day else { return }
                 changed(try await AccountAPI.update(AccountPatch(bornOn: BirthdayField.format.string(from: day)), session))
             }
@@ -546,7 +546,7 @@ private struct PhoneStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             PhoneField(label: "Phone number", phone: $phone, boxed: true)
-            NextStep(step: .phone, last: last, ready: !phone.isEmpty) {
+            SetupFoot(step: .phone, last: last, ready: !phone.isEmpty) {
                 changed(try await AccountAPI.update(AccountPatch(phone: phone), session))
             }
         }
@@ -581,7 +581,7 @@ private struct LocationStep: View {
             }
             results
             if let message = failure ?? search.failure { FormMessage(message) }
-            NextStep(step: .location, last: last, ready: !places.isEmpty && !working)
+            SetupFoot(step: .location, last: last, ready: !places.isEmpty && !working)
         }
         .task { await run { try await HouseAPI.locations(session) } }
         .task(id: search.text) { await search.look(session) }
@@ -660,7 +660,7 @@ private struct ContactStep: View {
                 TextField("", text: $name).textContentType(.name).submitLabel(.done)
             }
             PhoneField(label: "Phone number", phone: $phone, boxed: true)
-            NextStep(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty) {
+            SetupFoot(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty) {
                 changed(try await AccountAPI.update(AccountPatch(contactName: called, contactPhone: phone), session))
             }
         }

@@ -18,7 +18,7 @@ struct AboutData: Decodable, Sendable {
     }
 
     /// 1 is Monday; closed without times.
-    struct Day: Codable, Sendable, Equatable, Identifiable {
+    struct Day: Codable, Sendable, Hashable, Identifiable {
         let day: Int
         var opens: String?
         var closes: String?

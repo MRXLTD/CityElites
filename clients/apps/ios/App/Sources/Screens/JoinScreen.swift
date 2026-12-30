@@ -129,7 +129,7 @@ struct JoinScreen: View {
     private func foot(_ title: String, ready: Bool, _ send: @escaping @MainActor () async throws -> Void) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if let failure { FormMessage(failure) }
-            LegalNote()
+            PrivacyNote()
             Button { Task { await run(send) } } label: {
                 if working { ProgressView().tint(theme.actionFg) } else { Text(title) }
             }
@@ -435,7 +435,7 @@ struct BirthdayField: View {
 }
 
 /// Below a form that takes somebody's details.
-private struct LegalNote: View {
+private struct PrivacyNote: View {
     @Environment(\.theme) private var theme
 
     var body: some View {

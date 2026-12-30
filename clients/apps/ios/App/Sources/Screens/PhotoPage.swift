@@ -212,7 +212,7 @@ enum AgreedFacts {
         return Fact(label, systemImage: "camera", value: summary ?? (type == "advertisement" ? "An advertisement" : "An honest review"), detail: due ?? InvitationText.deadline(days))
     }
 
-    static let remote = Fact("Where", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: "Remote", detail: "Nobody has to travel")
+    static var remote: Fact { Fact("Where", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: "Remote", detail: "Nobody has to travel") }
 
     static func place(_ label: String, lat: Double?, lng: Double?, address: String) -> Fact {
         Fact("Where", systemImage: "mappin.and.ellipse", value: label, action: AnyView(Directions(lat: lat, lng: lng, address: address)))
