@@ -59,7 +59,7 @@ import {
   useChooseBrand,
   useRefused,
 } from '@collabhub/features';
-import { OfflineNote, AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { OfflineNote, AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, usePhone, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, useLayoutEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
@@ -89,11 +89,14 @@ const phoneNav: NavItem[] = ['/', '/bookings', '/discover', '/inbox', '/me'].fla
 const brandNav: NavItem[] = [
   { href: '/', label: t('nav.home'), icon: 'home' },
   { href: '/club', label: t('club.nav'), icon: 'logo' },
-  { href: '/invitations', label: t('house.nav.invitations'), shortLabel: t('house.nav.invitationsShort'), icon: 'star' },
+  { href: '/invitations', label: t('house.nav.invitations'), icon: 'envelope' },
   { href: '/requests', label: t('nav.bookings'), icon: 'calendar' },
   { href: '/inbox', label: t('house.nav.inbox'), icon: 'chat' },
   { href: '/me', label: t('nav.me'), icon: 'user' },
 ];
+
+/** Phones open the Club from its card on Home, as the iPhone does (user decision 2026-12-30). */
+const brandPhoneNav = brandNav.filter((i) => i.href !== '/club');
 
 const secondary: NavItem[] = [
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
@@ -394,9 +397,9 @@ function menuPlace(path: string, mine: string, isBrand: boolean): [side: string,
   if (first === '/scan' || first === '/card') return ['', ''];
   if (first === '/notifications') return ['/', '/'];
   if (first === '/bookings' || first === '/requests') return isBrand ? ['/requests', '/requests'] : ['/bookings', '/bookings'];
-  if ((isBrand ? brandNav : nav).some((n) => n.href === first)) return [first, first];
-  // Someone else's profile: a brand meets creators in the Club, a creator finds brands in Discover.
-  return isBrand ? ['/club', '/club'] : ['/discover', '/discover'];
+  // Someone else's profile: a brand meets creators in the Club (on phones it is opened from Home), a creator finds brands in Discover.
+  if (isBrand && !brandPhoneNav.some((n) => n.href === first)) return ['/club', '/'];
+  return (isBrand ? brandPhoneNav : nav).some((n) => n.href === first) ? [first, first] : ['/discover', '/discover'];
 }
 
 function Shell() {
@@ -435,7 +438,7 @@ function Shell() {
   return (
     <AppShell
       items={(isBrand ? brandNav : nav).map(live)}
-      tabs={(isBrand ? brandNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings', badge: elsewhere || answered } : n))}
+      tabs={(isBrand ? brandPhoneNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings', badge: elsewhere || answered } : n))}
       secondaryItems={secondary.map((n) => ({ ...n, badge: answered }))}
       current={current}
       currentTab={currentTab}
@@ -755,6 +758,13 @@ function LeaveRoute() {
   return <LeaveScreen onBack={back('/me/account', true)} onLeft={() => navigate(qc.getQueryData(['me']) ? '/' : '/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />;
 }
 
+/** In the menu from tablets up; on phones it is opened from Home and leads back there. */
+function ClubRoute() {
+  const navigate = useNavigate();
+  const back = useBack()('/', true);
+  return <ClubScreen onOpen={(u) => navigate(`/${u}`)} onBack={usePhone() ? back : undefined} />;
+}
+
 function LocationsRoute() {
   return <LocationsScreen onBack={useBack()('/settings', true)} />;
 }
@@ -840,7 +850,7 @@ export function App() {
           <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} actions={<span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span>} />} creator={<Navigate to="/bookings" replace />} />} />
           <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
           <Route path="scan" element={<Role brand={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} creator={<Navigate to="/" replace />} />} />
-          <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
+          <Route path="club" element={<Role brand={<ClubRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={back('/')} />} />} />
           <Route path="house" element={<MeRoute />} />
           <Route path="house/locations" element={<Role brand={<LocationsRoute />} creator={<Navigate to="/settings" replace />} />} />

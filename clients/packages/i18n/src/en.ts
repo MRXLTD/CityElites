@@ -695,7 +695,7 @@ export const en = {
   pass: {
   },
   house: {
-    nav: { invitations: 'Invitations', invitationsShort: 'Invites', inbox: 'Inbox' },
+    nav: { invitations: 'Invitations', inbox: 'Inbox' },
     scan: 'Scan',
     deskGreeting: '{name}',
     deskSubtitle: 'Your brand today',

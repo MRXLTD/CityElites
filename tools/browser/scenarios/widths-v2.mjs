@@ -2,6 +2,9 @@
 // the outermost things on it start and end at the same places, the first line stands 48px from
 // the top (with a Back link: right below it), a caption above the title, so all titles line up too.
 // On phones titles are in the bar: only the sides count.
+/** Every tab of a phone's menu is as wide as the others, and its word stays inside (user decision 2026-12-30). */
+const TABS = () => [...document.querySelectorAll('.ch-tabs > a')].map((a) => { const word = a.querySelector('.ch-tabs-label'); return { word: word.textContent, tab: a.getBoundingClientRect().width, cut: word.scrollWidth > word.clientWidth, size: getComputedStyle(word).fontSize }; });
+
 export default async function ({ as, go, step, expect }) {
     const mia = await as('influencer');
     const brand = await as('brand');
@@ -62,7 +65,13 @@ export default async function ({ as, go, step, expect }) {
     const off = seen.filter((s) => (s.width > Math.min(400, width * 0.8) || s.path === '/discover') && Math.abs(s.left - left) > 2);
     expect(off.length === 0, `pages that do not start at ${left}: ${off.map((s) => `${s.path} (${s.left})`).join(', ')}`);
     // On phones Discover's niches run off the side, to be swiped.
-    if (width < 768) return;
+    if (width < 768) {
+        for (const page of [mia, brand]) {
+            const tabs = await page.evaluate(TABS);
+            expect(tabs.length === 5 && Math.max(...tabs.map((x) => x.tab)) - Math.min(...tabs.map((x) => x.tab)) < 1 && !tabs.some((x) => x.cut), `five tabs of one width, no word cut (${JSON.stringify(tabs)})`);
+        }
+        return;
+    }
     const discover = seen.find((s) => s.path === '/discover');
     expect(Math.abs(discover.right - right) <= 2, `Discover ends at ${right} like the others, not at ${discover.right}`);
     // Tablets have Discover's map above its title, and a profile's name keeps clear of its buttons (16px lower, below 1280).

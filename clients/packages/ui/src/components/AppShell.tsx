@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { cx } from '../cx';
 import { Icon, type IconProps } from './Icon';
 import { QuietLink } from './QuietLink';
@@ -6,8 +6,6 @@ import { QuietLink } from './QuietLink';
 export interface NavItem {
   href: string;
   label: string;
-  /** A shorter label for the phone tab bar, where six tabs share the width. */
-  shortLabel?: string;
   icon: IconProps['name'];
   /** A number: how many wait there, in a red bubble. `true`: a small dot for something new. */
   badge?: boolean | number;
@@ -124,10 +122,9 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
                 aria-description={typeof it.badge === 'number' && it.badge > 0 ? String(it.badge) : undefined}
-                aria-label={it.shortLabel ? it.label : undefined}
                 // The whole item carries the active highlight, icon and label together.
                 className={cx(
-                  'ch-caps flex w-20 flex-col items-center gap-1 rounded-lg py-2 text-2xs outline-focus transition-colors transition-base focus-visible:outline-2',
+                  'ch-caps flex w-20 flex-col items-center gap-1 rounded-lg py-2 text-3xs tracking-normal outline-focus transition-colors transition-base focus-visible:outline-2',
                   active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted hover:bg-surface-raised',
                 )}
               >
@@ -135,7 +132,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                   <Icon name={it.icon} />
                   {mark(it.badge)}
                 </span>
-                <span>{it.shortLabel ?? it.label}</span>
+                <span>{it.label}</span>
               </a>
             );
           })}
@@ -213,8 +210,12 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
       {/* Phone tab bar */}
       {footer ? <div className="fixed inset-x-0 bottom-0 z-20 pb-safe md:left-24 lg:left-64">{footer}</div> : null}
       <nav aria-label={navLabel} className={cx('tap fixed inset-x-3 z-30 md:hidden', footer ? 'bottom-safe-strip' : 'bottom-safe')}>
-        {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20). */}
-        <div className="glass glass-bar mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
+        {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20).
+            Every tab is as wide as the others; the longest word decides the size of all letters (user decision 2026-12-30). */}
+        <div
+          className="ch-tabs glass glass-bar mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border"
+          style={{ '--ch-tabs-count': tabs.length, '--ch-tabs-letters': Math.max(...tabs.map((i) => i.label.length)) } as CSSProperties}
+        >
           {tabs.map((it) => {
             const active = it.href === currentTab;
             return (
@@ -224,21 +225,18 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
                 aria-description={typeof it.badge === 'number' && it.badge > 0 ? String(it.badge) : undefined}
-                aria-label={it.shortLabel ? it.label : undefined}
                 className={cx(
-                  // Small, untracked labels: a long one ("Requests") stays inside the round highlight.
-                  'ch-caps flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-round text-3xs tracking-normal outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                  // Small, untracked labels: a long one stays inside the round highlight.
+                  'ch-caps flex h-14 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-round tracking-normal outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
                   // The whole tab carries the active highlight, icon and label together.
                   active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
-                  // Six tabs, or a long label among them: it gets a wider tab instead of being cut.
-                  items.length > 5 || items.some((i) => (i.shortLabel ?? i.label).length > 10) ? 'flex-auto' : 'flex-1',
                 )}
               >
                 <span className="relative flex size-7 items-center justify-center">
                   <Icon name={it.icon} />
                   {mark(it.badge)}
                 </span>
-                <span className="max-w-full truncate px-0.5">{it.shortLabel ?? it.label}</span>
+                <span className="ch-tabs-label max-w-full truncate">{it.label}</span>
               </a>
             );
           })}

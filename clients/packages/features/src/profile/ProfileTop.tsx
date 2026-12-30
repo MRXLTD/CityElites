@@ -173,8 +173,8 @@ export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove
       </div>
       <div className="ch-profile-rest min-w-0 md:max-xl:mt-3">
         {p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
-        {/* One row on every screen; beside the menu a line stands above it (user decision 2026-12-26). */}
-        <ul aria-label={t('standing.title')} className="mt-5 flex w-full justify-between gap-3 md:justify-start md:gap-6 md:border-t md:border-border md:pt-5 lg:gap-8 xl:gap-11">
+        {/* One row over the whole width on every screen, as the accounts above it (user decision 2026-12-30); beside the menu a line stands above it (2026-12-26). */}
+        <ul aria-label={t('standing.title')} className="mt-5 flex w-full justify-between gap-3 md:border-t md:border-border md:pt-5">
           {facts.map((x) => (
             <li key={x.label} className={cx('flex min-w-0 flex-col gap-1.5', x.only === 'wide' && 'max-md:hidden')}>
               <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>

@@ -40,6 +40,8 @@ Better
 - "Make main photo" and "Remove photo" also stand there for the main photo.
 - The tabs above lists get a little smaller as a page scrolls, and there is more room below them.
 - Early access says "As an Insider Member, you have special early access to this invitation". "You're eligible" is gone, as it goes without saying.
+- Phone website, for brands: the menu says Invitations, with an envelope, and The Club opens from its card on Home, as in the app.
+- Profiles on tablets and desktops: status, collaborations, replies and audience are spread over the full width.
 - Creators have one city.
 - Website on tablets and desktops: pages in the menu have no Back, and only their tabs stay when you scroll. Pages opened from another one always have Back in the same place. Titles no longer slide sideways.
 - Log out, Leave and other small links stand in the middle, each with a small arrow.

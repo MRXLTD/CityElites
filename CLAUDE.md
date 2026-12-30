@@ -217,8 +217,8 @@ spec is not in the repo: ask the user.
   My Card. **Scan (U 2026-12-25): never floating**; always in the brands' rail and
   sidebar, a tile on Home, on phones in the bar of
   Invitations (right of the plus, U) and Bookings, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
-  sidebar with Settings and the account. The bar and rail use
-  `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
+  sidebar with Settings and the account. Brands: Invitations with
+  an open envelope, as on the iPhone; the Club is in the rail and sidebar only, phones open it from its card on Home, and every tab of the phone's bar is as wide as the others (U 2026-12-30). `menuPlace()` in `App.tsx` decides the
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
   `max-w-7xl`. **Beside the menu every signed-in page begins 48px from the top (U

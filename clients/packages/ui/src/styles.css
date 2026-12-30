@@ -444,6 +444,9 @@
   .ch-times input { width: 4.5rem; flex: none; font-size: 0.875rem; }
   .ch-times input::-webkit-calendar-picker-indicator { display: none; }
 }
+.ch-tabs { container-type: inline-size; }
+/* A capital is about 0.6em wide; at the height of the words the round highlight is 0.8rem narrower than its tab. */
+.ch-tabs-label { line-height: 0.875rem; font-size: min(0.625rem, calc((100cqw / var(--ch-tabs-count) - 0.8rem) / (var(--ch-tabs-letters) * 0.6))); }
 .ch-accounts { container-type: inline-size; }
 .ch-accounts > ul { --ch-accounts-em: calc(var(--ch-accounts-count) * 2.95 + var(--ch-accounts-letters) * 0.6 - 1); display: flex; justify-content: space-between; gap: 1em; white-space: nowrap; font-size: min(1rem, calc(100cqw / var(--ch-accounts-em))); }
 .ch-accounts-near > ul { justify-content: flex-start; gap: 1.75em; }

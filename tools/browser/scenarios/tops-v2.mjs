@@ -89,12 +89,15 @@ export default async function ({ as, go, shot, step, expect }) {
         expect((await shown()) === 0, `${path}: at the top only the large one`);
     }
 
-    step('the Club, without tabs: nothing stays from tablets up');
+    step('the Club: nothing stays from tablets up; phones open it from Home, so its Back stays');
     await go(brand, '/club');
     await longer(brand);
     await to(brand, 300);
     const club = await look(brand);
-    if (phone) expect(club.title.top >= 0, 'a phone keeps its bar');
+    if (phone) {
+        const back = await brand.getByRole('button', { name: 'Back', exact: true }).boundingBox();
+        expect(back && back.y >= 0 && back.y < 60, 'a phone keeps Back in the bar');
+    }
     else expect(!club.title || club.title.bottom < 0, 'the title has gone');
     await shot(brand, 'tops-club');
 

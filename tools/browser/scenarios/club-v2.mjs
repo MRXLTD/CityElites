@@ -1,13 +1,24 @@
 // The Club: a brand meets the members (creators), searches and filters,
 // opens a member's profile and reaches Invite.
 export default async function ({ as, shot, step, expect }) {
-    step('the brand opens the Club tab');
+    step('the brand opens the Club: from the menu, on phones from its card on Home');
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     await shot(brand, 'club-0-desk-tabs');
-    await brand.getByRole('link', { name: 'Club' }).filter({ visible: true }).first().click();
-    await brand.getByRole('heading', { name: 'The Club' }).waitFor();
+    const small = brand.viewportSize().width < 768;
+    const inMenu = brand.getByRole('link', { name: 'Club', exact: true }).filter({ visible: true });
+    expect((await inMenu.count()) === (small ? 0 : 1), 'the Club is in the menu from tablets up only');
+    expect((await brand.getByRole('link', { name: 'Invitations', exact: true }).filter({ visible: true }).count()) >= 1, 'the menu says Invitations');
+    if (small) await brand.getByRole('button', { name: /The Club/ }).click();
+    else await inMenu.click();
+    await brand.getByRole('heading', { name: 'The Club' }).first().waitFor();
+    if (small) {
+        await brand.getByRole('button', { name: 'Back', exact: true }).click();
+        await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
+        await brand.getByRole('button', { name: /The Club/ }).click();
+    }
+    await brand.getByRole('heading', { name: 'The Club' }).first().waitFor();
     const mia = brand.getByRole('button').filter({ hasText: 'Mia Travels' });
     const leo = brand.getByRole('button').filter({ hasText: 'Leo Eats' });
     await mia.waitFor();

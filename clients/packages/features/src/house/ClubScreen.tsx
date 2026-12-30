@@ -93,7 +93,8 @@ function Heading({ id, title, count, crown }: { id: string; title: string; count
  * (standing, "129K"). City Elites stand in a row of their own above everybody
  * else, all of them as large photos (2026-12-26).
  */
-export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
+/** `onBack`: on phones, where it is opened from Home (user decision 2026-12-30). */
+export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => void; onBack?: () => void }) {
   const options = useHouseOptions();
   const go = useGo();
   const [q, setQ] = useState('');
@@ -203,7 +204,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   if (isPlanLimit(club.error)) {
     return (
       <div className="mx-auto max-w-6xl pb-12">
-        <PageHeader eyebrow={t('club.eyebrow')} title={t('club.title')} />
+        <PageHeader eyebrow={t('club.eyebrow')} title={t('club.title')} onBack={onBack} backLabel={t('common.back')} />
         <EmptyState icon="lock" title={t('plan.leftOut')} body={errorMessage(club.error)} action={<Button onClick={() => go('/settings/plan')}>{t('plan.see')}</Button>} />
       </div>
     );
@@ -214,6 +215,8 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
       <PageHeader
         eyebrow={t('club.eyebrow')}
         title={t('club.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
         actions={
           <span className="md:hidden">
             <BarButton icon="sliders" label={t('club.filters')} badge={filtered} onClick={() => setFiltering(true)} />
