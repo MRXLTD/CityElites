@@ -65,9 +65,9 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
         </div>
         {account.isError ? <Banner>{errorMessage(account.error)}</Banner> : null}
         {account.data && step ? <Step key={step} step={step} account={account.data} last={open.length === 1} /> : <Skeleton className="h-48 rounded-lg" />}
-        <div className="flex gap-6">
-          <QuietLink className="self-start" disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</QuietLink>
-          <QuietLink className="self-start" onClick={() => setWriting(true)}>{t('suspended.support')}</QuietLink>
+        <div className="flex flex-wrap items-center justify-center gap-x-6">
+          <QuietLink disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</QuietLink>
+          <QuietLink onClick={() => setWriting(true)}>{t('suspended.support')}</QuietLink>
           <OtherBrands className={quiet} />
         </div>
       </div>

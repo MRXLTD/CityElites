@@ -138,17 +138,17 @@ struct SetupScreen: View {
         }
     }
 
-    /// Small and quiet, at the foot of every step.
+    /// Small and quiet, in the middle at the foot of every step.
     private var links: some View {
         HStack(spacing: 24) {
-            Button("Log out") { Task { await session.logOut() } }.disabled(session.isWorking)
-            Button("Get support") { help = .write }
+            Button { Task { await session.logOut() } } label: { QuietLabel("Log out") }.disabled(session.isWorking)
+            Button { help = .write } label: { QuietLabel("Get support") }
             ChangeBrand()
         }
         .font(.footnote)
         .foregroundStyle(theme.fgMuted)
         .buttonStyle(.plain)
-        .frame(minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
 
     private func load() async {
