@@ -289,6 +289,7 @@ class MembershipTest extends TestCase
 
     public function test_an_older_brand_request_opens_a_brand_account_without_a_card(): void
     {
+        config(['services.ios.url_schemes' => 'com.example.app']);
         $user = $this->approve($this->brandRequest());
 
         $this->assertSame('brand', $user->account_type);
