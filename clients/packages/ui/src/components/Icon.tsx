@@ -7,10 +7,11 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName | 'logo';
   /** Accessible name. Leave empty for decorative icons. */
   label?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  /** `tile`: large, behind a number on Home. */
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'tile';
 }
 
-const sizes = { xs: 'size-3', sm: 'size-4', md: 'size-5', lg: 'size-6' } as const;
+const sizes = { xs: 'size-3', sm: 'size-4', md: 'size-5', lg: 'size-6', tile: 'size-24' } as const;
 
 export function Icon({ name, label, size = 'md', className, ...rest }: IconProps) {
   if (name === 'logo') {

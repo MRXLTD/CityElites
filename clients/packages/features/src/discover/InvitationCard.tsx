@@ -1,9 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { PhotoCard } from '@collabhub/ui';
-import type { ReactNode } from 'react';
-import { nextDay } from '../format';
+import { PhotoCard, type IconName, type PhotoCardProps } from '@collabhub/ui';
+import { datesLine } from '../format';
+import { SaveButton } from '../house/SaveButton';
 import { rewardsLine } from '../rewards';
-import type { Invitation } from './queries';
+import { useSavedBrands, type Invitation } from './queries';
 
 const WEEK = 7 * 86400_000;
 
@@ -11,36 +11,41 @@ const WEEK = 7 * 86400_000;
 export const isTonight = (inv: Invitation) => inv.slots.some((s) => s.tonight && s.remaining > 0 && new Date(s.starts_at).getTime() > Date.now());
 
 /** One word on the photo: what matters most about it. */
-function tagOf(inv: Invitation, fresh: boolean): string | undefined {
-  if (inv.eligibility && !inv.eligibility.eligible) return t(inv.eligibility.may_request ? 'discover.byRequest' : 'discover.ineligible');
-  if (isTonight(inv)) return t('discover.tonightTag');
-  if (inv.early) return t('discover.earlyTag');
-  if (inv.slots.some((s) => s.instant_book && s.remaining > 0)) return t('discover.instantTag');
-  return fresh && inv.created_at && Date.now() - new Date(inv.created_at).getTime() < WEEK ? t('discover.newBadge') : undefined;
+function tagOf(inv: Invitation): Pick<PhotoCardProps, 'tag' | 'tagIcon' | 'tagTone' | 'tagState'> {
+  if (inv.eligibility && !inv.eligibility.eligible) return inv.eligibility.may_request ? { tag: t('discover.byRequest'), tagState: 'warning' } : { tag: t('discover.ineligible'), tagState: 'negative' };
+  if (isTonight(inv)) return { tag: t('discover.tonightTag') };
+  if (inv.early) return { tag: t('discover.earlyTag') };
+  if (inv.slots.some((s) => s.instant_book && s.remaining > 0)) return { tag: t('discover.instantTag'), tagIcon: 'time', tagTone: 'neutral' };
+  return inv.created_at && Date.now() - new Date(inv.created_at).getTime() < WEEK ? { tag: t('discover.newBadge'), tagTone: 'neutral' } : {};
 }
 
-/** An invitation as a creator meets it: Discover, Home and what else they might like. */
-export function InvitationCard({ inv, onOpen, fresh = false, footer, className }: { inv: Invitation; onOpen: () => void; fresh?: boolean; footer?: ReactNode; className?: string }) {
-  const ineligible = inv.eligibility ? !inv.eligibility.eligible : false;
-  const next = nextDay(inv.slots);
+/** An invitation as a creator meets it: large in Discover, tall on Home and wherever several stand in a row. The heart keeps its brand. */
+export function InvitationCard({ inv, onOpen, shape = 'tall', km, className }: { inv: Invitation; onOpen: () => void; shape?: 'wide' | 'tall'; /** How far away it is. */ km?: number | null; className?: string }) {
+  const saved = useSavedBrands().data;
+  const tall = shape === 'tall';
+  const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
+  const dates = datesLine(inv.slots, tall);
+  const facts: { icon: IconName; text: string }[] = [
+    ...(dates ? [{ icon: 'calendar' as const, text: dates }] : []),
+    ...(tall ? [] : [{ icon: 'gift' as const, text: rewardsLine(inv.rewards) }]),
+    // Only when they are about to be gone.
+    ...(tall || !inv.slots.length || left > 3 ? [] : [{ icon: 'users' as const, text: left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full') }]),
+  ];
+  const { username, name } = inv.brand;
   return (
     <PhotoCard
       className={className}
+      shape={shape}
       images={inv.images}
       src={inv.cover_url}
-      muted={ineligible}
-      tag={tagOf(inv, fresh)}
-      tagTone={ineligible ? 'neutral' : 'accent'}
+      muted={inv.eligibility ? !inv.eligibility.eligible : false}
+      {...tagOf(inv)}
       photoLabel={(n) => t('discover.photoN', { n })}
       title={inv.title}
-      meta={
-        <>
-          <span className="text-accent">{rewardsLine(inv.rewards)}</span>
-          {next ? <span>{next}</span> : null}
-        </>
-      }
-      eyebrow={inv.brand.name}
-      footer={footer}
+      label={[inv.title, name, dates].filter(Boolean).join(', ')}
+      eyebrow={[name, km === undefined || km === null ? null : t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) })].filter(Boolean).join(' · ')}
+      facts={facts}
+      corner={username ? <SaveButton brand username={username} name={name ?? ''} saved={!!saved?.some((b) => b.username === username)} size="photo" /> : undefined}
       onClick={onOpen}
     />
   );

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Card, ClockGlass, Icon, ListRow, PageHeader, type IconName } from '@collabhub/ui';
+import { Avatar, Card, ClockGlass, Icon, ListRow, PageHeader, QuietLink, RedCount, type IconName } from '@collabhub/ui';
 import { useState } from 'react';
 import { useUnread } from '../inbox/queries';
 import { useLogout, useMe } from '../session';
@@ -44,10 +44,11 @@ export function MeScreen({
   const me = useMe();
   const logout = useLogout();
   const [brands, setBrands] = useState(false);
-  const elsewhere = (useUnread().data?.elsewhere ?? 0) > 0;
+  const unread = useUnread().data;
+  const elsewhere = (unread?.elsewhere ?? 0) > 0;
   const brand = me.data?.account_type === 'brand';
   const several = brand && me.data?.several_brands === true;
-  const row = (icon: IconName, title: string, onClick: () => void) => (
+  const row = (icon: IconName, title: string, onClick: () => void, count = 0) => (
     <ListRow
       title={title}
       leading={
@@ -55,7 +56,12 @@ export function MeScreen({
           <Icon name={icon} size="sm" />
         </span>
       }
-      trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />}
+      trailing={
+        <span className="flex items-center gap-3">
+          <RedCount count={count} label={t('support.unread', { count })} />
+          <Icon name="chevron" size="sm" className="text-fg-muted" />
+        </span>
+      }
       onClick={onClick}
     />
   );
@@ -108,17 +114,10 @@ export function MeScreen({
           {row('gear', t('me.settings'), onSettings)}
           {brand ? row('gem', t('plan.title'), onPlan) : null}
           {row('shield', t('me.privacyRow'), onPrivacy)}
-          {row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport)}
+          {row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport, unread?.support)}
         </Card>
         {/* A small link, like "Leave"; from desktop up it sits under the sidebar's account (user decision 2026-12-19). */}
-        <button
-          type="button"
-          onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}
-          disabled={logout.isPending}
-          className="self-start px-1 lg:hidden text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2"
-        >
-          {t('auth.logout')}
-        </button>
+        <QuietLink className="self-center lg:hidden" onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })} disabled={logout.isPending}>{t('auth.logout')}</QuietLink>
       </div>
       {several ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={onBrand} /> : null}
     </div>

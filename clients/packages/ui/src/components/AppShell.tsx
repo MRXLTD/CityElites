@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { cx } from '../cx';
 import { Icon, type IconProps } from './Icon';
+import { QuietLink } from './QuietLink';
 
 export interface NavItem {
   href: string;
@@ -63,7 +64,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
     e.preventDefault();
     onNavigate(href);
   };
-  const dot = <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-round bg-accent ring-2 ring-bg" />;
+  const dot = <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-round bg-badge ring-2 ring-bg" />;
   /** How many wait there, in red (user decision 2026-12-26); a dot where it is no number. */
   const mark = (badge: NavItem['badge']) =>
     typeof badge !== 'number' ? (badge ? dot : null) : badge > 0 ? (
@@ -189,14 +190,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
         ) : null}
         {/* Log out under the account: a plain link, never a pill (user decision 2026-12-23). */}
         {account?.logout ? (
-          <button
-            type="button"
-            onClick={account.logout.onClick}
-            disabled={account.logout.pending}
-            className="mt-2 self-start px-2 py-1 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2"
-          >
-            {account.logout.label}
-          </button>
+          <QuietLink className="mt-1 self-start px-2" onClick={account.logout.onClick} disabled={account.logout.pending}>{account.logout.label}</QuietLink>
         ) : null}
       </aside>
 

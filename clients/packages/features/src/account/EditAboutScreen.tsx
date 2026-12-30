@@ -5,7 +5,9 @@ import { ApiFailure } from '../api';
 import { errorMessage, fieldError } from '../errors';
 import { aboutIcon } from '../profile/about';
 import { useAbout, useSaveAbout, type About } from './aboutQueries';
+import { SaveButton } from './Block';
 import { CountedText } from './CountedText';
+import { useBlock } from './useBlock';
 
 type Day = { day: number; opens: string | null; closes: string | null };
 type Link = { name: string; url: string };
@@ -45,7 +47,7 @@ export function EditAboutScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader eyebrow={t('account.title')} title={t('profile.about')} onBack={onBack} backLabel={t('account.title')} />
+      <PageHeader eyebrow={t('account.title')} title={t('profile.about')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {query.isPending ? <Skeleton className="h-96 rounded-lg" /> : null}
@@ -84,13 +86,24 @@ export function EditAboutScreen({ onBack }: { onBack: () => void }) {
             </Section>
 
             <Section title={t(a.has_hours ? 'profile.moreUs' : 'profile.moreMe')}>
-              <CountedText name="more" label={t('about.more')} hint={t('about.moreHint')} value={a.more ?? ''} max={a.max_more} rows={5} />
+              <MoreForm about={a} />
             </Section>
           </>
         ) : null}
       </div>
       {a ? <EditSheet key={round} about={a} editing={editing} onChange={setEditing} onClose={() => setEditing(null)} /> : null}
     </div>
+  );
+}
+
+function MoreForm({ about }: { about: About }) {
+  const save = useSaveAbout();
+  const block = useBlock({ more: about.more ?? '' }, ({ more }) => save.mutateAsync({ more: more.trim() || null }));
+  return (
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); block.submit(); }}>
+      <CountedText label={t('about.more')} hint={t('about.moreHint')} value={block.draft.more} onChange={(more) => block.set({ more })} max={about.max_more} rows={5} error={block.error ? errorMessage(block.error) : undefined} />
+      <SaveButton block={block} />
+    </form>
   );
 }
 

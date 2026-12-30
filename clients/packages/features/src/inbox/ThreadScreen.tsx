@@ -124,6 +124,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [place, setPlace] = useState<{ lat: number; lng: number } | null>(null);
   const [menu, setMenu] = useState(false);
   const [trust, setTrust] = useState<'more' | 'report' | 'block' | null>(null);
   const [editing, setEditing] = useState<ThreadMessage | null>(null);
@@ -180,6 +181,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
     setBody('');
     setPhoto(null);
     setFile(null);
+    setPlace(null);
     setEditing(null);
     if (photoPicker.current) photoPicker.current.value = '';
     if (camera.current) camera.current.value = '';
@@ -192,16 +194,18 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
     const small = await shrink(picked);
     setPhoto(small);
     setFile(null);
+    setPlace(null);
   };
 
+  const attached = photo ? photo.name : file ? file.name : place ? t('inbox.sharedLocation') : null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (editing) {
       if (body.trim()) edit.mutate({ id: editing.id, body: body.trim() }, { onSuccess: reset, onError: (er) => toast.show(errorMessage(er), 'error') });
       return;
     }
-    if (!body.trim() && !photo && !file) return;
-    send.mutate({ body, photo, file }, { onSuccess: reset });
+    if (!body.trim() && !attached) return;
+    send.mutate({ body, photo, file, location: place ?? undefined }, { onSuccess: reset });
   };
 
   const shareLocation = () => {
@@ -209,13 +213,17 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
     if (!('geolocation' in navigator)) return toast.show(t('inbox.locationFailed'), 'error');
     toast.show(t('inbox.locating'), 'info');
     navigator.geolocation.getCurrentPosition(
-      (p) => send.mutate({ body: '', location: { lat: p.coords.latitude, lng: p.coords.longitude } }),
+      (p) => {
+        // Held like every attachment, until it is sent (user decision 2026-12-30).
+        setPhoto(null);
+        setFile(null);
+        setPlace({ lat: p.coords.latitude, lng: p.coords.longitude });
+      },
       () => toast.show(t('inbox.locationFailed'), 'error'),
       { timeout: 10000 },
     );
   };
 
-  const attached = photo ?? file;
 
   return (
     // Full width (the bar and the scroll area reach the edges), content kept to the column;
@@ -309,8 +317,8 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
         ) : null}
         {attached && !editing ? (
           <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-2 text-sm ring-1 ring-border">
-            <span className="min-w-0 truncate">{t('inbox.attached')}: {attached.name}</span>
-            <button type="button" onClick={() => { setPhoto(null); setFile(null); }} aria-label={t('inbox.removeAttachment')} className="text-fg-muted outline-focus focus-visible:outline-2">
+            <span className="min-w-0 truncate">{t('inbox.attached')}: {attached}</span>
+            <button type="button" onClick={() => { setPhoto(null); setFile(null); setPlace(null); }} aria-label={t('inbox.removeAttachment')} className="text-fg-muted outline-focus focus-visible:outline-2">
               <Icon name="close" size="sm" />
             </button>
           </div>
@@ -322,7 +330,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
           <form onSubmit={submit} className="glass flex items-end gap-2 rounded-xl p-1.5 shadow-md ring-1 ring-border">
             <input ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('inbox.attachPhoto')} onChange={(e) => void attach(e.target.files?.[0])} />
             <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={t('inbox.attachCamera')} onChange={(e) => void attach(e.target.files?.[0])} />
-            <input ref={filePicker} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" className="sr-only" aria-label={t('inbox.attachFile')} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhoto(null); }} />
+            <input ref={filePicker} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" className="sr-only" aria-label={t('inbox.attachFile')} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhoto(null); setPlace(null); }} />
             {!editing ? (
               <button
                 type="button"

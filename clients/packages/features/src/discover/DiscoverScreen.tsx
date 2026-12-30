@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, ClockGlass, EmptyState, MapView, PortraitCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, ChipSelect, EmptyState, FilterChips, MapView, PortraitCard, Skeleton, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm } from '../format';
@@ -16,8 +16,8 @@ type Located = 'asking' | 'device' | 'home' | 'none';
 
 /**
  * Discover, as in the original app: a map of every brand location, then
- * Sort (near me / newest / oldest), Show (eligible first and default / all /
- * those of the brands one has saved, with the brands above) and the content niche. Phones and tablets keep the map pinned at the top while
+ * two rows of pills: the order (near me / newest / oldest) and what to show (for
+ * me first and by default / all / those of the brands one has saved, with the brands above); then the niches, one's own under For you, every one under All. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in
  * on the way up); desktop splits the list and a sticky map side by side.
  */
@@ -29,6 +29,8 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const [niche, setNiche] = useState<string | null>(null);
   const [where, setWhere] = useState<Where>(null);
   const [located, setLocated] = useState<Located>('asking');
+  /** The button was tapped: the map goes to where they are. */
+  const [focus, setFocus] = useState<{ lat: number; lng: number } | null>(null);
   const mapBox = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
@@ -39,10 +41,12 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
   const all = useMemo(() => query.data?.data ?? [], [query.data]);
   const home = me.data?.home ?? null;
 
-  const locate = () => {
+  const locate = (asked = false) => {
+    const show = (at: { lat: number; lng: number }) => (asked ? setFocus({ ...at }) : undefined);
     const fallback = () => {
       if (home) {
         setWhere({ lat: home.lat, lng: home.lng, source: 'home' });
+        show(home);
         setLocated('home');
       } else {
         setWhere(null);
@@ -54,9 +58,10 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
       (p) => {
         setWhere({ lat: p.coords.latitude, lng: p.coords.longitude, source: 'device' });
         setLocated('device');
+        show({ lat: p.coords.latitude, lng: p.coords.longitude });
       },
       fallback,
-      { timeout: 8000, maximumAge: 300_000 },
+      { timeout: 8000, maximumAge: asked ? 0 : 300_000 },
     );
   };
 
@@ -119,6 +124,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
       bleeds
       pins={pins}
       me={where}
+      focus={focus}
       onSelect={(id) => { const hit = items.find(({ inv }) => inv.id === id); if (hit) onOpen(hit.inv.code); }}
       className="size-full"
     />
@@ -134,7 +140,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
           {map}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
             <div className="pointer-events-auto mt-2">
-              <BarButton icon="locate" label={t('discover.locate')} onClick={locate} />
+              <BarButton icon="locate" label={t('discover.locate')} onClick={() => locate(true)} />
             </div>
           </div>
         </div>
@@ -149,53 +155,35 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
             {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
             {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
 
-            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-              <Filter label={t('discover.sortLabel')}>
-                <SegmentedControl
-                  block
-                  label={t('discover.sortLabel')}
-                  value={sort}
-                  onValueChange={setSort}
-                  options={[
-                    { value: 'near', label: t('discover.sortNear') },
-                    { value: 'newest', label: t('discover.sortNewest') },
-                    { value: 'oldest', label: t('discover.sortOldest') },
-                  ]}
-                />
-              </Filter>
-              <Filter label={t('discover.showLabel')}>
-                <SegmentedControl
-                  block
-                  label={t('discover.showLabel')}
-                  value={show}
-                  onValueChange={setShow}
-                  options={[
-                    { value: 'eligible', label: t('discover.showEligible') },
-                    { value: 'all', label: t('discover.showAll') },
-                    { value: 'saved', label: t('discover.showSaved') },
-                  ]}
-                />
-              </Filter>
+            {/* Two rows (user decision 2026-12-30): the order and what to show, then the niches. */}
+            <div className="flex flex-col gap-3">
+              <FilterChips
+                wraps
+                label={t('discover.showLabel')}
+                value={show}
+                onValueChange={setShow}
+                options={[
+                  { value: 'eligible', label: t('discover.showEligible') },
+                  { value: 'all', label: t('discover.showAll') },
+                  { value: 'saved', label: t('discover.showSaved') },
+                ]}
+                before={
+                  <ChipSelect
+                    label={t('discover.sortLabel')}
+                    value={sort}
+                    onValueChange={setSort}
+                    options={[
+                      { value: 'near', label: t('discover.sortNear') },
+                      { value: 'newest', label: t('discover.sortNewest') },
+                      { value: 'oldest', label: t('discover.sortOldest') },
+                    ]}
+                  />
+                }
+              />
+              {niches.length > 0 ? (
+                <FilterChips wraps label={t('discover.nicheLabel')} value={niche ?? ''} onValueChange={(n) => setNiche(n || null)} options={[{ value: '', label: t('discover.allNiches') }, ...niches.map((n) => ({ value: n, label: n }))]} />
+              ) : null}
             </div>
-
-            {niches.length > 0 ? (
-              <div role="group" aria-label={t('discover.nicheLabel')} className="tap -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
-                {[null, ...niches].map((n) => (
-                  <button
-                    key={n ?? 'all'}
-                    type="button"
-                    aria-pressed={niche === n}
-                    onClick={() => setNiche(n)}
-                    className={cx(
-                      'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
-                      niche === n ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
-                    )}
-                  >
-                    {n ?? t('discover.allNiches')}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
 
           {show === 'saved' && saved.data?.length ? (
@@ -212,26 +200,10 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
               {query.isSuccess && items.length === 0 ? <p className="text-sm text-fg-muted">{t('discover.savedQuiet')}</p> : null}
             </section>
           ) : null}
-          <div ref={cards} className="relative grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
-            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
+          <div ref={cards} className="relative grid gap-4 px-5 md:grid-cols-2 md:px-8 lg:px-0">
+            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="ch-card-wide rounded-lg" />) : null}
             {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
-            {items.map(({ inv, km }) => {
-              const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
-              return (
-                <InvitationCard
-                  key={inv.id}
-                  inv={inv}
-                  fresh
-                  footer={
-                    <>
-                      {inv.slots.length ? <span>{left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full')}</span> : null}
-                      {km !== null ? <span className="text-fg">{t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) })}</span> : null}
-                    </>
-                  }
-                  onOpen={() => onOpen(inv.code)}
-                />
-              );
-            })}
+            {items.map(({ inv, km }) => <InvitationCard key={inv.id} shape="wide" inv={inv} km={km} onOpen={() => onOpen(inv.code)} />)}
           </div>
           {show === 'saved' && saved.isError ? <Banner className="mx-5 md:mx-8 lg:mx-0">{errorMessage(saved.error)}</Banner> : null}
           {show === 'saved' && saved.data?.length === 0 ? <EmptyState icon="heart" title={t('discover.savedNoneTitle')} body={t('discover.savedNoneBody')} /> : null}
@@ -278,13 +250,4 @@ function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
       desktop.removeEventListener('change', onScroll);
     };
   }, [map, list, clock]);
-}
-
-function Filter({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="ch-caps px-1 text-2xs text-fg-muted">{label}</span>
-      {children}
-    </div>
-  );
 }

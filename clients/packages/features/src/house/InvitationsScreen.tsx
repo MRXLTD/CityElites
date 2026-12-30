@@ -1,8 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { nextDay, countLine } from '../format';
+import { countLine, datesLine } from '../format';
 import { useHouseInvitations } from './queries';
 
 export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: string) => void; onNew: () => void; onScan: () => void }) {
@@ -40,30 +40,21 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
           />
         }
       />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 px-5 pt-5 md:px-8 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
-        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="aspect-3/4 rounded-lg" />) : null}
-        {query.isError ? <Banner className="sm:col-span-2 xl:col-span-3">{errorMessage(query.error)}</Banner> : null}
+      <div className="grid gap-4 px-5 pt-6 md:grid-cols-2 md:px-8 lg:grid-cols-3">
+        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="ch-card-wide rounded-lg" />) : null}
+        {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (
           <PhotoCard
             key={inv.id}
             src={inv.cover_url}
             images={inv.images.map((p) => p.url)}
             photoLabel={(n) => t('discover.photoN', { n })}
-            tag={inv.status !== 'active' ? t('invitations.paused') : undefined}
-            tagState="warning"
+            {...(inv.status !== 'active' ? { tag: t('invitations.paused'), tagState: 'warning' as const } : inv.counts.requests > 0 ? { tag: countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount') } : {})}
             title={inv.title}
-            meta={
-              <>
-                {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
-                <span>{countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone')}</span>
-              </>
-            }
-            footer={
-              <>
-                <span>{countLine(inv.slots.length, 'invitations.datesCountOne', 'invitations.datesCount')}</span>
-                {inv.counts.requests > 0 ? <Pill tone="accent" className="bg-fg text-bg">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount')}</Pill> : null}
-              </>
-            }
+            facts={[
+              { icon: 'calendar', text: datesLine(inv.slots) ?? t('invitations.noDates') },
+              { icon: 'users', text: countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone') },
+            ]}
             onClick={() => onOpen(inv.code)}
           />
         ))}

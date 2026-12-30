@@ -125,7 +125,7 @@ final class DataExport
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,
             'Plan' => $brand ? $this->plan($brand, $when) : null,
             'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->format('d/m/Y'), 'Amount' => Plan::money($i->total_cents), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
-            'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
+            'Social media profiles' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at),
             ])->all() ?? array_map(fn (array $s) => ['Platform' => $s['platform'], 'Account' => '@'.$s['username']], $brand->socials ?? []),
             'Creators you saved' => $brand ? DB::table('saved_creators')->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn ($s) => ['Creator' => InfluencerProfile::query()->with('user')->find($s->influencer_profile_id)?->user?->displayName(), 'Since' => Carbon::parse($s->created_at)->format('d/m/Y')])->all() : null,

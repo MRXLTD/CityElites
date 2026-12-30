@@ -141,7 +141,7 @@ export function HowItWorksScreen(nav: SiteNav) {
               handle={t('site.how.cardHandle')}
               badge={<span className="ch-caps text-xs font-semibold tracking-widest">{t('tier.member')}</span>}
               facts={[
-                { label: t('card.number'), value: '0000 1111' },
+                { label: t('card.number'), value: '1111 0000' },
                 { label: t('card.since'), value: '26/12/2026' },
               ]}
               code={<QrCode bare level="L" value={`${window.location.origin}/M0000`.toUpperCase()} label={t('card.qrLabel')} className="size-16" />}

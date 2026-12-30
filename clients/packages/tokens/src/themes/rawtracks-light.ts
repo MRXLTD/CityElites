@@ -30,6 +30,7 @@ export const rawtracksLight: Theme = {
     negative: '#c21f3a',
     warning: '#8f5300',
     badge: '#d9202e',
+    switchOn: '#34c759',
     focus: '#5a6100',
     overlay: 'rgba(0,0,0,0.35)',
     scrim: 'rgba(0,0,0,0.7)',

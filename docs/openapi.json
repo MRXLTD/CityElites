@@ -906,7 +906,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -915,11 +918,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -1333,7 +1352,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -1342,11 +1364,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -2003,7 +2041,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -2012,11 +2053,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -2403,7 +2460,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -2412,11 +2472,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -2813,7 +2889,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -2822,11 +2901,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -3211,7 +3306,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -3220,11 +3318,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -3589,7 +3703,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -3598,11 +3715,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -3981,7 +4114,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -3990,11 +4126,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -4454,7 +4606,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -4463,11 +4618,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -4871,7 +5042,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -4880,11 +5054,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -5349,7 +5539,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -5358,11 +5551,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -5877,7 +6086,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -5886,11 +6098,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -6362,7 +6590,10 @@
                                             }
                                         },
                                         "niche_ids": {
-                                            "type": "string"
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "max_niches": {
                                             "type": "integer",
@@ -6371,11 +6602,27 @@
                                         "languages": {
                                             "type": "array",
                                             "description": "Creators: every language to choose from, and those they make content in.",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
                                         },
                                         "language_codes": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "string"
+                                            }
                                         },
                                         "max_languages": {
                                             "type": "integer",
@@ -20823,6 +21070,13 @@
                         "type": "boolean",
                         "description": "Their status shows it to them before everyone else."
                     },
+                    "early_as": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "... and who they are then: \"an Insider Member\", \"a Club Member\", \"an Elite Member\"."
+                    },
                     "deliver_days": {
                         "type": "integer",
                         "description": "Days after the visit to deliver the content."
@@ -21071,6 +21325,7 @@
                     "extra",
                     "opens_at",
                     "early",
+                    "early_as",
                     "deliver_days",
                     "content_reuse",
                     "locations",

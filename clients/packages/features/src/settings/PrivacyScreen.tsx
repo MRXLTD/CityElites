@@ -83,7 +83,7 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader eyebrow={t('privacy.eyebrow')} title={t('privacy.title')} onBack={onBack} backLabel={t('nav.settings')} />
+      <PageHeader eyebrow={t('privacy.eyebrow')} title={t('privacy.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-8 px-5 md:px-8">
         {account.isError ? <Banner>{errorMessage(account.error)}</Banner> : null}
 

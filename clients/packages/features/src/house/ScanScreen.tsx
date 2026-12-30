@@ -135,7 +135,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.title')} subtitle={t('scan.hint')} onBack={onBack} backLabel={t('common.back')} />
+      <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex max-w-xl flex-col gap-5 px-5 md:px-8">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-raised">
           <video ref={video} muted className="size-full object-cover" />

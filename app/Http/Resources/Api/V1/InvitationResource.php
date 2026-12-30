@@ -37,6 +37,8 @@ class InvitationResource extends JsonResource
         $extra = $offer->extra();
         $opens = $inputs && $mine === null ? EarlyAccess::opensAt($offer, $status) : null;
 
+        $early = $inputs !== null && $opens === null && EarlyAccess::opensAt($offer, 'member') !== null;
+
         return [
             'id' => $offer->id,
             'code' => (string) $offer->code,
@@ -74,7 +76,9 @@ class InvitationResource extends JsonResource
             /** Higher statuses see new invitations first: when this one opens to them (null: it is open). */
             'opens_at' => $opens === null ? null : (string) $opens->toIso8601String(),
             /** Their status shows it to them before everyone else. */
-            'early' => (bool) ($inputs !== null && $opens === null && EarlyAccess::opensAt($offer, 'member') !== null),
+            'early' => (bool) $early,
+            /** ... and who they are then: "an Insider Member", "a Club Member", "an Elite Member". */
+            'early_as' => $early ? (string) Reputation::member($status) : null,
             /** Days after the visit to deliver the content. */
             'deliver_days' => (int) $offer->deliver_days,
             /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */

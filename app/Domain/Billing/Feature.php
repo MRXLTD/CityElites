@@ -70,7 +70,7 @@ enum Feature: string
             self::Bookings => $limit === null ? 'As many bookings as you like' : $n('booking a month', 'bookings a month'),
             self::Invites => $limit === null ? 'Invite as many creators as you like' : 'Invite '.$n('creator a month', 'creators a month'),
             self::Locations => $limit === null ? 'All your locations' : $n('location', 'locations'),
-            self::Team => $limit === null ? 'Your whole team' : ($limit === 1 ? 'Just you, without a team' : "A team of {$limit}"),
+            self::Team => $limit === null ? 'Your entire team' : ($limit === 1 ? 'Just you, without a team' : "A team of {$limit}"),
             self::InstantBook => 'Instant Book',
             self::Tonight => 'Places for tonight, told to creators nearby',
             self::Club => 'The Club, with every creator',

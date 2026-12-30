@@ -181,7 +181,7 @@ class UserController extends Controller
         if (! $user->isApproved()) {
             $missing[] = ((int) $user->account_status < 1 ? 'Email not verified and not approved' : 'Not approved').': can sign in, but not use the app.';
         }
-        $steps = ['password' => 'a password', 'photo' => 'a photo', 'name' => 'their name and city', 'socials' => 'a social account', 'birthday' => 'the date of birth', 'phone' => 'a phone number', 'location' => 'a location', 'contact' => 'a contact person'];
+        $steps = ['password' => 'a password', 'photo' => 'a photo', 'name' => 'their name and city', 'socials' => 'a social media profile', 'birthday' => 'the date of birth', 'phone' => 'a phone number', 'location' => 'a location', 'contact' => 'a contact person'];
         if ($open = Setup::open($user)) {
             $missing[] = 'Still setting up the account, so '.($user->account_type === 'brand' ? 'they cannot publish or invite' : 'they cannot ask for a spot').'. To do: '.implode(', ', array_map(fn (string $s) => $steps[$s], $open)).'.';
         }
@@ -687,7 +687,7 @@ class UserController extends Controller
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
 
-        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Social accounts updated.');
+        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Social media profiles updated.');
     }
 
     /** Count every handle of this creator now. */

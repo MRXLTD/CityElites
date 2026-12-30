@@ -529,10 +529,16 @@ class AccountController extends Controller
             'max_cities' => self::MAX_CITIES,
             /** Every niche to choose from, and the ones this member has (a brand may have none). */
             'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->values()->all(),
+            /** @var list<int> */
             'niche_ids' => ($creator ?? $brand)?->niches()->orderBy('id')->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all() ?? [],
             'max_niches' => InfluencerProfile::MAX_NICHES,
-            /** Creators: every language to choose from, and those they make content in. */
+            /**
+             * Creators: every language to choose from, and those they make content in.
+             *
+             * @var list<array{code: string, name: string}>
+             */
             'languages' => $creator ? Languages::choices() : [],
+            /** @var list<string> */
             'language_codes' => Languages::of($creator),
             'max_languages' => Languages::MAX,
             'pending_email' => $login->pending_email ?? null,

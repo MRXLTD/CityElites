@@ -7,7 +7,8 @@ export interface AvatarProps {
   name: string;
   src?: string;
   /** `xl` = the top of a phone's profile without a photo. */
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** `chat`: on a conversation's photo. */
+  size?: 'chat' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** A City Elite member: the logo's crown in a bubble at the top right, everywhere (user decisions 2026-12-23; no ring: 2026-12-24). */
   elite?: boolean;
   className?: string;
@@ -15,6 +16,7 @@ export interface AvatarProps {
 
 /** Always a full circle, in every theme; only the top of a profile on a wide screen is a square (ProfileSquare). */
 const sizes = {
+  chat: 'size-9 text-xs',
   xs: 'size-9 text-xs md:size-12 md:text-sm',
   sm: 'size-12 text-sm',
   md: 'size-16 text-lg',
@@ -22,10 +24,10 @@ const sizes = {
   xl: 'size-28 text-3xl',
 } as const;
 
-const bubbles = { xs: 'size-4 md:size-5', sm: 'size-5', md: 'size-6', lg: 'size-8 md:size-9', xl: 'size-8' } as const;
-const crowns = { xs: 'size-2.5 md:size-3', sm: 'size-3', md: 'size-3.5', lg: 'size-5 md:size-5.5', xl: 'size-5' } as const;
+const bubbles = { chat: 'size-4', xs: 'size-4 md:size-5', sm: 'size-5', md: 'size-6', lg: 'size-8 md:size-9', xl: 'size-8' } as const;
+const crowns = { chat: 'size-2.5', xs: 'size-2.5 md:size-3', sm: 'size-3', md: 'size-3.5', lg: 'size-5 md:size-5.5', xl: 'size-5' } as const;
 /* On the edge of the circle: the larger the photo, the further in from its corner. */
-const corners = { xs: '-right-0.5 -top-0.5', sm: '-right-0.5 -top-0.5', md: '-right-0.5 -top-0.5', lg: 'right-0 top-0 md:right-0.5 md:top-0.5', xl: 'right-0 top-0' } as const;
+const corners = { chat: '-right-0.5 -top-0.5', xs: '-right-0.5 -top-0.5', sm: '-right-0.5 -top-0.5', md: '-right-0.5 -top-0.5', lg: 'right-0 top-0 md:right-0.5 md:top-0.5', xl: 'right-0 top-0' } as const;
 
 export const initials = (name: string) =>
   name

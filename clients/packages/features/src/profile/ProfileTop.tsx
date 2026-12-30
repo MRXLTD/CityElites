@@ -67,9 +67,11 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
  * foot, and beside it the words, both on the same lines above and below; the
  * accounts and the numbers in rows, below both on a tablet, beside the photo on a desktop. Without a photo a phone shows a round one with the initials.
  */
-export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }: {
+export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove, onHand }: {
   p: Profile;
   guest?: boolean;
+  /** "3 locations" opens their list. */
+  onPlaces: () => void;
   /** Tapped: the photo that is open. */
   onPhoto: () => void;
   index: number;
@@ -81,8 +83,7 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
   const brand = p.type === 'brand';
   const top = isTop(p.standing.badge);
   const status = p.standing.label;
-  const cities = p.locations?.cities.length ?? 0;
-  const place = [`@${p.username}`, p.place, p.locations && p.locations.count > Math.max(1, cities) ? countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany') : null];
+  const place = [`@${p.username}`, p.place].filter(Boolean).join(' · ');
   // The count and a reply bound; never a score (a brand's stars excepted, user decision 2026-12-25).
   const facts: { label: string; value: string; only?: 'wide'; seal?: boolean }[] = [
     // On a phone the status stands on the photo. Brands have none while brand statuses are off (user decision 2026-12-23).
@@ -153,7 +154,17 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
         {/* The bar's buttons float at the right: on a wide screen a long name keeps clear of them, on a tablet it begins below. */}
         <h1 data-page-title="" className={cx('max-w-full font-display ch-head leading-none tracking-tight break-words text-fg', !guest && (brand ? 'xl:pr-44' : 'xl:pr-64'), p.name.length > 18 ? 'text-4xl' : 'text-5xl')}>{p.name}</h1>
         {p.real_name ? <p className="mt-1.5 max-w-full text-lg break-words text-fg">{t('profile.realName', { name: p.real_name })}</p> : null}
-        <p className="mt-1.5 max-w-full text-base break-words text-fg-muted">{place.filter(Boolean).join(' · ')}</p>
+        <p className="mt-1.5 max-w-full text-base break-words text-fg-muted">
+          {place}
+          {p.locations && p.locations.count > 1 ? (
+            <>
+              {' · '}
+              <button type="button" aria-haspopup="dialog" onClick={onPlaces} className="tap text-fg underline decoration-border-strong underline-offset-4 outline-focus focus-visible:outline-2">
+                {countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany')}
+              </button>
+            </>
+          ) : null}
+        </p>
         {/* One line of their own (user decision 2026-12-26). */}
         {p.intro ? <p className="mt-3 max-w-2xl text-lg leading-snug break-words text-fg">{p.intro}</p> : null}
         {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}

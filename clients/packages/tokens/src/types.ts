@@ -22,6 +22,7 @@ export const COLOR_KEYS = [
   'negative',
   'warning',
   'badge', // how many wait, on a menu item; its digits are `onPhoto`
+  'switchOn', // a switch that is on: the system's green, never the accent
   'focus', // keyboard focus ring
   'overlay', // behind sheets
   'scrim', // gradient base under text on photos

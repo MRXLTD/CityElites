@@ -36,7 +36,7 @@ final class Setup
         'birthday' => 'Add your date of birth.',
         'phone' => 'Add your phone number.',
         'location' => 'Add your first location.',
-        'contact' => 'Add a contact person and a phone number.',
+        'contact' => 'Add your name and a phone number.',
     ];
 
     /** @return list<string> every step of this kind of member, in order */

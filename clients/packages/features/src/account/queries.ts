@@ -92,6 +92,12 @@ export function useMainPhoto() {
   return useAccountWrite(async (id: number) => unwrap(await api.POST('/account/photos/{photo}/main', { params: { path: { photo: id } } })));
 }
 
+/** The photos in another order; the first one is the main one. */
+export function useOrderPhotos() {
+  const api = useApi();
+  return useAccountWrite(async (ids: number[]) => unwrap(await api.PUT('/account/photos/order', { body: { ids } })));
+}
+
 export function useRemovePhoto() {
   const api = useApi();
   return useAccountWrite(async (id: number) => unwrap(await api.DELETE('/account/photos/{photo}', { params: { path: { photo: id } } })));
@@ -140,6 +146,11 @@ export function useSendConfirmCode(what: 'leave' | 'password') {
 export function useUpdateNiches() {
   const api = useApi();
   return useAccountWrite(async (ids: number[]) => unwrap(await api.PUT('/account/niches', { body: { ids } })));
+}
+
+export function useUpdateLanguages() {
+  const api = useApi();
+  return useAccountWrite(async (codes: string[]) => unwrap(await api.PUT('/account/languages', { body: { codes: codes as never } })));
 }
 
 export function useCitySearch(q: string) {

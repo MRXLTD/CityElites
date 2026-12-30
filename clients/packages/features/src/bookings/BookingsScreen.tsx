@@ -41,16 +41,16 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
           />
         }
       />
-      <div className="px-5 pt-5 md:px-8">
+      <div className="px-5 pt-6 md:px-8">
         {query.isPending ? (
-          <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-3 lg:gap-x-8">
-            {[0, 1].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />)}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {[0, 1].map((i) => <Skeleton key={i} className="ch-card-low rounded-lg" />)}
           </div>
         ) : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {items.length > 0 ? (
-          // Cards with the invitation's photo and the other side on it, as in the original app (user decision 2026-12-25).
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12">
+          // The invitation's photo with everything on it, one in a row on phones (user decision 2026-12-30).
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {items.map((c) => {
               const brand = c.my_role === 'brand';
               const other = brand ? c.creator : c.brand;
@@ -59,13 +59,14 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
               return (
                 <PhotoCard
                   key={c.id}
+                  shape="low"
                   src={c.offer.cover_url}
                   tag={statusLabel(c.status)}
                   tagState={statusTone(c.status)}
-                  person={<Avatar size="xs" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
+                  person={<Avatar size="chat" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
                   title={words[0] ?? ''}
                   label={[...words, when, statusLabel(c.status)].filter(Boolean).join(', ')}
-                  meta={when ? <span>{when}</span> : undefined}
+                  facts={when ? [{ icon: 'calendar', text: when }] : []}
                   eyebrow={words[1] ?? undefined}
                   onClick={() => onOpen(c.code)}
                 />

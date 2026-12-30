@@ -1,16 +1,14 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, CodeInput, DateField, Icon, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
-import { useRef, useState, type FormEvent } from 'react';
-import { HandleRow } from '../account/HandleRow';
+import { useState, type FormEvent } from 'react';
+import { SocialFields, toSocials, type Handles } from '../account/SocialFields';
 import { errorMessage, fieldError } from '../errors';
 import { PLATFORMS } from '../format';
 import { usePriceList } from '../plans/queries';
 import { LegalNote } from '../site/LegalNote';
 import { CityField } from './CityField';
 import { useConfirmBrand, useJoinOptions, useRegisterBrand, useSubmitJoin } from './queries';
-
-type Social = { platform: string; username: string };
 
 /**
  * Joining: two separate pages (user decisions 2026-12-18 and 2026-12-25), no
@@ -44,12 +42,10 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
   const submit = useSubmitJoin();
   const [f, setF] = useState({ name: '', email: '', city: '', born_on: '' });
   // Every platform listed once; empty = not added (user decision 2026-12-18).
-  const [handles, setHandles] = useState<Record<string, string>>({});
-  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [handles, setHandles] = useState<Handles>({});
   const [niches, setNiches] = useState<number[]>([]);
   const platforms = (options.data?.platforms ?? [...PLATFORMS]).map(String);
-  const clean = (v: string) => v.trim().replace(/^@/, '');
-  const socials: Social[] = platforms.filter((p) => clean(handles[p] ?? '') !== '').map((p) => ({ platform: p, username: clean(handles[p] ?? '') }));
+  const socials = toSocials(platforms, handles);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const max = options.data?.max_niches ?? 4;
 
@@ -60,7 +56,7 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
 
   return (
     <form onSubmit={send} className="flex flex-col gap-6">
-      <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
+      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
       <CityField value={f.city} onChange={(city) => setF((x) => ({ ...x, city }))} />
       <DateField label={t('join.birthday')} hint={t('join.birthdayHint')} wrong={t('common.dateWrong')} min="1900-01-02" value={f.born_on} onChange={(born_on) => setF((v) => ({ ...v, born_on }))} error={fieldError(submit.error, 'born_on')} required autoComplete="bday" />
@@ -68,26 +64,7 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>
         <p className="px-1 text-sm text-fg-muted">{t('join.platformsHint')}</p>
-        <ul className="flex flex-col gap-3">
-          {platforms.map((p) => {
-            const value = handles[p] ?? '';
-            const added = clean(value) !== '';
-            return (
-              <li key={p}>
-                <HandleRow
-                  ref={(el) => {
-                    inputs.current[p] = el;
-                  }}
-                  platform={p}
-                  value={value}
-                  added={added}
-                  onChange={(v) => setHandles((h) => ({ ...h, [p]: v }))}
-                  onButton={() => (added ? setHandles((h) => ({ ...h, [p]: '' })) : inputs.current[p]?.focus())}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <SocialFields platforms={platforms} handles={handles} onChange={setHandles} />
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
@@ -184,7 +161,7 @@ function BrandForm({ from, onRegistered }: { from?: string; onRegistered: () => 
     <form onSubmit={send} className="flex flex-col gap-6">
       <BrandStart from={from} />
       <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required autoComplete="organization" />
-      <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
+      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
       {register.isError ? <Banner>{errorMessage(register.error)}</Banner> : null}
       <LegalNote text="join.privacy" />

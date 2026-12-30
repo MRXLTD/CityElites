@@ -3280,6 +3280,8 @@ export interface components {
             opens_at: string | null;
             /** @description Their status shows it to them before everyone else. */
             early: boolean;
+            /** @description ... and who they are then: "an Insider Member", "a Club Member", "an Elite Member". */
+            early_as: string | null;
             /** @description Days after the visit to deliver the content. */
             deliver_days: number;
             /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
@@ -3980,12 +3982,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4097,12 +4102,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4349,12 +4357,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4467,12 +4478,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4587,12 +4601,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4703,12 +4720,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4806,12 +4826,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -4913,12 +4936,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -5061,12 +5087,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -5184,12 +5213,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -5307,12 +5339,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -5486,12 +5521,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;
@@ -5651,12 +5689,15 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
-                        niche_ids: string;
+                        niche_ids: number[];
                         /** @constant */
                         max_niches: 4;
                         /** @description Creators: every language to choose from, and those they make content in. */
-                        languages: unknown[];
-                        language_codes: unknown[];
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        language_codes: string[];
                         /** @constant */
                         max_languages: 8;
                         pending_email: string | null;

@@ -31,7 +31,7 @@ export function LocationsScreen({ onBack }: { onBack: () => void }) {
         {list.data ? (
           <section className="flex flex-col gap-3" aria-labelledby="locations-yours">
             <h2 id="locations-yours" className="ch-caps text-xs text-fg-muted">
-              {t('locations.count', { count: locations.length, max: list.data.max })}
+              {t('locations.yours')}
             </h2>
             <Card tone="list" padding="none">
               {locations.map((l) => {

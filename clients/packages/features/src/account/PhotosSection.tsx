@@ -4,14 +4,16 @@ import { useRef, useState } from 'react';
 import { useApi } from '../api';
 import { errorMessage } from '../errors';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
-import { useAddPhoto, useChangePhoto, useMainPhoto, useRemovePhoto, type useAccount } from './queries';
+import { useReorder } from './useReorder';
+import { useAddPhoto, useChangePhoto, useMainPhoto, useOrderPhotos, useRemovePhoto, type useAccount } from './queries';
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
 
 /**
  * Up to five photos, the main one first (user decisions 2026-12-26). The one
  * that is chosen stands large on a card with itself behind it, blurred and
- * dark; it can be changed, framed again, made the main one or removed. In the
+ * dark; it can be changed, framed again, made the main one or removed; the
+ * small ones are held and dragged into another order (U 2026-12-30). In the
  * first setup (`first`) it begins with an empty place, as rounded as the photos (U).
  */
 export function PhotosSection({ account, first = false }: { account: Account; first?: boolean }) {
@@ -27,10 +29,12 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
   const change = useChangePhoto();
   const main = useMainPhoto();
   const remove = useRemovePhoto();
+  const order = useOrderPhotos();
   const toast = useToast();
   const photo = photos.find((p) => p.id === chosen) ?? photos[0];
-  const busy = add.isPending || change.isPending || main.isPending || remove.isPending || loading;
+  const busy = add.isPending || change.isPending || main.isPending || remove.isPending || order.isPending || loading;
   const failed = (e: unknown) => toast.show(errorMessage(e), 'error');
+  const reorder = useReorder(photos.map((p) => p.id), (ids) => order.mutate(ids, { onError: (e) => { reorder.reset(); failed(e); } }), busy);
 
   const pick = (id: number | null) => {
     forPhoto.current = id;
@@ -91,13 +95,16 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
           )}
           {photo ? (
             <ul className="grid grid-cols-5 gap-2 md:max-w-lg md:gap-3">
-              {photos.map((p, i) => (
-                <li key={p.id}>
+              {photos.map((p, i) => {
+                const { className, ...held } = reorder.bind(p.id, i);
+                return (
+                <li key={p.id} {...held} className={cx('ch-holds', className)}>
                   <button type="button" aria-label={t('profile.photoN', { n: i + 1 })} aria-pressed={p === photo} onClick={() => setChosen(p.id)} className={cx('tap block w-full overflow-hidden rounded-md outline-focus focus-visible:outline-2', p === photo ? 'ring-2 ring-accent' : 'ring-1 ring-border')}>
-                    <img src={p.image_url} alt="" className="aspect-square w-full object-cover" />
+                    <img src={p.image_url} alt="" draggable={false} className="aspect-square w-full object-cover" />
                   </button>
                 </li>
-              ))}
+                );
+              })}
               {photos.length < account.max_photos ? (
                 <li>
                   <button type="button" aria-label={t('account.addPhoto')} disabled={busy} onClick={() => pick(null)} className="tap flex aspect-square w-full items-center justify-center rounded-md border border-dashed border-border-strong text-fg outline-focus focus-visible:outline-2">
@@ -107,16 +114,17 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
               ) : null}
             </ul>
           ) : null}
-          {photo && !photo.main ? (
+          {/* Always there: on the main photo Make main is dim, and the only photo cannot go (user decision 2026-12-30). */}
+          {photo && photos.length > 1 ? (
             <div className="flex flex-wrap gap-3">
-              <Button size="sm" disabled={busy} onClick={() => main.mutate(photo.id, { onError: failed })}>{t('account.makeMain')}</Button>
+              <Button size="sm" disabled={busy || photo.main} onClick={() => main.mutate(photo.id, { onError: failed })}>{t('account.makeMain')}</Button>
               <Button size="sm" variant="secondary" className="glass" disabled={busy} onClick={() => setRemoving(true)}>{t('account.removePhoto')}</Button>
             </div>
           ) : null}
         </div>
       </div>
       )}
-      {first ? null : <p className="px-4 text-xs text-fg-muted">{t('account.photosHint', { max: account.max_photos })}</p>}
+      {first ? null : <p className="px-4 text-xs text-fg-muted">{t(photos.length > 1 ? 'account.photosHintOrder' : 'account.photosHint', { max: account.max_photos })}</p>}
 
       <PhotoPicker
         ref={picker}

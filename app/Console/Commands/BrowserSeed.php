@@ -133,6 +133,15 @@ class BrowserSeed extends Command
             CollaborationEvent::query()->create(['collaboration_id' => $v2->id, 'type' => $type, 'to_status' => $type]);
         }
 
+        // Leo comes in two days: the arrivals on the brand's Home swipe.
+        $soon = OfferSlot::query()->create(['offer_id' => $brunchOffer->id, 'starts_at' => now()->addDays(2)->setTime(11, 0), 'capacity' => 3, 'party_size_max' => 2]);
+        $leoSoon = Collaboration::query()->create([
+            'offer_id' => $brunchOffer->id, 'offer_slot_id' => $soon->id, 'influencer_profile_id' => $leo->id,
+            'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
+            'status' => Status::Confirmed, 'initiated_by' => 'influencer', 'party_size' => 1, 'confirmed_at' => now(),
+        ]);
+        CollaborationEvent::query()->create(['collaboration_id' => $leoSoon->id, 'type' => 'confirmed', 'to_status' => 'confirmed']);
+
         // Weeks ago: Leo has worked with them (a collaborator on their profile), Mia had to cancel.
         $then = OfferSlot::query()->create(['offer_id' => $past->id, 'starts_at' => now()->subDays(20)->setTime(19, 0), 'capacity' => 3, 'party_size_max' => 2]);
         foreach ([[$leo, ['status' => Status::Completed, 'checked_in_at' => now()->subDays(20), 'completed_at' => now()->subDays(18)]], [$mia, ['status' => Status::Cancelled, 'cancelled_at' => now()->subDays(25)]]] as [$creator, $how]) {
@@ -352,10 +361,11 @@ class BrowserSeed extends Command
                 ['key' => 'ideal_evening', 'answer' => 'A market, a slow walk home, and dinner that starts late.'],
                 ['key' => 'wish_list', 'answer' => 'A week with a kitchen, from the boat to the plate.'],
             ],
-            'details' => [['key' => 'languages', 'value' => 'Portuguese, English'], ['key' => 'formats', 'value' => 'Reels, stories, photos'], ['key' => 'travel', 'value' => 'Anywhere in Portugal']],
+            'details' => [['key' => 'formats', 'value' => 'Reels, stories, photos']],
             'links' => [['name' => 'Portfolio', 'url' => 'https://example.com/mia']],
             'more' => 'I film with one camera and natural light, and I send a short plan before every visit.',
         ]);
+        $mia->influencerProfile->forceFill(['languages' => ['pt', 'en']])->save();
         About::save($harbour, [
             'intro' => 'Seafood and natural wine by the river.',
             'answers' => [

@@ -9,6 +9,7 @@ export interface SupportMessage extends ThreadMessage {
 export interface SupportThread {
   code: string;
   subject: string;
+  topic: string | null;
   open: boolean;
   closed_by: 'you' | 'support' | null;
   closed_at: string | null;
@@ -34,19 +35,27 @@ function form(body: string, attachment?: File | null): FormData {
   return fd;
 }
 
+/** The member's requests, newest activity first, and what a new one can be about. */
+export function useTickets() {
+  const api = useApi();
+  return useQuery({ queryKey: ['support', 'list'], queryFn: async () => unwrap(await api.GET('/support/tickets')), refetchInterval: 30_000 });
+}
+
 export function useOpenTicket() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { body: string; attachment?: File | null }) => {
+    mutationFn: async (input: { topic: string; body: string; attachment?: File | null }) => {
       const fd = form(input.body, input.attachment);
+      fd.append('topic', input.topic);
       return unwrap(
         await api.POST('/support/tickets', { body: {} as never, bodySerializer: () => fd, headers: { 'Content-Type': null as never } }),
       ) as unknown as SupportThread;
     },
     onSuccess: (thread) => {
       qc.setQueryData(['support', 'thread', thread.code], thread);
-      void qc.invalidateQueries({ queryKey: ['inbox'] });
+      void qc.invalidateQueries({ queryKey: ['support', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
     },
   });
 }
@@ -68,7 +77,8 @@ export function useSupportReply(code: string) {
     },
     onSuccess: (m) => {
       qc.setQueryData<SupportThread>(['support', 'thread', code], (prev) => (prev ? { ...prev, messages: [...prev.messages.filter((x) => x.id !== m.id), m] } : prev));
-      void qc.invalidateQueries({ queryKey: ['inbox'] });
+      void qc.invalidateQueries({ queryKey: ['support', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
     },
   });
 }
@@ -80,7 +90,8 @@ export function useCloseTicket(code: string) {
     mutationFn: async () => unwrap(await api.POST('/support/tickets/{ticket}/close', { params: { path: { ticket: code } } })) as unknown as SupportThread,
     onSuccess: (thread) => {
       qc.setQueryData(['support', 'thread', code], thread);
-      void qc.invalidateQueries({ queryKey: ['inbox'] });
+      void qc.invalidateQueries({ queryKey: ['support', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
     },
   });
 }

@@ -79,12 +79,13 @@ function ReportForm({ subject, name, onDone }: { subject: Subject; name: string;
   );
 }
 
-/** What a "more" button opens on someone's profile or in a conversation: Report and Block. */
-export function MoreSheet({ open, onOpenChange, report, block, name }: { open: boolean; onOpenChange: (open: boolean) => void; report: { label: string; onClick: () => void }; /** Only between a brand and a creator. */ block?: () => void; name: string }) {
+/** What a "more" button opens on a profile or in a conversation: Share (profiles, first of all: user decision 2026-12-30), Report and Block. */
+export function MoreSheet({ open, onOpenChange, share, report, block, name }: { open: boolean; onOpenChange: (open: boolean) => void; share?: () => void; report?: { label: string; onClick: () => void }; /** Only between a brand and a creator. */ block?: () => void; name: string }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={name} closeLabel={t('common.close')}>
       <Card tone="list" padding="none">
-        <ListRow title={report.label} leading={<Icon name="flag" size="sm" className="text-accent" />} onClick={report.onClick} />
+        {share ? <ListRow title={t('profile.share')} leading={<Icon name="share" size="sm" />} onClick={share} /> : null}
+        {report ? <ListRow title={report.label} leading={<Icon name="flag" size="sm" />} onClick={report.onClick} /> : null}
         {block ? <ListRow title={t('block.action', { name })} leading={<Icon name="block" size="sm" className="text-negative" />} onClick={block} /> : null}
       </Card>
     </Sheet>

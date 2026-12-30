@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, Cover, useToast } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, PageHeader, Pill, QuietLink, Sheet, Skeleton, TextArea, Cover, useToast } from '@collabhub/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
@@ -100,14 +100,14 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
       <div className={sheet ? 'flex flex-col gap-5' : 'flex flex-col gap-5 px-5 md:px-8'}>
         {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
 
+        {/* Being eligible is the rule and says nothing; only the exceptions do (user decision 2026-12-30). */}
         {/* Order (user decision 2026-12-19): eligibility, description, reach and guests, what you receive. */}
         {/* Red only when they cannot even ask (user decision 2026-12-26); whoever the brand invited need not fit. */}
         {inv.my_collaboration?.by_brand && !over ? (
           <Banner tone="accent">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
-        ) : inv.eligibility ? (
+        ) : inv.eligibility && (!inv.eligibility.eligible || inv.opens_at || inv.early_as) ? (
           <Banner tone={inv.eligibility.eligible ? 'accent' : inv.eligibility.may_request ? 'warning' : 'negative'}>
-            {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.qualifies')) : reasons.join(' ')}
-            {inv.eligibility.eligible && inv.early ? ` ${t('invitation.early')}` : ''}
+            {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.early', { member: inv.early_as ?? '' })) : reasons.join(' ')}
             {!inv.eligibility.eligible && inv.eligibility.may_request ? ` ${t('invitation.mayRequest')}` : ''}
           </Banner>
         ) : null}
@@ -229,9 +229,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
           </>
         )}
         {(full || over) && onOpenOther ? <Similar code={code} onOpen={onOpenOther} /> : null}
-        <button type="button" onClick={() => setReporting(true)} className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-          {t('report.invitation')}
-        </button>
+        <QuietLink onClick={() => setReporting(true)}>{t('report.invitation')}</QuietLink>
       </div>
       <ReportSheet open={reporting} onOpenChange={setReporting} subject={{ kind: 'invitation', code }} title={t('report.invitation')} name={inv.brand.name} />
     </>,

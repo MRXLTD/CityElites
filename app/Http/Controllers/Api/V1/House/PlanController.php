@@ -153,10 +153,10 @@ class PlanController extends Controller
                 'source' => (string) $now->source,
                 'until' => $now->until?->toIso8601String(),
                 'features' => $now->plan->list(),
-                /** Only what the plan limits. */
+                /** Only what the plan limits. Locations and the team are never counted out loud (user decision 2026-12-30). */
                 'usage' => array_values(array_map(
                     fn (Feature $f) => ['key' => $f->value, 'label' => $f->label(), 'used' => Plans::used($brand, $f), 'limit' => (int) $now->plan->limit($f)],
-                    array_filter(Feature::cases(), fn (Feature $f) => $now->plan->includes($f) && $now->plan->limit($f) !== null),
+                    array_filter(Feature::cases(), fn (Feature $f) => ! in_array($f, [Feature::Locations, Feature::Team], true) && $now->plan->includes($f) && $now->plan->limit($f) !== null),
                 )),
             ],
             'subscription' => $paid?->isRunning() && $paid->plan ? [

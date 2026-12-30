@@ -51,7 +51,7 @@ export function PlanScreen({ onBack, paid, changed, onReturned }: { onBack: () =
 
   return (
     <div className="mx-auto max-w-6xl pb-12">
-      <PageHeader eyebrow={me.data?.display_name} title={t('plan.title')} onBack={onBack} backLabel={t('nav.settings')} />
+      <PageHeader eyebrow={me.data?.display_name} title={t('plan.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-8 px-5 md:px-8">
         {plan.isPending || refresh.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
         {plan.isError ? <Banner>{errorMessage(plan.error)}</Banner> : null}

@@ -2,13 +2,14 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx';
 
-/** How something stands, always on glass: waiting, on, done, off (user decision 2026-12-26); `neutral` = over. */
+/** How something stands, always on glass (user decision 2026-12-30): waits = orange, `bright` = settled, accent = delivered, done = green, off = red, `neutral` = over, faded. */
 export const glassTones = {
   warning: 'glass glass-tone-warning',
   accent: 'glass glass-tone-accent',
   positive: 'glass glass-tone-positive',
   negative: 'glass glass-tone-negative',
-  neutral: 'glass text-fg ring-1 ring-border',
+  bright: 'glass font-semibold text-fg ring-1 ring-fg',
+  neutral: 'glass text-fg/65 ring-1 ring-border',
 } as const;
 
 export type StatusTone = keyof typeof glassTones;

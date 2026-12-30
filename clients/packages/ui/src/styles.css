@@ -89,10 +89,10 @@
 .ch-header-glass > :nth-child(2) { --ch-fade-blur: calc(var(--ch-blur-sm) / 6); --ch-fade-from: 8%; --ch-fade-to: 22%; }
 .ch-header-glass > :nth-child(3) { --ch-fade-blur: calc(var(--ch-blur-sm) / 3); --ch-fade-from: 18%; --ch-fade-to: 40%; }
 .ch-header-glass > :nth-child(4) { --ch-fade-blur: calc(var(--ch-blur-sm) / 1.5); --ch-fade-from: 38%; --ch-fade-to: 80%; }
-/* PageHeader: as the page scrolls its title gets smaller; the tabs below it stay,
-   small from the start (user decisions 2026-12-24 and 26). --ch-p follows the
-   scroll, 0 to 1, for the title and the bar. The height the bar loses comes back
-   as its margin: the page below never jumps. */
+/* PageHeader (user decision 2026-12-30): --ch-p follows the scroll, 0 to 1. On
+   phones the title of a page of the menu gets smaller with it, and the tabs a
+   little, everywhere. The height the bar loses comes back as its margin: the
+   page below never jumps. */
 .ch-top { --ch-p: 0; --ch-stuck: 0; --ch-bar-less: 0rem; }
 @media (width < 48rem) { .ch-top-root { --ch-bar-less: 0.75rem; } }
 .ch-top-bar { margin-bottom: calc(var(--ch-bar-less) * var(--ch-p)); }
@@ -103,18 +103,29 @@
   /* Back's word makes room for the title. */
   .ch-top-back { position: absolute; left: 2.25rem; white-space: nowrap; opacity: calc(1 - 2.5 * var(--ch-p)); }
 }
-.ch-top-word { display: inline-block; }
-/* In the middle of the bar's row: half of it, less half a line. */
-.ch-top-lands { position: sticky; top: calc(env(safe-area-inset-top) + 2rem - 0.625em); z-index: 21; pointer-events: none; }
-.ch-top-lands .ch-top-word { transform: translateX(calc(var(--ch-shift, 0px) * var(--ch-p))) scale(calc(1 - (1 - var(--ch-scale)) * var(--ch-p))); transform-origin: left center; }
+@media (width >= 48rem) { .ch-top-root .ch-top-row { height: auto; } }
 /* A page without a bar: behind the clock alone, and nothing where no clock lies over the page. */
 .ch-clock-glass .ch-header-glass { bottom: max(-0.75rem, -1 * env(safe-area-inset-top)); }
 .ch-top-tabs {
   position: sticky; top: calc(env(safe-area-inset-top) + 4rem - var(--ch-bar-less) * var(--ch-p)); z-index: 21;
   padding-bottom: 0.5rem;
 }
+.ch-top-slider { transform: scale(calc(1 - 0.06 * var(--ch-p))); transform-origin: center top; }
 /* Behind the tabs too, once they stand below the bar: 2rem of control and its padding. */
-.ch-top-with-tabs .ch-header-glass { bottom: calc(-0.75rem - 2.5rem * var(--ch-stuck)); }
+.ch-top-with-tabs .ch-top-bar .ch-header-glass { bottom: calc(-0.75rem - 2.5rem * var(--ch-stuck)); }
+@media (width >= 48rem) {
+  /* A thin strip of their own at the very top of the page. */
+  .ch-top-root .ch-top-tabs { top: 0; padding-top: calc(env(safe-area-inset-top) + 0.75rem); }
+  .ch-top-slider { transform-origin: left top; }
+}
+/* What can be held and dragged into another place (the photos in Your profile). */
+.ch-holds { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.ch-holds img { pointer-events: none; }
+.ch-makes-room { transition: transform var(--ch-motion-base) var(--ch-motion-ease); }
+.ch-held { filter: drop-shadow(0 0.5rem 1rem rgb(0 0 0 / 0.5)); }
+/* The notifications: a hairline between two of them, from the words on. */
+.ch-rows > * + * { position: relative; }
+.ch-rows > * + *::before { content: ''; position: absolute; inset: 0 1rem auto 4.75rem; border-top: 1px solid var(--ch-color-border); }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);
@@ -233,7 +244,7 @@
 .ch-map .leaflet-control-attribution { background: var(--ch-color-surface-glass); color: var(--ch-color-fg-muted); font-size: 0.625rem; }
 .ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
 /* Home's and the Desk's mosaic. A row is one number high and grows with what is in it. */
-.ch-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7rem, auto); gap: 0.75rem; }
+.ch-tiles { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7rem, auto); gap: 0.75rem; }
 .ch-tile-hero { grid-column: span 2; grid-row: span 2; }
 .ch-tile-tall, .ch-tile-photo { grid-row: span 2; }
 .ch-tile-wide { grid-column: span 2; }
@@ -243,6 +254,34 @@
   .ch-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(9.5rem, auto); gap: 1rem; }
   .ch-tile-photo { grid-row: span 1; }
 }
+/* Several large tiles in the place of one: on phones up to the screen's own edges. */
+.ch-tile-row { display: flex; flex: 1; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; border-radius: var(--ch-radius-lg); }
+.ch-tile-slide { flex: 0 0 91%; scroll-snap-align: start; }
+@media (width < 48rem) {
+  .ch-tile-row { margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; border-radius: 0; }
+  .ch-tile-slide { min-height: 15rem; }
+}
+/* Behind a number on Home: dim, and cut off by the tile at its right and its foot. */
+.ch-tile-icon { position: absolute; right: -1rem; bottom: -1.5rem; z-index: -1; color: color-mix(in srgb, var(--ch-color-fg) 9%, transparent); }
+/* The Club's tile: six faces, whole, scattered over its right half. */
+.ch-club-tile { min-height: 9.5rem; }
+.ch-club-detail { max-width: 9rem; }
+.ch-faces { position: absolute; inset: 0 0 0 auto; width: 11.5rem; }
+.ch-faces > img { position: absolute; translate: -50% -50%; border-radius: 9999px; object-fit: cover; box-shadow: 0 0 0 1px var(--ch-color-border); }
+.ch-faces > :nth-child(1) { left: 49%; top: 34%; width: 4.25rem; height: 4.25rem; }
+.ch-faces > :nth-child(2) { left: 80%; top: 67%; width: 3.25rem; height: 3.25rem; }
+.ch-faces > :nth-child(3) { left: 85%; top: 24%; width: 2.75rem; height: 2.75rem; }
+.ch-faces > :nth-child(4) { left: 50%; top: 79%; width: 2.5rem; height: 2.5rem; }
+.ch-faces > :nth-child(5) { left: 18%; top: 24%; width: 2.25rem; height: 2.25rem; }
+.ch-faces > :nth-child(6) { left: 21%; top: 60%; width: 1.75rem; height: 1.75rem; }
+/* Invitations and bookings: a photo with its words on it, dark enough under them on any photo. */
+.ch-card-wide { aspect-ratio: 11 / 9; }
+.ch-card-low { aspect-ratio: 8 / 5; }
+.ch-card-tall { aspect-ratio: 5 / 7; }
+.ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
+@media (min-width: 48rem) { .ch-card-wide { aspect-ratio: 4 / 3; } }
+/* The row after the first ones: it fades out, a button stands on its end. */
+.ch-peek { max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black, transparent 90%); mask-image: linear-gradient(to bottom, black, transparent 90%); }
 /* The Club's photos, and the City Elites' own row above them: one after another
    on phones and tablets, three side by side on a desktop (the fourth peeks in). */
 .ch-portrait { aspect-ratio: 3 / 4; }

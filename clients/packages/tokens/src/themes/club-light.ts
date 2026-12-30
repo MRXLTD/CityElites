@@ -24,6 +24,7 @@ export const clubLight: Theme = {
     negative: '#a8321f',
     warning: '#8a5610',
     badge: '#d9202e',
+    switchOn: '#34c759',
     focus: '#80601f',
     overlay: 'rgba(20,22,31,0.45)',
     scrim: 'rgba(10,6,4,0.6)',

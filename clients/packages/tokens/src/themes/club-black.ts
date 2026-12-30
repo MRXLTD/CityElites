@@ -24,6 +24,7 @@ export const clubBlack: Theme = {
     negative: '#ef8070',
     warning: '#e8a850',
     badge: '#d9202e',
+    switchOn: '#30d158',
     focus: '#ecd29b',
     overlay: 'rgba(0,0,0,0.58)',
     scrim: 'rgba(10,6,4,0.72)',

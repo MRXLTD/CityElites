@@ -1,10 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, PhotoCard, SegmentedControl, Sheet, Skeleton, Strip, TextArea, useToast, cx } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, QuietLink, SegmentedControl, Sheet, Skeleton, Strip, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
 import { ApiFailure } from '../api';
 import { errorMessage, isPlanLimit } from '../errors';
 import { Problem } from '../Problem';
-import { formatDay, formatSlot } from '../format';
+import { formatSlot } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { useGo } from '../links';
 import { SaveButton } from '../house/SaveButton';
@@ -12,12 +12,13 @@ import { useMe } from '../session';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { AboutTab } from './AboutTab';
-import { Pages } from './Pages';
 import { OwnPhotoSheet, PhotoGallery } from './PhotoGallery';
 import { ProfileCover, ProfileTop } from './ProfileTop';
 import { People } from './People';
 import { useInvite, useProfile } from './queries';
-import { ShareProfile } from './ShareProfile';
+import { useShareProfile } from './ShareProfile';
+import { PlacesSheet } from './PlacesSheet';
+import { Work } from './Work';
 import { useSlideshow } from './useSlideshow';
 
 /** A creator's or brand's public profile, as in the original /{username} page. No Back link (user decision 2026-12-25). */
@@ -46,10 +47,10 @@ export function ProfileScreen({
   /** A guest's view: no top bar, room for the Collaborate strip (`CollaborateStrip`, the shell's footer). */
   guest?: boolean;
 }) {
-  const [page, setPage] = useState(1);
-  const q = useProfile(username, page);
+  const q = useProfile(username);
   const go = useGo();
-  const list = useRef<HTMLHeadingElement>(null);
+  const share = useShareProfile();
+  const [places, setPlaces] = useState(false);
   const [inviting, setInviting] = useState(false);
   // Tapping the photo opens it large with the others beside it; your own asks first (user decision 2026-12-26).
   const [photos, setPhotos] = useState<'ask' | 'large' | null>(null);
@@ -74,38 +75,12 @@ export function ProfileScreen({
   }
   const p = q.data;
   const workTitle = p.type === 'brand' ? t('profile.active') : t('profile.work');
-  // About comes first; empty (one's own), the page opens on Collaborations, and visitors have no tabs (user decision 2026-12-26).
-  const tab = chosen ?? (p.about !== null ? 'about' : 'work');
+  // About comes first; without words of their own the page opens on the other tab, and with nothing at all visitors have no tabs (user decision 2026-12-26).
+  const tab = chosen ?? (p.about_first ? 'about' : 'work');
   const tabs = p.about !== null || (p.is_me && onWriteAbout);
   const work = (
       <div className="flex flex-col gap-10">
-        <section className="flex flex-col gap-4">
-          <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{workTitle}</h2>
-          {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">
-            {p.items.map((it) => (
-              <PhotoCard
-                key={`${it.id}-${it.date}`}
-                src={it.cover_url}
-                title={it.title}
-                eyebrow={it.subtitle}
-                meta={it.date ? <span>{formatDay(it.date, it.any_time)}</span> : undefined}
-                onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.code, p.type) : undefined}
-              />
-            ))}
-          </div>
-          {p.pages > 1 ? (
-            <Pages
-              label={workTitle}
-              page={page}
-              pages={p.pages}
-              onPage={(n) => {
-                setPage(n);
-                list.current?.scrollIntoView({ block: 'start' });
-              }}
-            />
-          ) : null}
-        </section>
+        <Work key={p.username} username={p.username} title={workTitle} items={p.items} pages={p.pages} onOpen={onOpenItem && p.type === 'brand' ? (code) => onOpenItem(code, p.type) : undefined} />
         {p.collaborators?.people.length ? <People username={p.username} first={p.collaborators} onOpen={(u) => go(`/${u}`)} /> : null}
       </div>
   );
@@ -127,14 +102,13 @@ export function ProfileScreen({
           p.is_me && onEdit ? (
             <>
               {/* Nobody else sees a brand's page before it is approved. */}
-              {me.data?.brand_waiting ? null : <ShareProfile username={p.username} name={p.name} />}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
+              {me.data?.brand_waiting ? null : <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />}
             </>
           ) : !p.is_me ? (
             <>
               {p.can_invite ? <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
               {p.saved !== null ? <SaveButton size="lg" username={p.username} name={p.name} saved={p.saved} brand={p.type === 'brand'} /> : null}
-              <ShareProfile username={p.username} name={p.name} />
               <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />
             </>
           ) : undefined
@@ -143,6 +117,7 @@ export function ProfileScreen({
           <ProfileTop
             p={p}
             guest={guest}
+            onPlaces={() => setPlaces(true)}
             onPhoto={() => (p.is_me ? (p.photos.length ? setPhotos('ask') : onEdit?.()) : setPhotos('large'))}
             index={slides.index}
             onIndex={slides.setIndex}
@@ -160,7 +135,7 @@ export function ProfileScreen({
               label={t('profile.tabs')}
               value={tab}
               onValueChange={setTab}
-              options={[{ value: 'about', label: t('profile.about') }, { value: 'work', label: t('profile.collaborations') }]}
+              options={[{ value: 'about', label: t('profile.about') }, { value: 'work', label: t(p.type === 'brand' ? 'profile.collaborate' : 'profile.collaborations') }]}
             />
           </div>
           <Strip fit index={tab === 'work' ? 1 : 0} onIndex={(i) => setTab(i === 1 ? 'work' : 'about')}>
@@ -173,23 +148,23 @@ export function ProfileScreen({
       )}
       <div className="relative flex flex-col px-5 md:px-8">
         {guest ? (
-          <button type="button" onClick={() => setTrust('report')} className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-            {t('report.profile', { name: p.name })}
-          </button>
+          <QuietLink onClick={() => setTrust('report')}>{t('report.profile', { name: p.name })}</QuietLink>
         ) : null}
       </div>
       {p.photos.length ? <PhotoGallery open={photos === 'large'} onOpenChange={(on) => setPhotos(on ? 'large' : null)} photos={p.photos} start={slides.index} name={p.name} /> : null}
       {p.is_me ? <OwnPhotoSheet open={photos === 'ask'} onOpenChange={(on) => setPhotos(on ? 'ask' : null)} onView={() => setPhotos('large')} onChange={() => onEdit?.()} /> : null}
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
+      {p.locations ? <PlacesSheet open={places} onOpenChange={setPlaces} name={p.name} places={p.locations.places} /> : null}
+      <MoreSheet
+        open={trust === 'more'}
+        onOpenChange={(on) => setTrust(on ? 'more' : null)}
+        name={p.name}
+        share={() => { setTrust(null); share(p); }}
+        report={p.is_me ? undefined : { label: t('report.profile', { name: p.name }), onClick: () => setTrust('report') }}
+        block={!p.is_me && me.data && me.data.account_type !== p.type ? () => setTrust('block') : undefined}
+      />
       {!p.is_me ? (
         <>
-          <MoreSheet
-            open={trust === 'more'}
-            onOpenChange={(on) => setTrust(on ? 'more' : null)}
-            name={p.name}
-            report={{ label: t('report.profile', { name: p.name }), onClick: () => setTrust('report') }}
-            block={me.data && me.data.account_type !== p.type ? () => setTrust('block') : undefined}
-          />
           <ReportSheet open={trust === 'report'} onOpenChange={(on) => setTrust(on ? 'report' : null)} subject={{ kind: 'profile', username: p.username }} title={t('report.profile', { name: p.name })} name={p.name} />
           <BlockSheet open={trust === 'block'} onOpenChange={(on) => setTrust(on ? 'block' : null)} username={p.username} name={p.name} onBlocked={() => onBlocked?.()} onOpenBooking={(code) => onOpenBooking?.(code)} />
         </>

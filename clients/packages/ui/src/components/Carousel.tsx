@@ -9,6 +9,8 @@ export interface CarouselProps {
   photoLabel?: (n: number) => string;
   /** Greyscale photos (an invitation the member is not eligible for). */
   muted?: boolean;
+  /** Where the dots stand; `top` where words stand at the foot. */
+  dots?: 'bottom' | 'top';
   className?: string;
 }
 
@@ -18,7 +20,7 @@ export interface CarouselProps {
  * photo; one photo shows no dots. Every photo is loaded as soon as the first
  * one is (user decision 2026-12-18: no empty slide while swiping).
  */
-export function Carousel({ images, label, photoLabel, muted, className }: CarouselProps) {
+export function Carousel({ images, label, photoLabel, muted, dots = 'bottom', className }: CarouselProps) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   // Once the first photo has loaded (the card is on screen), the others load
@@ -56,7 +58,7 @@ export function Carousel({ images, label, photoLabel, muted, className }: Carous
       </div>
       {many ? (
         // Dots are circles; the current one stretches into a rounded bar. Each sits in a finger-sized button.
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
+        <span className={cx('pointer-events-none absolute inset-x-0 flex justify-center', dots === 'top' ? 'top-4' : 'bottom-0')}>
           {images.map((_, i) => {
             const dot = <span aria-hidden="true" className={cx('block h-1.5 rounded-round bg-on-photo shadow-sm transition-all transition-base', i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60')} />;
             return photoLabel ? (

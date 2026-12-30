@@ -221,11 +221,10 @@ class PlansTest extends TestCase
         $this->postJson('/api/v1/house/team/invites', ['email' => 'ana@example.test'])->assertOk();
         $this->postJson('/api/v1/house/team/invites', ['email' => 'ana@example.test'])->assertOk();
         $this->postJson('/api/v1/house/team/invites', ['email' => 'rui@example.test'])->assertForbidden()->assertJsonPath('error.message', 'Free includes a team of 2.');
-        // On its plan the page says what is used of what has a limit.
-        $this->getJson('/api/v1/house/plan')->assertJsonPath('current.usage', [
-            ['key' => 'locations', 'label' => 'Locations', 'used' => 1, 'limit' => 1],
-            ['key' => 'team', 'label' => 'People in the team', 'used' => 2, 'limit' => 2],
-        ]);
+        // Locations and the team are never counted out loud (user decision 2026-12-30); the rest is.
+        $this->getJson('/api/v1/house/plan')->assertJsonPath('current.usage', []);
+        $this->limit('free', Feature::LiveInvitations, 2);
+        $this->getJson('/api/v1/house/plan')->assertJsonPath('current.usage.0.key', 'live_invitations')->assertJsonPath('current.usage.0.limit', 2);
     }
 
     // ---- paying ------------------------------------------------------

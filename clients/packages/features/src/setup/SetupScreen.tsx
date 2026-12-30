@@ -1,11 +1,11 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Banner, Button, Card, DateField, Icon, ListRow, Skeleton, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, DateField, Icon, ListRow, QuietLink, Skeleton, TextField } from '@collabhub/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
 import { PhotosSection } from '../account/PhotosSection';
-import { useAccount, useConfirmStep, useUpdateAccount, useUpdateCities } from '../account/queries';
-import { SocialsSection } from '../account/SocialsSection';
+import { useAccount, useConfirmStep, useUpdateAccount, useUpdateCities, useUpdateSocials } from '../account/queries';
+import { SocialFields, toHandles, toSocials } from '../account/SocialFields';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { WriteToUs } from '../auth/WriteToUs';
 import { errorMessage, fieldError } from '../errors';
@@ -66,8 +66,8 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
         {account.isError ? <Banner>{errorMessage(account.error)}</Banner> : null}
         {account.data && step ? <Step key={step} step={step} account={account.data} last={open.length === 1} /> : <Skeleton className="h-48 rounded-lg" />}
         <div className="flex gap-6">
-          <button type="button" className={quiet} disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</button>
-          <button type="button" className={quiet} onClick={() => setWriting(true)}>{t('suspended.support')}</button>
+          <QuietLink className="self-start" disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</QuietLink>
+          <QuietLink className="self-start" onClick={() => setWriting(true)}>{t('suspended.support')}</QuietLink>
           <OtherBrands className={quiet} />
         </div>
       </div>
@@ -162,32 +162,32 @@ function PhotoStep({ account, last }: { account: Account; last: boolean }) {
 function NameStep({ account, last }: { account: Account; last: boolean }) {
   const [name, setName] = useState(account.user.name);
   const [known, setKnown] = useState(account.known_as ?? '');
-  const [cities, setCities] = useState<City[]>(account.cities);
+  const [city, setCity] = useState<City | null>(account.cities[0] ?? null);
   const update = useUpdateAccount();
   const saveCities = useUpdateCities();
   const username = useUsername(account);
   const next = useNext('name', async () => {
     await update.mutateAsync({ name: name.trim(), known_as: known.trim() || null, ...username.changes });
-    await saveCities.mutateAsync(cities.map((c) => c.id));
+    if (city) await saveCities.mutateAsync([city.id]);
   });
   return (
-    <Next next={next} ready={name.trim() !== '' && cities.length > 0 && username.ready} last={last} field="name known_as username">
-      <TextField label={t('account.name')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'name')} />
-      <TextField label={t('account.knownAs')} hint={t('account.knownAsHint')} value={known} onChange={(e) => setKnown(e.target.value)} error={fieldError(next.error, 'known_as')} />
+    <Next next={next} ready={name.trim() !== '' && city !== null && username.ready} last={last} field="name known_as username">
+      <TextField label={t('account.name')} placeholder={t('account.namePlaceholder')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'name')} />
+      <TextField label={t('account.knownAs')} placeholder={t('account.knownAsPlaceholder')} hint={t('account.knownAsHint')} value={known} onChange={(e) => setKnown(e.target.value)} error={fieldError(next.error, 'known_as')} />
       <UsernameField choice={username} error={fieldError(next.error, 'username')} />
-      <div className="flex flex-col gap-2">
-        <span className="ch-caps px-1 text-2xs text-fg-muted">{t('account.cities')}</span>
-        <CityPicker cities={cities} onChange={setCities} max={account.max_cities} />
-      </div>
+      <CityPicker city={city} onChange={setCity} />
     </Next>
   );
 }
 
 function SocialsStep({ account, last }: { account: Account; last: boolean }) {
-  const next = useNext('socials');
+  const [handles, setHandles] = useState(() => toHandles(account.platforms, account.socials));
+  const save = useUpdateSocials();
+  const socials = toSocials(account.platforms, handles);
+  const next = useNext('socials', () => save.mutateAsync(socials));
   return (
-    <Next next={next} ready={account.socials.length > 0} last={last}>
-      <SocialsSection quiet platforms={account.platforms} saved={account.socials} />
+    <Next next={next} ready={socials.length > 0} last={last}>
+      <SocialFields platforms={account.platforms} handles={handles} onChange={setHandles} />
     </Next>
   );
 }

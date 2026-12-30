@@ -1,16 +1,27 @@
 import type { paths } from '@collabhub/api';
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
 export type Collaborators = NonNullable<paths['/profiles/{username}']['get']['responses'][200]['content']['application/json']['collaborators']>;
 
-export function useProfile(username: string, page = 1) {
+export function useProfile(username: string) {
   const api = useApi();
   return useQuery({
-    queryKey: ['profile', username, page],
-    queryFn: async () => unwrap(await api.GET('/profiles/{username}', { params: { path: { username }, query: { page } } })),
-    // Another page of the same profile: the old one stays until it is there.
-    placeholderData: (before, query) => (query?.queryKey[1] === username ? keepPreviousData(before) : undefined),
+    queryKey: ['profile', username],
+    queryFn: async () => unwrap(await api.GET('/profiles/{username}', { params: { path: { username } } })),
+  });
+}
+
+/** More of a profile's collaborations (a brand's open invitations): the first nine come with the profile. */
+export function useMoreItems(username: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: ['profile', username, 'items'],
+    queryFn: async ({ pageParam }) => unwrap(await api.GET('/profiles/{username}', { params: { path: { username }, query: { page: pageParam } } })),
+    initialPageParam: 2,
+    getNextPageParam: (last, _all, at) => (at < last.pages ? at + 1 : undefined),
+    enabled: false,
+    select: (data) => data.pages.flatMap((p) => p.items),
   });
 }
 

@@ -37,7 +37,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
         eyebrow={t('team.eyebrow')}
         title={t('team.title')}
         onBack={onBack}
-        backLabel={t('nav.settings')}
+        backLabel={t('common.back')}
         actions={team.data ? <BarButton icon="plus" accent label={t('team.invite')} onClick={() => setInviting(true)} /> : undefined}
       />
       <div className="flex flex-col gap-6 px-5 md:px-8">
@@ -46,7 +46,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
         {team.isError ? <Banner>{errorMessage(team.error)}</Banner> : null}
 
         {team.data ? (
-          <Section title={t('team.count', { count: team.data.members.length })}>
+          <Section title={t('team.yours')}>
             {team.data.members.map((m) => (
               <ListRow
                 key={m.id}
@@ -63,7 +63,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
         ) : null}
 
         {team.data && team.data.invites.length > 0 ? (
-          <Section title={t('team.invited', { count: team.data.invites.length })}>
+          <Section title={t('team.invited')}>
             {team.data.invites.map((i) => (
               <ListRow
                 key={i.id}

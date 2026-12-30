@@ -207,6 +207,11 @@ final class Reputation
     }
 
     /** The status as members read it. */
+    public static function member(string $status): string
+    {
+        return ['insider' => 'an Insider Member', 'club' => 'a Club Member', 'city_elite' => 'an Elite Member'][$status] ?? 'a Member';
+    }
+
     public static function words(array $standing): string
     {
         return $standing['label'] ?? self::LABELS[$standing['status'] ?? 'member'] ?? 'Member';

@@ -1,80 +1,37 @@
 import { t } from '@collabhub/i18n';
-import { Button, Card, Icon, ListRow, Pill, Skeleton, TextField } from '@collabhub/ui';
+import { Card, Icon, ListRow, Skeleton, TextField } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { useCitySearch } from './queries';
 
 export type City = { id: number; name: string; country: string | null };
+const label = (c: City) => (c.country ? `${c.name}, ${c.country}` : c.name);
 
-/** A creator's cities (1 to 3, in order): where they create. The first is home, which Discover uses when the device location is off. */
-export function CityPicker({ cities, onChange, max }: { cities: City[]; onChange: (cities: City[]) => void; max: number }) {
-  const [query, setQuery] = useState('');
+/** A creator's city (one since 2026-12-30, U): chosen from the list that appears while typing. Left without a choice, the one before stands. */
+export function CityPicker({ city, onChange }: { city: City | null; onChange: (city: City) => void }) {
+  const [query, setQuery] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const results = useCitySearch(q);
-
   useEffect(() => {
-    const id = setTimeout(() => setQ(query), 250);
+    const id = setTimeout(() => setQ(query ?? ''), 250);
     return () => clearTimeout(id);
   }, [query]);
-
-  const label = (c: City) => (c.country ? `${c.name}, ${c.country}` : c.name);
-  const makeHome = (c: City) => onChange([c, ...cities.filter((x) => x.id !== c.id)]);
+  const found = results.data?.data ?? [];
 
   return (
-    <div className="flex flex-col gap-4">
-      {cities.length > 0 ? (
-        <Card tone="list" padding="none">
-          {cities.map((c, i) => (
-            <ListRow
-              key={c.id}
-              title={label(c)}
-              leading={<Icon name="pin" size="sm" className="text-accent" />}
-              trailing={
-                <span className="flex items-center gap-1">
-                  {i === 0 ? <Pill tone="accent" className="ch-caps text-2xs">{t('account.homeCity')}</Pill> : (
-                    <Button size="sm" variant="quiet" aria-label={t('account.makeHome', { city: c.name })} title={t('account.makeHome', { city: c.name })} onClick={() => makeHome(c)}>
-                      <Icon name="home" size="sm" />
-                    </Button>
-                  )}
-                  <Button size="sm" variant="quiet" aria-label={t('account.removeCity', { city: c.name })} onClick={() => onChange(cities.filter((x) => x.id !== c.id))}>
-                    <Icon name="close" size="sm" />
-                  </Button>
-                </span>
-              }
-            />
-          ))}
-        </Card>
-      ) : (
-        <p className="text-sm text-fg-muted">{t('account.citiesEmpty')}</p>
-      )}
-
-      {cities.length < max ? (
-        <>
-          <TextField label={t('account.addCity')} icon="pin" type="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
-          {q.trim().length >= 2 ? (
-            results.isFetching ? (
-              <Skeleton className="h-20 rounded-lg" />
-            ) : (results.data?.data.length ?? 0) === 0 ? (
-              <p className="text-sm text-fg-muted">{t('account.noCity')}</p>
-            ) : (
-              <Card tone="list" padding="none">
-                {results.data!.data.map((c) => {
-                  const chosen = cities.some((x) => x.id === c.id);
-                  return (
-                    <ListRow
-                      key={c.id}
-                      title={label(c)}
-                      leading={<Icon name={chosen ? 'check' : 'plus'} size="sm" className="text-accent" />}
-                      onClick={chosen ? undefined : () => { onChange([...cities, c]); setQuery(''); setQ(''); }}
-                    />
-                  );
-                })}
-              </Card>
-            )
-          ) : null}
-        </>
-      ) : (
-        <p className="text-sm text-fg-muted">{t('account.citiesFull', { max })}</p>
-      )}
+    <div className="flex flex-col gap-2" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setQuery(null); }}>
+      <TextField label={t('account.city')} icon="pin" autoComplete="off" value={query ?? (city ? label(city) : '')} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setQuery(e.target.value)} />
+      {query !== null && q.trim().length >= 2 ? (
+        results.isFetching ? <Skeleton className="h-20 rounded-lg" /> : found.length === 0 ? <p className="px-1 text-sm text-fg-muted">{t('account.noCity')}</p> : (
+          <Card tone="list" padding="none">
+            {/* The list keeps the field's focus, so a tap reaches it before it goes. */}
+            {found.slice(0, 6).map((c) => (
+              <div key={c.id} role="presentation" onMouseDown={(e) => e.preventDefault()}>
+                <ListRow title={label(c)} leading={<Icon name="pin" size="sm" className="text-accent" />} onClick={() => { onChange(c); setQuery(null); setQ(''); }} />
+              </div>
+            ))}
+          </Card>
+        )
+      ) : null}
     </div>
   );
 }

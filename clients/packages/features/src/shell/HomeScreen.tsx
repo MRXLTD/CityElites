@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Button, Card, CardTile, EmptyState, NumberTile, PageHeader, PhotoTile, Skeleton, Tiles } from '@collabhub/ui';
+import { Button, Card, CardTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, Tiles } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
 import { useCard } from '../card/queries';
 import { InvitationCard } from '../discover/InvitationCard';
@@ -8,13 +8,15 @@ import { folds } from '../folds';
 import { formatSlot, nextDay } from '../format';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
+import { HomeActions } from './HomeActions';
 
 const WEEK = 7 * 86400_000;
 
 /**
  * The creator's Home, a mosaic of tiles (user decision 2026-12-26): the next
- * booking large, My Card in its finish, the figures that open their lists and
- * two new invitations; the other open ones in a row below.
+ * booking large, My Card in its finish and light, the figures that open their
+ * lists, and below them "Fresh, for you": the newest invitations as tall cards
+ * (user decisions 2026-12-30).
  */
 export function HomeScreen({
   onOpenBooking,
@@ -23,6 +25,8 @@ export function HomeScreen({
   onOpenInvitation,
   onBookings,
   onProfile,
+  onBell,
+  onAccount,
 }: {
   onOpenBooking: (code: string) => void;
   onBrowse: () => void;
@@ -31,6 +35,8 @@ export function HomeScreen({
   /** A tile was tapped: open Bookings on that list. */
   onBookings: (scope: 'upcoming' | 'requests' | 'past') => void;
   onProfile: () => void;
+  onBell: () => void;
+  onAccount: () => void;
 }) {
   const me = useMe();
   const card = useCard();
@@ -45,7 +51,7 @@ export function HomeScreen({
   const all = (invitations.data?.data ?? []).filter((i) => i.code !== next?.offer.code);
   const eligible = all.filter((i) => i.eligibility?.eligible);
   // This week's first; what does not fit them only when there is nothing else.
-  const offered = (eligible.length ? [...eligible.filter(isNew), ...eligible.filter((i) => !isNew(i))] : all).slice(0, 7);
+  const offered = (eligible.length ? [...eligible.filter(isNew), ...eligible.filter((i) => !isNew(i))] : all).slice(0, 5);
   // With nothing booked an invitation takes the large tile.
   const lead = upcoming.isSuccess && !next ? offered[0] : undefined;
   const others = lead ? offered.slice(1) : offered;
@@ -58,14 +64,16 @@ export function HomeScreen({
         scrolls
         eyebrow={t('home.eyebrow')}
         title={t('home.greeting', { name: first })}
-        actions={
-          <button type="button" aria-label={t('home.yourProfile')} onClick={onProfile} className="tap flex rounded-round outline-focus active:scale-95 focus-visible:outline-2 md:hidden">
-            {me.data ? <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} /> : null}
-          </button>
-        }
+        actions={<HomeActions onBell={onBell} onProfile={onProfile} />}
       />
       <div className="flex flex-col gap-10 px-5 md:px-8">
         <PushCard />
+        {/* Until it is filled in: brands look for the languages of the content (user decision 2026-12-30). */}
+        {me.data?.languages_missing ? (
+          <Card tone="list" padding="none">
+            <ListRow title={t('home.languages')} subtitle={t('home.languagesBody')} leading={<Icon name="globe" className="text-accent" />} trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />} onClick={onAccount} />
+          </Card>
+        ) : null}
         <Tiles>
           {upcoming.isPending || (!next && invitations.isPending) ? <Skeleton className="ch-tile-hero rounded-lg" /> : null}
           {next ? (
@@ -87,6 +95,8 @@ export function HomeScreen({
           ) : null}
           <CardTile
             finish={me.data?.card_finish ?? card.data?.finish}
+            shimmer={me.data?.card_shimmer}
+            seed={me.data?.username ?? ''}
             status={card.data?.tier_label}
             elite={card.data?.tier === 'city_elite'}
             title={t('card.nav')}
@@ -94,25 +104,22 @@ export function HomeScreen({
             onClick={onCard}
           />
           <NumberTile art={folds} value={invitations.data ? invitations.data.data.filter((i) => i.eligibility?.eligible).length : '–'} label={t('home.statEligible')} onClick={onBrowse} />
-          <NumberTile value={count(requests)} label={t('home.statRequests')} onClick={() => onBookings('requests')} />
-          <NumberTile wide={!others.length} value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
-          <NumberTile wide={!others.length} value={count(past)} label={t('home.statCompleted')} onClick={() => onBookings('past')} />
-          {others.slice(0, 2).map((inv) => (
-            <PhotoTile key={inv.id} wide={others.length === 1} src={inv.cover_url} tag={isNew(inv) ? t('home.newTag') : t('home.forYou')} title={inv.title} detail={inv.brand.name} onClick={() => onOpenInvitation(inv.code)} />
-          ))}
+          <NumberTile icon="send" value={count(requests)} label={t('home.statRequests')} onClick={() => onBookings('requests')} />
+          <NumberTile wide icon="calendar" value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
+          <NumberTile wide icon="check" value={count(past)} label={t('home.statCompleted')} onClick={() => onBookings('past')} />
         </Tiles>
 
-        {others.length > 2 ? (
+        {others.length ? (
           <section className="flex flex-col gap-4">
             <div className="flex items-end justify-between gap-4">
-              <h2 className="font-display text-2xl ch-head tracking-tight">{t('home.openInvitations')}</h2>
+              <h2 className="font-display text-2xl ch-head tracking-tight">{t('home.fresh')}</h2>
               <button type="button" onClick={onBrowse} className="ch-caps text-2xs text-accent outline-focus focus-visible:outline-2">
                 {t('home.seeAll')}
               </button>
             </div>
-            <div className="tap -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
-              {others.slice(2, 6).map((inv) => (
-                <InvitationCard key={inv.id} inv={inv} className="w-64 shrink-0 snap-start md:w-auto" onOpen={() => onOpenInvitation(inv.code)} />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+              {others.slice(0, 4).map((inv, i) => (
+                <InvitationCard key={inv.id} inv={inv} className={i > 1 ? 'max-md:hidden' : undefined} onOpen={() => onOpenInvitation(inv.code)} />
               ))}
             </div>
           </section>

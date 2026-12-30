@@ -7,6 +7,7 @@ import {
   DiscoverScreen,
   HomeScreen,
   InboxScreen,
+  NotificationsScreen,
   ThreadScreen,
   useCard,
   useKeepForOffline,
@@ -43,7 +44,7 @@ import {
   AccountScreen,
   EditAboutScreen,
   LeaveScreen,
-  SupportNewScreen,
+  SupportScreen,
   SupportThreadScreen,
   ProfileScreen,
   CollaborateStrip,
@@ -60,7 +61,7 @@ import {
 } from '@collabhub/features';
 import { OfflineNote, AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, useLayoutEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
 
 // The brand screens are a separate chunk: creators never download them.
@@ -86,7 +87,7 @@ const nav: NavItem[] = [
 const phoneNav: NavItem[] = ['/', '/bookings', '/discover', '/inbox', '/me'].flatMap((href) => nav.filter((i) => i.href === href));
 
 const brandNav: NavItem[] = [
-  { href: '/', label: t('house.nav.desk'), icon: 'home' },
+  { href: '/', label: t('nav.home'), icon: 'home' },
   { href: '/club', label: t('club.nav'), icon: 'logo' },
   { href: '/invitations', label: t('house.nav.invitations'), shortLabel: t('house.nav.invitationsShort'), icon: 'star' },
   { href: '/requests', label: t('nav.bookings'), icon: 'calendar' },
@@ -98,7 +99,7 @@ const secondary: NavItem[] = [
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
 ];
 
-const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/settings', '/scan', '/me', '/house'];
+const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/settings', '/scan', '/me', '/house', '/notifications'];
 
 /** In-app paths navigate in place; anything else (legacy pages) is a full load. */
 function useOpenUrl() {
@@ -391,6 +392,7 @@ function menuPlace(path: string, mine: string, isBrand: boolean): [side: string,
   // Your profile, card settings, locations, support and leaving are all opened from Settings.
   if (['/me', '/settings', '/house'].includes(first)) return ['/settings', '/settings'];
   if (first === '/scan' || first === '/card') return ['', ''];
+  if (first === '/notifications') return ['/', '/'];
   if (first === '/bookings' || first === '/requests') return isBrand ? ['/requests', '/requests'] : ['/bookings', '/bookings'];
   if ((isBrand ? brandNav : nav).some((n) => n.href === first)) return [first, first];
   // Someone else's profile: a brand meets creators in the Club, a creator finds brands in Discover.
@@ -408,15 +410,19 @@ function Shell() {
   const [brands, setBrands] = useState(false);
   // Something new in another of their brands: Me leads there on phones (Settings), the foot of the sidebar on desktops.
   const elsewhere = (unread.data?.elsewhere ?? 0) > 0;
+  // Our team has answered: a dot on Me (phones), on Settings beside the menu; the number is on the Support row (user decision 2026-12-30).
+  const answered = (unread.data?.support ?? 0) > 0;
   // Beside the menu Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
-  const live = (n: NavItem): NavItem => (n.href === '/inbox' ? { ...n, badge: unread.data?.unread ?? 0 } : ['/bookings', '/requests'].includes(n.href) ? { ...n, badge: unread.data?.bookings ?? 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n);
+  const live = (n: NavItem): NavItem => (n.href === '/inbox' ? { ...n, badge: unread.data?.messages ?? 0 } : ['/bookings', '/requests'].includes(n.href) ? { ...n, badge: unread.data?.bookings ?? 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n);
   // A brand's Scan is always in the rail and the sidebar; phones have it on the Desk, Invitations and Requests
   // (user decision 2026-12-25). A creator's My Card floats, except where it would cover the composer or itself.
   const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/'));
   const scanning = location.pathname === '/scan';
   const [current, currentTab] = menuPlace(location.pathname, mine, isBrand);
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
+  useLayoutEffect(() => { trail[step()] = location.pathname; }, [location]);
+  const leaveScan = useBack()('/');
   const routeKey = location.pathname.replace(/^\/discover\/[A-Z]{5}$/, '/discover');
   // A new page starts at the top; Back (POP) keeps the browser's own position.
   const navType = useNavigationType();
@@ -429,8 +435,8 @@ function Shell() {
   return (
     <AppShell
       items={(isBrand ? brandNav : nav).map(live)}
-      tabs={(isBrand ? brandNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings' } : n))}
-      secondaryItems={secondary}
+      tabs={(isBrand ? brandNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings', badge: elsewhere || answered } : n))}
+      secondaryItems={secondary.map((n) => ({ ...n, badge: answered }))}
       current={current}
       currentTab={currentTab}
       onNavigate={(href) => navigate(href)}
@@ -448,7 +454,7 @@ function Shell() {
             ? {
                 label: t('house.scan'),
                 icon: 'scan',
-                onClick: () => (scanning ? (location.key !== 'default' ? navigate(-1) : navigate('/')) : navigate('/scan')),
+                onClick: () => (scanning ? leaveScan() : navigate('/scan')),
               }
             : {
                 label: t('card.nav'),
@@ -514,14 +520,24 @@ function Login() {
   return <LoginScreen onDone={() => { takeReturn(); navigate(from, { replace: true }); }} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
 }
 
+/** Which page each step of this window's history was, as far as this visit knows. */
+const trail: Record<number, string> = {};
+/** React Router numbers the steps; a page opened directly is the first one. */
+const step = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
+
 /**
- * Back to wherever the member came from (a thread, Home, a notification);
- * the list when the page was opened directly (a link, a reload).
+ * Back never leads nowhere (user decision 2026-12-30). The pages of Settings
+ * always lead to the page above them (`above`); a booking, a conversation or
+ * an invitation to wherever it was opened from, and when it was opened
+ * directly (a link, a reload) to its list.
  */
 function useBack() {
   const navigate = useNavigate();
-  const location = useLocation();
-  return (fallback: string) => () => (location.key !== 'default' ? navigate(-1) : navigate(fallback));
+  return (parent: string, above = false) => () => {
+    const before = trail[step() - 1];
+    if (above ? before === parent : before !== undefined) navigate(-1);
+    else navigate(parent, { replace: true });
+  };
 }
 
 /** `?from=EXXXX` repeats that invitation. */
@@ -546,32 +562,33 @@ function RequestRoute() {
   return <BookingScreen code={code} onBack={back('/requests')} onPass={() => undefined} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} />;
 }
 
+/** What happened has a page of its own; notices from before 0.19.0 lead here with `?tab=updates`. */
 function InboxRoute() {
   const navigate = useNavigate();
-  const open = useOpenUrl();
-  const [params, setParams] = useSearchParams();
-  return (
-    <InboxScreen
-      tab={params.get('tab') === 'updates' ? 'updates' : 'messages'}
-      onTab={(tab) => setParams(tab === 'updates' ? { tab } : {}, { replace: true })}
-      onOpen={(code) => navigate(`/inbox/${code}`)}
-      onOpenUrl={open}
-    />
-  );
+  const [params] = useSearchParams();
+  return params.get('tab') === 'updates' ? <Navigate to="/notifications" replace /> : <InboxScreen onOpen={(code) => navigate(`/inbox/${code}`)} />;
 }
 
-/** Settings → Member support: a new request; its conversation opens in the Inbox. */
+/** Behind the bell on Home. */
+function NotificationsRoute() {
+  const navigate = useNavigate();
+  return <NotificationsScreen onBack={useBack()('/')} onSettings={() => navigate('/settings/app')} onOpen={useOpenUrl()} />;
+}
+
+/** Settings → Member support: the conversations with our team, and a new request. */
 function SupportRoute() {
   const navigate = useNavigate();
-  const back = useBack();
-  return <SupportNewScreen onBack={back('/settings')} onOpened={(code) => navigate(`/inbox/${code}`, { replace: true })} />;
+  return <SupportScreen onBack={useBack()('/settings', true)} onOpen={(code) => navigate(`/me/support/${code}`)} />;
 }
 
-/** /inbox/CXXXX is a booking's conversation, /inbox/TXXXX one with our team. */
+function SupportThreadRoute() {
+  return <SupportThreadScreen code={codeParam(useParams().code)} onBack={useBack()('/me/support', true)} />;
+}
+
+/** /inbox/CXXXX is a booking's conversation; one with our team (/inbox/TXXXX, 0.18) is under Settings again. */
 function ConversationRoute() {
   const code = codeParam(useParams().code);
-  const back = useBack();
-  return code.startsWith('T') ? <SupportThreadScreen code={code} onBack={back('/inbox')} /> : <ThreadRoute />;
+  return code.startsWith('T') ? <Navigate to={`/me/support/${code}`} replace /> : <ThreadRoute />;
 }
 
 function ThreadRoute() {
@@ -639,6 +656,9 @@ function DeskRoute() {
       onSeeRequests={(scope) => navigate(`/requests?scope=${scope}`)}
       onScan={() => navigate('/scan')}
       onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
+      onClub={() => navigate('/club')}
+      onProfile={() => navigate('/me')}
+      onBell={() => navigate('/notifications')}
     />
   );
 }
@@ -657,12 +677,14 @@ function HomeRoute() {
   const showCard = useShowCard();
   return (
     <HomeScreen
+      onAccount={() => navigate('/me/account')}
       onOpenBooking={(code) => navigate(`/bookings/${code}`)}
       onBrowse={() => navigate('/discover')}
       onCard={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
       onBookings={(scope) => navigate(`/bookings?scope=${scope}`)}
       onProfile={() => navigate('/me')}
+      onBell={() => navigate('/notifications')}
     />
   );
 }
@@ -715,7 +737,7 @@ function SettingsListRoute() {
 
 function TeamRoute() {
   const navigate = useNavigate();
-  return <TeamScreen onBack={useBack()('/settings')} onLeave={() => navigate('/me/leave')} />;
+  return <TeamScreen onBack={useBack()('/settings', true)} onLeave={() => navigate('/me/leave')} />;
 }
 
 /** The link in the email that asks somebody into a brand's team. */
@@ -727,13 +749,14 @@ function TeamInviteRoute() {
 
 function LeaveRoute() {
   const navigate = useNavigate();
+  const back = useBack();
   const qc = useQueryClient();
   // Somebody who works for another brand too stays signed in.
-  return <LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate(qc.getQueryData(['me']) ? '/' : '/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />;
+  return <LeaveScreen onBack={back('/me/account', true)} onLeft={() => navigate(qc.getQueryData(['me']) ? '/' : '/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />;
 }
 
 function LocationsRoute() {
-  return <LocationsScreen onBack={useBack()('/settings')} />;
+  return <LocationsScreen onBack={useBack()('/settings', true)} />;
 }
 
 /** Settings → Your plan. The payment provider sends them back to `?paid=cs_…` or `?changed=1`. */
@@ -742,12 +765,12 @@ function PlanRoute() {
   const [params, setParams] = useSearchParams();
   const paid = params.get('paid') ?? '';
   const returned = useCallback(() => setParams({}, { replace: true }), [setParams]);
-  return <PlanScreen onBack={back('/settings')} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} />;
+  return <PlanScreen onBack={back('/settings', true)} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} />;
 }
 
 function PrivacyRoute() {
   const navigate = useNavigate();
-  return <PrivacyScreen onBack={useBack()('/settings')} onPage={(page) => navigate(`/${page}`)} />;
+  return <PrivacyScreen onBack={useBack()('/settings', true)} onPage={(page) => navigate(`/${page}`)} />;
 }
 
 function BookingRoute() {
@@ -765,6 +788,7 @@ function PassRoute() {
 
 export function App() {
   const navigate = useNavigate();
+  const back = useBack();
   return (
     <LinksProvider go={navigate}>
       <AppearanceFollowsAccount />
@@ -817,22 +841,23 @@ export function App() {
           <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
           <Route path="scan" element={<Role brand={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} creator={<Navigate to="/" replace />} />} />
           <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
-          <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
+          <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={back('/')} />} />} />
           <Route path="house" element={<MeRoute />} />
           <Route path="house/locations" element={<Role brand={<LocationsRoute />} creator={<Navigate to="/settings" replace />} />} />
           <Route path="house/team" element={<Role brand={<TeamRoute />} creator={<Navigate to="/settings" replace />} />} />
           <Route path="me" element={<MeRoute />} />
-          <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
-          <Route path="me/account" element={<AccountScreen onAbout={() => navigate('/me/about')} onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
-          <Route path="me/about" element={<EditAboutScreen onBack={() => navigate(-1)} />} />
+          <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={back('/settings', true)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
+          <Route path="me/account" element={<AccountScreen onAbout={() => navigate('/me/about')} onBack={back('/settings', true)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
+          <Route path="me/about" element={<EditAboutScreen onBack={back('/me/account', true)} />} />
           <Route path="me/leave" element={<LeaveRoute />} />
           <Route path="me/support" element={<SupportRoute />} />
           {/* From before 0.18.0, in emails and bookmarks. */}
           <Route path="me/support/new" element={<Navigate to="/me/support" replace />} />
-          <Route path="me/support/:code" element={<OtherSide to="/inbox" />} />
-          <Route path="activity" element={<Navigate to="/inbox?tab=updates" replace />} />
+          <Route path="me/support/:code" element={<SupportThreadRoute />} />
+          <Route path="notifications" element={<NotificationsRoute />} />
+          <Route path="activity" element={<Navigate to="/notifications" replace />} />
           <Route path="settings" element={<SettingsListRoute />} />
-          <Route path="settings/app" element={<SettingsScreen onBack={() => navigate(-1)} />} />
+          <Route path="settings/app" element={<SettingsScreen onBack={back('/settings', true)} />} />
           <Route path="settings/privacy" element={<PrivacyRoute />} />
           <Route path="settings/plan" element={<Role brand={<PlanRoute />} creator={<Navigate to="/settings" replace />} />} />
           {/* Members live at the root: /marex. Static paths above always win. */}

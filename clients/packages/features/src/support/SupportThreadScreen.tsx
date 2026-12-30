@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Banner, Button, HeaderGlass, Icon, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
@@ -23,11 +24,14 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
   const picker = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const thread = query.data;
+  const qc = useQueryClient();
   const lastId = thread?.messages[thread.messages.length - 1]?.id;
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-  }, [lastId]);
+    // Reading it takes the red marks away.
+    if (lastId) for (const key of [['inbox', 'summary'], ['support', 'list']]) void qc.invalidateQueries({ queryKey: key });
+  }, [lastId, qc]);
 
   const reset = () => {
     setBody('');
@@ -51,13 +55,13 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
         <header className="sticky top-0 z-10 px-3 pb-3 pt-safe">
           <HeaderGlass />
           <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
-            <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
+            <button type="button" onClick={onBack} aria-label={t('common.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
               <Icon name="back" size="lg" />
             </button>
             <SupportAvatar size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-display text-lg leading-tight">{t('support.name')}</span>
-              <span className="block truncate text-sm text-fg-muted">{thread?.subject ?? ''}</span>
+              <span className="block truncate text-sm text-fg-muted">{thread?.topic ?? thread?.subject ?? ''}</span>
             </span>
             {thread?.open ? (
               <Button size="bar" variant="secondary" arrow={false} onClick={() => setConfirming(true)}>

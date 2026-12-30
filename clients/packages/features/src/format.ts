@@ -43,15 +43,26 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
   return next ? formatDay(next.starts_at, next.any_time) : null;
 };
 
+/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05/01/2027". */
+export const datesLine = (slots: readonly { starts_at: string; any_time?: boolean }[], short = false, now = Date.now()): string | null => {
+  const ahead = slots.filter((s) => new Date(s.starts_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const first = ahead[0];
+  if (!first) return null;
+  const day = formatDay(first.starts_at, first.any_time);
+  if (ahead.length > 1) return t('discover.datesFrom', { count: ahead.length, day });
+  return short || first.any_time ? day : formatSlot(first.starts_at);
+};
+
 import type { StatusTone } from '@collabhub/ui';
 import { t, type MessageKey } from '@collabhub/i18n';
 
-/** The colour of a booking's status, always on glass (user decision 2026-12-26): waiting, on, done, off, over. */
+/** The colour of a booking's status, always on glass (user decision 2026-12-30): requested orange, confirmed white, delivered in the accent, completed green, declined and no-show red, expired and cancelled faded. */
 export function statusTone(status: string): StatusTone {
-  if (['requested', 'waitlisted'].includes(status)) return 'warning';
-  if (['confirmed', 'checked_in', 'delivered'].includes(status)) return 'accent';
+  if (['requested', 'waitlisted', 'disputed'].includes(status)) return 'warning';
+  if (status === 'confirmed') return 'bright';
+  if (['checked_in', 'delivered'].includes(status)) return 'accent';
   if (status === 'completed') return 'positive';
-  return status === 'expired' ? 'neutral' : 'negative';
+  return ['expired', 'cancelled'].includes(status) ? 'neutral' : 'negative';
 }
 
 export const statusLabel = (status: string): string => t(`bookings.status.${status}` as MessageKey);

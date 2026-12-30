@@ -1,13 +1,15 @@
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cardFinishBackground, cardFinishes } from '@collabhub/tokens';
-import type { CSSProperties, ReactNode } from 'react';
 import { cx } from '../cx';
 import { initials } from './Avatar';
+import { useCardLight } from './cardLight';
+import { CardShimmer } from './CardShimmer';
 import { Icon, type IconProps } from './Icon';
 
 const press = 'tap outline-focus transition-transform transition-base active:scale-98 focus-visible:outline-2';
 
 /**
- * A mosaic of tiles (Home and the Desk, user decision 2026-12-26): two columns
+ * A mosaic of tiles (Home on both sides, user decision 2026-12-26): two columns
  * on phones, four from tablets up. Tiles say how much of it they take.
  */
 export function Tiles({ children }: { children: ReactNode }) {
@@ -22,8 +24,8 @@ export interface PhotoTileProps {
   tag: string;
   title: string;
   detail?: ReactNode;
-  /** `hero`: the large one that comes first. */
-  size?: 'hero' | 'photo';
+  /** `hero`: the large one that comes first; `slide`: the same as one of several in a TileRow. */
+  size?: 'hero' | 'slide' | 'photo';
   /** Two columns, where the row would have a hole otherwise (a number only from tablets up). */
   wide?: boolean;
   /** A button of its own on the tile. */
@@ -33,9 +35,9 @@ export interface PhotoTileProps {
 
 /** A photo with what it is about on it; the whole tile opens it. */
 export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wide, action, onClick }: PhotoTileProps) {
-  const hero = size === 'hero';
+  const hero = size !== 'photo';
   return (
-    <div className={cx('relative', hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'ch-tile-wide')}>
+    <div className={cx('relative', size === 'slide' ? 'ch-tile-slide' : hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'ch-tile-wide')}>
       <button type="button" onClick={onClick} className={cx(press, 'relative flex size-full items-end overflow-hidden rounded-lg bg-surface-raised text-left ring-1 ring-border')}>
         {src ? (
           <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
@@ -54,11 +56,51 @@ export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wid
   );
 }
 
-/** A number and what it counts; it opens that list. */
-export function NumberTile({ value, label, art, wide, onClick }: { wide?: boolean; value: string | number; label: string; /** Stands out: on this instead of the plain surface. */ art?: { className: string; style?: CSSProperties }; onClick?: () => void }) {
-  const cls = cx('flex size-full flex-col justify-between gap-3 rounded-lg p-4 text-left', art ? art.className : 'bg-surface text-fg ring-1 ring-border', wide && 'md:col-span-2');
+/**
+ * Several large tiles in the place of one (who comes next, user decision
+ * 2026-12-30): one after another to swipe, the next one looks in from the edge.
+ * The dots say how many and lead to each.
+ */
+export function TileRow({ label, dotLabel, children }: { label: string; dotLabel: (n: number) => string; children: ReactNode[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const step = (el: HTMLElement) => (el.children[1] as HTMLElement | undefined ? (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft : el.clientWidth);
+  return (
+    <div role="group" aria-label={label} className="ch-tile-hero flex min-w-0 flex-col">
+      <div
+        ref={row}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setIndex(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 ? children.length - 1 : Math.round(el.scrollLeft / step(el)));
+        }}
+        className="ch-tile-row tap no-scrollbar"
+      >
+        {children}
+      </div>
+      <span className="flex h-6 items-end justify-center">
+        {children.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={dotLabel(i + 1)}
+            aria-current={i === index ? 'true' : undefined}
+            onClick={() => row.current?.scrollTo({ left: i * step(row.current), behavior: 'smooth' })}
+            className="tap flex h-5 min-w-5 items-center justify-center outline-focus focus-visible:outline-2"
+          >
+            <span aria-hidden="true" className={cx('block h-1.5 rounded-round transition-all transition-base', i === index ? 'w-5 bg-fg' : 'w-1.5 bg-fg/40')} />
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** A number and what it counts; it opens that list. `icon`: large and dim behind it, cut off by the tile's edge (user decision 2026-12-30). */
+export function NumberTile({ value, label, icon, art, wide, onClick }: { icon?: IconProps['name']; wide?: boolean; value: string | number; label: string; /** Stands out: on this instead of the plain surface. */ art?: { className: string; style?: CSSProperties }; onClick?: () => void }) {
+  const cls = cx('relative isolate flex size-full flex-col justify-between gap-3 overflow-hidden rounded-lg p-4 text-left', art ? art.className : 'bg-surface text-fg ring-1 ring-border', wide && 'md:col-span-2');
   const body = (
     <>
+      {icon ? <Icon name={icon} size="tile" className="ch-tile-icon" /> : null}
       <span className="font-display ch-head text-4xl leading-none tracking-tight">{value}</span>
       <span className={cx('text-sm', !art && 'text-fg-muted')}>{label}</span>
     </>
@@ -84,21 +126,25 @@ export function ActionTile({ icon, label, art, onClick }: { icon: IconProps['nam
   );
 }
 
-/** The member's own card, in its finish. */
-export function CardTile({ finish, status, elite, title, number, onClick }: { finish?: string | null; status?: string; elite?: boolean; title: string; number?: string; onClick: () => void }) {
+/** The member's own card, in its finish and with its own light (user decision 2026-12-30). */
+export function CardTile({ finish, shimmer = 'matte', seed, status, elite, title, number, onClick }: { finish?: string | null; shimmer?: string; /** Scatters the glitter as on the card: the member's handle. */ seed: string; status?: string; elite?: boolean; title: string; number?: string; onClick: () => void }) {
   const f = cardFinishes.find((x) => x.name === finish);
+  const tile = useRef<HTMLButtonElement>(null);
+  const light = useCardLight(tile, shimmer !== 'matte');
   return (
     <button
+      ref={tile}
       type="button"
       onClick={onClick}
       style={f ? ({ '--ch-gradient-member-card': cardFinishBackground(f), '--ch-color-on-member-card': f.ink } as CSSProperties) : undefined}
-      className={cx(press, 'ch-tile-tall flex flex-col justify-between rounded-lg bg-member-card p-4 text-left text-on-member-card ring-1 ring-border md:p-5')}
+      className={cx(press, 'ch-tile-tall relative isolate flex flex-col justify-between overflow-hidden rounded-lg bg-member-card p-4 text-left text-on-member-card ring-1 ring-border md:p-5')}
     >
-      <span aria-hidden="true" className="ch-caps flex items-center gap-1.5 text-2xs font-semibold">
+      <CardShimmer shimmer={shimmer} finish={f ?? cardFinishes[0]!} light={light} seed={seed} />
+      <span aria-hidden="true" className="ch-caps relative flex items-center gap-1.5 text-2xs font-semibold">
         {elite ? <Icon name="logo" size="xs" /> : null}
         {status}
       </span>
-      <span>
+      <span className="relative">
         <span className="block font-display text-2xl leading-tight">{title}</span>
         {number ? <span aria-hidden="true" className="mt-1 block text-sm tracking-wide">{number}</span> : null}
       </span>
@@ -112,5 +158,23 @@ export function WideTile({ children, ...rest }: { children: ReactNode; 'aria-lab
     <section {...rest} className="ch-tile-wide flex min-w-0 flex-col justify-between gap-3 rounded-lg bg-surface p-4 ring-1 ring-border md:p-5">
       {children}
     </section>
+  );
+}
+
+/** The way to the Club: its name beside a few of its members' faces, scattered in different sizes (user decision 2026-12-30). */
+export function ClubTile({ title, detail, faces, onClick }: { title: string; detail: string; faces: readonly string[]; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={cx(press, 'ch-tile-wide ch-club-tile relative flex flex-col justify-end overflow-hidden rounded-lg bg-surface p-4 text-left ring-1 ring-border md:p-5')}>
+      <span className="flex items-center gap-2.5 font-display text-2xl leading-tight text-fg">
+        <Icon name="logo" size="lg" />
+        {title}
+      </span>
+      <span className="ch-club-detail mt-1 text-sm text-fg-muted">{detail}</span>
+      <span aria-hidden="true" className="ch-faces">
+        {faces.slice(0, 6).map((src) => (
+          <img key={src} src={src} alt="" loading="lazy" />
+        ))}
+      </span>
+    </button>
   );
 }
