@@ -12,7 +12,7 @@
                     <h3 class="card-title">{{ $ticket->subject }}</h3>
                     <div class="card-actions">
                         @if ($ticket->closed_at)
-                            <span class="badge bg-secondary-lt">Closed by {{ $ticket->closed_by_staff ? ($ticket->closer?->name ?? 'us') : 'the member' }}, <time data-local datetime="{{ $ticket->closed_at->toIso8601String() }}">{{ $ticket->closed_at->format('d/m/Y H:i') }}</time></span>
+                            <span class="badge bg-secondary-lt">Closed by {{ $ticket->closed_by_staff ? ($ticket->closer?->name ?? 'us') : 'the member' }}, <time data-local datetime="{{ $ticket->closed_at->toIso8601String() }}">{{ $ticket->closed_at->format('d.m.Y H:i') }}</time></span>
                         @else
                             <span class="badge bg-green-lt">Open</span>
                         @endif
@@ -24,7 +24,7 @@
                             <div class="p-3 rounded {{ $m->staff ? 'bg-primary-lt' : 'bg-body-tertiary' }}" style="max-width: 80%;">
                                 <div class="small text-secondary mb-1">
                                     {{ $m->staff ? ($m->author?->name ?? 'Support').' (Support)' : ($ticket->user ? $ticket->from() : 'Member') }}
-                                    · <time data-local datetime="{{ $m->created_at->toIso8601String() }}">{{ $m->created_at->format('d/m/Y H:i') }}</time>
+                                    · <time data-local datetime="{{ $m->created_at->toIso8601String() }}">{{ $m->created_at->format('d.m.Y H:i') }}</time>
                                 </div>
                                 @if ($m->body)<div style="white-space: pre-line;">{{ $m->body }}</div>@endif
                                 @if ($m->attachment_path)
@@ -69,7 +69,7 @@
                     <dl class="row mb-0">
                         <dt class="col-4">Member</dt><dd class="col-8">@if ($ticket->user)<a href="{{ route('admin.users.edit', $ticket->user) }}">{{ $ticket->from() }}</a><div class="text-secondary small">{{ $ticket->user->email }}</div>@else Deleted @endif</dd>
                         <dt class="col-4">About</dt><dd class="col-8">{{ \App\Domain\SupportDesk\SupportDesk::topicLabel($ticket->topic) ?? '—' }}</dd>
-                        <dt class="col-4">Opened</dt><dd class="col-8"><time data-local datetime="{{ $ticket->created_at->toIso8601String() }}">{{ $ticket->created_at->format('d/m/Y H:i') }}</time></dd>
+                        <dt class="col-4">Opened</dt><dd class="col-8"><time data-local datetime="{{ $ticket->created_at->toIso8601String() }}">{{ $ticket->created_at->format('d.m.Y H:i') }}</time></dd>
                         <dt class="col-4">Messages</dt><dd class="col-8">{{ $ticket->messages->count() }}</dd>
                     </dl>
                 </div>

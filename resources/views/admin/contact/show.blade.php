@@ -10,7 +10,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">{{ $m->topicLabel() }}</h3>
-                    <div class="card-actions"><time class="text-secondary" data-local datetime="{{ $m->created_at->toIso8601String() }}">{{ $m->created_at->format('d/m/Y H:i') }}</time></div>
+                    <div class="card-actions"><time class="text-secondary" data-local datetime="{{ $m->created_at->toIso8601String() }}">{{ $m->created_at->format('d.m.Y H:i') }}</time></div>
                 </div>
                 <div class="card-body">
                     <dl class="row">
@@ -28,7 +28,7 @@
                 <div class="card-header">
                     <h3 class="card-title">Reply by email</h3>
                     @if ($m->replied_at)
-                        <div class="card-actions text-secondary">Last answered <time data-local datetime="{{ $m->replied_at->toIso8601String() }}">{{ $m->replied_at->format('d/m/Y H:i') }}</time>@if ($m->repliedBy) by {{ $m->repliedBy->name }}@endif</div>
+                        <div class="card-actions text-secondary">Last answered <time data-local datetime="{{ $m->replied_at->toIso8601String() }}">{{ $m->replied_at->format('d.m.Y H:i') }}</time>@if ($m->repliedBy) by {{ $m->repliedBy->name }}@endif</div>
                     @endif
                 </div>
                 <div class="card-body">

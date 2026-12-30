@@ -1,10 +1,14 @@
-// Every date is dd/mm/yyyy, everywhere (user decision 2026-12-26).
-const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+// Every date is dd.mm.yyyy, everywhere (user decision 2026-12-30); the member card alone says "Aug 2026".
+const dotted = (timeZone?: string) => {
+  const f = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone });
+  return { format: (d: Date): string => f.format(d).replaceAll('/', '.') };
+};
+const date = dotted();
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 // An "any time" slot is a calendar day the server keeps at 23:59 UTC: read its day in UTC, never shifted into the viewer's zone.
-const utcDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+const utcDate = dotted('UTC');
 
-/** "05/12/2026 · 19:30", or "05/12/2026 · Any time" when the date has no time of day. */
+/** "05.12.2026 · 19:30", or "05.12.2026 · Any time" when the date has no time of day. */
 export const formatSlot = (iso: string, anyTime?: boolean): string => {
   const d = new Date(iso);
   return anyTime ? `${utcDate.format(d)} · ${t('common.anyTime')}` : `${date.format(d)} · ${time.format(d)}`;
@@ -28,8 +32,15 @@ export const slotInputs = (iso: string, anyTime?: boolean): { day: string; at: s
   return { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, at: `${two(d.getHours())}:${two(d.getMinutes())}` };
 };
 
-/** "05/12/2026": a day; an any-time date is read in UTC so it never shifts. */
+/** "05.12.2026": a day; an any-time date is read in UTC so it never shifts. */
 export const formatDay = (iso: string, anyTime = false): string => (anyTime ? utcDate : date).format(new Date(iso));
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Aug 2026": since when somebody is a member, on their card. */
+export const formatMonth = (iso: string): string => {
+  const d = new Date(iso);
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
 
 /** When a message came: "19:30" today, else its day. */
 export const formatWhen = (iso: string): string => (formatDay(iso) === date.format(new Date()) ? formatTime(iso) : formatDay(iso));
@@ -43,7 +54,7 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
   return next ? formatDay(next.starts_at, next.any_time) : null;
 };
 
-/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05/01/2027" (on a narrow card "From 05/01/2027"). */
+/** When an invitation takes place: its one date (with the time where there is room), or "9 dates from 05.01.2027" (on a narrow card "From 05.01.2027"). */
 export const datesLine = (slots: readonly { starts_at: string; any_time?: boolean }[], short = false, now = Date.now()): string | null => {
   const ahead = slots.filter((s) => new Date(s.starts_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const first = ahead[0];

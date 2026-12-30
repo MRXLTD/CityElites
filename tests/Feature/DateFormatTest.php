@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** Every date people read is dd/mm/yyyy, on the website, in the app, the admin and emails (user decision 2026-12-26). */
+/** Every date people read is dd.mm.yyyy, on the website, in the app, the admin and emails (user decision 2026-12-30). */
 class DateFormatTest extends TestCase
 {
     public function test_nothing_writes_a_date_another_way(): void
@@ -27,7 +27,7 @@ class DateFormatTest extends TestCase
         };
         // PHP: a month's or a weekday's name, or a day without its nought.
         $look(['app', 'resources/views'], '/\.php$/', '/(?:->|\?->)(?:translatedFormat|isoFormat|toFormattedDateString|toDayDateTimeString|format)\(\s*[\'"](?!Y-m-d)[^\'"]*(?<!\\\\)[lDjMFnS]/');
-        $look(['app', 'resources/views'], '/\.php$/', '/format\([\'"](?:m\/d|d\.m)/');
+        $look(['app', 'resources/views'], '/\.php$/', '/format\([\'"](?:m\/d|m\.d|d\/m)/');
         // The website and the admin's own script.
         $look(['clients/packages/features/src', 'clients/packages/ui/src', 'clients/apps/web/src', 'resources/views'], '/\.(tsx?|php)$/', '/(?:month|weekday): \'(?:short|long|numeric|narrow)\'|toLocaleDateString|dateStyle/');
         $look(['clients/packages/features/src', 'clients/apps/web/src'], '/\.tsx$/', '/type="date"/');

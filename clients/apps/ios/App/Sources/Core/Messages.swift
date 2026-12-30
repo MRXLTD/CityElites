@@ -142,7 +142,7 @@ enum InboxText {
         }
     }
 
-    /// "18:42" today, else "12/12/2026", as on the web.
+    /// "18:42" today, else "12.12.2026", as on the web.
     static func when(_ iso: String) -> String {
         guard let date = BookingText.parse(iso) else { return "" }
         return Calendar.current.isDateInToday(date) ? time(iso) : BookingText.day(iso)

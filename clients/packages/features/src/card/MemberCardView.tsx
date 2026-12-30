@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Icon, MemberPass, QrCode } from '@collabhub/ui';
-import { formatDay } from '../format';
+import { formatMonth } from '../format';
 import type { useCard } from './queries';
 
 type Card = NonNullable<ReturnType<typeof useCard>['data']>;
@@ -26,7 +26,7 @@ export function MemberCardView({ card, finish, shimmer, compact, dense }: { card
       }
       facts={[
         { label: t('card.number'), value: card.number.replace(/(\d{4})(?=\d)/g, '$1 ') },
-        { label: t('card.since'), value: formatDay(card.member_since) },
+        { label: t('card.since'), value: formatMonth(card.member_since) },
       ]}
       // Bare, in the card's ink, low correction and upper case (QR's compact alphanumeric mode): a small, quiet code.
       code={<QrCode bare level="L" value={card.url.toUpperCase()} label={t('card.qrLabel')} className={compact ? 'size-12' : dense ? 'size-16' : 'size-20 landscape:size-24'} />}

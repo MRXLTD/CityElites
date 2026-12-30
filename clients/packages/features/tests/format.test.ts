@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { collaborationsLine, countLine, datesLine, figure, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
+import { collaborationsLine, countLine, datesLine, figure, formatMonth, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
 
 describe('datesLine (when an invitation takes place)', () => {
   const now = Date.parse('2026-12-30T10:00:00Z');
   const past = { starts_at: '2026-12-01T19:00:00Z' };
   const one = { starts_at: '2027-01-05T19:00:00Z' };
   const two = { starts_at: '2027-01-09T19:00:00Z' };
-  it('says its one date still ahead', () => expect(datesLine([past, one], true, now)).toBe('05/01/2027'));
-  it('counts several', () => expect(datesLine([two, one], false, now)).toBe('2 dates from 05/01/2027'));
-  it('says from when on a narrow card', () => expect(datesLine([two, one], true, now)).toBe('From 05/01/2027'));
+  it('says its one date still ahead', () => expect(datesLine([past, one], true, now)).toBe('05.01.2027'));
+  it('counts several', () => expect(datesLine([two, one], false, now)).toBe('2 dates from 05.01.2027'));
+  it('says from when on a narrow card', () => expect(datesLine([two, one], true, now)).toBe('From 05.01.2027'));
   it('says nothing when all are over', () => expect(datesLine([past], true, now)).toBeNull());
 });
 
@@ -59,14 +59,18 @@ describe('isCardNumber (mirrors User::isCardNumber)', () => {
   it.each(['12123452', '1234 5678', '02123451', '1212345', '121234510', 'abcd1234'])('refuses %s', (n) => expect(isCardNumber(n)).toBe(false));
 });
 
+describe('formatMonth (Member since)', () => {
+  it('is a short month and the year', () => expect([formatMonth('2026-08-14T12:00:00Z'), formatMonth('2026-09-14T12:00:00Z')]).toEqual(['Aug 2026', 'Sep 2026']));
+});
+
 describe('nextDay', () => {
   const now = Date.parse('2026-12-23T12:00:00Z');
   it('skips dates that have passed, whatever their order', () => {
     const slots = [{ starts_at: '2027-01-08T19:00:00+00:00' }, { starts_at: '2026-12-20T19:00:00+00:00' }, { starts_at: '2026-12-28T12:00:00+00:00' }];
-    expect(nextDay(slots, now)).toBe('28/12/2026');
+    expect(nextDay(slots, now)).toBe('28.12.2026');
   });
   it('reads an any-time day in UTC and answers null when nothing is ahead', () => {
-    expect(nextDay([{ starts_at: '2026-12-24T23:59:00+00:00', any_time: true }], now)).toBe('24/12/2026');
+    expect(nextDay([{ starts_at: '2026-12-24T23:59:00+00:00', any_time: true }], now)).toBe('24.12.2026');
     expect(nextDay([{ starts_at: '2026-12-20T19:00:00+00:00' }], now)).toBeNull();
   });
 });

@@ -214,6 +214,6 @@ struct MemberCardData: Decodable, Sendable, Equatable {
         return "\(number.prefix(4)) \(number.suffix(4))"
     }
 
-    /// "26/12/2026"
-    var memberSinceLabel: String { BookingText.parse(memberSince) == nil ? "" : BookingText.day(memberSince) }
+    /// "Aug 2026"
+    var memberSinceLabel: String { BookingText.since(memberSince) }
 }

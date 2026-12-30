@@ -67,7 +67,7 @@ final class DataExport
     {
         $creator = $user->influencerProfile;
         $brand = $user->brandProfile;
-        $when = fn ($at) => $at?->copy()->utc()->format('d/m/Y H:i').($at ? ' UTC' : '');
+        $when = fn ($at) => $at?->copy()->utc()->format('d.m.Y H:i').($at ? ' UTC' : '');
         $public = fn (?string $path) => $this->file($path ? public_path($path) : null, 'photos');
         $private = fn (?string $path) => $this->file($path ? Storage::disk('local')->path($path) : null, 'photos');
         $photos = fn (InfluencerProfile|BrandProfile $p) => [
@@ -109,7 +109,7 @@ final class DataExport
             'Profile' => $creator ? [
                 'Known as' => $creator->known_as,
                 'Phone' => $creator->phone,
-                'Date of birth' => $creator->born_on?->format('d/m/Y'),
+                'Date of birth' => $creator->born_on?->format('d.m.Y'),
                 ...$photos($creator),
                 ...$about,
                 'City' => $creator->locations()->with('location')->orderBy('sort_order')->first()?->location?->name,
@@ -125,12 +125,12 @@ final class DataExport
             ]),
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,
             'Plan' => $brand ? $this->plan($brand, $when) : null,
-            'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->format('d/m/Y'), 'Amount' => Plan::money($i->total_cents), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
+            'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->format('d.m.Y'), 'Amount' => Plan::money($i->total_cents), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
             'Social media profiles' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at),
             ])->all() ?? array_map(fn (array $s) => ['Platform' => $s['platform'], 'Account' => '@'.$s['username']], $brand->socials ?? []),
-            'Creators you saved' => $brand ? DB::table('saved_creators')->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn ($s) => ['Creator' => InfluencerProfile::query()->with('user')->find($s->influencer_profile_id)?->user?->displayName(), 'Since' => Carbon::parse($s->created_at)->format('d/m/Y')])->all() : null,
-            'Brands you saved' => $creator ? DB::table('saved_brands')->join('brand_profiles', 'brand_profiles.id', '=', 'saved_brands.brand_profile_id')->where('influencer_profile_id', $creator->id)->orderBy('saved_brands.id')->get(['business_name', 'saved_brands.created_at'])->map(fn ($s) => ['Brand' => $s->business_name, 'Since' => Carbon::parse($s->created_at)->format('d/m/Y')])->all() : null,
+            'Creators you saved' => $brand ? DB::table('saved_creators')->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn ($s) => ['Creator' => InfluencerProfile::query()->with('user')->find($s->influencer_profile_id)?->user?->displayName(), 'Since' => Carbon::parse($s->created_at)->format('d.m.Y')])->all() : null,
+            'Brands you saved' => $creator ? DB::table('saved_brands')->join('brand_profiles', 'brand_profiles.id', '=', 'saved_brands.brand_profile_id')->where('influencer_profile_id', $creator->id)->orderBy('saved_brands.id')->get(['business_name', 'saved_brands.created_at'])->map(fn ($s) => ['Brand' => $s->business_name, 'Since' => Carbon::parse($s->created_at)->format('d.m.Y')])->all() : null,
             'Days you used it' => DB::table('member_days')->where('user_id', $login->id)->orderBy('day')->pluck('day')->map(fn ($d) => ['Day' => substr((string) $d, 0, 10)])->all(),
             'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower((string) $login->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
                 'Sent' => $when($r->created_at), 'Name' => $r->name, 'Business' => $r->business_name, 'City' => $r->details['city'] ?? null, 'Answer' => $r->status, 'Reason' => $r->decision_reason, 'Sent from (IP address)' => $r->ip,
@@ -184,7 +184,7 @@ final class DataExport
             'Until' => $when($now->until),
             'Subscription' => $paid?->plan ? $paid->plan->name.', '.Plan::money((int) $paid->price_cents).' a month, '.$paid->status : null,
             'Card' => $paid?->card_last4 ? $paid->card_brand.' ending in '.$paid->card_last4 : null,
-            'Free time' => PlanGrant::query()->with('plan')->where('brand_profile_id', $brand->id)->where('reason', '!=', 'paid')->orderBy('id')->get()->map(fn (PlanGrant $g) => $g->plan->name.', '.$g->starts_at->format('d/m/Y').' to '.$g->ends_at->format('d/m/Y').': '.PlanGrant::REASONS[$g->reason])->all(),
+            'Free time' => PlanGrant::query()->with('plan')->where('brand_profile_id', $brand->id)->where('reason', '!=', 'paid')->orderBy('id')->get()->map(fn (PlanGrant $g) => $g->plan->name.', '.$g->starts_at->format('d.m.Y').' to '.$g->ends_at->format('d.m.Y').': '.PlanGrant::REASONS[$g->reason])->all(),
             'Brought in by' => $brand->referredBy?->business_name,
             'Brought in' => BrandProfile::query()->where('referred_by_id', $brand->id)->orderBy('id')->pluck('business_name')->all() ?: null,
         ];

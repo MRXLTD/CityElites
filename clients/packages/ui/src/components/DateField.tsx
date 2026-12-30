@@ -13,7 +13,7 @@ export interface DateFieldProps extends Omit<TextFieldProps, 'value' | 'onChange
 }
 
 /**
- * A date, always dd/mm/yyyy (user decision 2026-12-26): the browser's own field
+ * A date, always dd.mm.yyyy (user decision 2026-12-26): the browser's own field
  * writes it the way the computer is set. It is typed here; the calendar at its left is the
  * browser's, and on a phone a tap anywhere opens the phone's own.
  */
@@ -39,7 +39,7 @@ export function DateField({ value, onChange, min, max, wrong, error, disabled, .
       ref={input}
       icon="calendar"
       inputMode="numeric"
-      placeholder="dd/mm/yyyy"
+      placeholder="dd.mm.yyyy"
       value={typed}
       disabled={disabled}
       error={error ?? (left && isWrong ? wrong : undefined)}

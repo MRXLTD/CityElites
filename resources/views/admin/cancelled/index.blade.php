@@ -30,8 +30,8 @@
                         <td>{{ $c->status ? \Illuminate\Support\Str::headline($c->status) : '—' }}</td>
                         <td>{{ \App\Models\CancelledCard::HOW[$c->how] ?? $c->how }}</td>
                         <td class="text-secondary" style="max-width: 280px; white-space: pre-line;">{{ $c->reason ?: '—' }}</td>
-                        <td class="text-secondary">{{ $c->joined_at?->format('d/m/Y') ?? '—' }}</td>
-                        <td><time data-local datetime="{{ $c->cancelled_at->toIso8601String() }}">{{ $c->cancelled_at->format('d/m/Y') }}</time></td>
+                        <td class="text-secondary">{{ $c->joined_at?->format('d.m.Y') ?? '—' }}</td>
+                        <td><time data-local datetime="{{ $c->cancelled_at->toIso8601String() }}">{{ $c->cancelled_at->format('d.m.Y') }}</time></td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="text-secondary text-center py-4">No cancelled cards.</td></tr>

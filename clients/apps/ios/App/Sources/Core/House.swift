@@ -164,7 +164,7 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     var extra: Invitation.Extra? = nil
 
     var isLive: Bool { status == "active" }
-    /// Its date, or "From 05/01/2027" when there are several.
+    /// Its date, or "From 05.01.2027" when there are several.
     var dates: String? {
         let ahead = slots.filter(\.isAhead).sorted { $0.startsAt < $1.startsAt }
         guard let first = ahead.first else { return nil }

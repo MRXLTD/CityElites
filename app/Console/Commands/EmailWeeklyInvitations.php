@@ -58,7 +58,7 @@ class EmailWeeklyInvitations extends Command
         $places = $offer->eligibleLocations();
         $slots = $offer->bookingSlots->where('is_blackout', false)->filter(fn ($s) => $s->starts_at->isFuture())->sortBy('starts_at')->values();
         $first = $slots->first();
-        $day = $first ? ($first->any_time ? $first->starts_at : $first->starts_at->copy()->setTimezone($places->first()?->timezone ?: 'UTC'))->format('d/m/Y') : '';
+        $day = $first ? ($first->any_time ? $first->starts_at : $first->starts_at->copy()->setTimezone($places->first()?->timezone ?: 'UTC'))->format('d.m.Y') : '';
         $image = $offer->imageUrls()[0] ?? null;
 
         return [

@@ -183,23 +183,23 @@
             var dayFmt = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
             document.querySelectorAll('[data-local][datetime]').forEach(function (el) {
                 var d = new Date(el.getAttribute('datetime'));
-                if (!isNaN(d)) el.textContent = (el.hasAttribute('data-day') ? dayFmt : fmt).format(d).replace(',', '');
+                if (!isNaN(d)) el.textContent = (el.hasAttribute('data-day') ? dayFmt : fmt).format(d).replace(',', '').replace(/\//g, '.');
             });
-            // A date field is typed as dd/mm/yyyy, whatever the computer's own way; the browser's field stays behind it, for its calendar.
+            // A date field is typed as dd.mm.yyyy, whatever the computer's own way; the browser's field stays behind it, for its calendar.
             document.querySelectorAll('input[type="date"]').forEach(function (iso) {
                 var typed = document.createElement('input'), group = document.createElement('div'), open = document.createElement('button');
-                var shown = function (v) { return v ? v.split('-').reverse().join('/') : ''; };
+                var shown = function (v) { return v ? v.split('-').reverse().join('.') : ''; };
                 var read = function (v) {
                     var m = /^(\d{1,2})\D(\d{1,2})\D(\d{4})$/.exec(v.trim()); if (!m) return '';
                     var day = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), d = new Date(day + 'T00:00:00Z');
                     return !isNaN(d) && d.toISOString().slice(0, 10) === day ? day : '';
                 };
-                typed.type = 'text'; typed.inputMode = 'numeric'; typed.placeholder = 'dd/mm/yyyy'; typed.className = iso.className; typed.required = iso.required;
+                typed.type = 'text'; typed.inputMode = 'numeric'; typed.placeholder = 'dd.mm.yyyy'; typed.className = iso.className; typed.required = iso.required;
                 typed.id = iso.id; iso.removeAttribute('id'); typed.value = shown(iso.value);
                 open.type = 'button'; open.className = 'btn btn-icon'; open.setAttribute('aria-label', 'Open the calendar'); open.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M8 3v4M16 3v4"/></svg>';
                 group.className = 'input-group position-relative'; iso.parentNode.insertBefore(group, iso); group.append(typed, open, iso);
                 iso.required = false; iso.tabIndex = -1; iso.setAttribute('aria-hidden', 'true'); iso.className = 'position-absolute bottom-0 end-0 opacity-0 pe-none'; iso.style.width = '1px';
-                typed.addEventListener('input', function () { iso.value = read(typed.value); typed.setCustomValidity(typed.value && !iso.value ? 'Please enter a date as dd/mm/yyyy.' : ''); });
+                typed.addEventListener('input', function () { iso.value = read(typed.value); typed.setCustomValidity(typed.value && !iso.value ? 'Please enter a date as dd.mm.yyyy.' : ''); });
                 iso.addEventListener('change', function () { typed.value = shown(iso.value); typed.setCustomValidity(''); });
                 open.addEventListener('click', function () { try { iso.showPicker(); } catch (e) { typed.focus(); } });
             });

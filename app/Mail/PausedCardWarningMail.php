@@ -26,7 +26,7 @@ class PausedCardWarningMail extends Mailable
 
     public function content(): Content
     {
-        $on = $this->on->format('d/m/Y');
+        $on = $this->on->format('d.m.Y');
 
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
             'heading' => 'Your '.$this->what().' will be cancelled in 7 days',

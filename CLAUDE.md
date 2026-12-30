@@ -172,7 +172,7 @@ spec is not in the repo: ask the user.
   or "%" (except a brand's stars, U 2026-12-25): `features/src/format.ts` (iOS `StandingText`, `BookingText`,
   `HouseText`) words them: counts are digits, never spelled out (U 2026-12-25), "An audience of 129K"
   (`shortCount()`: one decimal, half up, "<1K"), replies in short bounds, dates
-  through `formatSlot()`. **Every date is dd/mm/yyyy (U 2026-12-26)**, no weekday, no month's name (`formatDay`,
+  through `formatSlot()`. **Every date is dd.mm.yyyy (U 2026-12-30)**, no weekday, no month's name; only the member card says "Aug 2026" (`formatMonth`, iOS `BookingText.since`) (`formatDay`,
   iOS `BookingText.numbers`, PHP `d/m/Y`, typed in `DateField`, never `type="date"`; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
   in i18n, `APP_NAME`, `APP_URL`, `config('app.support_email')`, iOS
   `AppConfig.displayName`.

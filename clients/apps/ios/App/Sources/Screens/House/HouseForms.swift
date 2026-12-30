@@ -356,7 +356,7 @@ struct SlotDraft: Identifiable, Equatable {
     }
 }
 
-/// A day, always dd/mm/yyyy (user decision 2026-12-26): Apple's own small picker writes
+/// A day, always dd.mm.yyyy (user decision 2026-12-26): Apple's own small picker writes
 /// it with the month's name. A tap opens Apple's calendar below it.
 private struct DayRow: View {
     @Environment(\.theme) private var theme

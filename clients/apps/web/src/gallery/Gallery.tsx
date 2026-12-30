@@ -128,9 +128,9 @@ export function Gallery() {
 
             <Section title="Photo cards">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <PhotoCard shape="wide" className="col-span-2 sm:col-span-1" eyebrow="Maison Verde · 1.2 km" title="Chef's tasting" tag="Instant" tagIcon="time" facts={[{ icon: 'calendar', text: '05/12/2026' }, { icon: 'users', text: 'You plus 1' }]} onClick={() => undefined} />
-                <PhotoCard shape="low" className="col-span-2 sm:col-span-1" eyebrow="Maison Verde" title="Suite weekend" tag="Requested" tagState="warning" facts={[{ icon: 'calendar', text: '05/12/2026' }]} onClick={() => undefined} />
-                <PhotoCard shape="tall" eyebrow="Aman Riga" title="Sunday brunch" facts={[{ icon: 'calendar', text: 'From 05/12/2026' }]} onClick={() => undefined} />
+                <PhotoCard shape="wide" className="col-span-2 sm:col-span-1" eyebrow="Maison Verde · 1.2 km" title="Chef's tasting" tag="Instant" tagIcon="time" facts={[{ icon: 'calendar', text: '05.12.2026' }, { icon: 'users', text: 'You plus 1' }]} onClick={() => undefined} />
+                <PhotoCard shape="low" className="col-span-2 sm:col-span-1" eyebrow="Maison Verde" title="Suite weekend" tag="Requested" tagState="warning" facts={[{ icon: 'calendar', text: '05.12.2026' }]} onClick={() => undefined} />
+                <PhotoCard shape="tall" eyebrow="Aman Riga" title="Sunday brunch" facts={[{ icon: 'calendar', text: 'From 05.12.2026' }]} onClick={() => undefined} />
               </div>
             </Section>
 

@@ -323,7 +323,7 @@ enum BookingText {
         }
     }
 
-    /// "19/12/2026 · 19:30", or "19/12/2026 · Any time". An any-time day is
+    /// "19.12.2026 · 19:30", or "19.12.2026 · Any time". An any-time day is
     /// read in UTC so it never shifts a day (as on the web).
     static func slot(_ iso: String, anyTime: Bool) -> String {
         guard let date = parse(iso) else { return iso }
@@ -336,19 +336,28 @@ enum BookingText {
 
     static func moment(_ iso: String) -> String { slot(iso, anyTime: false) }
 
-    /// "19/12/2026"; an any-time day is read in UTC, as above.
+    /// "19.12.2026"; an any-time day is read in UTC, as above.
     static func day(_ iso: String, anyTime: Bool = false) -> String {
         guard let date = parse(iso) else { return iso }
         return numbers(date, anyTime ? TimeZone(identifier: "UTC") ?? .current : .current)
     }
 
-    /// Every date is dd/mm/yyyy, everywhere (user decision 2026-12-26), whatever calendar
-    /// or language the phone has.
+    /// Every date is dd.mm.yyyy, everywhere (user decision 2026-12-30), whatever calendar
+    /// or language the phone has; the member card alone says "Aug 2026" (`since`).
     static func numbers(_ date: Date, _ zone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let parts = calendar.dateComponents([.day, .month, .year], from: date)
-        return String(format: "%02d/%02d/%04d", parts.day ?? 0, parts.month ?? 0, parts.year ?? 0)
+        return String(format: "%02d.%02d.%04d", parts.day ?? 0, parts.month ?? 0, parts.year ?? 0)
+    }
+
+    /// "Aug 2026": since when somebody is a member, on their card.
+    static func since(_ iso: String) -> String {
+        guard let date = parse(iso) else { return "" }
+        let names: [String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let parts = Calendar(identifier: .gregorian).dateComponents([.month, .year], from: date)
+        let index: Int = min(max((parts.month ?? 1) - 1, 0), 11)
+        return "\(names[index]) \(parts.year ?? 0)"
     }
 
     /// What the brand may do with the content, as each side reads it (en.ts `reuse.*`).

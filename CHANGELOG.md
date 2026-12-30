@@ -24,6 +24,7 @@ New
 - A brand's "3 locations" opens the list of them.
 
 Better
+- Every date is written dd.mm.yyyy: on the website, in the app, in emails and in the admin. The member card says since which month: Aug 2026.
 - Brands: the Desk is called Home, with your own photo at the top right. The next arrivals can be swiped through, and The Club is a card with a few faces from it.
 - The number tiles on Home have a large, dim icon. My Card on Home shows its own shimmer. The invitations below are headed "Fresh, for you".
 - Your profile has a Save button again: it appears below what you changed and turns grey once it is saved.

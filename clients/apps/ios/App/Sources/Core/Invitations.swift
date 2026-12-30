@@ -157,10 +157,10 @@ struct Invitation: Decodable, Sendable, Identifiable {
         slots.filter { (BookingText.parse($0.startsAt) ?? .distantPast) > Date() }.sorted { $0.startsAt < $1.startsAt }
     }
 
-    /// "05/01/2027"
+    /// "05.01.2027"
     var nextDay: String? { ahead.first.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } }
 
-    /// When it takes place: its one date (with the time where there is room), or "9 dates from 05/01/2027" (on a narrow card "From 05/01/2027").
+    /// When it takes place: its one date (with the time where there is room), or "9 dates from 05.01.2027" (on a narrow card "From 05.01.2027").
     func dates(short: Bool) -> String? {
         guard let first = ahead.first, let day = nextDay else { return nil }
         if ahead.count > 1 { return short ? "From \(day)" : "\(ahead.count) dates from \(day)" }

@@ -35,9 +35,9 @@ class BrandPlanController extends Controller
             return back()->with('admin_error', $e->getMessage());
         }
         $time = $months === 1 ? 'A free month' : $months.' free months';
-        AppNotification::send($user, 'plan_gift', "{$time} of {$grant->plan->name} for you", 'A present from our team, until '.$grant->ends_at->format('d/m/Y').'.', '/settings/plan');
+        AppNotification::send($user, 'plan_gift', "{$time} of {$grant->plan->name} for you", 'A present from our team, until '.$grant->ends_at->format('d.m.Y').'.', '/settings/plan');
 
-        return back()->with('admin_success', "{$brand->business_name} has {$grant->plan->name} for free until ".$grant->ends_at->format('d/m/Y').'.');
+        return back()->with('admin_success', "{$brand->business_name} has {$grant->plan->name} for free until ".$grant->ends_at->format('d.m.Y').'.');
     }
 
     /** Free time that runs or is still to come. */
