@@ -70,18 +70,18 @@ export default async function ({ as, go, shot, step, expect }) {
     // The sandbox's `php -S` cannot serve SPA deep links, so navigate in the app.
     await page.goto('/');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
-    await page.getByRole('radio', { name: 'Delivery' }).click();
+    await page.getByRole('radio', { name: /^Now/ }).click();
     await page.getByText('Sunday Brunch Club').first().click();
     await page.getByText('Checked in').first().waitFor();
     // What the law asks of the content, and the tick that goes with it (user decision 2026-12-25).
     await page.getByRole('heading', { name: 'This is advertising' }).waitFor();
     await shot(page, 'v2-7-ad', { full: true });
-    await page.getByRole('button', { name: 'Submit delivery' }).click();
+    await page.getByRole('button', { name: 'Deliver content' }).click();
     await page.getByLabel('Link 1', { exact: true }).fill('https://instagram.com/reel/abc123');
-    expect(await page.getByRole('dialog').getByRole('button', { name: 'Submit delivery' }).isDisabled(), 'not before it is marked as an ad');
+    expect(await page.getByRole('dialog').getByRole('button', { name: 'Deliver content' }).isDisabled(), 'not before it is marked as an ad');
     await page.getByRole('switch', { name: 'It’s marked as an ad' }).click();
     await shot(page, 'v2-7-deliver');
-    await page.getByRole('dialog').getByRole('button', { name: 'Submit delivery' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Deliver content' }).click();
     await page.getByText('Delivered', { exact: true }).first().waitFor();
     await shot(page, 'v2-8-delivered');
 

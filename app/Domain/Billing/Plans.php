@@ -138,6 +138,29 @@ final class Plans
         return $plan->includes($feature) && ($limit === null || self::used($brand, $feature) + $more <= $limit);
     }
 
+    /**
+     * What this brand would get with another plan: everything its own leaves
+     * out or has used up, each with the cheapest plan on offer that has room.
+     * The apps show it in the place of what is missing (user decision 2026-12-30).
+     *
+     * @return list<array{feature: string, plan: string}>
+     */
+    public static function upgrades(BrandProfile $brand): array
+    {
+        $has = self::of($brand)->plan;
+        $found = [];
+        foreach (Feature::cases() as $feature) {
+            $used = self::used($brand, $feature);
+            $room = fn (Plan $p): bool => $p->includes($feature) && ($p->limit($feature) === null || $used < $p->limit($feature));
+            $plan = $room($has) ? null : self::offered()->reject(fn (Plan $p) => $p->isFree())->first(fn (Plan $p) => $p->id !== $has->id && $room($p));
+            if ($plan !== null) {
+                $found[] = ['feature' => $feature->value, 'plan' => (string) $plan->name];
+            }
+        }
+
+        return $found;
+    }
+
     /** For lists of many brands' invitations: whether a date can be booked at once. */
     public static function hasInstantBook(BrandProfile $brand): bool
     {

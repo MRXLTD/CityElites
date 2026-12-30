@@ -8989,7 +8989,7 @@
         "/collaborations": {
             "get": {
                 "operationId": "v1.collaborations.index",
-                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received, those of creators with a\nhigher status first; those it sent to creators are `sent`. `past` comes together by how\nit ended, the completed ones first; a brand's begins with the content waiting for its\napproval, then content still to be delivered.",
+                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: now, requests, sent, upcoming, delivery, past or all (default). `now` is what\nis going on, by `stage` (happening, arrival, gift, delivery, completed as long as\nit can be rated); upcoming begins where it ends. Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received, those of creators with a\nhigher status first; those it sent to creators are `sent`. `past` comes together by how\nit ended.",
                 "summary": "List my collaborations",
                 "tags": [
                     "Collaboration"
@@ -8998,13 +8998,14 @@
                     {
                         "name": "scope",
                         "in": "query",
-                        "description": "`requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all.",
+                        "description": "`now` (what is going on: the visit, content, what can still be rated), `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all.",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "enum": [
+                                "now",
                                 "requests",
                                 "sent",
                                 "upcoming",
@@ -9206,7 +9207,7 @@
         "/collaborations/counts": {
             "get": {
                 "operationId": "v1.collaborations.counts",
-                "description": "For the badges on the list tabs. Past is history, so it is not counted;\n`to_approve` is the content waiting for a brand there.",
+                "description": "For the badges on the list tabs. Past is history, so it is not counted;\n`to_approve` is the content waiting for a brand, `to_answer` the requests this side\nhas to answer.",
                 "summary": "Count my collaborations per scope",
                 "tags": [
                     "Collaboration"
@@ -9219,6 +9220,9 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "now": {
+                                            "type": "integer"
+                                        },
                                         "requests": {
                                             "type": "integer"
                                         },
@@ -9236,15 +9240,20 @@
                                         },
                                         "to_approve": {
                                             "type": "integer"
+                                        },
+                                        "to_answer": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
+                                        "now",
                                         "requests",
                                         "sent",
                                         "today",
                                         "upcoming",
                                         "delivery",
-                                        "to_approve"
+                                        "to_approve",
+                                        "to_answer"
                                     ]
                                 }
                             }
@@ -13905,13 +13914,32 @@
                                                 },
                                                 "invites": {
                                                     "type": "boolean"
+                                                },
+                                                "upgrades": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "feature": {
+                                                                "type": "string"
+                                                            },
+                                                            "plan": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "feature",
+                                                            "plan"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
                                                 "name",
                                                 "full",
                                                 "instant_book",
-                                                "invites"
+                                                "invites",
+                                                "upgrades"
                                             ]
                                         }
                                     },
@@ -14845,9 +14873,9 @@
                                                             "Look at it",
                                                             "Give your address",
                                                             "Answer",
-                                                            "Review it",
+                                                            "View delivery",
                                                             "Decide",
-                                                            "Deliver"
+                                                            "Deliver content"
                                                         ]
                                                     },
                                                     "url": {
@@ -22207,6 +22235,13 @@
                     "initiated_by": {
                         "type": "string"
                     },
+                    "stage": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Where it stands while it is going on, for the list `now`: happening, arrival, gift, delivery, completed."
+                    },
                     "my_role": {
                         "type": [
                             "string",
@@ -23246,6 +23281,7 @@
                     "code",
                     "status",
                     "initiated_by",
+                    "stage",
                     "my_role",
                     "party_size",
                     "intro_note",

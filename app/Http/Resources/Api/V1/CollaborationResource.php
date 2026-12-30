@@ -41,6 +41,8 @@ class CollaborationResource extends JsonResource
             'code' => (string) $c->code,
             'status' => (string) $c->status->value,
             'initiated_by' => $c->initiated_by,
+            /** Where it stands while it is going on, for the list `now`: happening, arrival, gift, delivery, completed. */
+            'stage' => ($party = $c->partyOf($user)) === null || ($stage = $c->stageFor($party)) === null ? null : (string) $stage,
             'my_role' => $c->partyOf($user),
             'party_size' => (int) $c->party_size,
             'intro_note' => $c->intro_note,

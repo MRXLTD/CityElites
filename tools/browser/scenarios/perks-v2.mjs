@@ -65,7 +65,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByText('You asked for changes').waitFor();
     const leo = await as('influencer2');
     await leo.goto('/bookings');
-    await leo.getByRole('radio', { name: 'Delivery' }).click();
+    await leo.getByRole('radio', { name: /^Now/ }).click();
     await leo.getByText('Wine pairing night').first().click();
     await leo.getByRole('button', { name: 'Resubmit delivery' }).click();
     const again = leo.getByRole('dialog');

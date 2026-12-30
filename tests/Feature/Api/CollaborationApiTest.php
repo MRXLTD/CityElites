@@ -249,18 +249,41 @@ class CollaborationApiTest extends TestCase
         $this->getJson('/api/v1/collaborations/counts')->assertJsonPath('sent', 0);
     }
 
-    public function test_a_brands_past_begins_with_the_content_waiting_for_it(): void
+    public function test_now_has_what_is_going_on_until_it_is_rated(): void
     {
-        $slot = $this->slot(['capacity' => 5]);
-        $codes = [];
-        foreach (['delivered', 'checked_in', 'completed'] as $status) {
-            $c = app(CollaborationMachine::class)->request($this->makeInfluencer(), $this->offer, $slot);
-            $c->forceFill(['status' => $status])->save();
-            $codes[] = $c->code;
-        }
+        $slot = $this->slot(['starts_at' => now()->subDays(3), 'capacity' => 9]);
+        $today = $this->slot(['starts_at' => now()->subMinute(), 'capacity' => 9]);
+        $ahead = $this->slot(['starts_at' => now()->addDays(3), 'capacity' => 9]);
+        $make = function (string $status, $on, array $more = []) {
+            $offer = $this->makeOffer($this->brand);
+            $c = app(CollaborationMachine::class)->request($this->creator, $offer, $this->slot(['offer_id' => $offer->id, 'starts_at' => now()->addDays(4)]));
+            $c->forceFill(['status' => $status, 'offer_slot_id' => $on->id] + $more)->save();
 
-        $this->assertSame($codes, $this->asBrand()->getJson('/api/v1/collaborations?scope=past')->json('data.*.code'));
-        $this->asBrand()->getJson('/api/v1/collaborations/counts')->assertJsonPath('to_approve', 1);
+            return (string) $c->code;
+        };
+        $rateable = ['completed_at' => now(), 'rating_closes_at' => now()->addDays(5)];
+        $codes = [
+            'completed' => $make('completed', $slot, $rateable),
+            'delivery' => $make('checked_in', $slot),
+            'arrival' => $make('confirmed', $slot),
+            'happening' => $make('confirmed', $today),
+        ];
+        $upcoming = $make('confirmed', $ahead);
+        $make('completed', $slot, ['rating_closes_at' => now()->subDay()] + $rateable);
+        $rated = $make('completed', $slot, ['creator_rated_at' => now(), 'creator_stars' => 5] + $rateable);
+
+        $now = $this->asCreator()->getJson('/api/v1/collaborations?scope=now')->assertOk()->json('data');
+        $this->assertSame(['happening', 'arrival', 'delivery', 'completed'], array_column($now, 'stage'));
+        $this->assertSame([$codes['happening'], $codes['arrival'], $codes['delivery'], $codes['completed']], array_column($now, 'code'));
+        // The brand has not rated that one yet.
+        $this->assertContains($rated, $this->asBrand()->getJson('/api/v1/collaborations?scope=now')->json('data.*.code'));
+
+        $this->asCreator()->getJson('/api/v1/collaborations?scope=upcoming')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $upcoming);
+        $this->asCreator()->getJson('/api/v1/collaborations/counts')->assertJsonPath('now', 4)->assertJsonPath('upcoming', 1);
+        // Builds before it have no such list and keep the visit under Upcoming, the content under Delivery or Past.
+        $this->asCreator()->getJson('/api/v1/collaborations?scope=upcoming', ['X-App-Version' => '0.19.1'])->assertJsonCount(3, 'data');
+        $this->asBrand()->getJson('/api/v1/collaborations?scope=past', ['X-App-Version' => '0.19.1'])->assertJsonPath('data.0.code', $codes['delivery']);
+        $this->asBrand()->getJson('/api/v1/collaborations?scope=past', ['X-App-Version' => '0.21.0'])->assertJsonPath('data.0.status', 'completed');
     }
 
     public function test_the_past_comes_together_by_how_it_ended(): void
@@ -303,13 +326,13 @@ class CollaborationApiTest extends TestCase
         $code = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->json('code');
 
         $this->asBrand()->getJson('/api/v1/collaborations/counts')
-            ->assertOk()->assertExactJson(['requests' => 1, 'sent' => 0, 'today' => 0, 'upcoming' => 0, 'delivery' => 0, 'to_approve' => 0]);
+            ->assertOk()->assertExactJson(['now' => 0, 'requests' => 1, 'sent' => 0, 'today' => 0, 'upcoming' => 0, 'delivery' => 0, 'to_approve' => 0, 'to_answer' => 1]);
 
         $this->asBrand()->postJson("/api/v1/collaborations/{$code}/accept")->assertOk();
 
         // Booked for today: it is in Today and in Upcoming, as the lists are.
         $this->asCreator()->getJson('/api/v1/collaborations/counts')
-            ->assertOk()->assertExactJson(['requests' => 0, 'sent' => 0, 'today' => 1, 'upcoming' => 1, 'delivery' => 0, 'to_approve' => 0]);
+            ->assertOk()->assertExactJson(['now' => 0, 'requests' => 0, 'sent' => 0, 'today' => 1, 'upcoming' => 1, 'delivery' => 0, 'to_approve' => 0, 'to_answer' => 0]);
         $this->assertCount(1, $this->asCreator()->getJson('/api/v1/collaborations?scope=today')->json('data'));
     }
 }

@@ -11,8 +11,8 @@ class ListCollaborationsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
-            'scope' => ['nullable', 'in:requests,sent,upcoming,delivery,past,today'],
+            /** `now` (what is going on: the visit, content, what can still be rated), `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
+            'scope' => ['nullable', 'in:now,requests,sent,upcoming,delivery,past,today'],
             /** Only those that stand like this: `delivered`, `completed`, `cancelled`… */
             'status' => ['nullable', Rule::enum(Status::class)],
             'page' => ['nullable', 'integer', 'min:1'],

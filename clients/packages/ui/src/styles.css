@@ -382,6 +382,8 @@
   .ch-card-side { display: flex; flex-direction: column; gap: 0.25rem; min-height: 0; }
   .ch-card-words { right: 24%; }
 }
+/* What a plan leaves out: out of focus and dim, larger than its frame so that no edge shows. */
+.ch-locked-photo { filter: blur(14px) grayscale(1) brightness(0.7); transform: scale(1.15); }
 .ch-card-title { font-size: 1.0625rem; line-height: 1.25; }
 .ch-card-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 72%, transparent) 40%, transparent 85%); }
 /* Past work in one or two rows to swipe, like the collaborators (user decision 2026-12-30):

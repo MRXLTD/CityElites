@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, FactTiles, FoldRows, Icon, PageHeader, PersonLine, Pill, QuietLink, Sheet, TextArea, useToast, usePhone, useWide, SkeletonDetail, type FoldRow } from '@collabhub/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
 import { CreateTile, ReceiveTile, WhatToShow, WhenTile, WhereTile, inLanguages, rewardFits } from '../facts';
 import { Problem } from '../Problem';
@@ -40,7 +40,17 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const [delivering, setDelivering] = useState(false);
   const [changes, setChanges] = useState('');
 
+  // A button in the list opened it for this.
+  const show = new URLSearchParams(window.location.search).get('show');
   const c = query.data;
+  const ready = c !== undefined;
+  useEffect(() => {
+    if (!ready || !show) return;
+    // Once: a reload or Back must not do it again.
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    if (show === 'deliver') setDelivering(true);
+    else document.getElementById(`booking-${show}`)?.scrollIntoView({ block: 'center' });
+  }, [ready, show]);
   const images = c?.offer.images.length ? c.offer.images : c?.offer.cover_url ? [c.offer.cover_url] : [];
   const top = {
     images,
@@ -286,7 +296,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       <Sheet open={ask === 'changes'} onOpenChange={(on) => !on && setAsk(null)} title={t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')} closeLabel={t('common.close')}>
         <div className="flex flex-col gap-4">
           <p className="text-sm text-fg-muted">{t(c.content_approval ? 'bookings.requestChangesBody' : 'bookings.missingBody', { creator: c.creator.name ?? '' })}</p>
-          <TextArea label={t(c.content_approval ? 'bookings.requestChangesNote' : 'bookings.missingNote')} value={changes} onChange={(e) => setChanges(e.target.value)} rows={4} maxLength={1000} />
+          <TextArea label={t(c.content_approval ? 'bookings.requestChangesNote' : 'bookings.missingNote')} value={changes} onChange={(e) => setChanges(e.target.value)} rows={4} minLength={3} maxLength={1000} />
           {requestChanges.isError ? <Banner>{errorMessage(requestChanges.error)}</Banner> : null}
           <Button
             size="lg"

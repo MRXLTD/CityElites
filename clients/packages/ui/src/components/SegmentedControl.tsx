@@ -2,6 +2,7 @@ import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import { useEffect, useRef } from 'react';
 import { cx } from '../cx';
 import { Icon } from './Icon';
+import { RedCount } from './RedCount';
 import type { IconName } from './icons';
 
 export interface SegmentedOption<T extends string> {
@@ -10,6 +11,8 @@ export interface SegmentedOption<T extends string> {
   icon?: IconName;
   /** Shown as a round bubble when above zero. */
   count?: number;
+  /** The count waits for the member: red, as everywhere (user decision 2026-12-30). */
+  alert?: boolean;
   /** Accessible wording of the count, e.g. "3 waiting". */
   countLabel?: string;
   /** Dimmed and not selectable (not unlocked yet). */
@@ -62,7 +65,9 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
         >
           {o.icon ? <Icon name={o.icon} size="sm" /> : null}
           {iconsOnPhones && o.icon ? <span className="max-md:sr-only">{o.label}</span> : o.label}
-          {o.count && o.count > 0 ? (
+          {o.count && o.alert ? (
+            <RedCount count={o.count} label={o.countLabel} className="-my-1 ml-0.5" />
+          ) : o.count && o.count > 0 ? (
             <span
               aria-label={o.countLabel}
               className="ch-count -my-1 ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round px-1.5 text-2xs leading-none"

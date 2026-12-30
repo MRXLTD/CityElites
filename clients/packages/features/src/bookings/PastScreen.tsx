@@ -12,8 +12,7 @@ const ENDED: Ended[] = ['completed', 'cancelled', 'declined', 'no_show', 'expire
 export function PastScreen({ side, onBack, onOpen }: { side: 'influencer' | 'brand'; onBack: () => void; onOpen: (code: string) => void }) {
   const brand = side === 'brand';
   const asked = new URLSearchParams(window.location.search).get('status');
-  const kinds: Ended[] = brand ? ['delivered', ...ENDED] : ENDED;
-  const [status, setStatus] = useState<Ended | ''>(kinds.find((k) => k === asked) ?? '');
+  const [status, setStatus] = useState<Ended | ''>(ENDED.find((k) => k === asked) ?? '');
   const query = useBookingList('past', status || undefined);
   const items = query.data ?? [];
   return (
@@ -24,7 +23,7 @@ export function PastScreen({ side, onBack, onOpen }: { side: 'influencer' | 'bra
           label={t('bookings.howEnded')}
           value={status}
           onValueChange={setStatus}
-          options={[{ value: '', label: t('bookings.scopes.all') }, ...kinds.map((k) => ({ value: k, label: k === 'delivered' ? t('bookings.groups.delivered') : statusLabel(k) }))]}
+          options={[{ value: '', label: t('bookings.scopes.all') }, ...ENDED.map((k) => ({ value: k, label: statusLabel(k) }))]}
         />
         {query.isPending ? <div className="ch-bookings">{[0, 1].map((i) => <SkeletonCard key={i} />)}</div> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}

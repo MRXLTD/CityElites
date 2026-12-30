@@ -16,6 +16,7 @@ use App\Http\Requests\Api\V1\RequestCollaborationRequest;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\Offer;
 use App\Services\ImageCropService;
+use App\Support\AppVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,13 +37,14 @@ class CollaborationController extends Controller
      * List my collaborations
      *
      * Requests, bookings and history for the signed-in creator or brand.
-     * `scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming
+     * `scope`: now, requests, sent, upcoming, delivery, past or all (default). `now` is what
+     * is going on, by `stage` (happening, arrival, gift, delivery, completed as long as
+     * it can be rated); upcoming begins where it ends. Upcoming
      * and today list the soonest visit first, the others the newest.
      *
      * A brand's requests are the ones it received, those of creators with a
      * higher status first; those it sent to creators are `sent`. `past` comes together by how
-     * it ended, the completed ones first; a brand's begins with the content waiting for its
-     * approval, then content still to be delivered.
+     * it ended.
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
@@ -73,17 +75,20 @@ class CollaborationController extends Controller
      * Count my collaborations per scope
      *
      * For the badges on the list tabs. Past is history, so it is not counted;
-     * `to_approve` is the content waiting for a brand there.
+     * `to_approve` is the content waiting for a brand, `to_answer` the requests this side
+     * has to answer.
      *
-     * @response array{requests: int, sent: int, today: int, upcoming: int, delivery: int, to_approve: int}
+     * @response array{now: int, requests: int, sent: int, today: int, upcoming: int, delivery: int, to_approve: int, to_answer: int}
      */
     public function counts(Request $request): JsonResponse
     {
         $counts = [];
-        foreach (['requests', 'sent', 'today', 'upcoming', 'delivery'] as $scope) {
+        foreach (['now', 'requests', 'sent', 'today', 'upcoming', 'delivery'] as $scope) {
             $counts[$scope] = (int) $this->scoped($this->mine($request), $scope)->count();
         }
         $counts['to_approve'] = $this->forBrand($request) ? (int) $this->mine($request)->where('status', Status::Delivered->value)->count() : 0;
+
+        $counts['to_answer'] = (int) $this->mine($request)->where('status', Status::Requested->value)->where('initiated_by', $this->forBrand($request) ? 'influencer' : 'brand')->count();
 
         return response()->json($counts);
     }
@@ -117,7 +122,8 @@ class CollaborationController extends Controller
             'delivery' => [Status::CheckedIn, Status::Delivered],
             'today' => [Status::Confirmed],
             // A brand has no list of its own for deliveries: they follow the visit (user decision 2026-12-25).
-            'past' => [...($this->forBrand(request()) ? [Status::Delivered, Status::CheckedIn] : []), Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow, Status::NotDelivered, Status::Disputed],
+            // What is still on its way is under Now; older iPhone builds look for it here.
+            'past' => [...($this->forBrand(request()) && AppVersion::isBefore(request(), AppVersion::HAS_NOW) ? [Status::Delivered, Status::CheckedIn] : []), Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow, Status::NotDelivered, Status::Disputed],
             default => null,
         };
         if ($statuses) {
@@ -125,6 +131,12 @@ class CollaborationController extends Controller
         }
         if ($scope === 'today') {
             $query->visitOn();
+        }
+        $party = $this->forBrand(request()) ? 'brand' : 'influencer';
+        if ($scope === 'now') {
+            $query->goingOn($party);
+        } elseif ($scope === 'upcoming' && ! AppVersion::isBefore(request(), AppVersion::HAS_NOW)) {
+            $query->whereKeyNot((clone $query)->goingOn($party)->pluck('id'));
         }
         // What a brand received and what it sent are two lists; a creator has one (user decision 2026-12-25).
         if ($scope === 'sent') {

@@ -707,7 +707,7 @@ function DeskRoute() {
   return (
     <DeskScreen
       onOpenRequest={(code) => navigate(`/requests/${code}`)}
-      onSeeRequests={(scope) => navigate(scope === 'past' ? '/requests/past' : `/requests?scope=${scope}`)}
+      onSeeRequests={(scope) => navigate(`/requests?scope=${scope}`)}
       onScan={() => navigate('/scan')}
       onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
       onClub={() => navigate('/club')}
@@ -835,6 +835,25 @@ function PrivacyRoute() {
   return <PrivacyScreen onBack={useBack()('/settings', true)} onPage={(page) => navigate(`/${page}`)} />;
 }
 
+/** Bookings of both sides; a card's button opens the booking at that step. */
+function BookingsRoute({ side }: { side: 'influencer' | 'brand' }) {
+  const navigate = useNavigate();
+  const brand = side === 'brand';
+  const list = brand ? '/requests' : '/bookings';
+  const showCard = useShowCard();
+  return (
+    <BookingsScreen
+      side={side}
+      onOpen={(code, step) => navigate(`${list}/${code}${step ? `?show=${step}` : ''}`)}
+      onPast={() => navigate(`${list}/past`)}
+      onBrowse={brand ? undefined : () => navigate('/discover')}
+      onCard={brand ? undefined : showCard}
+      onConversation={(code) => navigate(`/inbox/${code}`)}
+      actions={brand ? <span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span> : undefined}
+    />
+  );
+}
+
 /** What is over: the round button of Bookings. */
 function PastRoute({ side }: { side: 'influencer' | 'brand' }) {
   const navigate = useNavigate();
@@ -916,7 +935,7 @@ export function App() {
         >
           <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
           <Route path="discover/:code?" element={<Role creator={<DiscoverRoute />} brand={<Navigate to="/" replace />} />} />
-          <Route path="bookings" element={<Role creator={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} onPast={() => navigate('/bookings/past')} onBrowse={() => navigate('/discover')} />} brand={<Navigate to="/requests" replace />} />} />
+          <Route path="bookings" element={<Role creator={<BookingsRoute side="influencer" />} brand={<Navigate to="/requests" replace />} />} />
           <Route path="bookings/past" element={<Role creator={<PastRoute side="influencer" />} brand={<Navigate to="/requests/past" replace />} />} />
           <Route path="bookings/:code" element={<Role creator={<BookingRoute />} brand={<OtherSide to="/requests" />} />} />
           <Route path="bookings/:code/pass" element={<PassRoute />} />
@@ -926,7 +945,7 @@ export function App() {
           <Route path="invitations/new" element={<Role brand={<BuilderRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="invitations/:code/edit" element={<Role brand={<EditInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
           <Route path="invitations/:code" element={<Role brand={<HouseInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
-          <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} onPast={() => navigate('/requests/past')} actions={<span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span>} />} creator={<Navigate to="/bookings" replace />} />} />
+          <Route path="requests" element={<Role brand={<BookingsRoute side="brand" />} creator={<Navigate to="/bookings" replace />} />} />
           <Route path="requests/past" element={<Role brand={<PastRoute side="brand" />} creator={<Navigate to="/bookings/past" replace />} />} />
           <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
           <Route path="past/:code" element={<PastCollaborationRoute />} />

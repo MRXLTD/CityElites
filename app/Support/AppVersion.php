@@ -26,6 +26,9 @@ final class AppVersion
     /** The first build with the bell on Home and support on a page of its own again. */
     public const HAS_BELL = '0.19.0';
 
+    /** The first build with the list "Now": older ones look for a visit that has begun under Upcoming. */
+    public const HAS_NOW = '0.21.0';
+
     /** An iPhone build that says it is older than that; never the website, which says nothing. */
     public static function isBefore(Request $request, string $version): bool
     {

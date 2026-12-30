@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { cx } from '../cx';
+import { FieldFoot } from './Count';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
 
@@ -17,7 +18,7 @@ export interface TextFieldProps extends Omit<ComponentProps<'input'>, 'id' | 'ch
 /** A time: a tap or a click anywhere opens the browser's own selector (user decision 2026-12-30), where it has one. */
 const openSelector = (e: MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker(); } catch { /* It is typed there. */ } };
 
-/** A filled field with a leading icon, as in the original app. */
+/** A filled field with a leading icon, as in the original app. With a least it counts what is typed. */
 export function TextField({ label, icon, hint, error, hideLabel, className, children, ...rest }: TextFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -50,11 +51,7 @@ export function TextField({ label, icon, hint, error, hideLabel, className, chil
         />
         {children}
       </div>
-      {message ? (
-        <p id={hintId} className={cx('px-1 text-xs', error ? 'text-negative' : 'text-fg-muted')}>
-          {message}
-        </p>
-      ) : null}
+      <FieldFoot id={hintId} message={message} error={Boolean(error)} count={rest.minLength ? { value: String(rest.value ?? ''), min: rest.minLength, max: rest.maxLength } : null} />
     </div>
   );
 }

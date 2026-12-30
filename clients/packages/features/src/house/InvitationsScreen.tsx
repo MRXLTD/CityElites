@@ -3,6 +3,7 @@ import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, Segmented
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { countLine, datesLine } from '../format';
+import { UpgradeCard } from '../plans/UpgradeCard';
 import { useHouseInvitations } from './queries';
 
 export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: string) => void; onNew: () => void; onScan: () => void }) {
@@ -59,6 +60,8 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
             onClick={() => onOpen(inv.code)}
           />
         ))}
+        {/* The place beside the ones the plan includes. */}
+        {query.isSuccess && scope === 'live' && items.length ? <UpgradeCard feature="live_invitations" /> : null}
       </div>
       {query.isSuccess && items.length === 0 ? (
         <EmptyState icon="star" title={t('invitations.emptyTitle')} body={t('invitations.emptyBody')} action={<Button onClick={onNew}>{t('invitations.new')}</Button>} />

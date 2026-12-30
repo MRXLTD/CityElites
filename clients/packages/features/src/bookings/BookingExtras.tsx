@@ -23,9 +23,9 @@ export function RatingCard({ c }: { c: C }) {
   const closes = r.closes_at ? formatDay(r.closes_at) : '';
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card id="booking-rate" className="flex flex-col gap-4">
       <div>
-        <p className="font-display text-lg">{t('rating.title')}</p>
+        <h2 className="font-display text-lg">{t(open ? 'rating.title' : 'rating.done')}</h2>
         {open ? <p className="text-sm text-fg-muted">{t('rating.ask', { name })}{closes ? ` ${t('rating.until', { date: closes })}` : ''}</p> : null}
       </div>
       {open ? (
@@ -97,7 +97,7 @@ export function BookingQuestions({ c, onAgreed }: { c: C; /** Changed terms were
         <Question title={t('bookings.objectTitle', { name })} body={t('bookings.objectBody')}>
           {objecting ? (
             <>
-              <TextArea label={t('bookings.objectNote')} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+              <TextArea label={t('bookings.objectNote')} rows={3} minLength={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
               <Button disabled={note.trim().length < 3 || objection.isPending} onClick={() => objection.mutate({ note: note.trim() }, { ...failed, onSuccess: () => toast.show(t('bookings.objectSent')) })}>{t('bookings.objectSend')}</Button>
             </>
           ) : (

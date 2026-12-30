@@ -3,6 +3,7 @@ import { Avatar, Banner, BarButton, Button, Card, Columns, Icon, ListRow, PageHe
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
+import { UpgradeCard } from '../plans/UpgradeCard';
 import { Problem } from '../Problem';
 import { useMe } from '../session';
 import { useAssign, useInvite, useRemoveFromTeam, useResendInvite, useTeam, useWithdrawInvite, type TeamInvite, type TeamMember } from '../team/queries';
@@ -78,6 +79,7 @@ export function TeamScreen({ onBack, onLeave }: { onBack: () => void; onLeave: (
             ))}
           </Section>
         ) : null}
+        <UpgradeCard feature="team" shape="row" />
         </Columns>
       </div>
 

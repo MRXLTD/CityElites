@@ -26,7 +26,7 @@ export function DeskScreen({
 }: {
   onOpenRequest: (code: string) => void;
   /** A tile, or See all: Requests on that list. */
-  onSeeRequests: (scope: 'requests' | 'upcoming' | 'past') => void;
+  onSeeRequests: (scope: 'now' | 'requests' | 'upcoming') => void;
   onScan: () => void;
   onOpenInvitation?: (code: string) => void;
   onClub: () => void;
@@ -48,7 +48,7 @@ export function DeskScreen({
       size={size}
       src={photo_url}
       initialsOf={c.creator.name ?? ''}
-      tag={today.has(c.id) ? t('house.arrivalsToday') : c.slot ? formatDay(c.slot.starts_at, c.slot.any_time) : t('house.nextArrival')}
+      tag={c.stage === 'happening' ? t('bookings.stages.happening') : today.has(c.id) ? t('house.arrivalsToday') : c.slot ? formatDay(c.slot.starts_at, c.slot.any_time) : t('house.nextArrival')}
       eyebrow={c.offer.title}
       title={c.creator.name ?? ''}
       facts={c.slot ? [{ icon: 'time', text: slotTime(c.slot) }] : []}
@@ -108,7 +108,7 @@ export function DeskScreen({
               </ul>
             ) : null}
           </WideTile>
-          <NumberTile wide icon="camera" value={d.counts.to_approve} label={t('house.statApprove')} onClick={() => onSeeRequests('past')} />
+          <NumberTile wide icon="camera" value={d.counts.to_approve} label={t('house.statApprove')} onClick={() => onSeeRequests('now')} />
           <NumberTile wide icon="star" value={d.rating ?? t('house.ratingNew')} label={t('house.statRating')} />
           <ClubTile title={t('club.title')} detail={t('house.clubTileDetail')} faces={d.club_faces} onClick={onClub} />
         </Tiles>

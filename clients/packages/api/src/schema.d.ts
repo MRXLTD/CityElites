@@ -857,13 +857,14 @@ export interface paths {
         /**
          * List my collaborations
          * @description Requests, bookings and history for the signed-in creator or brand.
-         *     `scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming
+         *     `scope`: now, requests, sent, upcoming, delivery, past or all (default). `now` is what
+         *     is going on, by `stage` (happening, arrival, gift, delivery, completed as long as
+         *     it can be rated); upcoming begins where it ends. Upcoming
          *     and today list the soonest visit first, the others the newest.
          *
          *     A brand's requests are the ones it received, those of creators with a
          *     higher status first; those it sent to creators are `sent`. `past` comes together by how
-         *     it ended, the completed ones first; a brand's begins with the content waiting for its
-         *     approval, then content still to be delivered.
+         *     it ended.
          */
         get: operations["v1.collaborations.index"];
         put?: never;
@@ -884,7 +885,8 @@ export interface paths {
         /**
          * Count my collaborations per scope
          * @description For the badges on the list tabs. Past is history, so it is not counted;
-         *     `to_approve` is the content waiting for a brand there.
+         *     `to_approve` is the content waiting for a brand, `to_answer` the requests this side
+         *     has to answer.
          */
         get: operations["v1.collaborations.counts"];
         put?: never;
@@ -3266,6 +3268,8 @@ export interface components {
             code: string;
             status: string;
             initiated_by: string;
+            /** @description Where it stands while it is going on, for the list `now`: happening, arrival, gift, delivery, completed. */
+            stage: string | null;
             /** @enum {string|null} */
             my_role: "influencer" | "brand" | null;
             party_size: number;
@@ -7028,8 +7032,8 @@ export interface operations {
     "v1.collaborations.index": {
         parameters: {
             query?: {
-                /** @description `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
-                scope?: "requests" | "sent" | "upcoming" | "delivery" | "past" | "today" | null;
+                /** @description `now` (what is going on: the visit, content, what can still be rated), `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
+                scope?: "now" | "requests" | "sent" | "upcoming" | "delivery" | "past" | "today" | null;
                 /**
                  * @description Only those that stand like this: `delivered`, `completed`, `cancelled`…
                  *     | |
@@ -7112,12 +7116,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        now: number;
                         requests: number;
                         sent: number;
                         today: number;
                         upcoming: number;
                         delivery: number;
                         to_approve: number;
+                        to_answer: number;
                     };
                 };
             };
@@ -9145,6 +9151,10 @@ export interface operations {
                             full: string | null;
                             instant_book: boolean;
                             invites: boolean;
+                            upgrades: {
+                                feature: string;
+                                plan: string;
+                            }[];
                         };
                     };
                 };
@@ -9554,7 +9564,7 @@ export interface operations {
                             starts_at: string | null;
                             any_time: boolean;
                             /** @enum {string} */
-                            button: "Look at it" | "Give your address" | "Answer" | "Review it" | "Decide" | "Deliver";
+                            button: "Look at it" | "Give your address" | "Answer" | "View delivery" | "Decide" | "Deliver content";
                             url: string;
                             name: string;
                             image_url: string | null;

@@ -11,6 +11,7 @@ const TYPES = [
   { key: 'review', icon: typeIcons.review! },
   { key: 'ad', icon: typeIcons.advertisement! },
   { key: 'attendance', icon: typeIcons.attendance! },
+  { key: 'gift', icon: typeIcons.gift! },
 ] as const;
 const ROWS = ['Content', 'Approval', 'Done'] as const;
 const REWARDS = [
@@ -28,7 +29,7 @@ const SLIDES = [OPENING_PHOTOS.how, photo('hero-shopping'), photo('hero-phone')]
 
 /**
  * /how-it-works: a hero slider, the steps as a list (pointing at one softens
- * the rest), the three kinds compared side by side, the rewards grid, the
+ * the rest), the four kinds compared side by side, the rewards grid, the
  * Member card beside its explanation, standing as a rising scale, and the
  * questions.
  */
@@ -68,16 +69,16 @@ export function HowItWorksScreen(nav: SiteNav) {
         </ol>
       </section>
 
-      {/* The three kinds side by side, answering the same three questions in the same order. */}
+      {/* The four kinds side by side, answering the same three questions in the same order. */}
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="how-types">
         <RuleTitle id="how-types">{t('site.how.typesTitle')}</RuleTitle>
         <Reveal as="p" className="mb-12 max-w-2xl text-fg-muted">
           {t('site.how.typesLead')}
         </Reveal>
         <Reveal>
-          <ul className="grid divide-y divide-border overflow-hidden rounded-lg bg-surface ring-1 ring-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          <ul className="grid gap-px overflow-hidden rounded-lg bg-border ring-1 ring-border md:grid-cols-2 xl:grid-cols-4">
             {TYPES.map((x) => (
-              <li key={x.key} className="flex flex-col gap-8 p-6 transition-colors transition-base hover:bg-surface-raised md:p-8">
+              <li key={x.key} className="flex flex-col gap-8 bg-surface p-6 transition-colors transition-base hover:bg-surface-raised md:p-8">
                 <div className="flex items-center justify-between gap-4">
                   <Icon name={x.icon} size="lg" className="text-accent" />
                   <Pill tone="accent">{t(`site.how.${x.key}Tag`)}</Pill>

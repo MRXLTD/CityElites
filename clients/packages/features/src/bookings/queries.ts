@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
-export type Scope = 'requests' | 'sent' | 'upcoming' | 'delivery' | 'past' | 'today';
+export type Scope = 'now' | 'requests' | 'sent' | 'upcoming' | 'delivery' | 'past' | 'today';
 
 /** How a past booking stands. */
 export type Ended = 'delivered' | 'completed' | 'cancelled' | 'declined' | 'no_show' | 'expired';
@@ -15,12 +15,13 @@ export function useCollaborations(scope: Scope | undefined) {
 }
 
 /** A list on its own page: fifty at a time, more on request. */
-export function useBookingList(scope: Scope, status?: Ended) {
+export function useBookingList(scope: Scope, status?: Ended, enabled = true) {
   const api = useApi();
   const qc = useQueryClient();
   type First = Awaited<ReturnType<typeof first>>;
   const first = async (page: number) => unwrap(await api.GET('/collaborations', { params: { query: { scope, status, per_page: 50, page } } }));
   return useInfiniteQuery({
+    enabled,
     queryKey: ['collaborations', scope, 'pages', status ?? ''],
     queryFn: ({ pageParam }) => first(pageParam),
     initialPageParam: 1,

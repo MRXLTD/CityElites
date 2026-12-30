@@ -1,12 +1,13 @@
 import { t } from '@collabhub/i18n';
 import { Switch } from '@collabhub/ui';
+import { UpgradeCard } from '../plans/UpgradeCard';
 import { StatusChips } from './Perks';
 import { useHouseOptions } from './queries';
 
-/** A date's Instant Book switch; not there for a brand whose plan leaves it out. */
+/** A date's Instant Book switch; dimmed for a brand whose plan leaves it out. */
 export function InstantBook({ id, checked, onChange }: { id: string; checked: boolean; onChange: (on: boolean) => void }) {
   const has = useHouseOptions().data?.plan.instant_book ?? true;
-  if (!has && !checked) return null;
+  if (!has && !checked) return <UpgradeCard feature="instant_book" shape="row" />;
   return (
     <span className="flex items-center gap-3">
       <Switch id={id} checked={checked} onCheckedChange={onChange} label={t('builder.instantBook')} />

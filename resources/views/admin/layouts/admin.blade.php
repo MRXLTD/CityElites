@@ -210,6 +210,7 @@
         })();
     </script>
     <script src="{{ asset_v('gfx/scripts/admin-photo-framer.js') }}"></script>
+    <script src="{{ asset_v('gfx/scripts/admin-counts.js') }}"></script>
     @stack('scripts')
 </body>
 </html>

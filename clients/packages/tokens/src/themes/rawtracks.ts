@@ -44,7 +44,7 @@ export const rawtracks: Theme = {
     action: 'linear-gradient(#e7f400,#e7f400)',
     memberCard: 'linear-gradient(125deg,#eeff5c 0%,#e7f400 45%,#cbd700 100%)',
     backdrop:
-      'radial-gradient(70% 38% at 80% 0%,rgba(255,255,255,0.10),transparent 70%),radial-gradient(60% 30% at 0% 100%,color-mix(in srgb,var(--ch-color-action) 7%,transparent),transparent 70%)',
+      'radial-gradient(70% 38% at 80% 0%,rgba(255,255,255,0.08),transparent 70%),radial-gradient(85% 42% at 0% 100%,color-mix(in srgb,var(--ch-color-action) 26%,transparent),transparent 70%)',
   },
   font: {
     display: "'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif",

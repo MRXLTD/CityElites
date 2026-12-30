@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage, isPlanLimit } from '../errors';
 import { audienceLine, figure, shortCount } from '../format';
 import { useGo } from '../links';
+import { UpgradeCard, useUpgrade } from '../plans/UpgradeCard';
 import { isTop } from '../standing';
 import { useClub, useHouseOptions, type ClubFilters, type ClubMember } from './queries';
 import { SaveButton } from './SaveButton';
@@ -94,6 +95,7 @@ function Heading({ id, title, count, crown }: { id: string; title: string; count
 export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => void; onBack?: () => void }) {
   const options = useHouseOptions();
   const go = useGo();
+  const upgrade = useUpgrade('club');
   const [q, setQ] = useState('');
   const [city, setCity] = useState('');
   const [niche, setNiche] = useState<number | null>(null);
@@ -202,7 +204,9 @@ export function ClubScreen({ onOpen, onBack }: { onOpen: (username: string) => v
     return (
       <div className="mx-auto max-w-6xl pb-12">
         <PageHeader eyebrow={t('club.eyebrow')} title={t('club.title')} onBack={onBack} backLabel={t('common.back')} />
-        <EmptyState icon="lock" title={t('plan.leftOut')} body={errorMessage(club.error)} action={<Button onClick={() => go('/settings/plan')}>{t('plan.see')}</Button>} />
+        <div className="px-5 md:px-8">
+          {upgrade ? <UpgradeCard feature="club" shape="page" /> : <EmptyState icon="lock" title={t('plan.leftOut')} body={errorMessage(club.error)} action={<Button onClick={() => go('/settings/plan')}>{t('plan.see')}</Button>} />}
+        </div>
       </div>
     );
   }

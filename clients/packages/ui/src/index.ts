@@ -11,6 +11,8 @@ export { Column, Columns, type ColumnProps, type ColumnsProps } from './componen
 export { ViewSwitch, type ViewSwitchProps } from './components/ViewSwitch';
 export { SegmentedControl, type SegmentedOption, type SegmentedControlProps } from './components/SegmentedControl';
 export { RedCount } from './components/RedCount';
+export { LockedCard } from './components/LockedCard';
+export { Count } from './components/Count';
 export { ChipSelect, FilterChips, type FilterChipsProps } from './components/FilterChips';
 export { Checkbox } from './components/Checkbox';
 export { QuietLink } from './components/QuietLink';

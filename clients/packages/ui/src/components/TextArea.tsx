@@ -1,5 +1,6 @@
 import { useId, type TextareaHTMLAttributes } from 'react';
 import { cx } from '../cx';
+import { FieldFoot } from './Count';
 
 export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
   label: string;
@@ -7,6 +8,7 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   error?: string;
 }
 
+/** Counts what is typed whenever there is a least or a most (user decision 2026-12-30). */
 export function TextArea({ label, hint, error, className, rows = 4, ...rest }: TextAreaProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -24,11 +26,7 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }: T
         className="w-full resize-none rounded-lg bg-surface p-4 text-base text-fg ring-1 ring-inset ring-border outline-none transition-colors transition-base placeholder:text-fg-subtle focus:ring-2 focus:ring-focus"
         {...rest}
       />
-      {message ? (
-        <p id={hintId} className={cx('mt-1 px-1 text-xs', error ? 'text-negative' : 'text-fg-muted')}>
-          {message}
-        </p>
-      ) : null}
+      <FieldFoot id={hintId} message={message} error={Boolean(error)} count={rest.minLength || rest.maxLength ? { value: String(rest.value ?? ''), min: rest.minLength, max: rest.maxLength } : null} className="mt-1" />
     </div>
   );
 }

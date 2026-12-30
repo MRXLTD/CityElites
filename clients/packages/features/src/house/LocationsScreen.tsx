@@ -3,6 +3,7 @@ import { Banner, Button, Card, Column, Columns, Icon, ListRow, MapView, PageHead
 import { useMemo, useState } from 'react';
 import { HoursFields, fullWeek, weekReady, type Day } from '../account/HoursFields';
 import { errorMessage } from '../errors';
+import { UpgradeCard, useUpgrade } from '../plans/UpgradeCard';
 import { LocationSearch } from './LocationSearch';
 import { useLocationHours, useLocations, useRemoveLocation } from './queries';
 
@@ -13,6 +14,7 @@ import { useLocationHours, useLocations, useRemoveLocation } from './queries';
  */
 export function LocationsScreen({ onBack }: { onBack: () => void }) {
   const list = useLocations();
+  const locked = useUpgrade('locations') !== null;
   const [open, setOpen] = useState<number | null>(null);
 
   const locations = useMemo(() => list.data?.data ?? [], [list.data]);
@@ -56,7 +58,7 @@ export function LocationsScreen({ onBack }: { onBack: () => void }) {
             <h2 id="locations-add" className="ch-caps text-xs text-fg-muted">{t('locations.add')}</h2>
             {full ? (
               <p className="text-sm text-fg-muted">{t('locations.full', { max: list.data.max })}</p>
-            ) : (
+            ) : locked ? <UpgradeCard feature="locations" /> : (
               <LocationSearch />
             )}
           </section>

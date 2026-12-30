@@ -3,6 +3,8 @@ import { formatDay, statusLabel } from '../format';
 
 interface Listed {
   status: string;
+  stage?: string | null;
+  initiated_by?: string;
   slot?: { starts_at: string; any_time: boolean } | null;
 }
 
@@ -18,20 +20,26 @@ export interface BookingGroup<T> {
 const DAY = 86_400_000;
 
 /**
- * What is ahead by day, what is over by how it ended (user decision 2026-12-30). The
+ * What is going on by where it stands, what is ahead by day, requests by who asked,
+ * what is over by how it ended (user decisions 2026-12-30). The
  * server puts them in this order; headings only stand where there is more than one group.
  */
 export function groupBookings<T extends Listed>(items: readonly T[], scope: string, brand = false, now = Date.now()): BookingGroup<T>[] {
-  if (scope !== 'upcoming' && scope !== 'past') return [{ key: 'all', items: [...items] }];
   const groups = new Map<string, BookingGroup<T>>();
   for (const one of items) {
-    const key = scope === 'past' ? one.status : one.slot ? formatDay(one.slot.starts_at, one.slot.any_time) : '';
-    const group = groups.get(key) ?? { key, items: [], ...(scope === 'past' ? { title: endedAs(one.status, brand) } : dayTitle(key, now)) };
+    const key =
+      scope === 'past' ? one.status
+      : scope === 'now' ? (one.stage ?? 'delivery')
+      : scope === 'requests' ? (one.initiated_by === (brand ? 'brand' : 'influencer') ? 'sent' : 'incoming')
+      : one.slot ? formatDay(one.slot.starts_at, one.slot.any_time) : '';
+    const group = groups.get(key) ?? { key, items: [], ...(scope === 'upcoming' ? dayTitle(key, now) : { title: named(key, scope) }) };
     group.items.push(one);
     groups.set(key, group);
   }
-  const all = [...groups.values()];
-  return all.length > 1 ? all : all.map(({ key, items: only }) => ({ key, items: only }));
+  // What the member has to answer comes before what they wait for.
+  const all = scope === 'requests' ? ['incoming', 'sent'].flatMap((key) => groups.get(key) ?? []) : [...groups.values()];
+  // What is going on always says how it stands.
+  return all.length > 1 || scope === 'now' ? all : all.map(({ key, items: only }) => ({ key, items: only }));
 }
 
 const dayTitle = (day: string, now: number): { title: string; note?: string } => {
@@ -41,8 +49,8 @@ const dayTitle = (day: string, now: number): { title: string; note?: string } =>
   return { title: day || t('bookings.groups.noDate') };
 };
 
-/** Content still on its way belongs to a brand's Past only. */
-const endedAs = (status: string, brand: boolean): string => {
-  if (brand && (status === 'delivered' || status === 'checked_in')) return t(`bookings.groups.${status}` as MessageKey);
-  return statusLabel(status);
+const named = (key: string, scope: string): string => {
+  if (scope === 'past') return statusLabel(key);
+  return scope === 'now' ? t(`bookings.stages.${key}` as MessageKey) : t(key === 'sent' ? 'bookings.scopes.sent' : 'bookings.scopes.incoming');
 };
+

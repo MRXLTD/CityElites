@@ -31,7 +31,7 @@ export default async function ({ as, shot, step, expect }) {
     const leo = await as('influencer2');
     await leo.goto('/');
     await nav(leo, 'Bookings').click();
-    await leo.getByRole('radio', { name: 'Delivery' }).click();
+    await leo.getByRole('radio', { name: /^Now/ }).click();
     await leo.getByText('Wine pairing night').first().click();
     await leo.getByText('Harbour Kitchen asked for changes').waitFor();
     await shot(leo, 'c-4-creator-changes');

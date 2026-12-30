@@ -42,12 +42,15 @@ export function HomeScreen({
 }) {
   const me = useMe();
   const card = useCard();
+  const now = useCollaborations('now');
   const upcoming = useCollaborations('upcoming');
   const requests = useCollaborations('requests');
   const past = useCollaborations('past');
   const invitations = useInvitations({});
   // The next ones, to swipe, as a brand's arrivals (user decision 2026-12-30).
-  const coming = (upcoming.data?.data ?? []).slice(0, 5);
+  // What is happening right now stands before them.
+  const happening = (now.data?.data ?? []).filter((c) => c.stage === 'happening');
+  const coming = [...happening, ...(upcoming.data?.data ?? [])].slice(0, 5);
   const next = coming[0];
   const first = (me.data?.name ?? '').split(' ')[0] ?? '';
   const isNew = (i: { created_at?: string | null }) => Boolean(i.created_at && Date.now() - new Date(i.created_at).getTime() < WEEK);
@@ -66,10 +69,10 @@ export function HomeScreen({
       key={c.id}
       size={size}
       src={c.offer.cover_url}
-      tag={first ? t('home.nextBooking') : c.slot ? formatDay(c.slot.starts_at, c.slot.any_time) : t('home.nextBooking')}
+      tag={c.stage === 'happening' ? t('bookings.stages.happening') : first ? t('home.nextBooking') : c.slot ? formatDay(c.slot.starts_at, c.slot.any_time) : t('home.nextBooking')}
       eyebrow={c.brand.name ?? undefined}
       title={c.offer.title}
-      facts={c.slot ? [first ? { icon: 'calendar', text: slotLine(c.slot) } : { icon: 'time', text: slotTime(c.slot) }] : []}
+      facts={c.slot ? [first && c.stage !== 'happening' ? { icon: 'calendar', text: slotLine(c.slot) } : { icon: 'time', text: slotTime(c.slot) }] : []}
       onClick={() => onOpenBooking(c.code)}
     />
   );

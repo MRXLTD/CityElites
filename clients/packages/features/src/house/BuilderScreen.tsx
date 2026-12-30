@@ -6,6 +6,7 @@ import { typeIcons } from '../typeIcons';
 import { errorMessage } from '../errors';
 import { datesLine, shortCount } from '../format';
 import { PhotoCardTop } from '../photo/PhotoTop';
+import { UpgradeCard } from '../plans/UpgradeCard';
 import { Problem, SeePlans } from '../Problem';
 import { RewardsEditor, rewardsFromState, rewardsLine, rewardsToState, type RewardType } from '../rewards';
 import { useMe } from '../session';
@@ -82,6 +83,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
   const reach: ReachDraft = { content: pieces as ReachDraft['content'], languages: (creates ? languages : []) as ReachDraft['languages'], niche_ids: niches, min_status: minStatus as MinStatus };
   const count = useReach(reach).data?.count;
   const nears = !somewhere || own ? [] : places.all ? undefined : places.ids;
+  const locked = (['invites', 'suggestions'] as const).find((f) => o.plan.upgrades.some((u) => u.feature === f));
   const people = useDraftCreators({ ...reach, location_ids: nears }, step === STEPS && o.plan.invites).data ?? [];
 
   // What each step still needs, in words (nothing: on to the next one).
@@ -170,7 +172,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
               <Part small title={t('builder.photos')}><GalleryEditor items={photos} onChange={setPhotos} /></Part>
             </Column>
             <Column>
-              <TextField label={t('builder.name')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} />
+              <TextField label={t('builder.name')} value={title} onChange={(e) => setTitle(e.target.value)} minLength={TITLE_MIN} maxLength={60} />
               <TextArea label={t('editor.description')} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={o.limits.description_max} />
             </Column>
           </Columns>
@@ -185,7 +187,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
             </Column>
             {creates ? (
               <Column>
-                <TextArea label={t('facts.whatToShow')} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={o.limits.description_max} placeholder={t('editor.showExample')} />
+                <TextArea label={t('facts.whatToShow')} value={brief} onChange={(e) => setBrief(e.target.value)} minLength={o.limits.description_min} maxLength={o.limits.description_max} placeholder={t('editor.showExample')} />
                 <Part small title={t('editor.language')}><ContentLanguages languages={o.languages} chosen={languages} onChange={setLanguages} /></Part>
                 <Part small title={t('editor.due')}><Deadline days={deliverDays} limits={o.deliver_days} onChange={setDeliverDays} /></Part>
               </Column>
@@ -214,7 +216,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                 <SwitchCard id="at-once" title={t(gift ? 'editor.giftAtOnce' : 'editor.atOnce')} hint={t('editor.atOnceHint')} checked={atOnce} onChange={setAtOnce}>
                   {gift ? null : <InstantFor on={atOnce} value={atOnceFor} onChange={setAtOnceFor} />}
                 </SwitchCard>
-              ) : null}
+              ) : <UpgradeCard feature="instant_book" shape="row" />}
               <SwitchCard id="others" title={t('editor.others')} hint={t('editor.othersHint')} checked={others} onChange={setOthers} />
               {gift ? null : <SwitchCard id="repeats" title={t('editor.again')} hint={t('editor.againHint')} checked={repeats} onChange={setRepeats} />}
             </Column>
@@ -238,7 +240,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                   <p className="text-center text-sm text-fg-muted">{t('editor.inviteHint')}</p>
                 </section>
               </Column>
-            ) : null}
+            ) : locked ? <Column><UpgradeCard feature={locked} /></Column> : null}
           </Columns>
         ) : null}
 

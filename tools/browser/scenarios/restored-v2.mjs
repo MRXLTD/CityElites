@@ -57,7 +57,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.goto('/');
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
     await nav(brand, 'Bookings').click();
-    await brand.getByRole('radio', { name: 'Upcoming' }).click();
+    await brand.getByRole('radio', { name: /^Upcoming/ }).click();
     // Upcoming lists the soonest visit first (Mia's brunch is today), so pick the dinner by name.
     await brand.getByRole('button', { name: /Mia Travels, Tasting menu for two/ }).click();
     await brand.getByRole('button', { name: 'Accept new date' }).click();

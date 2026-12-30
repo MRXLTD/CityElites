@@ -115,9 +115,9 @@ final class Waiting
             'send' => ["Send {$name} their gift", 'Look at it'],
             'visit' => $brand ? ["Did {$name} come?", 'Answer'] : ["Were you at {$name}?", 'Answer'],
             'date' => ["{$name} proposes another time", 'Look at it'],
-            'content' => ["{$name} delivered", 'Review it'],
+            'content' => ["{$name} delivered", 'View delivery'],
             'overdue' => ["{$name}’s content is overdue", 'Decide'],
-            'deliver' => ["Your content for {$name}", 'Deliver'],
+            'deliver' => ["Your content for {$name}", 'Deliver content'],
             default => ["{$name} changed the terms", 'Look at it'],
         };
     }

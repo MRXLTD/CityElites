@@ -9,7 +9,7 @@ export interface CoverProps {
   alt?: string;
   /** Names a photo set (needed with several `images`). */
   label?: string;
-  /** Names each photo dot, for example "Photo 2". */
+  /** Names the way to each photo, for example "Photo 2". */
   photoLabel?: (n: number) => string;
   /** Greyscale photos. */
   muted?: boolean;
@@ -24,7 +24,7 @@ export function Cover({ src, images, alt = '', label = '', photoLabel, muted, ch
   return (
     <div className={`group relative w-full overflow-hidden aspect-cover rounded-lg bg-surface-raised ring-1 ring-border ${className ?? ''}`}>
       {photos.length > 1 ? (
-        <Carousel images={photos} label={label} photoLabel={photoLabel} muted={muted} marks={children ? 'line' : 'dots'} className="absolute inset-0" />
+        <Carousel images={photos} label={label} photoLabel={photoLabel} muted={muted} className="absolute inset-0" />
       ) : photos[0] ? (
         <img src={photos[0]} alt={alt} className={`absolute inset-0 size-full object-cover ${muted ? 'grayscale' : ''}`} />
       ) : null}

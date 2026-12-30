@@ -155,14 +155,14 @@ function One({ what, inv, o }: { what: Exclude<What, 'dates'>; inv: HouseInvitat
   const reach: ReachDraft = { content: (creates ? d.content : []) as ReachDraft['content'], languages: d.languages as ReachDraft['languages'], niche_ids: d.niches, min_status: d.min as MinStatus };
   return (
     <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (ready) block.submit(); }}>
-      {what === 'name' ? <TextField label={t('builder.name')} hideLabel value={d.title} maxLength={60} onChange={(e) => set({ title: e.target.value })} /> : null}
+      {what === 'name' ? <TextField label={t('builder.name')} hideLabel value={d.title} minLength={5} maxLength={60} onChange={(e) => set({ title: e.target.value })} /> : null}
       {what === 'description' ? <TextArea label={t('editor.description')} rows={6} value={d.description} maxLength={o.limits.description_max} onChange={(e) => set({ description: e.target.value })} /> : null}
       {what === 'receive' ? <RewardsEditor value={d.rewards} onChange={(rewards) => set({ rewards })} /> : null}
       {what === 'create' ? (
         <>
           <ContentEditor kinds={o.content} value={d.content} onChange={(content) => set({ content })} />
           {d.content.length ? <p className="text-center text-sm text-fg-muted">{contentWords(d.content, o)}</p> : null}
-          <TextArea label={t('facts.whatToShow')} rows={4} value={d.brief} maxLength={o.limits.description_max} hint={t('builder.minChars', { count: min })} onChange={(e) => set({ brief: e.target.value })} />
+          <TextArea label={t('facts.whatToShow')} rows={4} value={d.brief} minLength={min} maxLength={o.limits.description_max} hint={t('builder.minChars', { count: min })} onChange={(e) => set({ brief: e.target.value })} />
           <Part small title={t('editor.language')}><ContentLanguages languages={o.languages} chosen={d.languages} onChange={(languages) => set({ languages })} /></Part>
         </>
       ) : null}

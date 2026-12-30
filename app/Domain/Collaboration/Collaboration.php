@@ -187,6 +187,60 @@ class Collaboration extends Model
         $query->whereKey($ids);
     }
 
+    /** The day is here, and the time too when there is one (user decision 2026-12-30: that is what "Now" begins with). */
+    public function hasBegun(): bool
+    {
+        if ($this->is_gift || $this->slot === null) {
+            return false;
+        }
+
+        return $this->isVisitDay() ? $this->slot->any_time || $this->slot->starts_at->isPast() : $this->slot->starts_at->isPast();
+    }
+
+    /**
+     * Where a booking stands that is going on, for the list "Now" of both
+     * sides: `happening` (the visit), `arrival` (nobody was scanned),
+     * `gift` (on its way), `delivery` (the content), `completed` (as long as
+     * this side can still rate). Null for everything else.
+     */
+    public function stageFor(string $party): ?string
+    {
+        return match ($this->status) {
+            Status::Confirmed => $this->is_gift ? 'gift' : (! $this->hasBegun() ? null : ($this->isVisitDay() ? 'happening' : 'arrival')),
+            Status::CheckedIn => $this->isVisitDay() ? 'happening' : 'delivery',
+            Status::Delivered => 'delivery',
+            Status::Completed => $this->canStillBeRatedBy($party) ? 'completed' : null,
+            default => null,
+        };
+    }
+
+    private function canStillBeRatedBy(string $party): bool
+    {
+        return ! $this->is_gift && $this->{($party === 'brand' ? 'brand' : 'creator').'_rated_at'} === null
+            && $this->ratings_closed_at === null && $this->rating_closes_at !== null && $this->rating_closes_at->isFuture();
+    }
+
+    /**
+     * Those that are going on for this side, in the order of stageFor().
+     *
+     * @param  Builder<Collaboration>  $query
+     */
+    public function scopeGoingOn(Builder $query, string $party): void
+    {
+        $stages = (clone $query)->with('slot', 'location', 'brand')->where(fn (Builder $q) => $q
+            ->whereIn('status', [Status::CheckedIn->value, Status::Delivered->value])
+            ->orWhere(fn ($c) => $c->where('status', Status::Confirmed->value)->where(fn ($b) => $b->where('is_gift', true)->orWhereHas('slot', fn ($s) => $s->where('starts_at', '<', now()->addHours(38)))))
+            ->orWhere(fn ($c) => $c->where('status', Status::Completed->value)->where('rating_closes_at', '>', now())))
+            ->get()->mapWithKeys(fn (self $c) => [$c->id => $c->stageFor($party)])->filter();
+        $order = ['happening', 'arrival', 'gift', 'delivery', 'completed'];
+        $ids = $stages->sortBy(fn (string $stage) => array_search($stage, $order, true))->keys()->all();
+
+        $query->whereKey($ids);
+        if ($ids !== []) {
+            $query->orderByRaw('array_position(array['.implode(',', array_map('intval', $ids)).']::bigint[], '.$query->getModel()->getTable().'.id::bigint)');
+        }
+    }
+
     /**
      * What was agreed: the booking's own copy, never the invitation as it is now.
      *
