@@ -84,7 +84,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
 
     step('they log out, and in again');
     await mia.getByRole('button', { name: 'Log out' }).click();
-    await mia.waitForURL('**/login');
+    await mia.getByRole('button', { name: 'Request membership' }).first().waitFor();
+    expect(new URL(mia.url()).pathname === '/', 'Log out leads to the site’s Home');
     await logIn(mia, 'influencer@sandbox.test');
     await mia.getByRole('heading', SUSPENDED).waitFor();
 

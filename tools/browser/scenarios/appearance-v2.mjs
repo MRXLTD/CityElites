@@ -67,8 +67,9 @@ export default async function ({ as, go, shot, step, expect }) {
     step('logging out brings back the default look');
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Log out' }).click();
-    await page.waitForURL((url) => url.pathname === '/login');
-    await page.getByLabel('Email').waitFor();
+    // Log out leads to the site's Home, from every page (user decision 2026-12-31).
+    await page.waitForURL((url) => url.pathname === '/');
+    await page.getByRole('button', { name: 'Log in' }).first().waitFor();
     await page.waitForTimeout(300);
     const out = await look();
     expect(out.theme === plain.theme && out.action === plain.action, `after logout: ${out.theme} ${out.action}`);
@@ -76,13 +77,13 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('a guest reload stays on the default look');
     await page.reload();
-    await page.getByLabel('Email').waitFor();
+    await page.getByRole('button', { name: 'Log in' }).first().waitFor();
     const again = await look();
     expect(again.theme === plain.theme && again.action === plain.action, `guest reload: ${again.theme} ${again.action}`);
     expect(!(await page.content()).includes('name="appearance"'), 'a guest page carries no look');
 
     step('signing in again brings her look back without a reload');
-    // She comes back to where she logged out: Settings.
+    await page.getByRole('button', { name: 'Log in' }).first().click();
     await logIn(page.getByRole('heading', { name: /Hello, Mia|Settings|^Me$/ }).first());
     const back = await look();
     expect(back.theme === hers.theme && back.action === hers.action, `signed in again: ${back.theme} ${back.action}`);

@@ -3,7 +3,7 @@ export { DeclinedScreen, SuspendedScreen } from './auth/SuspendedScreen';
 export { SetupScreen } from './setup/SetupScreen';
 export { WelcomeBackScreen, WelcomeScreen } from './auth/WelcomeBackScreen';
 export { ApiProvider, ApiFailure, useApi, unwrap } from './api';
-export { useMe, useAway, useLogin, useLogout } from './session';
+export { atHome, hasLoggedOut, useMe, useAway, useLogin, useLogout } from './session';
 export { setBuild, useKeepForOffline, useMissing, useOnline } from './offline';
 export { AwayScreen } from './AwayScreen';
 export { errorMessage } from './errors';

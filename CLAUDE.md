@@ -541,7 +541,7 @@ spec is not in the repo: ask the user.
   code with an email of its own, `ConfirmCodes`, never a login code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
 - **Settings order (U)**: creators Your profile, App settings, Card settings (U 2026-12-31),
   Privacy & security, Member support; brands (U 2026-12-26) Your profile, Manage team,
-  Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link.
+  Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link; on the website it leads to Home (U 2026-12-31).
 - Account: name / known as, photo (500²; framed in its rounded square first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `gfx/admin/photo-framer.js`, any file

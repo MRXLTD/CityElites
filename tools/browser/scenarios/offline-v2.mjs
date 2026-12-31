@@ -47,8 +47,12 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('after Log out nothing of theirs stays');
     await go(mia, '/settings');
     await mia.getByRole('button', { name: 'Log out' }).first().click();
-    await mia.waitForURL('**/login');
+    await mia.waitForURL((url) => url.pathname === '/');
+    await mia.getByRole('button', { name: 'Log in' }).first().waitFor();
     await mia.waitForTimeout(800);
+    // A page of the app still asks to log in first.
+    await mia.goto('/settings');
+    await mia.waitForURL('**/login');
     const left = await mia.evaluate(async () => {
         const db = await new Promise((done) => { const r = indexedDB.open('offline', 1); r.onsuccess = () => done(r.result); });
         const count = (s) => new Promise((done) => { const r = db.transaction(s).objectStore(s).count(); r.onsuccess = () => done(r.result); });

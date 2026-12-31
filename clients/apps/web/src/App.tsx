@@ -49,6 +49,8 @@ import {
   useAccountLanguage,
   useAway,
   useMe,
+  atHome,
+  hasLoggedOut,
   useLogout,
   AccountScreen,
   EditAboutScreen,
@@ -312,11 +314,16 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
   const { away, busy, again } = useAway();
   const location = useLocation();
+  const home = location.pathname === '/';
+  useEffect(() => {
+    if (home || me.data) atHome();
+  }, [home, me.data]);
   if (away) return <AwayScreen busy={busy} onAgain={again} />;
   if (me.isPending) return <Splash />;
   // Guests at the front door get the landing page; anywhere else, log in first.
   if (!me.data) {
-    if (location.pathname === '/') return <Landing />;
+    if (home) return <Landing />;
+    if (hasLoggedOut()) return <Navigate to="/" replace />;
     // Profiles are public (user decision 2026-12-18): a guest at /{username} sees it.
     if (isProfilePath(location.pathname)) return <GuestProfile />;
     const past = /^\/past\/([A-Za-z]{5})\/?$/.exec(location.pathname)?.[1];
@@ -410,13 +417,13 @@ function GuestProfile() {
 /** Not approved yet: the only screen there is. */
 function Pending() {
   const navigate = useNavigate();
-  return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} />;
+  return <PendingScreen onLoggedOut={() => navigate('/', { replace: true })} />;
 }
 
 /** Suspended, not taken or not set up yet: the only screen there is, at every address of the app. */
 function Shut({ page: Page }: { page: ComponentType<{ onLoggedOut: () => void }> }) {
   const navigate = useNavigate();
-  return <Page onLoggedOut={() => navigate('/login', { replace: true })} />;
+  return <Page onLoggedOut={() => navigate('/', { replace: true })} />;
 }
 
 /** The menu item a page belongs to, in the sidebar and rail (Me is the profile, Settings has its own) and in the phone tab bar, where Me is the list with both (user decision 2026-12-26). */
@@ -496,7 +503,7 @@ function Shell() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, change: several ? { label: t('brands.change'), badge: elsewhere, onClick: () => setBrands(true) } : undefined, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, change: several ? { label: t('brands.change'), badge: elsewhere, onClick: () => setBrands(true) } : undefined, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) }) } } : undefined}
       // Home has the card as a tile of its own (user decision 2026-12-26).
       floating={!isBrand && location.pathname !== '/'}
       action={
@@ -789,7 +796,7 @@ function SettingsListRoute() {
   const navigate = useNavigate();
   return (
     <MeScreen
-      onLoggedOut={() => navigate('/login', { replace: true })}
+      onLoggedOut={() => navigate('/', { replace: true })}
       onSettings={() => navigate('/settings/app')}
       onProfile={() => navigate('/me')}
       onAccount={() => navigate('/me/account')}

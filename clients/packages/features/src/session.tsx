@@ -135,6 +135,13 @@ export function useResetPassword() {
   });
 }
 
+/** Whether they have just chosen Log out: that leads to the site's Home (user decision 2026-12-31), a page of the app opened without a login to the login. */
+let leaving = false;
+export const hasLoggedOut = () => leaving;
+export const atHome = () => {
+  leaving = false;
+};
+
 export function useLogout() {
   const api = useApi();
   const qc = useQueryClient();
@@ -143,6 +150,7 @@ export function useLogout() {
       await api.POST('/auth/logout');
     },
     onSuccess: () => {
+      leaving = true;
       qc.setQueryData(['me'], signedIn(qc, null));
       forget(qc);
     },
