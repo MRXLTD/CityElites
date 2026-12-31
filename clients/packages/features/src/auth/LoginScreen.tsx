@@ -9,6 +9,7 @@ import {
     type FormEvent,
     type RefObject,
 } from "react";
+import { Link } from "react-router";
 import { errorMessage } from "../errors";
 import { useLogin, useLoginWithCode, useSendLoginCode, useStartLogin } from "../session";
 
@@ -47,8 +48,10 @@ function useFilledOnLoad(form: RefObject<HTMLFormElement | null>) {
 export function LoginScreen(props: LoginProps) {
     return (
         <AuthPage film>
-            {/* The crown alone, above the title, as in the app; on no other page of these (user decision 2026-12-31). */}
-            <LogoMark className="ch-mark-alone mb-5" />
+            {/* The crown alone, above the title, as in the app; on no other page of these. It leads to the home page (user decisions 2026-12-31). */}
+            <Link to="/" aria-label={t("notFound.home")} className="tap -m-2 mb-3 inline-flex rounded-control p-2 outline-focus focus-visible:outline-2">
+                <LogoMark className="ch-mark-alone" />
+            </Link>
             <LoginForm {...props} />
         </AuthPage>
     );

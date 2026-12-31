@@ -15,6 +15,10 @@ Below a version's number stand its date and a headline; every line stands under 
 it is: Added, Changed, Fixed or Removed (a test checks it). Admin → System →
 Changelog shows this file.
 
+### Changed
+
+- Website: the crown on the login leads to the home page.
+
 ## 0.24.0
 
 31.12.2026 · Links open inside the app, emails log you in, and a public profile is a choice
