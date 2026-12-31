@@ -14,7 +14,7 @@ import { useAddLocation, useChangeLocation, useLocationHours, useLocations, useR
  */
 export function LocationsScreen({ onBack }: { onBack: () => void }) {
   const list = useLocations();
-  const locked = useUpgrade('locations') !== null;
+  const locked = Boolean(useUpgrade('locations'));
   const [open, setOpen] = useState<number | null>(null);
   const [picked, setPicked] = useState<'place' | 'remote' | null>(null);
   const add = useAddLocation();

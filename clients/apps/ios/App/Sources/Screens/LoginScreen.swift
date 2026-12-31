@@ -116,6 +116,7 @@ struct LoginScreen: View {
                     Spacer()
                     Button(tr("Request access")) { open(.access) }
                 }
+                .buttonStyle(.plain)
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)
             }
@@ -347,6 +348,9 @@ struct LoginPage<Step: Equatable, Content: View>: View {
     var plain = false
     @ViewBuilder let content: Content
     @Environment(\.theme) private var theme
+    /// The page fades in as one, and what is on it is in its place from the start: after Log out
+    /// the links came turning in from elsewhere (user report 2026-12-31).
+    @State private var stands = false
 
     var body: some View {
         GeometryReader { geo in
@@ -362,11 +366,16 @@ struct LoginPage<Step: Equatable, Content: View>: View {
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
                 .animation(.smooth(duration: 0.3), value: step)
+                .transaction { if !stands { $0.animation = nil } }
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
         }
         .background { if plain { theme.bg.ignoresSafeArea() } else { LoginBackdrop() } }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            stands = true
+        }
     }
 }
 

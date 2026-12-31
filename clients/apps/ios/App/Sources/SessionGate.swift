@@ -73,7 +73,7 @@ struct DoorPage<Actions: View>: View {
     }
 }
 
-/// While our team has to answer, the account is asked for again every minute, and when the app comes back.
+/// While our team has to answer, the account is asked for again every 10 seconds, and when the app comes back.
 struct AsksAgain: ViewModifier {
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var scenePhase
@@ -81,7 +81,7 @@ struct AsksAgain: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task {
-                while (try? await Task.sleep(for: .seconds(60))) != nil {
+                while (try? await Task.sleep(for: .seconds(10))) != nil {
                     await session.reloadMe()
                 }
             }

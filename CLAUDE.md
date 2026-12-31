@@ -514,7 +514,7 @@ spec is not in the repo: ask the user.
   header `X-App-Version`), are logged out and refused.
 - What stands between the login and the app (suspended, waiting for approval, a
   declined brand, the welcome, the first setup, welcome back) is chosen in one place: web
-  `RequireAuth`, iOS `Me.door`. Pages that wait for our team ask again every minute (`useAskAgain`). **Whoever is approved is
+  `RequireAuth`, iOS `Me.door`. Pages that wait for our team ask again every 10 seconds (`useAskAgain`, iOS `AsksAgain`). **Whoever is approved is
   welcomed once (U 2026-12-30)**: `users.greet_at`, `welcome` in `/me`, `POST /me/welcomed`; a brand on its Home, never in the middle of something.
 - **Report and Block (`Domain/Trust`, U)**: a round "…" on somebody's profile and in a
   chat, a small link on an invitation; guests can report a profile. Reports are decided

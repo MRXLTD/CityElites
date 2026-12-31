@@ -44,7 +44,7 @@ export function useAskAgain(waiting = true) {
   const qc = useQueryClient();
   useEffect(() => {
     if (!waiting) return;
-    const id = window.setInterval(() => void qc.invalidateQueries({ queryKey: ['me'] }), 60_000);
+    const id = window.setInterval(() => void qc.invalidateQueries({ queryKey: ['me'] }), 10_000);
     return () => window.clearInterval(id);
   }, [qc, waiting]);
 }
