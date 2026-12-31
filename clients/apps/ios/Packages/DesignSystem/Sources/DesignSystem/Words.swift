@@ -70,7 +70,7 @@ public final class Words: Observable, @unchecked Sendable {
 
         /// As the admin wrote it, in the form the number needs; nil for the text of the code.
         func text(_ id: String, number: Int?) -> String? {
-            if let number, let form = form(number), let own = texts["~\(form)~\(id)"] { return own }
+            if let number, let name = form(number), let own = texts["~\(name)~\(id)"] { return own }
             return texts[id]
         }
 
