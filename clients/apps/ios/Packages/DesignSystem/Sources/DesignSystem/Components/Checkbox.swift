@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A tick: a square that fills with the system's green, like a switch (user decision 2026-12-30; the web's `Checkbox` keeps the accent). With
+/// A tick on neutral glass, neither green nor in the accent (user decision 2026-12-31; the web's `Checkbox` keeps the accent). With
 /// `title` it is a whole row; without, the label is only spoken.
 public struct Checkbox: View {
     @Environment(\.theme) private var theme
@@ -34,14 +34,12 @@ public struct Checkbox: View {
     }
 
     private var mark: some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(isOn ? theme.switchOn : Color.clear)
-            .strokeBorder(isOn ? Color.clear : theme.fgMuted, lineWidth: 1.5)
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        return Image(systemName: "checkmark")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(theme.fg)
+            .opacity(isOn ? 1 : 0)
             .frame(width: 24, height: 24)
-            .overlay {
-                if isOn {
-                    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                }
-            }
+            .neutralGlass(shape, on: isOn)
     }
 }

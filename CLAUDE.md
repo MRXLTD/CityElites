@@ -193,14 +193,14 @@ spec is not in the repo: ask the user.
   (U 2026-12-30: web `QuietLink`, iOS `QuietLabel`).
 - **What is chosen: in the iPhone app the accent on glass, never a solid block of it; on the website, at
   every size, the solid accent (U 2026-12-30)**: menus (`ch-menu-on`), every pill or
-  small card to choose (`ch-chip`, iOS `choiceGlass(_:on:)`). Buttons and ticks are solid everywhere. **Sliders of tabs are neutral like Apple's on both sides, and what stands below one slides with it (U 2026-12-30)** (`TabPager`). **In light mode lime words and icons are
+  small card to choose (`ch-chip`, iOS `choiceGlass(_:on:)`). Buttons are solid everywhere. **Sliders of tabs are neutral like Apple's on both sides, and what stands below one slides with it (U 2026-12-30)** (`TabPager`). **In light mode lime words and icons are
   black, never olive (U 2026-12-30)**: `accent` is for words, `action` for edges, dots, fills and the crown.
 - **No page ever shows a spinner or one grey block (U 2026-12-30)**: while it loads it shows its own
   layout in grey with a light passing over it (web `Skeleton*` in `Skeleton.tsx`, `PageHeader loading`; iOS
   `Loading*` in `Loading.swift`, pictures with `-screenshot.loading`). A new page brings its own. Spinners only inside buttons and uploads.
 - **In a row of choices the default stands first (U 2026-12-30)**: what is marked when a page opens is never the second.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
-  tick are checkboxes (U 2026-12-30)**, green like the switch on the iPhone, in the accent on the website (U). Red numbers are one component everywhere (`RedCount`).
+  tick are checkboxes (U 2026-12-30)**, on neutral glass on the iPhone (U 2026-12-31, `neutralGlass`; never green), in the accent on the website (U). Red numbers are one component everywhere (`RedCount`).
 - **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, never higher than wide, in two sizes and no
   third: `large` (one in a row on phones: Discover, bookings, a brand's own Invitations; flat, 2:1) and `small` (8:5, words below; two in a row where
   more must fit). **Only the first photo stands on a card (U 2026-12-31; the small round previews are gone)**: the gallery is there once it is open. A tag stands

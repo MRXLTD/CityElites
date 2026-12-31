@@ -50,6 +50,7 @@ for mode in dark light; do
     shot "$mode-$tab" -appearance.mode "$mode" -screenshot.tab "$tab"
   done
   shot "$mode-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES
+  shot "$mode-settings-ticks" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES -screenshot.scrolled 700
   shot "$mode-settings-languages" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES -screenshot.languages YES
   shot "$mode-card" -appearance.mode "$mode" -screenshot.card YES
   shot "$mode-card-landscape" -appearance.mode "$mode" -screenshot.card YES -screenshot.landscape YES

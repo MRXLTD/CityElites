@@ -29,6 +29,11 @@ public extension View {
         modifier(ChoiceGlass(shape: shape, isOn: on))
     }
 
+    /// A box to tick, as glass without any colour: ticked it is only a little lighter.
+    func neutralGlass<S: InsettableShape>(_ shape: S, on: Bool) -> some View {
+        modifier(NeutralGlass(shape: shape, isOn: on))
+    }
+
     /// The bottom tab bar's look on iOS 17–25: always frosted, never clear.
     /// On iOS 26 and later the system's Liquid Glass bar is left as it is.
     /// Apply to each tab's content, as SwiftUI requires.
@@ -54,6 +59,18 @@ private struct ChoiceGlass<S: InsettableShape>: ViewModifier {
             .foregroundStyle(isOn ? theme.accent : theme.fg)
             .glassSurface(shape, tint: isOn ? theme.action.opacity(theme.isDark ? 0.16 : 0.35) : nil, interactive: true)
             .overlay { shape.strokeBorder(isOn ? theme.action.opacity(theme.isDark ? 0.55 : 1) : theme.border, lineWidth: 1).allowsHitTesting(false) }
+    }
+}
+
+private struct NeutralGlass<S: InsettableShape>: ViewModifier {
+    @Environment(\.theme) private var theme
+    let shape: S
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .glassSurface(shape, tint: isOn ? theme.fg.opacity(0.16) : nil, interactive: true)
+            .overlay { shape.strokeBorder(theme.fg.opacity(isOn ? 0.5 : 0.35), lineWidth: 1).allowsHitTesting(false) }
     }
 }
 
