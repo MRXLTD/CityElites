@@ -753,7 +753,7 @@ minimum is enough (U 2026-12-25). Checks without saving:
 
 `/`, `/how-it-works`, `/download`, `/about`, `/contact` in `SiteLayout` (menu
 order = `SITE_PAGES`); signed-out forms in `AuthPage`. **Heroes (U
-2026-12-24)**: only Home's fills the screen (its photo, U 2026-12-31: `hero-home.avif`, 48 KB, `.webp` for older browsers; both faces free of the words at every width, the heads just below the menu, `.ch-home-photo`); every other page opens on the same
+2026-12-24)**: only Home's fills the screen (its photo, U 2026-12-31: `hero-pair.avif`, 51 KB, `.webp` for older browsers; both faces free of the words at every width, the heads just below the menu, `.ch-home-photo`); every other page opens on the same
 low one (`HERO` in `blocks.tsx`: 480px on a desktop, words at its foot, leads of
 three lines on a phone) and every title is 4.5rem (3rem on phones). Their photo
 fades out with a mask (`ch-hero-photo`), never with paint. The slides on How it

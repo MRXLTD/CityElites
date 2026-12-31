@@ -9,7 +9,7 @@ const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
 // Landing photography, served from the site's public folder.
 /** For browsers that can't read AVIF (OPENING_PHOTOS.home, half as large). */
-const HERO_FALLBACK = '/gfx/images/landing/hero-home.webp';
+const HERO_FALLBACK = '/gfx/images/landing/hero-pair.webp';
 const SELECTIVE_PHOTO = '/gfx/images/landing/nubelson-fernandes-iE71-TMrrkE-unsplash.webp';
 const STRIP_VIDEO = '/gfx/video/landing-strip.mp4';
 // Rawtracks artwork behind the two audience cards (placeholders until licensed art replaces them).

@@ -6,7 +6,7 @@ export const photo = (name: string) => `/gfx/images/site/${name}.webp`;
 
 /** The photo each page opens on, fetched ahead so a page change dissolves into it. */
 export const OPENING_PHOTOS = {
-  home: '/gfx/images/landing/hero-home.avif',
+  home: '/gfx/images/landing/hero-pair.avif',
   how: photo('hero-dining'),
   download: photo('hero-download'),
   about: photo('hero-bar'),
