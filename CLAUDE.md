@@ -634,7 +634,7 @@ spec is not in the repo: ask the user.
   people a minute, first to oneself; members can switch News off.
 - **Emails share one design (U)**: a Mailable in `app/Mail` on `emails/layout`
   with a text version (`{!! !!}` there), added to `EmailDesignTest`; never
-  `Mail::raw`. Sent synchronously with the live SMTP. Their typeface comes from our own
+  `Mail::raw`. Sent synchronously with the live SMTP. **Our icon in mail apps (U 2026-12-31)**: `public/gfx/images/mail-logo.svg` (SVG Tiny PS) is named by the DNS record `default._bimi`; it needs DMARC at quarantine or stricter. Their typeface comes from our own
   `/mail-font.woff2` (any origin may read it), never from Google.
 - **Notices (`Domain/Notices`, U 2026-12-25)**: every update is a row, a push (web and
   iPhone) and an email, by kind (`NoticeKind`: a new `type` needs its line there), and
