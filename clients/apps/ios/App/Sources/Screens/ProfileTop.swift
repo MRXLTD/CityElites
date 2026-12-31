@@ -1,5 +1,6 @@
 import DesignSystem
 import SwiftUI
+import UIKit
 
 /// How far a profile has moved, for its photo alone: the page itself is not
 /// worked out again at every step of a scroll.
@@ -246,17 +247,19 @@ struct ProfileTop: View {
         .accessibilityLabel(label)
     }
 
-    /// Small, whose it is (user decision 2026-12-30): a long one is cut off.
+    /// Small, whose it is (user decision 2026-12-30): a long one is cut off. Its width is measured
+    /// here, never by a `ViewThatFits` inside the row's own: with a name about as wide as its room
+    /// the two never agreed, and iOS closed the app after ten seconds (0.21.1).
     private func handle(_ social: Profile.Social, room: CGFloat) -> some View {
-        ViewThatFits(in: .horizontal) {
-            Text("@\(social.username)").fixedSize()
-            Text("@\(social.username)").truncationMode(.tail)
-        }
-        .font(.system(size: 10))
-        .foregroundStyle(theme.fgMuted)
-        .lineLimit(1)
-        .frame(maxWidth: room, alignment: .leading)
-        .fixedSize()
+        let words = "@\(social.username)"
+        let font = UIFont.systemFont(ofSize: 10)
+        let needed: CGFloat = (words as NSString).size(withAttributes: [.font: font]).width.rounded(.up) + 1
+        return Text(words)
+            .font(Font(font as CTFont))
+            .foregroundStyle(theme.fgMuted)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(width: min(needed, room), alignment: .leading)
     }
 
     /// Never a score (a brand's stars excepted, user decision 2026-12-25): the count and a reply bound.

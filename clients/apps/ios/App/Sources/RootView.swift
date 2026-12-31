@@ -53,8 +53,8 @@ struct RootView: View {
                 .tag(AppTab.inbox)
             page(.me, MeScreen(showsCard: $showsCard))
                 .tabItem { Label(tr("Me"), systemImage: "person") }
-                // Our team has answered (user decision 2026-12-30): a dot, the number is beside Member support.
-                .badge(badge.support > 0 ? Text(" ") : nil)
+                // How many answers from our team wait (user decision 2026-12-31).
+                .badge(badge.support)
                 .tag(AppTab.me)
         }
         .fullScreenCover(isPresented: $showsCard) {

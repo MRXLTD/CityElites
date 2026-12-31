@@ -459,8 +459,8 @@ function Shell() {
   const [brands, setBrands] = useState(false);
   // Something new in another of their brands: Me leads there on phones (Settings), the foot of the sidebar on desktops.
   const elsewhere = (unread.data?.elsewhere ?? 0) > 0;
-  // Our team has answered: a dot on Me (phones), on Settings beside the menu; the number is on the Support row (user decision 2026-12-30).
-  const answered = (unread.data?.support ?? 0) > 0;
+  // How many answers from our team wait: on Me (phones), on Settings beside the menu (user decision 2026-12-31).
+  const answered = unread.data?.support ?? 0;
   // Beside the menu Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
   const live = (n: NavItem): NavItem => (n.href === '/inbox' ? { ...n, badge: unread.data?.messages ?? 0 } : ['/bookings', '/requests'].includes(n.href) ? { ...n, badge: unread.data?.bookings ?? 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n);
@@ -484,7 +484,7 @@ function Shell() {
   return (
     <AppShell
       items={(isBrand ? brandNav : nav).map(live)}
-      tabs={(isBrand ? brandPhoneNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings', badge: elsewhere || answered } : n))}
+      tabs={(isBrand ? brandPhoneNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings', badge: answered || elsewhere } : n))}
       secondaryItems={secondary.map((n) => ({ ...n, badge: answered }))}
       current={current}
       currentTab={currentTab}

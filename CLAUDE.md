@@ -624,7 +624,7 @@ spec is not in the repo: ask the user.
 - **Support** = conversations (`SupportDesk`, codes TXXXX) **on their own page under Settings (U
   2026-12-30)**, never in the Inbox: `/me/support` lists them and begins a new one with a topic
   (`SupportDesk::TOPICS`), `/me/support/TXXXX`; the other side is "Member
-  Support" with the lime crown whatever the accent (web `SupportAvatar`). An answer is a red dot on Me and a red number on Support. Either side closes, a closed one is never reopened; support and the site's
+  Support" with the lime crown whatever the accent (web `SupportAvatar`). An answer is a red number on Me and a red number on Support. Either side closes, a closed one is never reopened; support and the site's
   Contact form are one Inbox in the admin (`SupportDesk\AdminInbox`); a website message
   waits there until answered or put away.
 - **Announcements** (`Notices\Announcement`, Admin): to creators, brands or both, a hundred
@@ -881,6 +881,8 @@ iOS `AccentFolds`.
   off, over the buttons beside it: `.allowsHitTesting(false)` on it, `contentShape` on the frame.
 - iPhone: a `ZStack` gives flexible views (a `Canvas`) the size of its largest child, not
   its own frame's: say theirs (the glitter's sparks sat in the card's top left, 0.14.0).
+- iPhone: never a `ViewThatFits` inside another one: with a text about as wide as its room the two measure
+  each other forever, and iOS closes the app after ten seconds (profiles, 0.21.1). Measure the text instead.
 - iPhone: nothing behind a header's buttons may have a tap gesture (they lose
   their taps to it); a nearly clear colour keeps taps from the rows instead.
 - iPhone: a closure written in main-actor code that iOS may call on another

@@ -46,8 +46,8 @@ struct BrandRootView: View {
                 .tag(HouseTab.inbox)
             page(.me, MeScreen(showsCard: .constant(false), elsewhere: badge.elsewhere))
                 .tabItem { Label(tr("Me"), systemImage: "person") }
-                // Our team has answered, or something is new in another of their brands.
-                .badge(badge.support + badge.elsewhere > 0 ? Text(" ") : nil)
+                // How many answers from our team wait (user decision 2026-12-31); a dot for something new in another of their brands.
+                .badge(badge.support > 0 ? Text("\(badge.support)") : badge.elsewhere > 0 ? Text(" ") : nil)
                 .tag(HouseTab.me)
         }
         .environment(badge)
