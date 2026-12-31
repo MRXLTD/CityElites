@@ -74,6 +74,20 @@ export function words(): Words {
   return given as Words;
 }
 
+let drawn: (() => void) | undefined;
+
+/** Who draws the page once more when its words change. */
+export function onWords(draw: () => void): void {
+  drawn = draw;
+}
+
+/** Another language while the page is open (user decision 2026-12-31: it isn't loaded again). */
+export function changeWords(sent: Partial<Words>): void {
+  setWords(sent);
+  if (given) document.documentElement.lang = given.language;
+  drawn?.();
+}
+
 /** For the start and for tests. */
 export function setWords(sent: Partial<Words>): void {
   given = { language: 'en', version: 1, languages: [{ code: 'en', name: 'English' }], plural: '', texts: {}, ...sent };

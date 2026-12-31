@@ -95,7 +95,7 @@ export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => 
     const every = options.data?.niches.map((n) => n.name) ?? [...new Set(all.flatMap((i) => i.niches ?? []))].sort();
     return [...own.filter((n) => every.includes(n)), ...every.filter((n) => !own.includes(n))];
   }, [show, me.data?.niches, options.data, all]);
-  const nicheOptions = useMemo(() => [{ value: '', label: t('discover.allNiches') }, ...niches.map((n) => ({ value: n, label: n }))], [niches]);
+  const nicheOptions = [{ value: '', label: t('discover.allNiches') }, ...niches.map((n) => ({ value: n, label: n }))];
   useEffect(() => {
     if (niche && !niches.includes(niche)) setNiche(null);
   }, [niche, niches]);

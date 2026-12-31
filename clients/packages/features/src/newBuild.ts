@@ -12,10 +12,10 @@ const RENEWED = 'renewed-for-build';
 const JUST_SAVED = 4000;
 
 const nameOf = (src: string | null | undefined) => src?.split('/').pop() ?? null;
-let own: string | null | undefined;
+let script: string | null | undefined;
 /** `index-abc.js~en.4`: the script, the language and how often its texts were published (Admin → Texts). */
 export const ownBuild = (script: string | null) => (script === null ? null : `${script}~${words().language}.${words().version}`);
-const ours = () => (own ??= ownBuild(nameOf(document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src)));
+const ours = () => ownBuild((script ??= nameOf(document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src)));
 
 let published: string | null = null;
 export const heardBuild = (build: string): void => {

@@ -1,7 +1,7 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';
 import { ApiFailure, ApiProvider, BrokenPage, setBuild, watchErrors } from '@collabhub/features';
-import { appName, setAppName } from '@collabhub/i18n';
+import { appName, onWords, setAppName } from '@collabhub/i18n';
 import { ThemeProvider, ToastProvider } from '@collabhub/ui';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
@@ -38,7 +38,9 @@ const queryClient: QueryClient = new QueryClient({
   },
 });
 
-createRoot(root).render(
+const page = createRoot(root);
+/** With new elements from the top down everything is drawn once more, and keeps what it holds. */
+const draw = () => page.render(
   <StrictMode>
     <ThemeProvider>
       <BrokenPage>
@@ -55,3 +57,10 @@ createRoot(root).render(
     </ThemeProvider>
   </StrictMode>,
 );
+
+draw();
+// In another language everything the server had said is asked for again; until then it stays as it was.
+onWords(() => {
+  draw();
+  void queryClient.invalidateQueries();
+});

@@ -28,18 +28,28 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('a guest chooses it beside Log in');
     await guest.reload();
+    // The words change where they stand: the page isn't loaded again, and stays where it was.
+    await guest.waitForTimeout(900);
+    await guest.evaluate(() => { window.sameP = true; scrollTo(0, 300); });
     await guest.getByLabel('Language').selectOption('lv');
     await guest.getByRole('button', { name: 'Ienākt' }).first().waitFor();
     expect((await guest.locator('html').getAttribute('lang')) === 'lv', 'the page says which language it is in');
+    expect(await guest.evaluate(() => window.sameP === true && scrollY === 300), 'the same page, at the same place');
     await shot(guest, 'languages-site');
+    await guest.getByLabel('Language').selectOption('en');
+    await guest.getByRole('button', { name: 'Log in' }).first().waitFor();
+    await guest.getByLabel('Language').selectOption('lv');
+    await guest.getByRole('button', { name: 'Ienākt' }).first().waitFor();
 
     step('a member chooses it in App settings');
     const mia = await as('influencer');
     await go(mia, '/settings/app');
     await mia.getByRole('group', { name: 'Language' }).scrollIntoViewIfNeeded();
     await shot(mia, 'languages-settings');
+    await mia.evaluate(() => { window.sameP = true; });
     await mia.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Latv' }).click();
     await mia.getByText('Izskats').first().waitFor();
+    expect(await mia.evaluate(() => window.sameP === true), 'App settings weren’t loaded again');
     await shot(mia, 'languages-settings-lv');
 
     step('and it stays after logging out');

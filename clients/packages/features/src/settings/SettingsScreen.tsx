@@ -86,7 +86,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
           </Card>
         </Section>
 
-        {/* The page is loaded anew as soon as the account says so (useAccountLanguage). */}
+        {/* The words change as soon as the account says so (useAccountLanguage). */}
         {hasLanguages() ? (
           <Section title={t('settings.language')}>
             <Card tone="list" padding="none">

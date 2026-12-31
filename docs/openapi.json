@@ -23473,7 +23473,7 @@
         "/words/{language}": {
             "get": {
                 "operationId": "v1.words",
-                "description": "Every text of the iPhone app that an admin has written, in one language, by\nthe English the app was built with (`{1}`, `{2}`: what is filled in). One that\nis not there is shown as built. `~one~\u2026` is the form of a text for some numbers;\n`plural` says which: one letter for each number from 0 to 199 (z zero, o one,\nt two, f few, m many, x other), from 200 on by the last two digits. A language that is switched off answers in\nEnglish. Every other answer names the newest in `X-Words` (\"lv.3\").",
+                "description": "Every text of the iPhone app that an admin has written, in one language, by\nthe English the app was built with (`{1}`, `{2}`: what is filled in). One that\nis not there is shown as built. `~one~\u2026` is the form of a text for some numbers;\n`plural` says which: one letter for each number from 0 to 199 (z zero, o one,\nt two, f few, m many, x other), from 200 on by the last two digits. With\n`for=web` the website's, by the names of its texts (`name~one`). A language that is switched off answers in\nEnglish. Every other answer names the newest in `X-Words` (\"lv.3\").",
                 "summary": "The app's texts",
                 "tags": [
                     "Words"
@@ -23485,6 +23485,21 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "for",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "phone",
+                                "web",
+                                null
+                            ]
                         }
                     }
                 ],
@@ -23559,6 +23574,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 },
                 "security": []

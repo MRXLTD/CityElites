@@ -251,6 +251,8 @@ class WordsTest extends TestCase
         $web = Words::forWeb('lv');
         $this->assertSame(['pieejami', 'pieejams', '{count} pieprasījums'], [$web['home.statEligible'], $web['home.statEligible~one'], $web['house.topRequests~one']]);
         $this->getJson('/api/v1/words/lv')->assertOk()->assertJsonPath('texts.~one~Eligible now', 'pieejams')->assertJsonPath('plural', Numbers::table('lv'));
+        $this->getJson('/api/v1/words/lv?for=web')->assertOk()->assertJsonPath('language', 'lv')->assertJsonPath('texts', $web);
+        $this->getJson('/api/v1/words/lv?for=else')->assertUnprocessable();
         $this->assertSame(200, strlen(Numbers::table('lv')));
         Words::publish('lv', ['{1} live invitations at a time' => '{1} aicinājumi', '~one~{1} live invitations at a time' => '{1} aicinājums'], null);
         $this->assertSame(['21 aicinājums', '5 aicinājumi'], array_map(fn (int $n) => Words::say('{limit} live invitations at a time', ['limit' => $n], 'lv'), [21, 5]));

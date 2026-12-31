@@ -3371,7 +3371,8 @@ export interface paths {
          *     the English the app was built with (`{1}`, `{2}`: what is filled in). One that
          *     is not there is shown as built. `~one~…` is the form of a text for some numbers;
          *     `plural` says which: one letter for each number from 0 to 199 (z zero, o one,
-         *     t two, f few, m many, x other), from 200 on by the last two digits. A language that is switched off answers in
+         *     t two, f few, m many, x other), from 200 on by the last two digits. With
+         *     `for=web` the website's, by the names of its texts (`name~one`). A language that is switched off answers in
          *     English. Every other answer names the newest in `X-Words` ("lv.3").
          */
         get: operations["v1.words"];
@@ -12884,7 +12885,9 @@ export interface operations {
     };
     "v1.words": {
         parameters: {
-            query?: never;
+            query?: {
+                for?: "phone" | "web" | null;
+            };
             header?: never;
             path: {
                 language: string;
@@ -12912,6 +12915,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

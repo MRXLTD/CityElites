@@ -799,6 +799,8 @@ iOS `AccentFolds`.
   **One and many (U 2026-12-31, `Words\Numbers`)**: a language has a field per form of its own (Latvian: 1, 21 / 0, 10, 11 / the rest), kept as `~one~{original}`; the
   apps get the rule as 200 letters (`plural`). The first whole number in a text decides; words beside a number of their own get it as `count`
   (`t(key, { count })`, `tr("…", count:)`) and stand in `Numbers::BESIDE`; what a new placeholder for a number is called stands in `Numbers::NAMES`.
+  **The website changes its language in place (U 2026-12-31)**: `changeWords()` and everything is drawn once more from the top (`main.tsx`), never a reload: so no
+  `t()` in a constant, a `useMemo` or a `useState`.
   **Google Translate beside every translation (U)** (`GoogleTranslate`, `GOOGLE_TRANSLATE_KEY`): only fills the field.
   A text that stands in one place alone is never kept as that place (`@name`), and nothing written may be hidden from the admin (`Words::tidy()`); what the
   site's pages borrow from the app is in `Catalogue::ALSO`.
