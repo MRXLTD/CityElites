@@ -58,7 +58,7 @@ function Price({ of: p, on, small, currency, runsUntil }: { of: PricedPlan; on: 
  * The plans side by side, on the site and in a brand's settings: name, price,
  * what it is for and what it includes. While every plan includes everything,
  * that is said once, below them. The largest stands on the site's artwork, in the
- * accent colour; the one a brand is on has an outline and a tag (user decision 2026-12-31).
+ * accent colour; the one a brand is on has a tag and, unless it is that one, an outline (user decisions 2026-12-31).
  */
 export function PlanPanel({ plans, currency = 'eur', same, accent, current, art = folds, tag, foot, saleUntil }: {
   plans: readonly PricedPlan[];
@@ -84,7 +84,7 @@ export function PlanPanel({ plans, currency = 'eur', same, accent, current, art 
         {plans.map((p) => {
           const on = p.slug === accent;
           return (
-            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on && art.className, p.slug === current && 'ch-plan-current')} style={on ? art.style : undefined}>
+            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on ? art.className : p.slug === current && 'ch-plan-current')} style={on ? art.style : undefined}>
               <div className="flex min-h-7 items-center justify-between gap-3">
                 <h3 className="font-display text-2xl">{p.name}</h3>
                 {p.slug === current ? <Pill tone={on ? 'neutral' : 'accent'}>{t('plan.yours')}</Pill> : tag?.(p)}

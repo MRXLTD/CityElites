@@ -595,7 +595,7 @@ spec is not in the repo: ask the user.
   brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
   brands runs, the plans stand on the site's Home too. Visitors can't choose a plan, only "Request brand access" (U).
-- **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has an outline in the accent and the tag "Current plan".
+- **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has the tag "Current plan" and an outline in the accent with the panel's own corners, the largest plan the tag alone.
 - **Euro or British Pound (U 2026-12-30)**, by name on the switch, on phones by € and £, so that both switches stay on one line (U 2026-12-31, `PriceSwitches`): chosen with the first paid plan and kept
   (`Billing\Currency`, `Plans::currencyOf()`). A plan has a price of its own at Stripe per currency, an amount off a coupon per currency;
   pounds are offered once every plan on offer has a price in them. Stripe's own conversion on its page is off (`adaptive_pricing`).
