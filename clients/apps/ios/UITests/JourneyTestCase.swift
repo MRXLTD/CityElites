@@ -69,6 +69,30 @@ class JourneyTestCase: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        words(on: name)
+    }
+
+    /// Which texts stand where on that picture, for the admin's Texts (`words:places`).
+    private func words(on name: String) {
+        guard let whole = try? app.snapshot() else { return }
+        let screen: CGRect = whole.frame
+        var found: [[String: Any]] = []
+        func look(_ one: XCUIElementSnapshot) {
+            let frame: CGRect = one.frame
+            let texts: [String] = [one.label, one.value as? String ?? "", one.placeholderValue ?? ""].filter { !$0.isEmpty }
+            if !texts.isEmpty, frame.width > 0, frame.height > 0, screen.intersects(frame) {
+                let box: [Double] = [frame.minX, frame.minY, frame.width, frame.height].map { Double($0) }
+                found.append(["texts": texts, "type": one.elementType.rawValue, "id": one.identifier, "box": box])
+            }
+            one.children.forEach(look)
+        }
+        look(whole)
+        let page: [String: Any] = ["width": Double(screen.width), "height": Double(screen.height), "words": found]
+        guard let data = try? JSONSerialization.data(withJSONObject: page), let json = String(data: data, encoding: .utf8) else { return }
+        let list = XCTAttachment(string: json)
+        list.name = "words-\(name)"
+        list.lifetime = .keepAlways
+        add(list)
     }
 
     /// A film of what `body` does, for motion that a picture cannot show: the
