@@ -375,6 +375,11 @@ extension AnyTransition {
     @MainActor static var loginStep: AnyTransition {
         .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity)
     }
+
+    /// Back to the one before: in from the left.
+    @MainActor static var loginStepBack: AnyTransition {
+        .asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity)
+    }
 }
 
 /// The title and the line below it on every step of those pages (the login has the crown above).

@@ -86,7 +86,7 @@ struct ActivateCardScreen: View {
                     FormMessage(error)
                 }
                 Button {
-                    Task { await session.activate(cardNumber: digits) }
+                    activate()
                 } label: {
                     if session.isWorking { ProgressView().tint(theme.actionFg) } else { Text(tr("Activate")) }
                 }
@@ -103,6 +103,19 @@ struct ActivateCardScreen: View {
             useLink()
         }
         .onChange(of: session.activation) { useLink() }
+        // The last digit is the button (user decision 2026-12-31): on it goes, or it says what is wrong.
+        .onChange(of: digits) { old, new in
+            guard old != new else { return }
+            session.loginError = nil
+            if new.count == 8 { activate() }
+        }
+    }
+
+    private func activate() {
+        Task {
+            guard digits.count == 8, !session.isWorking else { return }
+            await session.activate(cardNumber: digits)
+        }
     }
 
     /// Opened by the welcome email's button: the number is there, and the card activates by itself.
@@ -110,7 +123,7 @@ struct ActivateCardScreen: View {
         guard let linked = session.activation, !session.isWorking else { return }
         session.activation = nil
         number = MemberCardCode.shown(linked)
-        Task { await session.activate(cardNumber: linked) }
+        activate()
     }
 }
 
@@ -136,7 +149,6 @@ struct ForgotPasswordScreen: View {
     @State private var confirm = ""
 
     private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var mismatch: Bool { !confirm.isEmpty && password != confirm }
 
     var body: some View {
         AuthPage(title: title, subtitle: subtitle) {
@@ -203,20 +215,7 @@ struct ForgotPasswordScreen: View {
     }
 
     @ViewBuilder private var passwordStep: some View {
-        FilledField(tr("New password")) {
-            SecureField("", text: $password)
-                .textContentType(.newPassword)
-                .submitLabel(.next)
-        }
-        FilledField(tr("Repeat password")) {
-            SecureField("", text: $confirm)
-                .textContentType(.newPassword)
-                .submitLabel(.go)
-                .onSubmit(save)
-        }
-        if mismatch {
-            FormMessage(tr("The passwords do not match."))
-        }
+        NewPasswordFields(label: tr("New password"), password: $password, again: $confirm, onDone: save)
         message
         primary(tr("Save and log in"), enabled: !password.isEmpty && password == confirm, action: save)
         link(tr("Ask for a new code"), action: startOver)

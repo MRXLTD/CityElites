@@ -411,7 +411,7 @@ final class BrandJourneyTests: JourneyTestCase {
                 result.tap()
             }
             setupStep("How we reach you", shot: "38c-setup-contact", last: true) {
-                XCTAssertEqual(field("Your name").value as? String, "Rui Matos", "The name is there already")
+                XCTAssertFalse(app.textFields["Your name"].exists, "What they said when they joined is not asked again")
                 fill("Phone number", "2025550123")
                 hideKeyboard()
             }

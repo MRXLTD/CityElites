@@ -473,7 +473,8 @@
 .ch-film { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: black; }
 .ch-film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; pointer-events: none; }
 .ch-film > video::-webkit-media-controls, .ch-film > video::-webkit-media-controls-start-playback-button { display: none !important; }
-.ch-film::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, black, rgb(0 0 0 / 0.85) 28%, rgb(0 0 0 / 0.25) 62%, rgb(0 0 0 / 0.35)); }
+/* The dimming and the glow of the iPhone's login (`LoginBackdrop`; user decision 2026-12-31). */
+.ch-film::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle 22rem at 0 100%, color-mix(in srgb, var(--ch-color-action) 6%, transparent), transparent), linear-gradient(to bottom, transparent 30%, rgb(0 0 0 / 0.55) 55%, black 78%); }
 @media (min-width: 64rem) {
   /* Wide screens: an upright film stands at the right, sharp, and fades into the words' side. */
   .ch-film > * { left: 45%; width: 55%; }

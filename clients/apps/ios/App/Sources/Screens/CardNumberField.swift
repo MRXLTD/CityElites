@@ -25,7 +25,8 @@ struct CardNumberField: UIViewRepresentable {
             // Once the page has slid in.
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(0.45))
-                field.becomeFirstResponder()
+                // Gone already: on the next page it would open a keyboard for nothing.
+                if field.window != nil { field.becomeFirstResponder() }
             }
         }
         return field

@@ -49,7 +49,34 @@ final class Setup
         $asks = $user->setup_completed_at === null && ! AppVersion::isBefore(request(), AppVersion::ASKS_FOR_PASSWORD)
             && (in_array('password', (array) ($user->setup_done ?? []), true) || ! self::login($user)->hasPassword());
 
-        return $asks ? $steps : array_values(array_diff($steps, ['password']));
+        return array_values(array_diff($steps, $asks ? [] : ['password'], array_intersect(['socials', 'birthday'], self::told($user))));
+    }
+
+    /**
+     * What they said when they asked to join, which the first setup doesn't ask again (user
+     * decision 2026-12-31): two steps of a creator's go, and of the others the fields that are known.
+     *
+     * @return list<string> of name, city, socials, birthday; a brand's contact_name
+     */
+    public static function told(User $user): array
+    {
+        if ($user->setup_completed_at !== null) {
+            return [];
+        }
+        if ($user->account_type !== 'influencer') {
+            return filled($user->brandProfile?->contact_name) ? ['contact_name'] : [];
+        }
+        $said = $user->membershipRequest()?->details;
+        if (! is_array($said)) {
+            return [];
+        }
+
+        return array_keys(array_filter([
+            'name' => filled($user->name),
+            'city' => (bool) $user->influencerProfile?->locations()->exists(),
+            'socials' => ! empty($said['socials']) && self::filled($user, 'socials'),
+            'birthday' => ! empty($said['born_on']) && self::filled($user, 'birthday'),
+        ]));
     }
 
     /** @return list<string> those still to do */
@@ -125,7 +152,9 @@ final class Setup
 
     private static function finish(User $user): void
     {
+        $done = [...(array) $user->setup_done, ...array_intersect(['socials', 'birthday'], self::told($user))];
         $user->forceFill([
+            'setup_done' => array_values(array_intersect($user->account_type === 'brand' ? self::BRAND : self::CREATOR, $done)),
             'setup_completed_at' => $user->setup_completed_at ?? now(),
             // The last step says so above its button.
             'terms_version' => SiteTexts::version('terms'),

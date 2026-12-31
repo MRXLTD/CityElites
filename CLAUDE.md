@@ -27,8 +27,8 @@ collaboration → Booking (one state machine); thread → conversation in the
 Inbox; status → Member / Insider / Club / City Elite. "House" in code means a
 brand's own space, never the platform.
 
-**Product decisions (U):** pre-launch, test accounts only. English only
-(translation-ready). Creators are **never charged** (say "complimentary for creators", never "creators never pay", U 2026-12-26). **No cash**: the platform is
+**Product decisions (U):** pre-launch, test accounts only. English first,
+more languages from the admin (see "Texts and languages"). Creators are **never charged** (say "complimentary for creators", never "creators never pay", U 2026-12-26). **No cash**: the platform is
 never the middleman for money (if cash returns: escrow by a licensed
 provider, Mangopay or Stripe Connect). Brands pay by subscription only, never per
 visit (U 2026-12-25, see "Plans"). Company: MRX LTD, UK (U)
@@ -200,7 +200,7 @@ spec is not in the repo: ask the user.
   `Loading*` in `Loading.swift`, pictures with `-screenshot.loading`). A new page brings its own. Spinners only inside buttons and uploads.
 - **In a row of choices the default stands first (U 2026-12-30)**: what is marked when a page opens is never the second.
 - **A single switch has the system's green (`switchOn`), never the accent; several things to
-  tick are checkboxes (U 2026-12-30).** Red numbers are one component everywhere (`RedCount`).
+  tick are checkboxes (U 2026-12-30)**, green like the switch on the iPhone, in the accent on the website (U). Red numbers are one component everywhere (`RedCount`).
 - **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, never higher than wide, in two sizes and no
   third: `large` (one in a row on phones: Discover, bookings, a brand's own Invitations; flat, 2:1) and `small` (8:5, words below; two in a row where
   more must fit). **One design however many photos (U, picture F)**: the first fills the card, the others are small round previews on
@@ -234,8 +234,8 @@ spec is not in the repo: ask the user.
   from another one have the small title in the middle of the bar on the iPhone.
   What a header loses in height it gives back below: a page never jumps (`tops-v2`).
 - **Titles name the open list (U 2026-12-23):** Now / Upcoming / Requests, Live / Ended / All invitations, on both sides, changing with the tab or swipe.
-- **Pages that stand alone** (`DoorPage`, U 2026-12-30: under review, declined, deactivated, Welcome back): plain black (white in light mode), no logo, no photo, no icons,
-  on the iPhone the content at the bottom left, on the website one column in the middle like the login; "We’ll be right back" and "Something broke" are among them. Only the welcome after an approval is an occasion, on the film (`Film`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
+- **Pages that stand alone** (`DoorPage`, U 2026-12-30: declined, deactivated, Welcome back): plain black (white in light mode), no logo, no photo, no icons,
+  on the iPhone the content at the bottom left, on the website one column in the middle like the login; "We’ll be right back" and "Something broke" are among them. The welcome after an approval and Under review (U 2026-12-31) stand on the film, dark for everybody (web `FilmPage`, iOS `LoginPage`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
 
 ## Web app
 
@@ -302,8 +302,8 @@ spec is not in the repo: ask the user.
   user installs with iLoader (free Apple ID: 7 days, no push).
 - Repo variables `APP_NAME`, `API_BASE_URL` name the build; without a server
   every screen shows `Sample` data. Screenshot flags: `LaunchOptions` in
-  `MainApp.swift`, `scripts/screenshots.sh`. Strings are inline and must match
-  `en.ts` in meaning.
+  `MainApp.swift`, `scripts/screenshots.sh`. Every string is `tr("…")` with the English in the
+  code (`Words.swift`) and must match `en.ts` in meaning.
 - `APIClient` (snake_case, `error.localizedDescription` is the server's own
   message), `TokenStore` (Keychain), `Session` (401 anywhere signs out;
   `handle(_:)`), `String?.url` for picture links, `OpenRoute` to push a page
@@ -327,7 +327,7 @@ spec is not in the repo: ask the user.
   reopens its first screen. Me has no title.
 - **Joining is in the app too (U 2026-12-30)**: Request access (Activate your card, I'm a creator, I represent a brand). The plan's button opens the
   website already signed in (`POST /house/plan/website`, one use, two minutes); emails' links open the very page (`<scheme>://open/<path>`). The login has a film in
-  place of the photo, on the iPhone only. The icon follows the accent only if App Settings → Apply to app
+  place of the photo, on the iPhone only; it never stops what other apps play (`Chime.leaveOthersPlaying()`, U 2026-12-31). The icon follows the accent only if App Settings → Apply to app
   icon is ticked (`scripts/accent-icons.php` makes the icons).
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
   server on the Mac (`browser:seed --reference=fixture --ios`), each side in
@@ -467,20 +467,23 @@ spec is not in the repo: ask the user.
 
 ## Members (`app/Domain/{Identity,Membership}`)
 
-- **Login (U)**: email first, then "Receive a code" or "Log in with password";
-  codes are 6 digits, 10 minutes, 5 tries, hashed (`LoginCodes`), the email's
+- **Login (U)**: email first (`POST /auth/start`), then "Receive a code" or "Log in with password". **Whoever has no
+  password gets the code at once and is never offered one (U 2026-12-31)**; an unknown address looks like one with a password.
+  **Everybody with an account gets a code and is let in (U 2026-12-31)**, also under review, declined, suspended or paused, and
+  lands on their one page: `MembershipTest` holds every case, website and app. Codes are 6 digits, 10 minutes, 5 tries, hashed (`LoginCodes`), the email's
   link signs in only from JavaScript. A saved login signs in with one look, at
   the first step (U 2026-12-24): phones fill in email and password together only
   while the page has both, so the email step also has a real password field
   behind the email, invisible but never hidden, without a size or out of the tab
-  order.
+  order. On the iPhone the keyboard opens only once that form stands still (`LoginScreen.go`), and is closed when
+  somebody comes back from another page.
   Forgot password = code or link, new password, signed in at once
   (`ResetCodes`). API login with `device_name` gives a bearer token; the web
   uses the Sanctum cookie (`GET /session`).
 - **Joining (U 2026-12-30, `Signup`)**: `/access`, then one form each for creators and brands with country (`JOIN_COUNTRIES`: LV, EE, LT, FI) and city; an
   emailed code confirms the address and opens the account, **under review** until an admin decides. A creator gives two accounts at least. Declined: a kind page with
   the date from which they may ask again (`ASK_AGAIN_MONTHS`, 3) and one reminder then. Approval emails the card with **Activate your card**: the number
-  alone signs in once, within 30 days. Fortify `/register` is off. Nobody learns from an answer who is a member; emails match whatever their capitals
+  alone signs in once, within 30 days, sent off by its last digit (U 2026-12-31). Fortify `/register` is off. Nobody learns from an answer who is a member; emails match whatever their capitals
   (`User::findByEmail()`).
 - **Only approved members use the app** (`account_status` 2, alias `approved`).
 - **First setup (U 2026-12-25)**: before the app opens, one step at a time and none to
@@ -488,7 +491,9 @@ spec is not in the repo: ask the user.
   2026-12-26; only for people in their first setup)**, then creators one to five photos (U; brands too),
   name and cities, accounts, birthday, phone; brands pictures, first location, contact.
   `POST /me/setup` confirms a step, the last one accepts the terms (their version is
-  kept). `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
+  kept). **Nothing said in the request is asked again (U 2026-12-31)**: `Setup::told()` leaves out socials and birthday, and `setup_told` in
+  `/me` the fields name, city and contact_name. A round button leads back to steps already done (U 2026-12-31), which only the apps
+  know (`looking`); the password may be changed there until the setup is over. `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
   go through `Setup::require()`. **The username is chosen there, once (U 2026-12-26)**: creators on the name's step,
   brands with their pictures (`Membership\Username`, `username_open`); later only an admin changes it. An 18th birthday is needed, and birthdays and
   creators' phone numbers are for admins only.
@@ -763,7 +768,9 @@ iOS `AccentFolds`.
   classic sidebar, compact; dark, light or automatic per admin (`/admin/security`). Use its parts (`card`, `kpi`, `tabs`, `badge`, `btn--…`), `.row` with
   `c1`–`c12` / `l…`, `.stack`; the lists' pages are `admin.partials.pager`.
 - Plain form posts, flash `admin_success` (an action without it is not in the Log), `data-confirm`, times through `admin.partials.when`.
-  `EnsureAdminConfinement` keeps admins in and members out (404); an admin in the app is handed over.
+  **The admin has a login of its own at `/admin` (U 2026-12-31)**, with a session of its own (`AdminSession`: cookie `…-admin`, path `/admin`), so an admin
+  can use the site as a visitor or a member at the same time; an admin's address never logs in on the website or in the app (`User::mayLogIn()`).
+  `EnsureAdminConfinement` shows guests that login and members a 404.
 - Roles owner / manager / support (`AdminRoles`, by route name: give a new route its place; managers see subscriptions, only owners
   change them or see payments), optional two-factor. One owner always remains.
 - **Menu in five groups (`Support\AdminMenu`)**: Overview (Dashboard, Statistics), Club (Requests, Members with Cancelled cards, Invitations,
@@ -774,9 +781,14 @@ iOS `AccentFolds`.
   refunds in full or part, another try, void. Tried against the real test account 2026-12-31.
 - **Close the club** (`Site\Maintenance`, `ClosedForNow`, Settings → The app): everybody but admins gets a 503 with `X-Closed`, on which the web app
   and the iPhone show "We’ll be right back" and come back by themselves; login, Stripe's webhook and error reports stay open.
-- **Website texts** (`Site\SiteWords`): the site's own words, text by text; an empty field
-  brings the original back. After changing `landing` or `site` in `en.ts`: `npm run
-  texts:build` in `clients`.
+- **Texts and languages (U 2026-12-30, `Domain/Words`, Admin → System → Texts)**: every text of the website, the iPhone app, the server and the
+  emails is edited there, in every language; languages are added, renamed, switched on and off, removed. Nothing changes for
+  members before **Publish**, which needs no app update: answers carry `X-Words` (`lv.3`) and both apps fetch `GET /words/{language}`.
+  With one language there is no choice to be seen; with more, App settings has a block (kept with the account, and on the phone after Log out)
+  and the website a round button after Log in. A language switched off falls back to English.
+  In code the English text is the key: PHP `w('… {name}', [...])`, web `t()` from `en.ts`, iPhone `tr("…")`, never a word built from pieces or
+  from an enum's name. After changing texts: `npm run texts:build` in `clients`, then `php artisan words:collect` (as for the API, on the test
+  database); `WordsTest` fails when the lists in `resources/words` are stale. In English still: iOS's permission questions, the data export.
 - Settings are grouped (`AppSettings::TABS`, names in `LABELS`); the tab Server has the rest of the `.env`, **unmasked and
   editable (U)**, without what nothing reads (`UNUSED`). Every save backs the file up to `storage/app/env-backups`.
 

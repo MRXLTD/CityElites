@@ -695,6 +695,12 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("31-setup-first")
             setupStep("Create a password", shot: "31a-setup-password") { newPassword() }
             dismissSavePassword()
+            // Back a step and on again (user decision 2026-12-31): the password stays as it is.
+            XCTAssertTrue(title("Your photos").waitForExistence(timeout: 30), "The photos come next")
+            tap(button("Back to the step before"), until: title("Create a password"), "The round button leads back")
+            shot("31a-setup-back")
+            XCTAssertFalse(button("Back to the step before").exists, "The first step has none")
+            tap(button("Continue"), until: title("Your photos"), "Left empty, the password stays")
             setupStep("Your photos", shot: "31b-setup-photo") {
                 chooseFirstPhoto()
                 // Up to five (user decision 2026-12-26).

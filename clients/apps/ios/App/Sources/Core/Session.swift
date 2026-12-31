@@ -268,6 +268,8 @@ final class Session {
             }
             LastAnswers.clear()
             api.tokens.save(token)
+            // What comes next begins without the login's keyboard (user report 2026-12-31).
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             signIn(response.user)
             return true
         } catch {

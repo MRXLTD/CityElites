@@ -88,10 +88,20 @@ class FirstSetupTest extends TestCase
         $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'a-new-password', 'password_confirmation' => 'a-new-password'])
             ->assertOk()->assertJsonPath('setup.0', 'photo')->assertJsonPath('setup_steps', Setup::CREATOR);
         $this->assertTrue(Hash::check('a-new-password', $user->fresh()->password));
-        // Changing it takes the old one: this door is for a first password only.
+        // They can go back to it: as it is, or another one (user decision 2026-12-31).
         Sanctum::actingAs($user->fresh());
-        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'yet-another-one', 'password_confirmation' => 'yet-another-one'])->assertOk();
+        $this->postJson('/api/v1/me/setup', ['step' => 'password'])->assertOk()->assertJsonPath('setup.0', 'photo');
         $this->assertTrue(Hash::check('a-new-password', $user->fresh()->password));
+        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'yet-another-one', 'password_confirmation' => 'yet-another-one'])->assertOk()->assertJsonPath('setup.0', 'photo');
+        $this->assertTrue(Hash::check('yet-another-one', $user->fresh()->password));
+        // Once the setup is done, changing it takes the old one.
+        $finished = $user->fresh();
+        $finished->forceFill(['setup_completed_at' => now()])->save();
+        Sanctum::actingAs($finished);
+        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'a-third-password', 'password_confirmation' => 'a-third-password']);
+        $this->assertTrue(Hash::check('yet-another-one', $user->fresh()->password));
+        $finished->forceFill(['setup_completed_at' => null])->save();
+        Sanctum::actingAs($user->fresh());
 
         // Nothing is confirmed that isn't there, and a brand's step is not theirs.
         foreach (Setup::CREATOR as $step) {

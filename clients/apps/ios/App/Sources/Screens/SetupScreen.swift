@@ -42,7 +42,8 @@ enum SetupStep: String {
 
 /// Between the login and the app: one step at a time and none to skip (user
 /// decision 2026-12-25). What the member told us when they applied is filled in.
-/// Finishing the last step accepts the terms and opens the app.
+/// Finishing the last step accepts the terms and opens the app. A round button leads back a
+/// step, as far as the first (user decision 2026-12-31); Continue goes on from there.
 struct SetupScreen: View {
     let me: Me
 
@@ -54,7 +55,33 @@ struct SetupScreen: View {
 
     private var theme: Theme { appTheme.dark }
     private var open: [String] { me.setup ?? [] }
-    private var step: SetupStep? { open.first.flatMap(SetupStep.init(rawValue:)) }
+    /// A step done already that they went back to.
+    @State private var looking: SetupStep?
+    @State private var goesBack = false
+    private var next: SetupStep? { open.first.flatMap(SetupStep.init(rawValue:)) }
+    private var step: SetupStep? { looking ?? next }
+    private var all: [SetupStep] { me.setupSteps?.compactMap(SetupStep.init(rawValue:)) ?? SetupStep.all(brand: me.isBrand) }
+    private var last: Bool { looking == nil && open.count == 1 }
+    private var told: [String] { me.setupTold ?? [] }
+
+    private var before: SetupStep? {
+        guard let step, let at = all.firstIndex(of: step), at > 0 else { return nil }
+        return all[at - 1]
+    }
+
+    private func confirmed(_ done: SetupStep) {
+        goesBack = false
+        guard looking == done, let at = all.firstIndex(of: done) else { return }
+        let following: SetupStep? = at + 1 < all.count ? all[at + 1] : nil
+        looking = following == next ? nil : following
+    }
+
+    private func back() {
+        guard let before else { return }
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        goesBack = true
+        looking = before
+    }
 
     var body: some View {
         Group {
@@ -79,11 +106,12 @@ struct SetupScreen: View {
                         content
                     }
                     .id(step)
-                    .transition(.loginStep)
+                    .transition(goesBack ? .loginStepBack : .loginStep)
                     links
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 36)
+                // The button's own line, also on the first step: nothing moves with it.
+                .padding(.top, 72)
                 .padding(.bottom, 24)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
@@ -94,20 +122,32 @@ struct SetupScreen: View {
             .onChange(of: step) { reader.scrollTo("top", anchor: .top) }
         }
         .topGlass()
+        .overlay(alignment: .topLeading) {
+            if before != nil {
+                GlassIconButton(tr("Back to the step before"), systemImage: "chevron.left", action: back)
+                    .padding(.leading, 16)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+            }
+        }
+        .environment(\.stepConfirmed, StepConfirmed(call: confirmed))
         .background(AuthBackdrop())
     }
 
     @ViewBuilder
     private var heading: some View {
         if let step {
-            let all = me.setupSteps?.compactMap(SetupStep.init(rawValue:)) ?? SetupStep.all(brand: me.isBrand)
             let number = (all.firstIndex(of: step) ?? 0) + 1
             VStack(alignment: .leading, spacing: 14) {
-                Text(open.count == 1 ? tr("Last step") : tr("Step \(number) of \(all.count)"))
+                Text(last ? tr("Last step") : tr("Step \(number) of \(all.count)"))
                     .controlLabel(size: 11)
                     .foregroundStyle(theme.accent)
                 if step == .photo, me.isBrand, account?.usernameOpen == true {
                     LoginHeading(title: tr("Your brand"), lead: tr("Add at least 1 picture, up to 5: your logo or photos of your place. Creators see the main one on every invitation. Then choose your username."))
+                } else if step == .name, told.contains("name"), told.contains("city") {
+                    LoginHeading(title: tr("Your username"), lead: tr("It makes your own link. If you’re known by another name, add it too."))
+                } else if step == .contact, told.contains("contact_name") {
+                    LoginHeading(title: step.title(brand: true), lead: tr("A phone number in case something is urgent. Only our team sees it."))
                 } else {
                     LoginHeading(title: step.title(brand: me.isBrand), lead: step.lead(brand: me.isBrand))
                 }
@@ -120,18 +160,17 @@ struct SetupScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        let last = open.count == 1
         if let account, let step {
             let changed: (AccountData) -> Void = { self.account = $0 }
             switch step {
-            case .password: PasswordStep(email: me.email, last: last)
+            case .password: PasswordStep(email: me.email, last: last, isChosen: looking == .password)
             case .photo: PhotoStep(account: account, last: last, changed: changed)
-            case .name: NameStep(account: account, last: last, changed: changed)
+            case .name: NameStep(account: account, told: told, last: last, changed: changed)
             case .socials: SocialsStep(account: account, last: last, changed: changed)
             case .birthday: BirthdayStep(account: account, last: last, changed: changed)
             case .phone: PhoneStep(account: account, last: last, changed: changed)
             case .location: LocationStep(last: last)
-            case .contact: ContactStep(account: account, last: last, changed: changed)
+            case .contact: ContactStep(account: account, told: told, last: last, changed: changed)
             }
         } else if step != nil, failure == nil {
             LoadingForm([2])
@@ -163,11 +202,28 @@ struct SetupScreen: View {
     }
 }
 
+/// Told that a step is right: one they went back to leads on to the next.
+private struct StepConfirmed: Sendable {
+    var call: @MainActor @Sendable (SetupStep) -> Void = { _ in }
+}
+
+private struct StepConfirmedKey: EnvironmentKey {
+    static let defaultValue = StepConfirmed()
+}
+
+private extension EnvironmentValues {
+    var stepConfirmed: StepConfirmed {
+        get { self[StepConfirmedKey.self] }
+        set { self[StepConfirmedKey.self] = newValue }
+    }
+}
+
 /// The foot of every step: what went wrong, what finishing accepts, and the
 /// button. It saves what the step asked for, then says that the step is right.
 private struct SetupFoot: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
+    @Environment(\.stepConfirmed) private var confirmed
     let step: SetupStep
     let last: Bool
     let ready: Bool
@@ -198,6 +254,7 @@ private struct SetupFoot: View {
         do {
             try await save?()
             if !confirms { try await AccountAPI.confirm(step.rawValue, session) }
+            confirmed.call(step)
         } catch {
             session.handle(error)
             failure = error.localizedDescription
@@ -213,10 +270,13 @@ private struct PasswordStep: View {
     @Environment(Session.self) private var session
     let email: String
     let last: Bool
+    /// They came back to it: both fields empty keep the one they chose.
+    let isChosen: Bool
     @State private var password = ""
     @State private var again = ""
 
     private var mismatch: Bool { !again.isEmpty && password != again }
+    private var keeps: Bool { isChosen && password.isEmpty && again.isEmpty }
     private var kind: UITextContentType? { LaunchOptions.isJourney ? nil : .newPassword }
 
     var body: some View {
@@ -225,13 +285,14 @@ private struct PasswordStep: View {
                 FilledField(tr("Password")) {
                     SecureField("", text: $password).textContentType(kind).submitLabel(.next)
                 }
-                Text(tr("At least 8 characters.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+                Text(isChosen ? tr("Leave both empty to keep the password you chose.") : tr("At least 8 characters.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
             FilledField(tr("Repeat password")) {
                 SecureField("", text: $again).textContentType(kind).submitLabel(.done)
             }
             if mismatch { FormMessage(tr("The passwords do not match.")) }
-            SetupFoot(step: .password, last: last, ready: password.count >= 8 && password == again, save: {
+            SetupFoot(step: .password, last: last, ready: keeps || (password.count >= 8 && password == again), save: {
+                if keeps { return try await AccountAPI.confirm(SetupStep.password.rawValue, session) }
                 try await AccountAPI.confirmPassword(password, session)
             }, confirms: true)
         }
@@ -423,6 +484,7 @@ private struct NameStep: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     let account: AccountData
+    let told: [String]
     let last: Bool
     let changed: (AccountData) -> Void
 
@@ -431,8 +493,9 @@ private struct NameStep: View {
     @State private var city: AccountData.City?
     @State private var username: UsernameChoice
 
-    init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
+    init(account: AccountData, told: [String], last: Bool, changed: @escaping (AccountData) -> Void) {
         self.account = account
+        self.told = told
         self.last = last
         self.changed = changed
         _name = State(initialValue: account.user.name)
@@ -445,8 +508,11 @@ private struct NameStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            FilledField(tr("Name")) {
-                TextField(tr("Name Surname"), text: $name).textContentType(.name).submitLabel(.done).accessibilityLabel(tr("Name"))
+            // Said when they asked to join: not asked again (user decision 2026-12-31).
+            if !told.contains("name") {
+                FilledField(tr("Name")) {
+                    TextField(tr("Name Surname"), text: $name).textContentType(.name).submitLabel(.done).accessibilityLabel(tr("Name"))
+                }
             }
             VStack(alignment: .leading, spacing: 8) {
                 FilledField(tr("Known as")) {
@@ -455,7 +521,7 @@ private struct NameStep: View {
                 Text(tr("Optional. Shown first, with your name below it on your profile.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
             UsernameField(choice: username)
-            CityField(city: $city, boxed: true)
+            if !told.contains("city") { CityField(city: $city, boxed: true) }
             SetupFoot(step: .name, last: last, ready: !called.isEmpty && city != nil && username.isReady) {
                 let nick = knownAs.trimmingCharacters(in: .whitespacesAndNewlines)
                 _ = try await AccountAPI.update(AccountPatch(name: called, knownAs: nick, username: username.change), session)
@@ -640,12 +706,14 @@ private struct LocationStep: View {
 
 private struct ContactStep: View {
     @Environment(Session.self) private var session
+    let told: [String]
     let last: Bool
     let changed: (AccountData) -> Void
     @State private var name: String
     @State private var phone: String
 
-    init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
+    init(account: AccountData, told: [String], last: Bool, changed: @escaping (AccountData) -> Void) {
+        self.told = told
         self.last = last
         self.changed = changed
         _name = State(initialValue: account.contactName ?? "")
@@ -656,8 +724,10 @@ private struct ContactStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            FilledField(tr("Your name")) {
-                TextField("", text: $name).textContentType(.name).submitLabel(.done)
+            if !told.contains("contact_name") {
+                FilledField(tr("Your name")) {
+                    TextField("", text: $name).textContentType(.name).submitLabel(.done)
+                }
             }
             PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
             SetupFoot(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty) {

@@ -19,7 +19,7 @@ class SetupController extends Controller
      * `setup`, one step at a time and none to skip. Save a step's fields with
      * the account's own endpoints, then confirm it here (422 while something is
      * missing). Whoever has none chooses a `password` first, sent along here with
-     * `password_confirmation`. Creators: `photo`, `name` (their name and city), `socials` (one
+     * `password_confirmation`. A step done already can be confirmed again, with other fields. Creators: `photo`, `name` (their name and city), `socials` (one
      * account), `birthday`, `phone`. Brands: `photo`,
      * `location`, `contact`. Confirming the last one accepts the terms and
      * opens the app; a brand then waits until our team has approved it.
@@ -31,8 +31,10 @@ class SetupController extends Controller
             'step' => ['required', 'string', Rule::in(['password', ...Setup::steps($user)])],
             'password' => ['nullable', 'string', 'confirmed'],
         ]);
-        // Only a first one: changing it asks for the old one or a code (PUT /account/password).
-        if ($data['step'] === 'password' && ! Acting::login($request)->hasPassword()) {
+        // A first one, or another one as long as they are still setting up (they can go back a step, user
+        // decision 2026-12-31); from then on changing it asks for the old one or a code (PUT /account/password).
+        $again = $request->filled('password') && in_array('password', Setup::steps($user), true);
+        if ($data['step'] === 'password' && ($again || ! Acting::login($request)->hasPassword())) {
             $passwords->reset(Acting::login($request), $request->only('password', 'password_confirmation'));
             $user->refresh();
         }

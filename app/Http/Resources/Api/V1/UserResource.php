@@ -68,6 +68,12 @@ class UserResource extends JsonResource
              * @var list<string>
              */
             'setup_steps' => Setup::steps($me),
+            /**
+             * What the first setup doesn't ask again, as they said it when they asked to join: `name`, `city`, `contact_name`.
+             *
+             * @var list<string>
+             */
+            'setup_told' => array_values(array_intersect(['name', 'city', 'contact_name'], Setup::told($me))),
             /** A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
             /** Somebody we couldn't take: the app shows only this reason, with Get support and Log out. */

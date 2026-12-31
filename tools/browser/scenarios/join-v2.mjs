@@ -8,8 +8,10 @@ import { readFileSync } from 'node:fs';
 const LOG = new URL('../../../storage/logs/laravel.log', import.meta.url);
 const last = (re) => [...readFileSync(LOG, 'utf8').matchAll(re)].at(-1)?.[1];
 
-export default async function ({ as, go, shot, step, expect }) {
+export default async function ({ as, go, shot, step, expect, allow }) {
     const guest = await as('guest');
+    // A wrong card number, on purpose.
+    allow(/422 POST .*\/auth\/activate|status of 422/);
     const apply = async (page, name, email, handle) => {
         await page.getByLabel('Your name').fill(name);
         await page.getByLabel('Email').fill(email);
@@ -70,7 +72,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await admin.getByRole('row', { name: /Elena Vasiljeva/ }).getByRole('link', { name: /Review/ }).click();
     await admin.getByRole('button', { name: /Approve and send the card/ }).click();
     await admin.getByText(/Approved\. The account is open/).waitFor();
-    const number = last(/Your card number: (\d{4} ?\d{4})/g)?.replace(' ', '');
+    const number = last(/[Yy]our card number(?: is|:) (\d{4} ?\d{4})/g)?.replace(' ', '');
     expect(number, 'the welcome email carried the card number');
 
     step('Under review opens by itself');
@@ -101,9 +103,18 @@ export default async function ({ as, go, shot, step, expect }) {
         dispatchEvent(new PopStateEvent('popstate'));
     }, number);
     await member.getByRole('heading', { name: 'Activate your card' }).waitFor();
-    await member.getByRole('button', { name: 'Activate', exact: true }).click();
+    // Typed by hand the last digit is the button (user decision 2026-12-31).
+    await member.getByLabel('Card number').fill('');
+    await member.getByLabel('Card number').pressSequentially('11112222');
+    await member.waitForTimeout(1500);
+    await shot(member, 'j-6a-wrong');
+    await member.getByText(/not waiting to be activated/).waitFor({ timeout: 4000 });
+    await member.getByLabel('Card number').fill('');
+    await member.getByLabel('Card number').pressSequentially(number);
     // Welcomed first (user decision 2026-12-30).
     await member.getByRole('button', { name: 'Finish setting up my profile' }).click();
     await member.getByRole('heading', { name: 'Create a password' }).waitFor();
+    // Birthday, accounts, name and city stood in the request: not asked again (user decision 2026-12-31).
+    await member.getByText('Step 1 of 4').waitFor();
     await shot(member, 'j-6-creator-in');
 }

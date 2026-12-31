@@ -41,6 +41,8 @@ struct Me: Codable, Sendable, Equatable {
     var setup: [String]? = nil
     /// All of them, in order.
     var setupSteps: [String]? = nil
+    /// What they said when they asked to join, not asked again: `name`, `city`, `contact_name`.
+    var setupTold: [String]? = nil
     /// A new brand looks around, but publishes and invites only once our team has approved it.
     var brandWaiting: Bool? = nil
     /// Why we did not take a brand; empty without a reason.

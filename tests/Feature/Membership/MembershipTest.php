@@ -4,6 +4,7 @@ namespace Tests\Feature\Membership;
 
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Membership\MembershipService;
+use App\Domain\Membership\Setup;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Mail\AskAgainMail;
 use App\Mail\JoinCodeMail;
@@ -86,6 +87,35 @@ class MembershipTest extends TestCase
         auth()->forgetGuards();
 
         return User::query()->findOrFail($id);
+    }
+
+    /** What somebody says when they ask to join is kept, and never asked again (user decision 2026-12-31). */
+    public function test_the_first_setup_asks_for_nothing_that_was_said_before(): void
+    {
+        $user = $this->approve($this->request());
+        $user->forceFill(['greet_at' => null])->save();
+        $me = fn () => $this->actingAs($user->fresh(), 'sanctum')->getJson('/api/v1/me')->assertOk();
+        $me()->assertJsonPath('setup', ['password', 'photo', 'name', 'phone'])->assertJsonPath('setup_steps', ['password', 'photo', 'name', 'phone'])
+            ->assertJsonPath('setup_told', ['name', 'city'])->assertJsonPath('languages_missing', false);
+
+        $user->influencerProfile->forceFill(['profile_image' => 'storage/influencers/a.webp', 'phone' => '+37120000000'])->save();
+        foreach ([['step' => 'password', 'password' => 'a-new-password', 'password_confirmation' => 'a-new-password'], ['step' => 'photo'], ['step' => 'name'], ['step' => 'phone']] as $step) {
+            $this->actingAs($user->fresh(), 'sanctum')->postJson('/api/v1/me/setup', $step)->assertOk();
+        }
+        $me()->assertJsonPath('setup', [])->assertJsonPath('languages_missing', false);
+        $this->assertNotNull($user->fresh()->setup_completed_at);
+
+        // All of it is in their profile, and what the setup used to ask can't be taken away.
+        $profile = $user->fresh()->influencerProfile;
+        $this->assertSame(['Elena Vasiljeva', '1995-03-14', ['lv', 'en'], [$this->riga->id], [$this->niche->id], ['elena', 'elena.v']], [
+            $user->fresh()->name, $profile->born_on->toDateString(), $profile->languages, $profile->locations()->pluck('location_id')->all(),
+            $profile->niches()->pluck('content_niche_id')->all(), $profile->socials()->orderBy('username')->pluck('username')->all(),
+        ]);
+        $this->assertEqualsCanonicalizing(Setup::CREATOR, $user->fresh()->setup_done);
+
+        // A brand said its name when it registered.
+        $laura = $this->confirm(['email' => 'laura@maison.test', 'name' => 'Laura Ozola', 'business_name' => 'Maison Verde', 'city_id' => $this->riga->id], '/brand');
+        $this->actingAs($laura, 'sanctum')->getJson('/api/v1/me')->assertJsonPath('setup_told', ['contact_name']);
     }
 
     /** Asks for a code with the email alone and types it in; what `/me` says to whoever comes in. */

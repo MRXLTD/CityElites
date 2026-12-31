@@ -21136,7 +21136,7 @@
         "/me/setup": {
             "post": {
                 "operationId": "v1.me.setup",
-                "description": "The first time a member logs in, the app asks for what `GET /me` lists in\n`setup`, one step at a time and none to skip. Save a step's fields with\nthe account's own endpoints, then confirm it here (422 while something is\nmissing). Whoever has none chooses a `password` first, sent along here with\n`password_confirmation`. Creators: `photo`, `name` (their name and city), `socials` (one\naccount), `birthday`, `phone`. Brands: `photo`,\n`location`, `contact`. Confirming the last one accepts the terms and\nopens the app; a brand then waits until our team has approved it.",
+                "description": "The first time a member logs in, the app asks for what `GET /me` lists in\n`setup`, one step at a time and none to skip. Save a step's fields with\nthe account's own endpoints, then confirm it here (422 while something is\nmissing). Whoever has none chooses a `password` first, sent along here with\n`password_confirmation`. A step done already can be confirmed again, with other fields. Creators: `photo`, `name` (their name and city), `socials` (one\naccount), `birthday`, `phone`. Brands: `photo`,\n`location`, `contact`. Confirming the last one accepts the terms and\nopens the app; a brand then waits until our team has approved it.",
                 "summary": "Confirm a setup step",
                 "tags": [
                     "Setup"
@@ -21149,7 +21149,10 @@
                                 "type": "object",
                                 "properties": {
                                     "step": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "enum": [
+                                            "password"
+                                        ]
                                     },
                                     "password": {
                                         "type": [
@@ -26743,6 +26746,13 @@
                             "type": "string"
                         }
                     },
+                    "setup_told": {
+                        "type": "array",
+                        "description": "What the first setup doesn't ask again, as they said it when they asked to join: `name`, `city`, `contact_name`.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "brand_waiting": {
                         "type": "boolean",
                         "description": "A brand that has set itself up and waits for our approval: it can look around, not publish or invite."
@@ -26966,6 +26976,7 @@
                     "suspended",
                     "setup",
                     "setup_steps",
+                    "setup_told",
                     "brand_waiting",
                     "declined",
                     "ask_again_at",

@@ -1352,6 +1352,8 @@ export const en = {
     passwordBody: 'You can log in with it, or have a code sent to your email instead.',
     passwordLabel: 'Password',
     passwordHint: 'At least 8 characters.',
+    passwordKept: 'Leave both empty to keep the password you chose.',
+    back: 'Back to the step before',
     photo: 'Your photos',
     photoBody: 'Add at least 1, up to 5. Brands see the main one next to your name, so choose one that shows your face.',
     logo: 'Your pictures',
@@ -1359,6 +1361,9 @@ export const en = {
     choosePhoto: 'Choose a photo',
     name: 'Your name',
     nameBody: 'What you’re called, and where you create.',
+    /** Their name and city are known from the request. */
+    called: 'Your username',
+    calledBody: 'It makes your own link. If you’re known by another name, add it too.',
     socials: 'Your social media profiles',
     socialsBody: 'Add the ones you create on, at least one. We count your followers ourselves.',
     birthday: 'Your birthday',
@@ -1376,6 +1381,8 @@ export const en = {
     locationBody: 'Where creators visit you. You can add more later.',
     contact: 'How we reach you',
     contactBody: 'Who we reach if something is urgent. Only our team sees this.',
+    /** The name is known from the request. */
+    contactPhoneBody: 'A phone number in case something is urgent. Only our team sees it.',
     /** The two links stand where their braces are. */
     agree: 'By finishing you accept our {terms}. Our {privacy} explains what we do with your data.',
     agreeTerms: 'terms of service',
@@ -1889,6 +1896,8 @@ export const en = {
     invalid_credentials: 'The email or password is not correct.',
     invalid_code: 'That code is not right or has expired.',
     invalid_link: 'This link has been used or has expired. Ask for a new code.',
+    invalid_card: 'That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.',
+    invalid_reset_link: 'This reset link is invalid or has expired. Ask for a new one.',
     account_suspended: 'Your account has been deactivated.',
     too_many_attempts: 'Too many attempts. Wait a minute and try again.',
     forbidden: 'You cannot do that.',

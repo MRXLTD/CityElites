@@ -91,6 +91,9 @@
     "A person on our team looks at every report. {1} doesn’t hear who sent it.": [
         "TrustViews.swift"
     ],
+    "A phone number in case something is urgent. Only our team sees it.": [
+        "SetupScreen.swift"
+    ],
     "A place opened up": [
         "Bookings.swift"
     ],
@@ -408,6 +411,9 @@
     ],
     "Back to log in": [
         "AuthScreens.swift"
+    ],
+    "Back to the step before": [
+        "SetupScreen.swift"
     ],
     "Being reviewed": [
         "BrandsSheet.swift"
@@ -1406,6 +1412,9 @@
     "It is less than 24 hours until the visit, so this counts as a late cancellation. 3 of them within a year count as a no-show.": [
         "BookingScreen.swift"
     ],
+    "It makes your own link. If you’re known by another name, add it too.": [
+        "SetupScreen.swift"
+    ],
     "It means a lot that you’d like to be part of {app}, and we’re sorry that we can’t offer you a membership right now.": [
         "SuspendedScreen.swift"
     ],
@@ -1493,6 +1502,9 @@
     ],
     "Latest": [
         "DiscoverScreen.swift"
+    ],
+    "Leave both empty to keep the password you chose.": [
+        "SetupScreen.swift"
     ],
     "Leave the team": [
         "AccountScreen.swift",
@@ -2442,7 +2454,6 @@
         "BuilderScreen.swift"
     ],
     "Repeat password": [
-        "AuthScreens.swift",
         "PrivacyScreen.swift",
         "SetupScreen.swift"
     ],
@@ -2936,7 +2947,6 @@
         "BookingScreen.swift"
     ],
     "The passwords do not match.": [
-        "AuthScreens.swift",
         "PrivacyScreen.swift",
         "SetupScreen.swift"
     ],
@@ -3775,6 +3785,9 @@
     ],
     "Your upcoming bookings": [
         "HomeScreen.swift"
+    ],
+    "Your username": [
+        "SetupScreen.swift"
     ],
     "Your usual opening hours": [
         "LocationsScreen.swift"

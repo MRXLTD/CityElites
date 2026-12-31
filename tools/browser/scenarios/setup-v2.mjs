@@ -46,6 +46,16 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await logIn(nora, 'new@sandbox.test');
     await choose(nora, 'setup-0-password', 6);
     await at(nora, 'Your photos');
+    // Back a step and on again (user decision 2026-12-31): the password stays as it is.
+    const back = nora.getByRole('button', { name: 'Back to the step before' });
+    await back.click();
+    await at(nora, 'Create a password');
+    await nora.getByText('Step 1 of 6').waitFor();
+    expect((await back.count()) === 0, 'the first step has no way back');
+    await settled(nora);
+    await shot(nora, 'setup-0b-back');
+    await next(nora);
+    await at(nora, 'Your photos');
     await nora.getByText('Step 2 of 6').waitFor();
     expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'no photo, no way on');
     expect((await nora.getByRole('navigation').count()) === 0, 'no menu yet');
@@ -169,7 +179,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(rui, 'setup-13-location-added');
     await next(rui);
     await at(rui, 'How we reach you');
-    expect((await rui.getByLabel('Your name').inputValue()) === 'Rui Matos', 'who registered is there');
+    expect((await rui.getByLabel('Your name').count()) === 0, 'who registered is not asked again');
     await phone(rui, 'Phone number').fill('912345679');
     await shot(rui, 'setup-14-contact');
     await next(rui, 'Finish');

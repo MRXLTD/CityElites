@@ -2990,7 +2990,7 @@ export interface paths {
          *     `setup`, one step at a time and none to skip. Save a step's fields with
          *     the account's own endpoints, then confirm it here (422 while something is
          *     missing). Whoever has none chooses a `password` first, sent along here with
-         *     `password_confirmation`. Creators: `photo`, `name` (their name and city), `socials` (one
+         *     `password_confirmation`. A step done already can be confirmed again, with other fields. Creators: `photo`, `name` (their name and city), `socials` (one
          *     account), `birthday`, `phone`. Brands: `photo`,
          *     `location`, `contact`. Confirming the last one accepts the terms and
          *     opens the app; a brand then waits until our team has approved it.
@@ -4170,6 +4170,8 @@ export interface components {
             setup: string[];
             /** @description All of their steps, done or not. */
             setup_steps: string[];
+            /** @description What the first setup doesn't ask again, as they said it when they asked to join: `name`, `city`, `contact_name`. */
+            setup_told: string[];
             /** @description A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             brand_waiting: boolean;
             /** @description Somebody we couldn't take: the app shows only this reason, with Get support and Log out. */
@@ -11922,7 +11924,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    step: string;
+                    /** @enum {string} */
+                    step: "password";
                     password?: string | null;
                     password_confirmation?: string | null;
                 };

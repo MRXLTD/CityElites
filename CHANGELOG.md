@@ -11,6 +11,22 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.22.0
+
+- Admin → Texts: every text of the website, the iPhone app and the emails can be edited. Nothing changes for members before you press Publish, and nobody has to update the app.
+- Admin → Texts → Languages: add languages, translate them, switch them on and off, remove them. With more than one, App settings offers the choice, which also survives logging out, and the website has a round button after Log in. A language that is switched off falls back to English.
+- The admin has a login of its own at /admin. You can be logged in there and use the website as a visitor or a member at the same time.
+- Login: whoever has no password gets the code at once and is never offered a password. Everybody with an account can log in, also under review, declined or deactivated, and lands on the one page that says so.
+- iPhone app: a creator we couldn't take sees that page, no longer "Under review".
+- iPhone app: a saved password works after "Use a different email". Coming back to the login leaves no keyboard over the form.
+- iPhone app: the login's film never stops music or anything else that plays.
+- Under review stands on the film, on the website and in the iPhone app. The website's film pages are dimmed like the app's login.
+- The first setup has a round button at the top left that leads back a step, as far as the password.
+- Nothing is asked twice: birthday, social media profiles, name and city from the request, and a brand's contact name, are not asked again in the first setup.
+- Activate your card: the last digit checks the number by itself. A wrong one says what is wrong on the website too. The welcome that follows has no keyboard over it.
+- iPhone app: checkboxes are green like the switches.
+- Request brand access asks for your name first, then the business name. The creators' form is called "Request membership".
+
 ## 0.21.1
 
 - iPhone app: "View booking" is no longer cut off on an invitation you asked for already.

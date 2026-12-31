@@ -1,6 +1,6 @@
 import { t, type MessageKey } from '@collabhub/i18n';
 import { Banner, Button, Card, DateField, Icon, ListRow, QuietLink, TextField, SkeletonFields } from '@collabhub/ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
 import { PhotosSection } from '../account/PhotosSection';
@@ -35,7 +35,8 @@ const WORDS: Record<string, [title: MessageKey, body: MessageKey]> = {
  * Between the login and the app: what a membership needs, one step at a time
  * and none to skip (user decision 2026-12-25). What the member told us when
  * they applied is filled in. Finishing the last step accepts the terms and
- * opens the app.
+ * opens the app. A round button leads back a step, as far as the first (user
+ * decision 2026-12-31); Continue goes on from there.
  */
 export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const me = useMe();
@@ -43,9 +44,19 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const logout = useLogout();
   const [writing, setWriting] = useState(false);
   const open = me.data?.setup ?? [];
-  const step = open[0];
-  const brand = me.data?.account_type === 'brand';
   const all: readonly string[] = me.data?.setup_steps ?? [];
+  /** A step done already that they went back to. */
+  const [looking, setLooking] = useState<string | null>(null);
+  const step = looking ?? open[0];
+  const at = all.indexOf(step ?? '');
+  const last = looking === null && open.length === 1;
+  const confirmed = (done: string) => {
+    if (looking !== done) return;
+    const following = all[at + 1];
+    setLooking(following === undefined || following === open[0] ? null : following);
+  };
+  const brand = me.data?.account_type === 'brand';
+  const told: readonly string[] = me.data?.setup_told ?? [];
 
   // Each step begins at its top (braces: scrollTo may hand back a promise, which is no clean-up).
   useEffect(() => {
@@ -54,18 +65,25 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
 
   if (writing) return <AuthPage logo={false}><WriteToUs onClose={() => setWriting(false)} /></AuthPage>;
 
-  const [title, body] = brand && step === 'photo' ? (account.data?.username_open ? (['setup.brand', 'setup.brandBody'] as const) : (['setup.logo', 'setup.logoBody'] as const)) : (WORDS[step ?? 'photo'] ?? WORDS.photo!);
+  const [title, body] = brand && step === 'photo' ? (account.data?.username_open ? (['setup.brand', 'setup.brandBody'] as const) : (['setup.logo', 'setup.logoBody'] as const))
+    : step === 'name' && told.includes('name') && told.includes('city') ? (['setup.called', 'setup.calledBody'] as const)
+      : step === 'contact' && told.includes('contact_name') ? (['setup.contact', 'setup.contactPhoneBody'] as const)
+        : (WORDS[step ?? 'photo'] ?? WORDS.photo!);
   const quiet = 'text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2';
 
   return (
-    <AuthPage logo={false} long>
+    <AuthPage logo={false} long corner={at > 0 ? (
+      <button type="button" aria-label={t('setup.back')} onClick={() => setLooking(all[at - 1] ?? null)} className="glass tap flex size-11 items-center justify-center rounded-round text-fg outline-focus focus-visible:outline-2">
+        <Icon name="back" size="lg" />
+      </button>
+    ) : null}>
       <div key={step} className="ch-step-in flex flex-col gap-8 pt-6 md:pt-16">
         <div className="flex flex-col gap-4">
-          <p className="ch-caps text-2xs text-accent">{open.length === 1 ? t('setup.last') : t('setup.step', { n: all.indexOf(step ?? '') + 1, total: all.length })}</p>
+          <p className="ch-caps text-2xs text-accent">{last ? t('setup.last') : t('setup.step', { n: at + 1, total: all.length })}</p>
           <AuthHeading title={t(title)}>{t(body)}</AuthHeading>
         </div>
         {account.isError ? <Banner>{errorMessage(account.error)}</Banner> : null}
-        {account.data && step ? <Step key={step} step={step} account={account.data} last={open.length === 1} /> : <SkeletonFields />}
+        {account.data && step ? <Confirmed value={confirmed}><Step key={step} step={step} account={account.data} last={last} kept={looking === step} /></Confirmed> : <SkeletonFields />}
         <div className="flex flex-wrap items-center justify-center gap-x-6">
           <QuietLink disabled={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}>{t('auth.logout')}</QuietLink>
           <QuietLink onClick={() => setWriting(true)}>{t('suspended.support')}</QuietLink>
@@ -76,9 +94,12 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   );
 }
 
-function Step({ step, account, last }: { step: string; account: Account; last: boolean }) {
+/** Told that a step is right: one they went back to leads on to the next. */
+const Confirmed = createContext<(step: string) => void>(() => {});
+
+function Step({ step, account, last, kept }: { step: string; account: Account; last: boolean; /** Done already. */ kept: boolean }) {
   switch (step) {
-    case 'password': return <PasswordStep last={last} />;
+    case 'password': return <PasswordStep last={last} kept={kept} />;
     case 'photo': return <PhotoStep account={account} last={last} />;
     case 'name': return <NameStep account={account} last={last} />;
     case 'socials': return <SocialsStep account={account} last={last} />;
@@ -91,8 +112,9 @@ function Step({ step, account, last }: { step: string; account: Account; last: b
 }
 
 /** Saves what a step asks for (if anything), confirms it, and says what is wrong. */
-function useNext(step: string, save?: () => Promise<unknown>, more?: { password: string; password_confirmation: string }) {
+function useNext(step: string, save?: () => Promise<unknown>, more?: { password?: string; password_confirmation?: string }) {
   const confirm = useConfirmStep();
+  const confirmed = useContext(Confirmed);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const go = async () => {
@@ -101,6 +123,7 @@ function useNext(step: string, save?: () => Promise<unknown>, more?: { password:
     try {
       await save?.();
       await confirm.mutateAsync({ step, ...more });
+      confirmed(step);
     } catch (e) {
       setError(e);
     }
@@ -128,18 +151,20 @@ function Next({ next, ready, last, field, children }: { next: ReturnType<typeof 
 }
 
 /** Optional at every login after this one: a code by email always works too (user decision 2026-12-26). */
-function PasswordStep({ last }: { last: boolean }) {
+function PasswordStep({ last, kept }: { last: boolean; kept: boolean }) {
   const me = useMe();
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
-  const next = useNext('password', undefined, { password, password_confirmation: again });
+  /** They came back and leave it as it is. */
+  const same = kept && password === '' && again === '';
+  const next = useNext('password', undefined, same ? {} : { password, password_confirmation: again });
   const mismatch = again !== '' && password !== again;
   return (
-    <Next next={next} ready={password.length >= 8 && password === again} last={last} field="password">
+    <Next next={next} ready={same || (password.length >= 8 && password === again)} last={last} field="password">
       {/* Password managers save it for the right account. */}
       <input type="email" name="email" autoComplete="username" value={me.data?.email ?? ''} readOnly hidden />
-      <TextField label={t('setup.passwordLabel')} icon="lock" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} hint={t('setup.passwordHint')} error={fieldError(next.error, 'password')} />
-      <TextField label={t('password.confirm')} icon="lock" type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} error={mismatch ? t('password.mismatch') : undefined} />
+      <TextField label={t('setup.passwordLabel')} icon="lock" type="password" autoComplete="new-password" required={!same} minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} hint={t(kept ? 'setup.passwordKept' : 'setup.passwordHint')} error={fieldError(next.error, 'password')} />
+      <TextField label={t('password.confirm')} icon="lock" type="password" autoComplete="new-password" required={!same} value={again} onChange={(e) => setAgain(e.target.value)} error={mismatch ? t('password.mismatch') : undefined} />
     </Next>
   );
 }
@@ -160,7 +185,12 @@ function PhotoStep({ account, last }: { account: Account; last: boolean }) {
   );
 }
 
+/** What they said when they asked to join is not asked again (user decision 2026-12-31). */
+const useTold = (field: string) => ((useMe().data?.setup_told ?? []) as readonly string[]).includes(field);
+
 function NameStep({ account, last }: { account: Account; last: boolean }) {
+  const named = useTold('name');
+  const placed = useTold('city');
   const [name, setName] = useState(account.user.name);
   const [known, setKnown] = useState(account.known_as ?? '');
   const [city, setCity] = useState<City | null>(account.cities[0] ?? null);
@@ -168,15 +198,15 @@ function NameStep({ account, last }: { account: Account; last: boolean }) {
   const saveCities = useUpdateCities();
   const username = useUsername(account);
   const next = useNext('name', async () => {
-    await update.mutateAsync({ name: name.trim(), known_as: known.trim() || null, ...username.changes });
-    if (city) await saveCities.mutateAsync([city.id]);
+    await update.mutateAsync({ ...(named ? {} : { name: name.trim() }), known_as: known.trim() || null, ...username.changes });
+    if (city && !placed) await saveCities.mutateAsync([city.id]);
   });
   return (
     <Next next={next} ready={name.trim() !== '' && city !== null && username.ready} last={last} field="name known_as username">
-      <TextField label={t('account.name')} placeholder={t('account.namePlaceholder')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'name')} />
+      {named ? null : <TextField label={t('account.name')} placeholder={t('account.namePlaceholder')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'name')} />}
       <TextField label={t('account.knownAs')} placeholder={t('account.knownAsPlaceholder')} hint={t('account.knownAsHint')} value={known} onChange={(e) => setKnown(e.target.value)} error={fieldError(next.error, 'known_as')} />
       <UsernameField choice={username} error={fieldError(next.error, 'username')} />
-      <CityPicker city={city} onChange={setCity} />
+      {placed ? null : <CityPicker city={city} onChange={setCity} />}
     </Next>
   );
 }
@@ -238,13 +268,14 @@ function LocationStep({ last }: { last: boolean }) {
 }
 
 function ContactStep({ account, last }: { account: Account; last: boolean }) {
+  const named = useTold('contact_name');
   const [name, setName] = useState(account.contact_name ?? '');
   const [phone, setPhone] = useState(account.contact_phone ?? '');
   const update = useUpdateAccount();
   const next = useNext('contact', () => update.mutateAsync({ contact_name: name.trim(), contact_phone: phone }));
   return (
     <Next next={next} ready={name.trim() !== '' && phone !== ''} last={last} field="contact_name contact_phone">
-      <TextField label={t('account.contactName')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'contact_name')} />
+      {named ? null : <TextField label={t('account.contactName')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'contact_name')} />}
       <PhoneField label={t('account.contactPhone')} value={phone} onChange={setPhone} error={fieldError(next.error, 'contact_phone')} />
     </Next>
   );

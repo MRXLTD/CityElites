@@ -10,7 +10,7 @@ import { Link } from 'react-router';
  * sit in the middle of the page; long ones (join) start at the top. The pages between
  * the login and the app (suspended, welcome back) have no logo (user decision 2026-12-25).
  */
-export function AuthPage({ children, long = false, logo = true }: { children: ReactNode; long?: boolean; logo?: boolean }) {
+export function AuthPage({ children, long = false, logo = true, corner }: { children: ReactNode; long?: boolean; logo?: boolean; /** In the logo's place at the top left. */ corner?: ReactNode }) {
   return (
     <main className="bg-auth flex min-h-dvh flex-col pt-safe pb-safe">
       {logo ? (
@@ -19,7 +19,7 @@ export function AuthPage({ children, long = false, logo = true }: { children: Re
             <Wordmark {...wordmarkParts()} />
           </Link>
         </div>
-      ) : null}
+      ) : corner !== undefined ? <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">{corner}</div> : null}
       <div className={cx('flex flex-1 px-5 py-10 md:px-8 lg:px-10', long ? 'items-start' : 'items-center')}>
         <div className="mx-auto w-full max-w-md">{children}</div>
       </div>
