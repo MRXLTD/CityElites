@@ -116,6 +116,8 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("12-changes-sent")
             back()
             swipeThrough(["Now": "Now", "Upcoming": "Upcoming", "Requests": "Requests"], shot: "13a-swiped")
+            segment("Requests").tap()
+            sleep(1)
             for scope in ["Incoming", "Sent", "All"] {
                 thumbTap(chip(scope))
                 sleep(1)
@@ -198,7 +200,8 @@ final class BrandJourneyTests: JourneyTestCase {
             hideKeyboard()
             shot("19b-builder-first")
             step(to: "Next: what they receive")
-            button("Experience").tap()
+            // Chosen from the start: a tap would take it away.
+            if !button("Experience").isSelected { button("Experience").tap() }
             fill("Experience", "Dinner for two at the counter, drinks included, on the date you book.")
             hideKeyboard()
             let videos = button(beginning: "Videos")
