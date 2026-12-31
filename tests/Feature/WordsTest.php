@@ -40,6 +40,19 @@ class WordsTest extends TestCase
         $this->assertEqualsCanonicalizing(array_map('strval', array_keys(Catalogue::all())), $shown->values()->all(), 'every text can be found in a group');
     }
 
+    /** How far each page is in a language, in percent (user decision 2026-12-31). */
+    public function test_the_admin_shows_how_much_of_a_page_is_written(): void
+    {
+        $page = array_values(Catalogue::groups())[0];
+        $ids = array_map('strval', array_values($page)[0]['ids']);
+        $all = count($ids);
+        $this->latvian(array_fill_keys(array_slice($ids, 1), 'x'));
+        $this->actingAs($this->makeUser('admin', ['admin_role' => 'owner']));
+        $this->get('/admin/texts?language=lv')->assertOk()->assertSeeInOrder([intdiv(100 * ($all - 1), $all).'%', ($all - 1)." of {$all}"])->assertDontSee('100%');
+        Words::publish('lv', [$ids[0] => 'x'], null);
+        $this->get('/admin/texts?language=lv')->assertSeeInOrder(['text-success">100%', "{$all} of {$all}"], false);
+    }
+
     public function test_swift_texts_are_read_with_what_is_filled_in(): void
     {
         $this->assertSame(['Hello {1}, “{2}”', "You have {1} on {app}\nnow", 'It’s "{1}"'], Collector::swift(<<<'SWIFT'

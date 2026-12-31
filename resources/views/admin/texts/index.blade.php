@@ -32,6 +32,8 @@
                             <a class="list-item flex" href="{{ route('admin.texts.page', [$part, $key, 'language' => $language->code === 'en' ? null : $language->code]) }}">
                                 <span class="grow">{{ $group['title'] }}</span>
                                 @if ($language->code !== 'en')
+                                    {{-- Rounded down: 100% is only said once nothing is missing. --}}
+                                    <span class="small {{ $group['written'] === $group['all'] ? 'text-success' : 'muted' }}">{{ $group['all'] ? intdiv(100 * $group['written'], $group['all']) : 100 }}%</span>
                                     <span class="badge {{ $group['written'] === $group['all'] ? 'success' : '' }}">{{ $group['written'] }} of {{ $group['all'] }}</span>
                                 @elseif ($group['written'])
                                     <span class="badge info">{{ $group['written'] }} changed</span>

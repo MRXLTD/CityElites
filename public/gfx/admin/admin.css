@@ -167,6 +167,7 @@ a.list-item{margin:0 -8px;padding-inline:8px;border-radius:9px}a.list-item:hover
 .btn--sm{padding:5px 10px;font-size:12px;border-radius:8px}
 .btn-group .btn.is-active{background:var(--primary-soft);color:var(--t-base)}
 .badge{font-size:11px;letter-spacing:0;white-space:nowrap}
+.text-success{color:var(--success)}
 .badge.count{background:#d9202e;color:#fff}
 .alert{border-inline-start:0;grid-template-columns:20px minmax(0,1fr) auto;align-items:start;margin-bottom:12px}
 .alert.plain{grid-template-columns:minmax(0,1fr)}
