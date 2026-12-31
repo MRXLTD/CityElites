@@ -15,7 +15,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     guest.setDefaultTimeout(8_000);
     await go(guest, '/download');
     await guest.getByRole('heading', { name: 'Plans for brands' }).scrollIntoViewIfNeeded();
-    for (const words of ['€0', '€69', '€99', '3 months free', 'Included in every plan']) await guest.getByText(words, { exact: true }).waitFor();
+    for (const words of ['€0', '€69', '€99', '3 months free', 'VAT not applicable', '€57.02 without VAT', 'Included in every plan']) await guest.getByText(words, { exact: true }).waitFor();
     await settled(guest);
     await shot(guest, 'plans-1-download', { full: true });
 

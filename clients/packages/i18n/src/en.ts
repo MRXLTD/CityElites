@@ -1265,6 +1265,7 @@ export const en = {
     vat: 'Prices are for a month, VAT included.',
     /** Small below the price. */
     net: '{price} without VAT',
+    noVat: 'VAT not applicable',
     vatYear: 'Yearly prices are paid at once for twelve months, VAT included.',
     year: 'a year',
     period: 'How you pay',

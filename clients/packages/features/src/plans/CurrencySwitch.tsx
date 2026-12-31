@@ -24,10 +24,11 @@ export const priced = <P extends Plan>(plans: readonly P[], currency: string, pe
     return { ...p, vat, per: 'month' as const, ...(price ? { price_cents: price.price_cents, sale: price.sale } : {}) };
   });
 
-/** What they pay without the VAT that is in it (user decision 2026-12-31); null where there is nothing to say. */
+/** What they pay without the VAT that is in it; a free plan has none (user decisions 2026-12-31). Null while the admin leaves that line out. */
 export const withoutVat = (p: PricedPlan, currency: string): string | null => {
   const pays = p.sale?.price_cents ?? p.price_cents;
-  return pays > 0 && p.vat > 0 ? t('plans.net', { price: money(Math.round(pays / (1 + p.vat / 100)), currency) }) : null;
+  if (p.vat <= 0) return null;
+  return pays > 0 ? t('plans.net', { price: money(Math.round(pays / (1 + p.vat / 100)), currency) }) : t('plans.noVat');
 };
 
 /** What a year comes to a month. */

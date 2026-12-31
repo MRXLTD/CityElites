@@ -1227,6 +1227,7 @@
   "plans.month": "a month",
   "plans.vat": "Prices are for a month, VAT included.",
   "plans.net": "{price} without VAT",
+  "plans.noVat": "VAT not applicable",
   "plans.vatYear": "Yearly prices are paid at once for twelve months, VAT included.",
   "plans.year": "a year",
   "plans.period": "How you pay",

@@ -590,7 +590,7 @@ spec is not in the repo: ask the user.
   Connect takes the secret key and sets up products, prices and the webhook by itself.
   `plans:sweep` (daily) reads again what a webhook missed, warns a week before free time
   ends and says when it has ended. `STRIPE_FAKE=true` (sandbox) answers without Stripe.
-  **Every price includes VAT (U 2026-12-31)**, everywhere it is named, the price without it in small print below (`Currency::vat()`, 21% in euros, 20% in pounds, Admin → Plans); `STRIPE_TAX` only makes Stripe say how much of it is VAT, off until the accountant says how.
+  **Every price includes VAT (U 2026-12-31)**, everywhere it is named, the price without it in small print below (a free plan: "VAT not applicable"; `Currency::vat()`, 21% in euros, 20% in pounds, Admin → Plans); `STRIPE_TAX` only makes Stripe say how much of it is VAT, off until the accountant says how.
 - **Discounts (U 2026-12-30)** (`Billing\Discount(s)`, Admin → Plans): for new sign-ups, first upgrades or existing brands, each
   brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
