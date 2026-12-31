@@ -94,7 +94,7 @@ class AdminAccessTest extends TestCase
     {
         $owner = $this->admin('owner');
         preg_match_all('/<a class="nav-link [^"]*" href="([^"]+)"/', (string) $this->actingAs($owner)->get('/admin')->assertOk()->getContent(), $links);
-        $this->assertCount(15, $links[1]);
+        $this->assertCount(16, $links[1]);
         foreach ($links[1] as $link) {
             $this->actingAs($owner)->get($link)->assertOk();
         }

@@ -41,6 +41,7 @@ final class AdminMenu
             ['Settings', 'settings', [['Settings', 'admin.settings.index', ['admin.settings.*']]]],
             ['Texts', 'file-text', [['Texts', 'admin.texts.index', ['admin.texts.*']]]],
             ['Health', 'heartbeat', [['Jobs and services', 'admin.health.index', []], ['Errors', 'admin.errors.index', ['admin.errors.*'], 'errors'], ['Log', 'admin.log.index', []]]],
+            ['Changelog', 'history', [['Changelog', 'admin.changelog.index', []]]],
         ],
     ];
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\BrandPlanController;
 use App\Http\Controllers\Admin\CancelledCardController;
+use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\CollaborationController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -46,6 +47,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics.index');
 
     Route::get('/log', [LogController::class, 'index'])->name('log.index');
+    Route::get('/changelog', [ChangelogController::class, 'index'])->name('changelog.index');
 
     Route::get('/errors', [ErrorController::class, 'index'])->name('errors.index');
     Route::get('/errors/{report}', [ErrorController::class, 'show'])->whereNumber('report')->name('errors.show');

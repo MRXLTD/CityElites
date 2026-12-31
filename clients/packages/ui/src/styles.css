@@ -490,6 +490,17 @@
   .ch-film::after { background: linear-gradient(to right, black 45%, transparent 75%), linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 30%); }
 }
 
+/* A plan beside others shares its rows with them, so that name, price and every feature stand on one line (user decision 2026-12-31);
+   below each other each has its own, without the lines it leaves empty. Four and more stand beside each other from 48rem on. */
+.ch-plan > p:empty { display: none; }
+@media (min-width: 64rem) {
+  .ch-plan, .ch-plan-features { grid-row: span var(--rows); grid-template-rows: subgrid; }
+  .ch-plan > p:empty { display: block; }
+}
+@media (min-width: 48rem) {
+  .ch-plan-early, .ch-plan-early > .ch-plan-features { grid-row: span var(--rows); grid-template-rows: subgrid; }
+  .ch-plan-early > p:empty { display: block; }
+}
 /* The plan a brand is on: an outline in the accent, which the one on the artwork doesn't need. It has the panel's own shape (user decision 2026-12-31): round where the panel is, straight beside another plan or
    above what all of them include. Plans stand below each other on phones, side by side from 64rem on. */
 .ch-plan-current { box-shadow: inset 0 0 0 2px var(--ch-color-action); }

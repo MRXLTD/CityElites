@@ -1271,7 +1271,7 @@ export const en = {
     period: 'How you pay',
     monthly: 'Monthly',
     yearly: 'Yearly',
-    yearIs: 'That’s {price} a month',
+    yearIs: '{price} a month',
     freeMonth: '1 month free',
     freeMonths: '{count} months free',
     currency: 'Currency',

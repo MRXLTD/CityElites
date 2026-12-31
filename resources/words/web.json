@@ -1233,7 +1233,7 @@
   "plans.period": "How you pay",
   "plans.monthly": "Monthly",
   "plans.yearly": "Yearly",
-  "plans.yearIs": "That’s {price} a month",
+  "plans.yearIs": "{price} a month",
   "plans.freeMonth": "1 month free",
   "plans.freeMonths": "{count} months free",
   "plans.currency": "Currency",

@@ -22,6 +22,12 @@ class ErrorPagesTest extends TestCase
         }
         $this->withExceptionHandling()->get('/broken-code/now')->assertStatus(500)->assertSee('Something broke on our side')->assertDontSee('a secret')->assertSee('Try again');
         $this->get('/no/such/page')->assertNotFound()->assertSee('To the home page')->assertDontSee('Try again');
+        // In our own typefaces, whose files are there (user decision 2026-12-31).
+        preg_match_all("#url\('(/gfx/fonts/[^']+)'\)#", (string) $this->get('/no/such/page')->assertSee('Inter,system-ui', false)->getContent(), $files);
+        $this->assertCount(2, $files[1]);
+        foreach ($files[1] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
         // The API still answers in words for the apps.
         $this->getJson('/api/v1/no/such/thing')->assertNotFound()->assertJsonPath('error.code', 'not_found');
     }

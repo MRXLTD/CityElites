@@ -20,9 +20,11 @@
 <link rel="icon" href="/favicon.ico">
 <style>
 @font-face{font-family:'Plus Jakarta Sans';font-weight:200 800;font-display:swap;src:url('/mail-font.woff2') format('woff2')}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url('/gfx/fonts/inter-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url('/gfx/fonts/inter-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
 *{box-sizing:border-box;margin:0}
 html{background:#000;color:#fff;-webkit-text-size-adjust:100%}
-body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:32px 24px;font:400 17px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(70% 38% at 80% 0%,rgba(255,255,255,.08),transparent 70%),radial-gradient(85% 42% at 0% 100%,rgba(231,244,0,.06),transparent 70%),#000;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:32px 24px;font:400 17px/1.55 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(70% 38% at 80% 0%,rgba(255,255,255,.08),transparent 70%),radial-gradient(85% 42% at 0% 100%,rgba(231,244,0,.06),transparent 70%),#000;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 a:focus-visible{outline:2px solid #e7f400;outline-offset:4px}
 .name{display:inline-flex;align-items:baseline;gap:6px;align-self:flex-start;font:800 22px/1 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.02em;text-transform:uppercase;border-radius:6px}

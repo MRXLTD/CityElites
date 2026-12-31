@@ -119,7 +119,7 @@ spec is not in the repo: ask the user.
   saving). Earlier builds' files stay 7 days for the moments before that; if one is gone all the same, `BrokenPage` reloads without a word.
 - **Versions (U 2026-12-24)**: one number for everything in `VERSION` (the app's
   Me → This build, the health check, the admin's footer), what changed in
-  `CHANGELOG.md`, which also says which part of the number to raise. Every IPA is a
+  `CHANGELOG.md`, which also says which part of the number to raise; each line stands under Added, Changed, Fixed or Removed, a version has its date and a headline (`dd.mm.yyyy · …`; Admin → System → Changelog shows the file, U 2026-12-31). Every IPA is a
   new version: raise it first.
 - **iPhone builds**: only a push to `master` that touches iOS paths, with a
   `VERSION` that has no tag `v…` yet, makes an IPA and its tag (the user wants to
@@ -595,7 +595,7 @@ spec is not in the repo: ask the user.
   brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
   brands runs, the plans stand on the site's Home too. Visitors can't choose a plan, only "Request brand access" (U).
-- **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has the tag "Current plan" and an outline in the accent with the panel's own corners, the largest plan the tag alone.
+- **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has the tag "Current plan" and an outline in the accent with the panel's own corners, the largest plan the tag alone. Name, price and every feature stand on one line in all plans (`ch-plan`, shared rows); what is saved is a tag beside the name, the old price beside the new one, one small line below (without VAT · a month).
 - **Euro or British Pound (U 2026-12-30)**, by name on the switch, on phones by € and £, so that both switches stay on one line (U 2026-12-31, `PriceSwitches`): chosen with the first paid plan and kept
   (`Billing\Currency`, `Plans::currencyOf()`). A plan has a price of its own at Stripe per currency, an amount off a coupon per currency;
   pounds are offered once every plan on offer has a price in them. Stripe's own conversion on its page is off (`adaptive_pricing`).
@@ -785,7 +785,7 @@ iOS `AccentFolds`.
   change them or see payments), optional two-factor. One owner always remains.
 - **Menu in five groups (`Support\AdminMenu`)**: Overview (Dashboard, Statistics), Club (Requests, Members with Cancelled cards, Invitations,
   Bookings), Care (Inbox, Reports, Announcements), Money (Subscriptions, Payments, Plans with Discounts, Free months, Stripe), System (Settings,
-  Texts, Health with Errors and Log). A place with several pages shows them as tabs. The search (Ctrl K, `SearchController`) finds members,
+  Texts, Health with Errors and Log, Changelog). A place with several pages shows them as tabs. The search (Ctrl K, `SearchController`) finds members,
   invitations, bookings, pages and settings. A new scheduled command needs its line in `Ops\JobRuns::LABELS`.
 - **Any brand's plan can be changed (U 2026-12-31)**, up or down, on its own page: `BillingDesk::set()`, a grant with the reason `set`. It lasts until the current period is over (a
   subscription ends then), after that the brand renews itself.

@@ -100,6 +100,16 @@ a.link:hover,.card p a:hover,.table td a:not(.btn):hover{text-decoration-color:v
 .card .table-scroll:last-child{margin-bottom:-4px}
 .card-body+.card-body,.card-body.ruled{border-top:1px solid var(--border-soft);padding-top:14px;margin-top:14px}
 a.card:hover{border-color:var(--t-light)}
+/* Changelog: one list of versions, each opens in its place. */
+.versions{padding:0;overflow:hidden}.versions details+details{border-top:1px solid var(--border)}
+.versions summary{display:flex;align-items:center;gap:8px 16px;padding:16px 20px;cursor:pointer;list-style:none}.versions summary::-webkit-details-marker{display:none}
+.versions summary>code{flex:0 0 72px;padding:0;background:none;color:inherit;font-weight:700}.versions .what{flex:1;min-width:0;font-weight:500}
+.versions .counts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.versions .date{flex:0 0 80px;text-align:right}
+.versions summary .ti{transition:transform .2s}.versions [open]>summary .ti{transform:rotate(180deg)}
+.versions summary:hover,.versions [open]>summary{background:var(--primary-soft)}.versions [open]>summary>:is(code,.what,.ti){color:var(--primary)}.versions summary:focus-visible{outline-offset:-2px}
+.versions .changes{padding:16px 20px 24px;overflow-wrap:anywhere}.versions .changes p{margin:0 0 12px}.versions h3{margin:16px 0 8px;font-size:inherit}
+.versions ul{margin:0;list-style:disc;padding:0 0 0 20px;display:grid;gap:8px;max-width:110ch;line-height:1.6}
+@media(max-width:800px){.versions summary{flex-wrap:wrap}.versions summary>code{flex:0 0 auto}.versions .date{flex:1;order:1}.versions summary .ti{order:2}.versions .what{order:3;flex:1 0 100%}.versions .counts{order:4;justify-content:flex-start}}
 details.card>summary{list-style:none;cursor:pointer;margin:0;padding:0;border:0}
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:'+';font-size:20px;line-height:1;color:var(--t-muted)}
