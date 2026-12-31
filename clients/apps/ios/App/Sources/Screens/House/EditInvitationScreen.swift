@@ -141,7 +141,7 @@ struct EditInvitationScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { Divider().overlay(theme.border).padding(.leading, 16) }
+        .overlay(alignment: .bottom) { Rectangle().fill(theme.border).frame(height: 1).padding(.leading, 16) } // a Divider stands upright here
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

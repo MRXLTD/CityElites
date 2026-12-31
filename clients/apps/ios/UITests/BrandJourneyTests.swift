@@ -99,6 +99,9 @@ final class BrandJourneyTests: JourneyTestCase {
         step("Delivery and lists") {
             // What is going on is under Now (user decision 2026-12-30); Mia, checked in a moment ago, too.
             segment("Now").tap()
+            // Below what happens today and the gifts on their way.
+            app.swipeUp(velocity: .slow)
+            sleep(1)
             guard let row = waitForCard("Leo Eats", "Wine") else { return XCTFail("Leo's delivered content should be listed") }
             tap(row, until: button("Request changes"), "The delivery should open")
             shot("10-delivery")
@@ -145,7 +148,7 @@ final class BrandJourneyTests: JourneyTestCase {
             let cards = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting menu'"))
             XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
             shot("14-invitations")
-            shotScrolled("14b-invitations-scrolled", short: true)
+            shotScrolled("14b-invitations-scrolled")
             cards.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
             XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
             shot("15-invitation")
@@ -169,9 +172,9 @@ final class BrandJourneyTests: JourneyTestCase {
             sleep(1)
             app.swipeDown()
             name.tap()
-            fill("Name", " tonight")
+            // The return key closes the keyboard; pulling it down would take the sheet with it.
+            fill("Name", " tonight\n")
             shot("17-edit-name")
-            hideKeyboard()
             button("Save").tap()
             XCTAssertTrue(button("Saved").waitForExistence(timeout: 20), "It should say that it is saved")
             button("Close").tap()
@@ -437,7 +440,7 @@ final class BrandJourneyTests: JourneyTestCase {
             button(beginning: "Manage team").tap()
             let waiting = text(containing: "joao@sandbox.test")
             XCTAssertTrue(waiting.waitForExistence(timeout: 20), "Who was invited should be listed")
-            XCTAssertTrue(text(containing: "Main account").exists)
+            XCTAssertTrue(text(containing: "Owner").exists)
             shot("43-team")
             button("Invite").tap()
             // The return key closes the keyboard; pulling it down would take the sheet with it.

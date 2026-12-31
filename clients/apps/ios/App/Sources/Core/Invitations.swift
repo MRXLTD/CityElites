@@ -158,7 +158,11 @@ struct Invitation: Decodable, Sendable, Identifiable {
     /// Kilometres to the nearest of the brand's places.
     func km(from point: CLLocation?) -> Double? {
         guard let point else { return nil }
-        return locations.map { CLLocation(latitude: $0.lat, longitude: $0.lng).distance(from: point) / 1000 }.min()
+        // A remote brand works all around its city, so there is no way to it within that.
+        return locations.map { place -> Double in
+            let far: Double = CLLocation(latitude: place.lat, longitude: place.lng).distance(from: point) / 1000
+            return max(0, far - Double(remote == true ? place.radiusKm ?? 0 : 0))
+        }.min()
     }
 
     /// A date that books at once (the "Instant" tag).

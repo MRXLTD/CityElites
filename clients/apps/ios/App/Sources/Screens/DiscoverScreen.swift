@@ -11,13 +11,14 @@ import SwiftUI
 /// then the niches (user decision 2026-12-30).
 struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
-        case eligible, all, saved
+        case eligible, all, saved, remote
         var id: String { rawValue }
         var label: String {
             switch self {
             case .eligible: return "For you"
             case .all: return "All"
             case .saved: return "Saved"
+            case .remote: return "Remote"
             }
         }
     }
@@ -207,7 +208,7 @@ struct DiscoverScreen: View {
 
             // The pills keep room around them for the finger, so the rows need little.
             VStack(alignment: .leading, spacing: 0) {
-                FilterChips("Show", selection: $show.animation(Self.glide), options: Show.allCases.map { (value: $0, label: $0.label) }) {
+                FilterChips("Show", selection: $show.animation(Self.glide), options: choices.map { (value: $0, label: $0.label) }) {
                     ChipMenu("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
                 }
                 if !niches.isEmpty {
@@ -307,6 +308,12 @@ struct DiscoverScreen: View {
         var id: Int { item.id }
     }
 
+    /// Remote only where there is any (user decision 2026-12-30).
+    private var choices: [Show] {
+        let any: Bool = show == .remote || (items ?? []).contains { $0.remote == true }
+        return any ? Show.allCases : [.eligible, .all, .saved]
+    }
+
     private var shown: [Entry] {
         // Always with the distance: a card stays as tall in every order.
         let point = origin?.point
@@ -314,6 +321,7 @@ struct DiscoverScreen: View {
         var list = (items ?? [])
             .filter { niche.isEmpty || $0.niches.contains(niche) }
             .filter { show != .saved || kept.has($0.brand.username) }
+            .filter { show != .remote || $0.remote == true }
             .map { Entry(item: $0, km: $0.km(from: point)) }
         switch sort {
         case .near where point != nil:
@@ -516,7 +524,7 @@ struct DiscoverMap: View {
     }
 
     private var pins: [Pin] {
-        items.flatMap { item in
+        items.filter { $0.remote != true }.flatMap { item in
             item.locations.map { Pin(id: "\(item.id)-\($0.id)", coordinate: $0.coordinate, item: item) }
         }
     }

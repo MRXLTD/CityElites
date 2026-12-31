@@ -55,7 +55,7 @@ spec is not in the repo: ask the user.
   `packages/features` (screens by area; brand screens in `house/`), `apps/web`
   (routes in `App.tsx`, `/gallery`).
 - **iPhone app**: `clients/apps/ios`, fully native SwiftUI (see "iPhone app").
-- **Admin**: Blade + Tabler at `/admin`.
+- **Admin**: Blade + Adminator at `/admin`.
 - Live site **www.cityelites.com**, Plesk VPS (AlmaLinux 8), this folder. The
   site runs as `s2.labs.internationa_1dpxh8lcchd`. PHP edits, config and
   routes are live at once (nothing is cached but views); the web app only
@@ -324,7 +324,8 @@ spec is not in the repo: ask the user.
 - Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Home (never "Desk" on screen, U 2026-12-30; the code still says so), Invitations,
   Bookings (U 2026-12-26: never "Requests" in the menu; the page stays `/requests`), Inbox, Me (the Club opens from Home). Tapping a tab again
   reopens its first screen. Me has no title.
-- **Joining is in the app too (U 2026-12-30)**: Request access (Activate your card, I'm a creator, I represent a brand). The login has a film in
+- **Joining is in the app too (U 2026-12-30)**: Request access (Activate your card, I'm a creator, I represent a brand). The plan's button opens the
+  website already signed in (`POST /house/plan/website`, one use, two minutes); emails' links open the very page (`<scheme>://open/<path>`). The login has a film in
   place of the photo, on the iPhone only. The icon follows the accent only if App Settings → Apply to app
   icon is ticked (`scripts/accent-icons.php` makes the icons).
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
@@ -537,7 +538,7 @@ spec is not in the repo: ask the user.
   Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link.
 - Account: name / known as, photo (500²; framed in its rounded square first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
-  that frame an invitation's covers; admin `admin-photo-framer.js`, any file
+  that frame an invitation's covers; admin `gfx/admin/photo-framer.js`, any file
   input with `data-frame`; held and dragged into another order, the first is the main one),
   "social media profiles" (never "social accounts", U 2026-12-30; a field per platform, empty =
   none), **one city (U 2026-12-30)**, 1–4 niches (brands may have some too, `brand_content_niches`), languages from a list
@@ -756,24 +757,27 @@ iOS `AccentFolds`.
 
 ## Admin (`/admin`)
 
-- Tabler, plain form posts, flash `admin_success` (an action without it is not
-  in the Log), `pagination::bootstrap-5`, times through `admin.partials.when`.
-  `EnsureAdminConfinement` keeps admins in and members out (404); an admin in
-  the app is handed over.
-- Roles owner / manager / support (`AdminRoles`, by route name: give a new
-  route its place), optional two-factor, own email/password at
-  `/admin/security`. One owner always remains.
-- Nav: Dashboard ("Needs you", counts, crawler, last backup), Requests (creators and
-  brands), Members, Invitations, Bookings (overrides with a reason through the machine),
-  Plans (owners only), Inbox, Reports, Announcements, Statistics, Cancelled cards, Health
-  (`Ops\JobRuns`: a new scheduled command needs its line in `LABELS`), Errors, Texts,
-  Website texts, Settings, Log.
+- **On Adminator 4.5 (U 2026-12-31)**: its built CSS in `public/vendor/adminator`, ours over it in `public/gfx/admin/admin.css`,
+  `admin.js` (menus, tabs, dialogs, search, dates; no package), icons from `public/vendor/tabler/icons`. Black, the website's typefaces,
+  classic sidebar, compact; dark, light or automatic per admin (`/admin/security`). Use its parts (`card`, `kpi`, `tabs`, `badge`, `btn--…`), `.row` with
+  `c1`–`c12` / `l…`, `.stack`; the lists' pages are `admin.partials.pager`.
+- Plain form posts, flash `admin_success` (an action without it is not in the Log), `data-confirm`, times through `admin.partials.when`.
+  `EnsureAdminConfinement` keeps admins in and members out (404); an admin in the app is handed over.
+- Roles owner / manager / support (`AdminRoles`, by route name: give a new route its place; managers see subscriptions, only owners
+  change them or see payments), optional two-factor. One owner always remains.
+- **Menu in five groups (`Support\AdminMenu`)**: Overview (Dashboard, Statistics), Club (Requests, Members with Cancelled cards, Invitations,
+  Bookings), Care (Inbox, Reports, Announcements), Money (Subscriptions, Payments, Plans with Discounts, Free months, Stripe), System (Settings,
+  Texts, Health with Errors and Log). A place with several pages shows them as tabs. The search (Ctrl K, `SearchController`) finds members,
+  invitations, bookings, pages and settings. A new scheduled command needs its line in `Ops\JobRuns::LABELS`.
+- **Money through Stripe (`Billing\BillingDesk`)**: change a brand's plan (from the next payment, or settled now), discounts, end or go on,
+  refunds in full or part, another try, void. Tried against the real test account 2026-12-31.
+- **Close the club** (`Site\Maintenance`, `ClosedForNow`, Settings → The app): everybody but admins gets a 503 with `X-Closed`, on which the web app
+  and the iPhone show "We’ll be right back" and come back by themselves; login, Stripe's webhook and error reports stay open.
 - **Website texts** (`Site\SiteWords`): the site's own words, text by text; an empty field
   brings the original back. After changing `landing` or `site` in `en.ts`: `npm run
   texts:build` in `clients`.
-- Settings: Club rules (`AppSettings::RULES`) first, then the whole `.env`,
-  **unmasked and editable (U)**; every save backs the file up to
-  `storage/app/env-backups`.
+- Settings are grouped (`AppSettings::TABS`, names in `LABELS`); the tab Server has the rest of the `.env`, **unmasked and
+  editable (U)**, without what nothing reads (`UNUSED`). Every save backs the file up to `storage/app/env-backups`.
 
 ## Data and URLs
 

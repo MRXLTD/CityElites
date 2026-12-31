@@ -11,8 +11,12 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
-## On the website since 0.19.1
+## 0.21.0
 
+Everything planned for 0.20 and 0.21 in one, on the website and in the iPhone app.
+
+- The iPhone app has all of it with this build: the new invitation and booking pages, the editor in four steps, gifts, Now, Upcoming and Requests, joining, Manager and Staff, Remote, locations with hours of their own, and what stands below.
+- iPhone app: the login stands on a film that starts with the app. Links in our emails open the very page they are about. A brand sees its plan and opens it on the website, already signed in. Editing a message saves again, and a header is no longer blurred for a moment when the app comes back.
 - The admin is new from the ground up, on the Adminator template: black, with a menu in five groups (Overview, Club, Care, Money, System), pages in tabs in place of long ones, and a search over members, invitations, bookings, pages and settings (Ctrl K). Each admin can choose dark, light or automatic.
 - Admin → Subscriptions: every brand's plan, what it pays and when. Change its plan, give or take a discount, end the subscription or let it go on. Admin → Payments: every invoice, money back in full or in part, another try at a payment that failed.
 - Admin → Settings: grouped, each with a name of its own; those that controlled nothing are gone. "Close the club" shows "We’ll be right back" to members and visitors, on the website and in the app, while admins still get in.
@@ -45,9 +49,9 @@ between two builds: those lines stand first and move under the next build's numb
 - The free plan can have another name and a price. Brands on it then keep it for another month and are told; what they have stays.
 - Admin → Plans: pasting the live Stripe key moves plans, prices and discounts over and clears what was tried out in the test account.
 - The website says "Plans for brands", "Request brand access" and "Submit request", as we look at every brand first.
-- Upcoming bookings stand under their days (Today, Tomorrow, then the date) as soon as there is more than one, and past ones under how they ended: Completed, No-show, Cancelled and so on. A brand's past still begins with what it has to approve. More than fifty load with Show more. In the iPhone app with its next build.
+- Upcoming bookings stand under their days (Today, Tomorrow, then the date) as soon as there is more than one, and past ones under how they ended: Completed, No-show, Cancelled and so on. A brand's past still begins with what it has to approve. More than fifty load with Show more.
 - A page that was open while a new version was published updates itself: the next page its member goes to is loaded anew, never one in the middle of something. Until now a login could flash "Something broke" with a button for a moment in such a page.
-- Once we approve somebody, the app welcomes them warmly, once, with a button that leads into what is left of their profile. The page that waits for our answer opens by itself within a minute. In the iPhone app with its next build.
+- Once we approve somebody, the app welcomes them warmly, once, with a button that leads into what is left of their profile. The page that waits for our answer opens by itself within a minute.
 - After a login a brand's Home shows its own layout in grey from the first moment, no longer one grey block, and the login button stays on "Logging in" until Home is there.
 
 ## 0.19.1

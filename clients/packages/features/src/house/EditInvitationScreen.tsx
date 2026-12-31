@@ -181,7 +181,7 @@ function One({ what, inv, o }: { what: Exclude<What, 'dates'>; inv: HouseInvitat
           <SwitchCard id="others" title={t('editor.others')} hint={t('editor.othersHint')} checked={d.others} onChange={(others) => set({ others })} />
         </>
       ) : null}
-      {what === 'places' ? <WherePicker locations={o.locations} hours={o.hours} dates={inv.collaboration_type === 'gift' ? [] : inv.slots.filter((s) => new Date(s.starts_at).getTime() > Date.now()).map((s) => slotHours(slotDraft(s)))} value={d.places} own={d.own} onChange={(places) => set({ places })} onOwn={(own) => set({ own, places: own ? { all: false, ids: [] } : d.places })} /> : null}
+      {what === 'places' ? <WherePicker remote={o.remote} pickup={inv.gift?.by === 'pickup'} locations={o.locations} hours={o.hours} dates={inv.collaboration_type === 'gift' ? [] : inv.slots.filter((s) => new Date(s.starts_at).getTime() > Date.now()).map((s) => slotHours(slotDraft(s)))} value={d.places} own={d.own} onChange={(places) => set({ places })} onOwn={(own) => set({ own, places: own ? { all: false, ids: [] } : d.places })} /> : null}
       {what === 'gift' ? (
         <>
           <GiftHow options={{ ...o, gift_by: o.gift_by.filter((g) => g.by === inv.gift?.by) }} by={inv.gift?.by ?? 'post'} details={d.details} onBy={() => undefined} onDetails={(details) => set({ details })} />

@@ -70,6 +70,9 @@ it keeps its old name, and its window columns mirror the slots.
   content piece by piece (`Content`).
 - Asking again: `AskingAgain` decides (never sent, declined, cancelled, no-show,
   been there, over).
+- A brand has addresses or, without a place of its own, cities with a radius
+  (`Places`, `brand_locations.remote`), never both. For cities there is no check-in:
+  the creator sends `start`, the brand may confirm it or say it didn't happen.
 - Who fits an invitation and how many that is: `InvitationMatch` and `Reach`.
 - Refusals are `CollaborationException`s: `{error: {code, message, context}}`.
 

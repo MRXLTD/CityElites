@@ -158,16 +158,25 @@ struct ProfileTop: View {
         let count: Int = p.locations?.count ?? 0
         let more: String? = count > max(1, p.locations?.cities.count ?? 0) ? HouseText.count(count, "location", "locations") : nil
         let who: String = ["@\(p.username)", p.place].compactMap { $0 }.joined(separator: " · ")
-        return HStack(spacing: 0) {
-            Text(more == nil ? who : who + " · ")
-            if let more {
-                Button(action: onPlaces) {
-                    Text(more).underline().foregroundStyle(theme.fg).padding(.vertical, 12).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.vertical, -12)
+        // On one line where there is room, else the locations below: never in two halves side by side.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                Text(more == nil ? who : who + " · ").lineLimit(1).fixedSize()
+                if let more { places(more) }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(who)
+                if let more { places(more) }
             }
         }
+    }
+
+    private func places(_ words: String) -> some View {
+        Button(action: onPlaces) {
+            Text(words).underline().foregroundStyle(theme.fg).padding(.vertical, 12).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -12)
     }
 
     private var open: String {
@@ -228,7 +237,7 @@ struct ProfileTop: View {
                             .fixedSize()
                     }
                 }
-                handle(social, room: p.socials.count < 3 ? 140 : 58)
+                handle(social, room: p.socials.count < 3 ? 140 : p.socials.count == 3 ? 100 : 58)
             }
             .frame(minWidth: 32, minHeight: 44)
             .contentShape(Rectangle())
