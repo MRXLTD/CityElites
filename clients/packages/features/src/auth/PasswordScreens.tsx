@@ -115,7 +115,7 @@ export function ForgotPasswordScreen({ onBack, onDone }: { onBack: () => void; o
   };
 
   return (
-    <AuthPage>
+    <AuthPage film>
       {step === 'email' ? (
         <form
           className="flex flex-col gap-8"
@@ -173,7 +173,7 @@ export function ForgotPasswordScreen({ onBack, onDone }: { onBack: () => void; o
 /** /password/reset/:token?email= — the link from the reset email. */
 export function ResetPasswordScreen({ token, email, onDone, onForgot }: { token: string; email: string; onDone: () => void; onForgot: () => void }) {
   return (
-    <AuthPage>
+    <AuthPage film>
       <NewPasswordForm token={token} email={email} onDone={onDone} onForgot={onForgot} />
     </AuthPage>
   );

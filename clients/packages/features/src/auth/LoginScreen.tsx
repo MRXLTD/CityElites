@@ -46,7 +46,7 @@ function useFilledOnLoad(form: RefObject<HTMLFormElement | null>) {
  */
 export function LoginScreen(props: LoginProps) {
     return (
-        <AuthPage>
+        <AuthPage film>
             <LoginForm {...props} />
         </AuthPage>
     );

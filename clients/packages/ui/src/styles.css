@@ -480,7 +480,12 @@
 .ch-film > video::-webkit-media-controls, .ch-film > video::-webkit-media-controls-start-playback-button { display: none !important; }
 /* The dimming and the glow of the iPhone's login (`LoginBackdrop`; user decision 2026-12-31). */
 .ch-film::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle 22rem at 0 100%, color-mix(in srgb, var(--ch-color-action) 6%, transparent), transparent), linear-gradient(to bottom, transparent 30%, rgb(0 0 0 / 0.55) 55%, black 78%); }
+/* A page with a logo and a form on the film: darker behind the logo and from just above the words on, however long they are. */
+.ch-film-top::after { content: ''; position: absolute; inset: 0 0 auto; z-index: -1; height: 9rem; background: linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent); }
+.ch-film-words { position: relative; }
+.ch-film-words::before { content: ''; position: absolute; z-index: -1; inset: -7rem -100vw -100vh; background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.6) 7rem, rgb(0 0 0 / 0.75) 14rem, black 26rem); }
 @media (min-width: 64rem) {
+  .ch-film-top::after, .ch-film-words::before { content: none; }
   /* Wide screens: an upright film stands at the right, sharp, and fades into the words' side. */
   .ch-film > * { left: 45%; width: 55%; }
   .ch-film::after { background: linear-gradient(to right, black 45%, transparent 75%), linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 30%); }

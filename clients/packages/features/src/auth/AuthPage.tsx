@@ -1,7 +1,8 @@
 import { wordmarkParts } from '@collabhub/i18n';
-import { Wordmark, cx } from '@collabhub/ui';
+import { Film, Wordmark, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { FILM } from './FilmPage';
 
 /**
  * The one frame for every signed-out screen (log in, password forgot/reset,
@@ -9,8 +10,25 @@ import { Link } from 'react-router';
  * top left, and a single centred column with no box around it. Short screens
  * sit in the middle of the page; long ones (join) start at the top. The pages between
  * the login and the app (suspended, welcome back) have no logo (user decision 2026-12-25).
+ * `film`: the login and the forgotten password stand on the login's film, at the left on wide
+ * screens and at the foot on phones, dark for everybody (user decision 2026-12-31).
  */
-export function AuthPage({ children, long = false, logo = true, corner }: { children: ReactNode; long?: boolean; logo?: boolean; /** In the logo's place at the top left. */ corner?: ReactNode }) {
+export function AuthPage({ children, long = false, logo = true, corner, film = false }: { children: ReactNode; long?: boolean; film?: boolean; logo?: boolean; /** In the logo's place at the top left. */ corner?: ReactNode }) {
+  if (film) {
+    return (
+      <main className="on-dark ch-film-top relative isolate flex min-h-dvh flex-col overflow-hidden px-6 pt-safe pb-safe md:px-12 lg:px-20">
+        <Film {...FILM} />
+        <div className="flex h-16 items-center lg:h-20">
+          <Link to="/" className="outline-focus focus-visible:outline-2">
+            <Wordmark {...wordmarkParts()} />
+          </Link>
+        </div>
+        <div className="flex flex-1 items-end py-10 lg:items-center">
+          <div className="ch-film-words w-full max-w-md">{children}</div>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="bg-auth flex min-h-dvh flex-col pt-safe pb-safe">
       {logo ? (

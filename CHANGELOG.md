@@ -11,17 +11,19 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+- New, Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. On the website now, in the iPhone app from the next version on. An admin can set it, too.
+- A profile that is blocked, paused, suspended, cancelled or waiting for approval says "This profile is currently not available", never why. Only an address that belongs to nobody is a "Page not found".
+- The username of a cancelled card stays reserved for good.
+- Website: logging in from a profile or another page with the menu beside it opens a window over the page, and one stays there.
+- Logging out, pausing or cancelling on the website leads to its home page, no longer to the login.
+- A new film, one for the website and the iPhone app. On the website the login and the forgotten password stand on it now, too, at the left on wide screens, as the welcome does.
+
 ## 0.23.0
 
 - Plans, five more parts that each plan can include or leave out (Admin → Plans). From the first paid plan on: the numbers under How it's going, advertisements with approval of the content, and the results of every invitation. In the largest: invitations for certain statuses only, and all content in one place. What is published already stays as it is.
 - New, Results on an invitation's own page: who has seen it, requests, visits and the audience reached.
 - New, Your content: everything creators delivered, booking by booking, for one invitation or all, with pictures and links, and one file to download. Opened from Home or from an invitation.
 
-- New, Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. On the website now, in the iPhone app from the next version on. An admin can set it, too.
-- A profile that is blocked, paused, suspended, cancelled or waiting for approval says "This profile is currently not available", never why. Only an address that belongs to nobody is a "Page not found".
-- The username of a cancelled card stays reserved for good.
-- Website: logging in from a profile or another page with the menu beside it opens a window over the page, and one stays there.
-- Logging out, pausing or cancelling on the website leads to its home page, no longer to the login.
 - Me: App settings stands above Card settings.
 - Admin, Texts: a sidebar shows where a text appears, in the iPhone app and on the website, with a box around it, and which emails it stands in.
 - Texts change with their number in every language ("1 pieejams", "3 pieejami"): Admin, Texts has a field for each form the language knows. Emails and the website know them at once, the iPhone app from this version on.
