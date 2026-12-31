@@ -612,7 +612,7 @@ private struct LocationStep: View {
                 Rows(items: found) { address in
                     AddRow(title: address.label, detail: address.city) {
                         Task {
-                            await run { try await HouseAPI.addLocation(address.placeId, session) }
+                            await run { try await HouseAPI.addLocation(PlacePick(placeId: address.placeId), session) }
                             if failure == nil { search.clear() }
                         }
                     }

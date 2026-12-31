@@ -451,55 +451,13 @@ struct DiscoverMap: View {
                 ZStack {
                     let _ = cameraTick
                     ForEach(pins) { pin in
-                        if let point = proxy.convert(pin.coordinate, to: .local) {
-                            Button {
-                                selected = pin.id
-                            } label: {
-                                // Not eligible (All tab): a muted pin (user decision 2026-12-18).
-                                Circle()
-                                    .fill(pin.item.isIneligible ? theme.surfaceRaised : theme.action)
-                                    .frame(width: selected == pin.id ? 26 : 18, height: selected == pin.id ? 26 : 18)
-                                    .overlay { Circle().strokeBorder(Color.black.opacity(0.6), lineWidth: 2) }
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(pin.item.title)
-                            .position(point)
-                        }
+                        if let point = proxy.convert(pin.coordinate, to: .local) { dot(pin).position(point) }
                     }
                 }
             }
         }
         .overlay(alignment: .bottom) {
-            if let pin = pins.first(where: { $0.id == selected }) {
-                NavigationLink(value: AppRoute.invitation(pin.item.code)) {
-                    HStack(spacing: 12) {
-                        PhotoCarousel(images: Array(pin.item.imageURLs.prefix(1)), seed: pin.item.id, muted: pin.item.isIneligible)
-                            .frame(width: 96, height: 54)
-                            .clipShape(TokenShape(theme.radius.md))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(pin.item.title)
-                                .displayFont(17, relativeTo: .headline)
-                                .foregroundStyle(theme.fg)
-                                .lineLimit(1)
-                            Text(pin.item.brand.name)
-                                .font(.subheadline)
-                                .foregroundStyle(theme.fgMuted)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").foregroundStyle(theme.fgSubtle)
-                    }
-                    .padding(12)
-                    .glassSurface(TokenShape(theme.radius.lg))
-                    // The whole card opens the invitation, not only its photo.
-                    .contentShape(TokenShape(theme.radius.lg))
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .padding(.bottom, bottomInset)
-            }
+            if let pin = pins.first(where: { $0.id == selected }) { about(pin.item) }
         }
         .onAppear { frame() }
         // Which invitations, not their order: sorting leaves the map where it is.
@@ -511,6 +469,48 @@ struct DiscoverMap: View {
             let span = MKCoordinateSpan(latitudeDelta: focus.span, longitudeDelta: focus.span)
             withAnimation(.smooth(duration: 0.6)) { position = .region(MKCoordinateRegion(center: focus.point, span: span)) }
         }
+    }
+
+    private func dot(_ pin: Pin) -> some View {
+        let size: CGFloat = selected == pin.id ? 26 : 18
+        return Button {
+            selected = pin.id
+        } label: {
+            // Not eligible (All tab): a muted pin (user decision 2026-12-18).
+            Circle()
+                .fill(pin.item.isIneligible ? theme.surfaceRaised : theme.action)
+                .frame(width: size, height: size)
+                .overlay { Circle().strokeBorder(Color.black.opacity(0.6), lineWidth: 2) }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(pin.item.title)
+    }
+
+    /// The invitation behind the pin that was tapped.
+    private func about(_ item: Invitation) -> some View {
+        NavigationLink(value: AppRoute.invitation(item.code)) {
+            HStack(spacing: 12) {
+                RemotePhoto(url: item.imageURLs.first, seed: item.id)
+                    .saturation(item.isIneligible ? 0 : 1)
+                    .frame(width: 96, height: 54)
+                    .clipShape(TokenShape(theme.radius.md))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg).lineLimit(1)
+                    Text(item.brand.name).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(theme.fgSubtle)
+            }
+            .padding(12)
+            .glassSurface(TokenShape(theme.radius.lg))
+            // The whole card opens the invitation, not only its photo.
+            .contentShape(TokenShape(theme.radius.lg))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.bottom, bottomInset)
     }
 
     private var pins: [Pin] {

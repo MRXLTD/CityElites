@@ -93,12 +93,12 @@ struct HomeScreen: View {
     @ViewBuilder
     private var hero: some View {
         if coming.count > 1 {
-            TileRow("Your upcoming bookings", items: coming) { booking($0) }
+            TileRow("Your upcoming bookings", items: coming) { booking($0, .swipe) }
         } else if let next = coming.first {
             booking(next)
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
-                PhotoTile(image: lead.imageURLs.first, tag: lead.isNew ? "New" : "For you", tone: lead.isNew ? .brand : nil, title: lead.title, detail: [lead.brand.name, lead.nextDay].compactMap { $0 }.joined(separator: " · "), hero: true)
+                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: PhotoTag(lead.isNew ? "New" : "For you", tone: lead.isNew ? StatusTone.brand : nil), seed: lead.id, images: lead.imageURLs)
             }
             .buttonStyle(.plain)
         } else if loaded {
@@ -111,14 +111,15 @@ struct HomeScreen: View {
     }
 
     /// What is on it says when, so the line below needs only the time.
-    private func booking(_ b: Booking) -> some View {
+    private func booking(_ b: Booking, _ shape: PhotoCard.Shape = .large) -> some View {
         let isFirst: Bool = b.id == coming.first?.id
         let isNow: Bool = b.stage == "happening"
         let day: String? = b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) }
         let tag: String = isNow ? "Happening now" : isFirst ? "Next booking" : day ?? "Next booking"
+        let when: String = isFirst && !isNow || b.slot == nil ? b.when : b.time
+        let cover: [URL] = Array(b.offer.imageURLs.prefix(1))
         return NavigationLink(value: AppRoute.booking(b.code)) {
-            PhotoTile(image: b.offer.imageURLs.first, tag: tag, title: b.offer.title,
-                      detail: "\(b.brand.name) · \(isFirst && !isNow || b.slot == nil ? b.when : b.time)", hero: true)
+            PhotoCard(shape, eyebrow: b.brand.name, title: b.offer.title, facts: [.init(when, systemImage: "calendar")], tag: PhotoTag(tag), seed: b.id, images: cover)
         }
         .buttonStyle(.plain)
     }

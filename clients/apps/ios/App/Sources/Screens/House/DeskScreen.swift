@@ -70,12 +70,12 @@ struct DeskScreen: View {
     private func hero(_ d: Desk) -> some View {
         let coming = d.coming ?? []
         if coming.count > 1 {
-            TileRow("Next arrivals", items: coming) { arrival($0, d) }
+            TileRow("Next arrivals", items: coming) { arrival($0, d, .swipe) }
         } else if let next = coming.first {
             arrival(next, d)
         } else if let top = d.insights.topInvitations.first {
             NavigationLink(value: AppRoute.houseInvitation(top.code)) {
-                PhotoTile(image: top.coverUrl.url, tag: "Top invitation", title: top.title, detail: "Nobody is booked for today.", hero: true)
+                PhotoCard(.large, title: top.title, facts: [.init("Nobody is booked for today", systemImage: "calendar")], tag: PhotoTag("Top invitation"), images: [top.coverUrl.url].compactMap { $0 })
             }
             .buttonStyle(.plain)
         } else {
@@ -86,13 +86,12 @@ struct DeskScreen: View {
     }
 
     /// What is on it says today or the day, so the line below needs only the time.
-    private func arrival(_ c: Desk.Coming, _ d: Desk) -> some View {
+    private func arrival(_ c: Desk.Coming, _ d: Desk, _ shape: PhotoCard.Shape = .large) -> some View {
         let b: Booking = c.booking
         let tag: String = b.stage == "happening" ? "Happening now" : d.isToday(c) ? "Arriving today" : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? "Next arrival"
-        let time: String? = b.slot == nil ? nil : b.time
+        let facts: [PhotoCard.Fact] = b.slot == nil ? [] : [.init(b.time, systemImage: "clock")]
         return NavigationLink(value: AppRoute.booking(b.code)) {
-            PhotoTile(image: c.photoUrl.url, person: b.creatorName, tag: tag, title: b.creatorName,
-                      detail: [b.offer.title, time].compactMap { $0 }.joined(separator: " · "), hero: true)
+            PhotoCard(shape, eyebrow: b.offer.title, title: b.creatorName, facts: facts, tag: PhotoTag(tag), initialsOf: b.creatorName, seed: b.id, images: [c.photoUrl.url].compactMap { $0 })
         }
         .buttonStyle(.plain)
     }

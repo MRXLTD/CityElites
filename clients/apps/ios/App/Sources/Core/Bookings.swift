@@ -179,6 +179,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     let status: String
     /// Where it stands under Now: happening, arrival, gift, delivery or completed.
     var stage: String? = nil
+    var checkedInAt: String? = nil
+    var deliveredAt: String? = nil
     let myRole: String?
     let partySize: Int
     let introNote: String?
