@@ -160,11 +160,15 @@ final class Words
      */
     public static function publish(string $language, array $texts, ?int $by): int
     {
+        self::tidy();
         $before = self::written($language);
         $changed = 0;
         DB::transaction(function () use ($language, $texts, $by, $before, &$changed) {
             foreach ($texts as $original => $text) {
                 $original = (string) $original;
+                if (str_starts_with($original, '@') && ($id = self::originalOf($original)) !== '' && self::standsAlone(Catalogue::all()[$id])) {
+                    $original = $id;
+                }
                 $text = trim(str_replace("\r\n", "\n", (string) $text));
                 if ($text === '' || ($language === Language::ENGLISH && $text === self::originalOf($original))) {
                     $changed += isset($before[$original]) ? DB::table('wordings')->where(['language' => $language, 'original' => $original])->delete() : 0;
@@ -184,6 +188,55 @@ final class Words
         self::forget();
 
         return $changed;
+    }
+
+    /**
+     * Whether it is written wherever it stands: as a whole, or place by place.
+     *
+     * @param  array{web: list<string>, phone: list<string>, server: list<string>}  $at
+     * @param  array<string, string>  $written
+     */
+    public static function isWritten(string $id, array $at, array $written): bool
+    {
+        return isset($written[$id]) || ($at['web'] !== [] && $at['phone'] === [] && $at['server'] === [] && array_filter($at['web'], fn (string $name) => ! isset($written['@'.$name])) === []);
+    }
+
+    /**
+     * A text that stands in one place alone is kept as itself, never as that
+     * place: what is written for the place would win on the website, and the
+     * admin has one field for the two (the footer's texts could no longer be
+     * changed, 2026-12-31). The one written last stays.
+     */
+    public static function tidy(): int
+    {
+        $moved = 0;
+        foreach (DB::table('wordings')->where('original', 'like', '@%')->get() as $place) {
+            $text = Catalogue::web()[substr($place->original, 1)] ?? null;
+            $id = $text === null ? '' : self::id($text);
+            if ($text === null || ! self::standsAlone(Catalogue::all()[$id])) {
+                continue;
+            }
+            $whole = DB::table('wordings')->where(['language' => $place->language, 'original' => $id])->first();
+            if ($whole !== null && $whole->updated_at >= $place->updated_at) {
+                DB::table('wordings')->where('id', $place->id)->delete();
+            } else {
+                $whole === null ?: DB::table('wordings')->where('id', $whole->id)->delete();
+                DB::table('wordings')->where('id', $place->id)->update(['original' => $id]);
+            }
+            $moved++;
+        }
+        if ($moved > 0) {
+            Language::query()->increment('version');
+            self::forget();
+        }
+
+        return $moved;
+    }
+
+    /** @param array{web: list<string>, phone: list<string>, server: list<string>} $at */
+    public static function standsAlone(array $at): bool
+    {
+        return count($at['web']) + min(1, count($at['phone'])) + min(1, count($at['server'])) < 2;
     }
 
     private static function originalOf(string $original): string

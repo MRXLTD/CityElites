@@ -796,6 +796,8 @@ iOS `AccentFolds`.
   **A sidebar shows where a text appears (U 2026-12-31, `Words\Places`)**: pictures of both apps with a box around it, in `storage/app/word-places` (not in
   git). They are made by walking through every page: `bin/word-places` for the website, the journeys' `words-*.txt` for the iPhone
   (`words:places <folder> --iphone`); do both again when pages have changed.
+  A text that stands in one place alone is never kept as that place (`@name`), and nothing written may be hidden from the admin (`Words::tidy()`); what the
+  site's pages borrow from the app is in `Catalogue::ALSO`.
   In code the English text is the key: PHP `w('… {name}', [...])`, web `t()` from `en.ts`, iPhone `tr("…")`, never a word built from pieces or
   from an enum's name. After changing texts: `npm run texts:build` in `clients`, then `php artisan words:collect` (as for the API, on the test
   database); `WordsTest` fails when the lists in `resources/words` are stale. In English still: iOS's permission questions, the data export.

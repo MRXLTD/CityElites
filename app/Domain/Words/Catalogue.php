@@ -17,6 +17,12 @@ final class Catalogue
         'about' => ['About us', 'site.about.'], 'contact' => ['Contact', 'site.contact.'], 'around' => ['Menu, footer and what every page has', 'site.'],
     ];
 
+    /** Texts of the app that the public site shows too: they are listed with its pages as well. */
+    public const ALSO = [
+        'home' => ['auth.requestMembership'], 'around' => ['auth.submit', 'legal.eyebrow'],
+        'how' => ['card.brand', 'card.cardLabel', 'card.number', 'card.qrLabel', 'card.since', 'tier.member'],
+    ];
+
     /** @var array<string, mixed> */
     private static array $read = [];
 
@@ -100,6 +106,11 @@ final class Catalogue
             $groups['app'][$area] ??= ['title' => self::title($name), 'ids' => []];
             $groups['app'][$area]['ids'][$id] = $id;
         }
+        foreach (self::ALSO as $page => $names) {
+            foreach (array_intersect_key(self::web(), array_flip($names)) as $text) {
+                $groups['site'][$page]['ids'][Words::id($text)] = Words::id($text);
+            }
+        }
         $web = [];
         foreach (['site', 'app'] as $part) {
             foreach ($groups[$part] as $group) {
@@ -145,6 +156,18 @@ final class Catalogue
         $area = (string) strtok($name, '.');
 
         return $page !== null ? self::SITE[$page][0] : (self::AREAS[$area] ?? ucfirst(strtolower((string) preg_replace('/(?<!^)[A-Z]/', ' $0', $area))));
+    }
+
+    /** The same for one text alone: "Home" for the button there that is filed under the login. */
+    public static function place(string $name): string
+    {
+        foreach (self::ALSO as $page => $names) {
+            if (in_array($name, $names, true)) {
+                return self::SITE[$page][0];
+            }
+        }
+
+        return self::title($name);
     }
 
     /** @return array{0: string, 1: string, 2: string} part, key and title of a server file */

@@ -18,6 +18,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { watchWords, wordsOn } from './words.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out');
@@ -81,7 +82,7 @@ class Session {
         const ctx = await this.browser.newContext({
             baseURL: this.args.base,
             viewport: { width: w, height: h },
-            deviceScaleFactor: 1,
+            deviceScaleFactor: process.env.WORDS && w < 600 ? 2 : 1,
             hasTouch: w < 1024,
             isMobile: false,
             // They come between a page and a scenario's own answers: only offline-v2 lets them in.
@@ -93,6 +94,7 @@ class Session {
         const page = await ctx.newPage();
         page._label = `${role}@${label}`;
         watch(page);
+        watchWords(page);
 
         if (role !== 'guest') {
             await this.login(ctx, page, role);
@@ -196,6 +198,7 @@ async function shot(page, name, { full = false } = {}) {
     await page.screenshot({ path: file, fullPage: full, animations: 'disabled' });
     console.log(`shot: ${file}`);
     report.pages.push({ page: page._label, url: page.url(), file });
+    await wordsOn(page, name);
     return file;
 }
 

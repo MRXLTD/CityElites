@@ -201,6 +201,46 @@ class WordsTest extends TestCase
         $this->assertSame(0, DB::table('wordings')->where('language', 'lv')->count());
     }
 
+    public function test_nothing_that_was_written_is_hidden_from_the_admin(): void
+    {
+        $this->latvian();
+        $owner = $this->makeUser('admin', ['admin_role' => 'owner']);
+        $field = fn (string $key) => substr(sha1($key), 0, 14);
+        // As it was moved over from the first editor: the footer's line as one place, and written again since.
+        $row = fn (string $original, string $text, int $ago, string $language = 'en') => DB::table('wordings')->insert(['language' => $language, 'original' => $original, 'text' => $text, 'created_at' => now(), 'updated_at' => now()->subMinutes($ago)]);
+        $row('@site.copyright', 'The old line', 60);
+        $row('© 2026 {app}', 'The new line', 5);
+        $row('@site.download.ios', 'iPhone and iPad', 60);
+        Words::forget();
+        $this->actingAs($owner)->get(route('admin.texts.page', ['site', 'download']))->assertOk()->assertSee('iPhone and iPad');
+        Words::tidy();
+        $this->assertSame(['The new line', 'iPhone and iPad'], [Words::forWeb('en')['site.copyright'], Words::forWeb('en')['site.download.ios']]);
+        $this->assertFalse(DB::table('wordings')->where('original', 'like', '@%')->exists());
+        $this->post(route('admin.texts.publish'), ['language' => 'en', 'texts' => [$field('iPhone') => '']]);
+        $this->assertArrayNotHasKey('site.download.ios', Words::forWeb('en'));
+
+        // The button on Home is listed with Home, stays in view after it was saved, and is found by what it says there.
+        $missing = route('admin.texts.page', ['site', 'home', 'language' => 'lv', 'show' => 'missing']);
+        $this->get($missing)->assertOk()->assertSee('Request membership');
+        $this->from($missing)->followingRedirects()->post(route('admin.texts.publish'), ['language' => 'lv', 'texts' => [$field('Request membership') => 'Pieteikties']])->assertOk()->assertSee('Pieteikties');
+        $this->get($missing)->assertDontSee('Pieteikties');
+        $this->post(route('admin.texts.publish'), ['language' => 'lv', 'texts' => [$field('@auth.requestMembership') => 'Dalība sākas šeit']]);
+        $this->get(route('admin.texts.search', ['language' => 'lv', 'q' => 'Dalība sākas']))->assertOk()->assertSee('Dalība sākas šeit')->assertSee('Pieteikties');
+    }
+
+    public function test_the_pages_of_the_site_list_every_text_they_show(): void
+    {
+        $listed = array_merge(...array_values(Catalogue::ALSO));
+        foreach (glob(base_path('clients/packages/features/src/{landing,site}/*Screen.tsx'), GLOB_BRACE) + ['l' => base_path('clients/packages/features/src/site/SiteLayout.tsx')] as $file) {
+            preg_match_all("/'([a-zA-Z]+(?:\\.[a-zA-Z0-9]+)+)'/", (string) file_get_contents($file), $m);
+            foreach (array_unique($m[1]) as $name) {
+                if (isset(Catalogue::web()[$name]) && ! str_starts_with($name, 'site.') && ! str_starts_with($name, 'landing.')) {
+                    $this->assertContains($name, $listed, basename($file));
+                }
+            }
+        }
+    }
+
     public function test_every_email_can_be_looked_at_and_sent_to_oneself(): void
     {
         $admin = $this->makeUser('admin', ['admin_role' => 'owner']);

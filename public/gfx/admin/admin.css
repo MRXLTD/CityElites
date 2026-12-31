@@ -295,3 +295,15 @@ dialog.modal::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
 .admin-door main{width:100%;max-width:380px;display:grid;gap:22px;justify-items:center}
 .admin-door .card{width:100%;padding:24px}.admin-door .btn{justify-content:center;width:100%}
 .admin-door .brand{display:flex;align-items:center;gap:12px}.admin-door .brand svg{width:38px}
+
+/* Texts: where one appears */
+[data-text]{position:relative;cursor:pointer}[data-text]::before{content:"";position:absolute;inset:-4px auto -4px -12px;width:3px;border-radius:3px;background:var(--primary);opacity:0}
+[data-text].is-on::before{opacity:1}
+.text-seen{position:sticky;top:84px}.text-seen [hidden]{display:none}
+.text-seen .tabs{margin-bottom:10px}
+.text-frame{position:relative;overflow:hidden;margin:0 auto;border:1px solid var(--border);border-radius:14px;background:#0b0b0b}
+.text-frame [data-seen-page]{position:absolute;top:0;left:0;transform-origin:0 0}
+.text-frame img{display:block;width:100%;height:100%}
+.text-frame [data-seen-box]{position:absolute;border:2px solid #e7f400;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 4000px rgba(0,0,0,.4);pointer-events:none}
+.text-seen iframe{display:block;width:100%;height:560px;border:1px solid var(--border);border-radius:12px;background:#0b0b0b}
+@media (max-width:1099px){.text-seen{position:static;cursor:auto}[data-text]>.text-seen{margin:12px 0 0}}

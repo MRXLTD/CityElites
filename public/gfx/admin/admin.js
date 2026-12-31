@@ -184,4 +184,50 @@
         [open, typed].forEach((el) => el.addEventListener('click', () => { try { iso.showPicker(); } catch { typed.focus(); } }));
     });
     all('input[type="time"]').forEach((el) => el.addEventListener('click', () => { try { el.showPicker(); } catch { /* It is typed there. */ } }));
+
+    // ---- Texts: where the one that is being written appears, in the app and on the website ----
+    const seen = document.querySelector('[data-text-seen]');
+    if (seen) {
+        const part = (name) => seen.querySelector(`[data-seen-${name}]`), names = JSON.parse(seen.dataset.views), home = seen.parentElement;
+        const rows = all('[data-text]'), wide = matchMedia('(min-width:1100px)');
+        let on = null, view = null, at = 0, places = {};
+        const show = (what, there) => { what.hidden = !there; };
+        const draw = () => {
+            const of = Object.keys(places.pictures ?? {}), kind = of.includes(view) ? view : of[0], list = places.pictures?.[kind] ?? [], one = list[at] ?? list[0];
+            const email = !one && places.email;
+            const tabs = part('views');
+            tabs.replaceChildren(...of.map((v) => Object.assign(document.createElement('button'), { type: 'button', className: 'tab' + (v === kind ? ' is-active' : ''), textContent: names[v], ariaPressed: String(v === kind), onclick: () => { view = v; at = 0; draw(); } })));
+            show(tabs, of.length > 0); show(part('frame'), !!one); show(part('open'), !!one); show(part('more'), list.length > 1); show(part('email'), !!email);
+            if (email && part('email').src !== email.url) part('email').src = email.url;
+            part('caption').textContent = email ? `In the email “${email.name}”` : !one ? 'No picture of this one: it shows only for a moment, or rarely.' : one.box === null ? `${one.caption}. The text itself shows only in some cases; this is its page.` : one.caption + (one.spoken ? '. Read aloud to people who can’t see the screen.' : '');
+            if (!one) return;
+            part('open').href = one.url;
+            part('count').textContent = `${Math.min(at, list.length - 1) + 1} of ${list.length}`;
+            const frame = part('frame'), page = part('page'), room = part('caption').clientWidth, phone = one.width < 600;
+            // As much of the screen as there is room for, around the text and large enough to read.
+            const w = phone ? Math.min(room, 330) : room, h = phone ? Math.min(w * one.height / one.width, Math.max(360, innerHeight - 300)) : Math.min(430, room * 0.9);
+            const box = one.box ?? [0, 0, one.width, one.height];
+            const scale = phone ? w / one.width : Math.min(1, Math.max(w / one.width, h / one.height, Math.min(w * 0.85 / box[2], 0.85)));
+            const middle = (start, size, whole, seenSize) => Math.min(0, Math.max(seenSize - whole * scale, seenSize / 2 - (start + size / 2) * scale));
+            Object.assign(frame.style, { width: `${w}px`, height: `${h}px` });
+            Object.assign(page.style, { width: `${one.width * scale}px`, height: `${one.height * scale}px`, transform: `translate(${middle(box[0], box[2], one.width, w)}px, ${middle(box[1], box[3], one.height, h)}px)` });
+            part('picture').src = one.url;
+            const mark = part('box'), left = Math.max(2, box[0] - 5), top = Math.max(2, box[1] - 4);
+            show(mark, one.box !== null);
+            Object.assign(mark.style, { left: `${left * scale}px`, top: `${top * scale}px`, width: `${(Math.min(one.width - 2, box[0] + box[2] + 5) - left) * scale}px`, height: `${(Math.min(one.height - 2, box[1] + box[3] + 4) - top) * scale}px` });
+        };
+        const choose = (row) => {
+            if (row === on) return;
+            on?.classList.remove('is-on'); on = row; on.classList.add('is-on');
+            places = JSON.parse(row.dataset.text); at = 0;
+            // Without room beside the texts it opens below the one it is about.
+            (wide.matches ? home : row).append(seen);
+            draw();
+        };
+        rows.forEach((row) => ['focusin', 'click'].forEach((what) => row.addEventListener(what, (e) => { if (!seen.contains(e.target)) choose(row); })));
+        all('[data-seen-step]').forEach((b) => b.addEventListener('click', () => { const n = on ? Object.values(places.pictures)[Math.max(0, Object.keys(places.pictures).indexOf(view))].length : 1; at = (at + Number(b.dataset.seenStep) + n) % n; draw(); }));
+        wide.addEventListener('change', () => { (wide.matches || !on ? home : on).append(seen); if (on) draw(); });
+        addEventListener('resize', () => { if (on) draw(); });
+        if (wide.matches) choose(rows.find((r) => Object.keys(JSON.parse(r.dataset.text).pictures).length) ?? rows[0]);
+    }
 })();

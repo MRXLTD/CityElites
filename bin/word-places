@@ -1,0 +1,26 @@
+#!/bin/bash
+# Pictures of where every text appears, for Admin → Texts. After pages or words
+# have changed: `bin/browse build`, then this (about ten minutes, in the four
+# sandboxes; never the live site). The iPhone app's come from its journeys:
+#   gh run download <run> -n journey-Creator -D <folder>/journey-Creator  (and -Brand)
+#   php artisan words:places <folder> --iphone
+# Pictures are kept in storage/app/word-places, not in the repository.
+#   bin/word-places [folder]
+cd "$(dirname "$0")/.." || exit 1
+export WORDS="${1:-$(mktemp -d)}"
+mkdir -p "$WORDS"; Q="$WORDS/queue.txt"
+{ for w in mobile desktop; do for r in guest brand influencer; do echo "sweep $r $w"; done; done
+  # What is only measured, or is about the admin, shows no other texts.
+  for s in tools/browser/scenarios/*.mjs; do s=$(basename "$s" .mjs); case $s in *admin*|widths-*|card-light-*|site-overflow|*glide*) ;; *) echo "run $s mobile";; esac; done; } > "$Q"
+lane() {
+  if [ "$1" = 0 ]; then unset SANDBOX; else export SANDBOX=$1; fi
+  while true; do
+    read -r what name width <<< "$(flock "$Q" bash -c 'head -1 "$0"; sed -i 1d "$0"' "$Q")"
+    [ -z "$what" ] && break
+    bin/browse seed </dev/null >/dev/null 2>&1
+    if [ "$what" = sweep ]; then timeout 280 bin/browse sweep --as "$name" --width "$width"; else timeout 280 bin/browse run "$name" --width "$width"; fi </dev/null >"$WORDS/$name-$width.log" 2>&1
+    echo "$name $width: $([ $? = 0 ] && echo ok || echo "stopped early, see $WORDS/$name-$width.log")"
+  done
+}
+lane 0 & lane 1 & lane 2 & lane 3 & wait
+php -d memory_limit=1G artisan words:places "$WORDS" </dev/null

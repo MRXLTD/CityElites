@@ -28,14 +28,14 @@
     </div>
 
     <div class="row">
-        <div class="{{ $email ? 'l7' : 'c12' }}">
+        <div class="{{ $email || $texts->isNotEmpty() ? 'l7' : 'c12' }}">
             <form method="POST" action="{{ route('admin.texts.publish') }}" class="card" id="texts">
                 @csrf
                 <input type="hidden" name="language" value="{{ $language->code }}">
                 <div class="card-body vstack">
                     @forelse ($texts as $t)
                         @php($own = old('texts.'.$t['field'], $t['text']))
-                        <div>
+                        <div @unless ($email) data-text="{{ json_encode($t['seen']) }}" @endunless>
                             <div class="flex between text-about">
                                 <span class="{{ $english ? 'muted small' : '' }}" style="white-space: pre-line">{{ $english ? $t['where'] : $t['english'] }}</span>
                                 @unless ($english)<span class="muted small">{{ $t['where'] }}</span>@endunless
@@ -48,7 +48,7 @@
                                     <summary class="muted small">Say something else in one place</summary>
                                     <div class="vstack mt-2" style="gap: 8px">
                                         @foreach ($t['places'] as $p)
-                                            <label class="field"><span class="muted small">{{ \App\Domain\Words\Catalogue::title($p['name']) }} <code>{{ $p['name'] }}</code></span>
+                                            <label class="field"><span class="muted small">{{ \App\Domain\Words\Catalogue::place($p['name']) }} <code>{{ $p['name'] }}</code></span>
                                                 <input type="text" name="texts[{{ $p['field'] }}]" value="{{ old('texts.'.$p['field'], $p['text']) }}" maxlength="4000" placeholder="As above" class="input @error('texts.'.$p['field']) is-invalid @enderror"></label>
                                             @error('texts.'.$p['field'])<div class="field-error">{{ $message }}</div>@enderror
                                         @endforeach
@@ -81,6 +81,22 @@
                         <button type="submit" class="btn btn--ghost"><i class="ti ti-send" aria-hidden="true"></i>Send it to me</button>
                     </form>
                 </div>
+            </div>
+        @elseif ($texts->isNotEmpty())
+            <div class="l5">
+                <aside class="card text-seen" data-text-seen aria-live="polite" data-views="{{ json_encode(\App\Domain\Words\Places::VIEWS) }}">
+                    <div class="card-head"><h2 class="card-title">Where it appears</h2><a class="btn btn--ghost btn--sm ms-auto" data-seen-open target="_blank" rel="noopener" hidden><i class="ti ti-external-link" aria-hidden="true"></i>Whole picture</a></div>
+                    <div class="tabs" data-seen-views hidden></div>
+                    <p class="muted small" data-seen-caption>Choose a text to see it in the app and on the website.</p>
+                    <div class="text-frame" data-seen-frame hidden><div data-seen-page><img alt="" data-seen-picture><span data-seen-box></span></div></div>
+                    <iframe data-seen-email title="The email" sandbox hidden></iframe>
+                    <p class="muted small mt-2" style="margin-bottom: 0">Pictures show the original English and made-up people.</p>
+                    <div class="flex between mt-2" data-seen-more hidden>
+                        <button type="button" class="btn btn--ghost btn--sm" data-seen-step="-1" aria-label="The place before"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+                        <span class="muted small" data-seen-count></span>
+                        <button type="button" class="btn btn--ghost btn--sm" data-seen-step="1" aria-label="The next place"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+                    </div>
+                </aside>
             </div>
         @endif
     </div>
