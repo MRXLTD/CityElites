@@ -60,7 +60,9 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("04-discover")
             // Another order: the cards glide to their new places (the brunch is
             // four days older than the dinner), and nothing above them moves.
-            app.swipeUp(velocity: .slow)
+            // A little only: the pill has to stay in reach.
+            let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)), withVelocity: .slow, thenHoldForDuration: 0.3)
             sleep(1)
             let order = button("Sort by")
             let place = order.frame.minY
@@ -112,6 +114,11 @@ final class CreatorJourneyTests: JourneyTestCase {
             // on the map pans the map instead of the list. So: tap the card's
             // photo, its upper part, which is clear of the bar.
             XCTAssertTrue(text(containing: "Tasting menu for two").waitForExistence(timeout: 20), "Discover should list the tasting menu")
+            // The second card stands behind the tab bar at first.
+            for _ in 0 ..< 4 where (anyCard("Tasting menu for two")?.frame.midY ?? 9999) > app.frame.height * 0.72 {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)), withVelocity: .slow, thenHoldForDuration: 0.3)
+                sleep(1)
+            }
             shot("04b-discover-card")
             anyCard("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
             // Some dates are booked at once: the button then says so.

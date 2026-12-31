@@ -46,6 +46,7 @@
                     <div class="card-head"><h2 class="card-title">Reach</h2>
                         <form method="POST" action="{{ route('admin.membership.crawl', $r) }}" class="ms-auto">@csrf<button class="btn btn--sm btn--ghost" type="submit">Count now</button></form>
                     </div>
+    @if ($counted = \App\Http\Controllers\Admin\UserController::counted('request:'.$r->id))<p class="muted small">{{ $counted }}</p>@endif
                     <div class="table-scroll">
                         <table class="table">
                             <thead><tr><th>Platform</th><th>Account</th><th>Followers</th></tr></thead>

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Membership\MembershipException;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Membership\MembershipService;
-use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Models\ContentNiche;
 use Illuminate\Http\RedirectResponse;
@@ -82,9 +81,11 @@ class MembershipRequestController extends Controller
     }
 
     /** Count the applicant's handles now. */
-    public function crawl(MembershipRequest $membershipRequest, FollowerSync $sync): RedirectResponse
+    public function crawl(MembershipRequest $membershipRequest): RedirectResponse
     {
-        return back()->with('admin_success', UserController::crawlSummary($sync->lookupHandles($membershipRequest->details['socials'] ?? [])));
+        UserController::countLater('request:'.$membershipRequest->id, $membershipRequest->details['socials'] ?? []);
+
+        return back()->with('admin_success', UserController::COUNTING);
     }
 
     public function reopen(Request $request, MembershipRequest $membershipRequest): RedirectResponse

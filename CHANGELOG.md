@@ -15,6 +15,7 @@ between two builds: those lines stand first and move under the next build's numb
 
 Everything planned for 0.20 and 0.21 in one, on the website and in the iPhone app.
 
+- Admin: Count now answers at once and says a moment later what came of it, instead of timing out.
 - The iPhone app has all of it with this build: the new invitation and booking pages, the editor in four steps, gifts, Now, Upcoming and Requests, joining, Manager and Staff, Remote, locations with hours of their own, and what stands below.
 - iPhone app: the login stands on a film that starts with the app. Links in our emails open the very page they are about. A brand sees its plan and opens it on the website, already signed in. Editing a message saves again, and a header is no longer blurred for a moment when the app comes back.
 - The admin is new from the ground up, on the Adminator template: black, with a menu in five groups (Overview, Club, Care, Money, System), pages in tabs in place of long ones, and a search over members, invitations, bookings, pages and settings (Ctrl K). Each admin can choose dark, light or automatic.

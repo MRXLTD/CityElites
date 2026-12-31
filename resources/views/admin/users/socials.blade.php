@@ -4,6 +4,7 @@
         <h2 class="card-title">Social media profiles</h2>
         <form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="ms-auto">@csrf<button class="btn btn--sm btn--ghost" type="submit"><i class="ti ti-refresh" aria-hidden="true"></i>Count now</button></form>
     </div>
+    @if ($counted = \App\Http\Controllers\Admin\UserController::counted('user:'.$editedUser->id))<p class="muted small">{{ $counted }}</p>@endif
     <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
         @csrf
         <div data-rows="{{ count($socials) }}">

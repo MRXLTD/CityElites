@@ -36,9 +36,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+
+use function Illuminate\Support\defer;
 
 /**
  * The first slice of /admin: full user management. Deliberately plain
@@ -723,12 +726,30 @@ class UserController extends Controller
     }
 
     /** Count every handle of this member now. */
-    public function crawl(User $user, FollowerSync $sync): RedirectResponse
+    public function crawl(User $user): RedirectResponse
     {
         abort_unless($user->influencerProfile || $user->brandProfile, 404);
-        $result = $sync->lookupHandles($user->brandProfile?->socials ?? $user->influencerProfile?->socials->map(fn ($s) => ['platform' => $s->platform, 'username' => $s->username])->all() ?? []);
+        self::countLater('user:'.$user->id, $user->brandProfile?->socials ?? $user->influencerProfile?->socials->map(fn ($s) => ['platform' => $s->platform, 'username' => $s->username])->all() ?? []);
 
-        return back()->with('admin_success', self::crawlSummary($result));
+        return back()->with('admin_success', self::COUNTING);
+    }
+
+    public const string COUNTING = 'Counting now. It takes up to two minutes; what came of it stands beside the button.';
+
+    /** After the answer: a paid lookup may take longer than a page may. @param array<int, array{platform: string, username: string}> $handles */
+    public static function countLater(string $who, array $handles): void
+    {
+        Cache::put('counted:'.$who, 'Counting…', now()->addMinutes(5));
+        defer(function () use ($who, $handles) {
+            set_time_limit(300);
+            Cache::put('counted:'.$who, self::crawlSummary(app(FollowerSync::class)->lookupHandles($handles)), now()->addHour());
+        });
+    }
+
+    /** What the last count of this hour brought, in words. */
+    public static function counted(string $who): ?string
+    {
+        return Cache::get('counted:'.$who);
     }
 
     /** @param array<string, string> $result */

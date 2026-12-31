@@ -307,6 +307,23 @@ class FollowerCrawlerTest extends TestCase
         $this->assertSame(0, $creator->socials()->where('platform', 'facebook')->value('following_count'));
     }
 
+    public function test_the_admins_count_answers_at_once_and_says_later_what_came_of_it(): void
+    {
+        $creator = $this->makeInfluencer();
+        $creator->syncSocials([['platform' => 'tiktok', 'username' => 'mia']]);
+        SocialLookup::forceCreate(['platform' => 'tiktok', 'handle' => 'mia', 'followers' => 31337, 'status' => 'ok', 'checked_at' => now()]);
+        Http::fake();
+        $admin = $this->makeUser('admin');
+
+        $this->withoutDefer();
+        $this->actingAs($admin)->post(route('admin.users.crawl', $creator->user))
+            ->assertRedirect()->assertSessionHas('admin_success', \App\Http\Controllers\Admin\UserController::COUNTING);
+
+        $this->assertSame(31337, $creator->socials()->where('platform', 'tiktok')->value('following_count'));
+        $this->assertStringContainsString('TikTok: ', (string) \App\Http\Controllers\Admin\UserController::counted('user:'.$creator->user->id));
+        $this->actingAs($admin)->get(route('admin.users.edit', $creator->user))->assertOk()->assertSee('TikTok: ');
+    }
+
     public function test_renaming_a_handle_resets_its_count(): void
     {
         $creator = $this->makeInfluencer(50000);
