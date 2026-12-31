@@ -301,11 +301,14 @@ final class BrandJourneyTests: JourneyTestCase {
         // 8. The Inbox: a message; then what happened, behind the bell.
         step("Inbox") {
             openTab("Inbox")
-            // Every request and booking has its conversation (user decision 2026-12-31); Mia's was touched last.
-            let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
+            // Every request and booking has its conversation (user decision 2026-12-31). The one
+            // on top is the invitation just sent, where nobody can write yet: Mia's visit is further down.
+            let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels' AND label CONTAINS[c] 'Checked in'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The Inbox should list the conversation with Mia")
             shot("28-inbox")
-            shotScrolled("28b-inbox-scrolled", short: true)
+            shotScrolled("28b-inbox-scrolled")
+            app.swipeDown()
+            scrollTo(row)
             row.tap()
             let composer = app.textFields["Write a message"]
             XCTAssertTrue(composer.waitForExistence(timeout: 20))
