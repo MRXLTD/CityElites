@@ -121,8 +121,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             shot("04b-discover-card")
             anyCard("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
-            // Some dates are booked at once: the button then says so.
-            let request = app.buttons.matching(NSPredicate(format: "label ==[c] 'Request a spot' OR label ==[c] 'Book a spot'")).firstMatch
+            // Some dates are booked at once: the button then says so, and which day once one is chosen.
+            let request = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Request ' OR label BEGINSWITH[c] 'Book '")).firstMatch
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
             shot("05-invitation")
             let slot = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'left'")).firstMatch
@@ -139,12 +139,13 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             XCTAssertTrue(request.isEnabled, "With a date and a location the request can be sent")
             request.tap()
-            let sent = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Request sent' OR label CONTAINS[c] 'You’re booked'")).firstMatch
-            XCTAssertTrue(sent.waitForExistence(timeout: 20), "The request should be sent")
+            // Asking leads to the booking itself, and the invitation says that there is one.
+            let booked = app.buttons.matching(NSPredicate(format: "label ==[c] 'Conversation' OR label ==[c] 'Withdraw request'")).firstMatch
+            XCTAssertTrue(booked.waitForExistence(timeout: 20), "Asking should open the booking")
             shot("06-requested")
-            tap(button("View booking"), until: button("Conversation"), "View booking should open the request")
-            shot("06b-view-booking")
             back()
+            XCTAssertTrue(button("View booking").waitForExistence(timeout: 20), "The invitation should lead to the booking")
+            shot("06b-view-booking")
             back()
         }
 
