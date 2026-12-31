@@ -674,7 +674,7 @@ spec is not in the repo: ask the user.
   if anything is going on. Home counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
   with the invitation's cover, on it the status on glass, coloured (U 2026-12-30: requested orange, confirmed green, delivered
-  accent, completed dim white, declined and no-show red, expired and cancelled faded; `statusTone()`, iOS `StatusTone`) and the other side's
+  accent, completed dim white, declined and no-show red, expired and cancelled faded, a cancelled card's photo greyscale (U 2026-12-31); `statusTone()`, iOS `StatusTone`) and the other side's
   name; one in a row on phones. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark, red once saved in every theme (U 2026-12-30, token `badge`); on a profile the buttons

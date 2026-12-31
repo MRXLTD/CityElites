@@ -34,6 +34,8 @@ export function BookingCards({ items, scope, brand: side, onOpen, onCard, onConv
                   key={c.id}
                   shape="large"
                   src={c.offer.cover_url}
+                  // Called off: its photo has no colour (user decision 2026-12-31).
+                  muted={c.status === 'cancelled'}
                   tag={statusLabel(c.status)}
                   tagState={statusTone(c.status)}
                   title={words[0] ?? ''}

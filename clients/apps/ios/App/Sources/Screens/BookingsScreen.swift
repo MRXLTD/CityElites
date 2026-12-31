@@ -314,7 +314,9 @@ struct BookingCard: View {
             facts: [line].compactMap { $0 },
             tag: PhotoTag(BookingText.status(booking.status), tone: BookingText.tone(booking.status)),
             seed: booking.id,
-            images: Array(booking.offer.imageURLs.prefix(1))
+            images: Array(booking.offer.imageURLs.prefix(1)),
+            // Called off: its photo has no colour (user decision 2026-12-31).
+            muted: booking.status == "cancelled"
         )
     }
 
