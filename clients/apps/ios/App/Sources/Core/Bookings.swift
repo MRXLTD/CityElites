@@ -99,7 +99,7 @@ struct Booking: Decodable, Sendable, Identifiable {
 
     struct Picture: Decodable, Sendable, Identifiable {
         let id: Int
-        /// Signed: it opens without the token.
+        /// Private: only `InboxAPI.attachment` can fetch it.
         let url: String
     }
 

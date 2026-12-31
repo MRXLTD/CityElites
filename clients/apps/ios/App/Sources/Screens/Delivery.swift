@@ -36,7 +36,7 @@ struct DeliveryCard: View {
             if booking.isBrandSide, let brief = booking.offer.brief, !brief.isEmpty { Agreed(brief: brief).padding(.top, 14) }
         }
         .fullScreenCover(item: $large) { picture in
-            DeliveredPicture(url: URL(string: picture.url), name: name(of: picture)) { large = nil }
+            DeliveredPicture(url: picture.url, name: name(of: picture)) { large = nil }
         }
     }
 
@@ -89,15 +89,27 @@ struct DeliveryCard: View {
     }
 }
 
-/// One picture of a delivery in a grid of squares.
-private struct PictureSquare: View {
+/// One picture of a delivery in a grid of squares. Private, so fetched with the token like a
+/// chat's photos: `RemotePhoto` only ever showed its placeholder here (until 0.22.0).
+struct PictureSquare: View {
     @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
     let url: String
+    @State private var image: UIImage?
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
-            .overlay { if let url = URL(string: url) { RemotePhoto(url: url) } }
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill().allowsHitTesting(false)
+                } else {
+                    PhotoPlaceholder(seed: 0)
+                }
+            }
+            .task(id: url) {
+                if let data = try? await InboxAPI.attachment(url, session: session) { image = UIImage(data: data) }
+            }
             .clipShape(TokenShape(theme.radius.md))
             .overlay { TokenShape(theme.radius.md).strokeBorder(theme.border, lineWidth: 1) }
             .contentShape(TokenShape(theme.radius.md))
@@ -105,20 +117,27 @@ private struct PictureSquare: View {
 }
 
 /// A delivered picture, whole: pinch to look closer.
-private struct DeliveredPicture: View {
-    let url: URL?
+struct DeliveredPicture: View {
+    @Environment(Session.self) private var session
+    let url: String
     let name: String
     let close: () -> Void
+    @State private var image: UIImage?
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            AsyncImage(url: url) { image in
-                image.resizable().scaledToFit()
-            } placeholder: {
-                ProgressView().tint(.white)
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFit().accessibilityIdentifier("delivered-picture")
+                } else {
+                    ProgressView().tint(.white)
+                }
+            }
+            .task(id: url) {
+                if let data = try? await InboxAPI.attachment(url, session: session) { image = UIImage(data: data) }
             }
             .scaleEffect(max(1, zoom * pinch))
             .gesture(MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }.onEnded { value in

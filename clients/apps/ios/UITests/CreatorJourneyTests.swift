@@ -262,7 +262,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("12b-delivered")
             picture.tap()
             XCTAssertTrue(button("Close").waitForExistence(timeout: 10), "A tap should open the picture whole")
-            sleep(1)
+            // It never came until 0.22.0, and only the picture showed it.
+            XCTAssertTrue(app.images["delivered-picture"].waitForExistence(timeout: 20), "The picture itself should be there")
             shot("12c-picture")
             button("Close").tap()
             back()

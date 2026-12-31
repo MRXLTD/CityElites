@@ -43,6 +43,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Discover: opening and closing the large map takes a swipe of its own, and a longer one. Throwing the list back to its top no longer opens it.
 - Discover: the row of niches fades out where there are more, instead of being cut off.
 - Admin → Texts: every page of a language shows how much of it is written, in percent, green at 100%.
+- iPhone: the pictures of a delivery are there again; only an empty place showed.
 - An answer from Member Support shows as a number on Me, not only a dot.
 - Nothing is asked twice: birthday, social media profiles, name and city from the request, and a brand's contact name, are not asked again in the first setup.
 - Activate your card: the last digit checks the number by itself. A wrong one says what is wrong on the website too. The welcome that follows has no keyboard over it.
