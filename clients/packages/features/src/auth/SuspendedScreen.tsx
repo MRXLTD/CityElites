@@ -1,12 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button } from '@collabhub/ui';
-import { errorMessage } from '../errors';
+import { Button } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { useAskAgain, useLogout, useMe } from '../session';
 import { OtherBrands } from '../team/BrandSheet';
 import { formatDay } from '../format';
 import { AskAgainForm } from '../join/JoinScreen';
-import { useAskAgainWith } from '../join/queries';
 import { AuthHeading, AuthPage } from './AuthPage';
 import { DoorPage } from './DoorPage';
 import { WriteToUs } from './WriteToUs';
@@ -48,7 +46,6 @@ export function SuspendedScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
 /** Somebody we couldn't take, kindly: the reason, and from when they may ask again (user decision 2026-12-30). */
 export function DeclinedScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const me = useMe().data;
-  const again = useAskAgainWith();
   const [asking, setAsking] = useState(false);
   const from = me?.ask_again_at;
   if (asking) {
@@ -56,24 +53,17 @@ export function DeclinedScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       <AuthPage long logo={false}>
         <div className="flex flex-col gap-8">
           <AuthHeading title={t('declined.formTitle')}>{t('declined.formBody')}</AuthHeading>
-          <AskAgainForm onSent={() => setAsking(false)} />
+          <AskAgainForm brand={me?.account_type === 'brand'} onSent={() => setAsking(false)} />
           <Button size="lg" variant="secondary" arrow={false} onClick={() => setAsking(false)}>{t('declined.keep')}</Button>
         </div>
       </AuthPage>
     );
   }
-  // A brand goes through its first setup again, with everything it said filled in.
-  const ask = () => (me?.account_type === 'brand' ? again.mutate(null) : setAsking(true));
   return (
     <ShutScreen
       title={t('declined.title')}
       onLoggedOut={onLoggedOut}
-      first={from ? undefined : (
-        <>
-          {again.error ? <Banner>{errorMessage(again.error)}</Banner> : null}
-          <Button size="lg" arrow={false} disabled={again.isPending} onClick={ask}>{t('declined.again')}</Button>
-        </>
-      )}
+      first={from ? undefined : <Button size="lg" arrow={false} onClick={() => setAsking(true)}>{t('declined.again')}</Button>}
     >
       {[t('declined.body'), me?.declined, from ? t('declined.from', { date: formatDay(from) }) : t('declined.now')].filter(Boolean).join(' ')}
     </ShutScreen>

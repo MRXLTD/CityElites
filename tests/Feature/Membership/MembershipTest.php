@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Membership;
 
+use App\Mail\AdminNoticeMail;
+use App\Models\AppNotification;
+use App\Domain\Billing\Plans;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Membership\MembershipService;
 use App\Domain\Membership\Setup;
@@ -54,6 +57,11 @@ class MembershipTest extends TestCase
             'languages' => ['lv', 'en'],
             'niche_ids' => [$this->niche->id],
         ], $o);
+    }
+
+    private function brandForm(array $o = []): array
+    {
+        return $o + ['email' => 'Laura@Maison.test', 'name' => 'Laura Ozola', 'business_name' => 'Maison Verde', 'city_id' => $this->riga->id, 'socials' => [['platform' => 'instagram', 'username' => '@MaisonVerde']]];
     }
 
     /** An older brand request, from before brands registered themselves. */
@@ -114,7 +122,7 @@ class MembershipTest extends TestCase
         $this->assertEqualsCanonicalizing(Setup::CREATOR, $user->fresh()->setup_done);
 
         // A brand said its name when it registered.
-        $laura = $this->confirm(['email' => 'laura@maison.test', 'name' => 'Laura Ozola', 'business_name' => 'Maison Verde', 'city_id' => $this->riga->id], '/brand');
+        $laura = $this->confirm($this->brandForm(), '/brand');
         $this->actingAs($laura, 'sanctum')->getJson('/api/v1/me')->assertJsonPath('setup_told', ['contact_name']);
     }
 
@@ -167,12 +175,13 @@ class MembershipTest extends TestCase
         $this->assertNotNull($me['declined']);
         $refused($me, 'membership_pending');
 
-        // A brand waits for our answer inside, and is told when it is a no.
-        $laura = $this->confirm(['email' => 'laura@maison.test', 'name' => 'Laura Ozola', 'business_name' => 'Maison Verde', 'city_id' => $this->riga->id], '/brand');
+        // A brand waits just the same.
+        $laura = $this->confirm($this->brandForm(), '/brand');
         $me = $this->comeIn($laura, $app);
-        $this->assertTrue($me['brand_waiting']);
-        $this->assertNotEmpty($me['setup']);
-        app(MembershipService::class)->decline(MembershipRequest::forceCreate(['type' => 'brand', 'email' => $laura->email, 'name' => 'Laura Ozola', 'user_id' => $laura->id, 'details' => [], 'status' => 'pending']), $this->makeUser('admin'), 'fit');
+        $this->assertFalse($me['approved']);
+        $this->assertSame([], $me['setup']);
+        $refused($me, 'membership_pending');
+        app(MembershipService::class)->decline($laura->membershipRequest(), $this->makeUser('admin'), 'fit');
         $this->assertNotNull($this->comeIn($laura, $app)['declined']);
 
         // Suspended, with a password and without one, creator and brand, approved or not.
@@ -235,7 +244,7 @@ class MembershipTest extends TestCase
     public function test_the_countries_and_their_cities(): void
     {
         $lisbon = Location::forceCreate(['name' => 'Lisbon', 'country' => 'Portugal', 'country_code' => 'PT', 'population' => 500000, 'latitude' => 38.7, 'longitude' => -9.1, 'provider' => 'test', 'external_id' => 'lisbon']);
-        $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('countries', [['code' => 'LV', 'name' => 'Latvia']])->assertJsonPath('min_platforms', 2);
+        $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('countries', [['code' => 'LV', 'name' => 'Latvia']])->assertJsonPath('min_platforms', 2)->assertJsonPath('min_platforms_brand', 1);
         $this->getJson('/api/v1/join/cities?country=LV')->assertOk()->assertJsonPath('data.0.id', $this->riga->id);
         $this->getJson('/api/v1/join/cities?country=PT&q=li')->assertOk()->assertJsonPath('data', []);
         $this->postJson('/api/v1/join', $this->creatorForm(['city_id' => $lisbon->id]))->assertJsonValidationErrors('city_id');
@@ -387,18 +396,43 @@ class MembershipTest extends TestCase
         $this->actingAs($admin)->get("/admin/membership/{$waits->id}")->assertSee('Told that they are welcome to apply again');
     }
 
-    public function test_a_declined_brand_asks_again_through_its_first_setup(): void
+    /** The same form as the first time, looked over (user decision 2026-12-31). */
+    public function test_a_declined_brand_asks_again_with_its_form(): void
+    {
+        $user = $this->confirm($this->brandForm(), '/brand');
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin)->post('/admin/membership/'.$user->membershipRequest()->id.'/decline', ['reason' => 'Not the right fit.']);
+        auth()->forgetGuards();
+        $this->actingAs($user->fresh(), 'sanctum')->getJson('/api/v1/me')->assertJsonPath('declined', 'Not the right fit.');
+        $this->postJson('/api/v1/me/request', $this->brandForm())->assertStatus(422);
+        $this->travel(4)->months();
+        $this->getJson('/api/v1/me/request')->assertOk()->assertJsonPath('name', 'Laura Ozola')->assertJsonPath('business_name', 'Maison Verde')
+            ->assertJsonPath('city.id', $this->riga->id)->assertJsonPath('socials.0.username', 'maisonverde')->assertJsonPath('born_on', null)->assertJsonPath('niche_ids', []);
+        $this->postJson('/api/v1/me/request', ['business_name' => 'Maison Verte', 'socials' => []] + $this->brandForm())->assertStatus(422)->assertJsonValidationErrors('socials');
+        $this->postJson('/api/v1/me/request', ['business_name' => 'Maison Verte'] + $this->brandForm())->assertOk()
+            ->assertJsonPath('declined', null)->assertJsonPath('approved', false)->assertJsonPath('setup', []);
+        $this->assertSame(['pending', 'Maison Verte'], [$user->membershipRequest()->status, $user->membershipRequest()->business_name]);
+        $this->assertSame('Maison Verte', $user->brandProfile()->sole()->business_name);
+        $this->assertSame(2, MembershipRequest::query()->count());
+    }
+
+    /** An iPhone build before 0.24.0 has no such form: it asks with what was said the last time. A brand from the old way in, which had set itself up, is not asked for any of it again. */
+    public function test_a_declined_brand_on_an_older_build_asks_with_what_it_said(): void
     {
         $user = $this->makeBrand()->user;
         $user->forceFill(['setup_completed_at' => now(), 'setup_done' => ['password', 'photo', 'location', 'contact']])->save();
         $user->brandProfile->forceFill(['approved_at' => null])->save();
         app(MembershipService::class)->askForBrand($user);
-        $admin = $this->makeUser('admin');
-        $this->actingAs($admin)->post('/admin/membership/'.$user->membershipRequest()->id.'/decline', ['reason' => 'Not the right fit.']);
+        $this->assertFalse($user->fresh()->isApproved());
+        $this->actingAs($this->makeUser('admin'))->post('/admin/membership/'.$user->membershipRequest()->id.'/decline', ['reason' => 'Not the right fit.']);
         auth()->forgetGuards();
-        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/request')->assertStatus(422);
         $this->travel(4)->months();
-        $this->postJson('/api/v1/me/request')->assertOk()->assertJsonPath('declined', null)->assertJsonPath('brand_waiting', true)->assertJsonPath('setup', ['photo', 'location', 'contact']);
+        $this->actingAs($user->fresh(), 'sanctum')->withHeader('X-App-Version', '0.23.0 (1)')->postJson('/api/v1/me/request')->assertOk()->assertJsonPath('declined', null)->assertJsonPath('approved', false);
+        auth()->forgetGuards();
+        $this->actingAs($this->makeUser('admin'))->post('/admin/membership/'.$user->membershipRequest()->id.'/approve')->assertSessionHas('admin_success');
+        auth()->forgetGuards();
+        $this->actingAs($user->fresh(), 'sanctum')->getJson('/api/v1/me')->assertJsonPath('welcome', true)->assertJsonPath('setup', []);
+        $this->assertSame('Your brand is approved', AppNotification::query()->where('user_id', $user->id)->value('title'));
     }
 
     /** Approved from the member's own page: as from the queue. */
@@ -539,38 +573,76 @@ class MembershipTest extends TestCase
         Mail::assertSent(MembershipWelcome::class, fn ($m) => ! str_contains($m->render(), 'Card number') && str_contains($m->render(), '/open?to=/&amp;app='));
     }
 
-    // ---- brands register themselves --------------------------------------
+    // ---- brands join as creators do (user decision 2026-12-31) ----------
 
-    public function test_a_brand_registers_with_an_emailed_code_and_starts_at_once(): void
+    public function test_a_brand_asks_waits_under_review_is_welcomed_and_sets_itself_up(): void
     {
-        $this->postJson('/api/v1/join/brand', ['city_id' => $this->riga->id, 'business_name' => 'Maison Verde', 'name' => 'Laura Ozola', 'email' => 'Laura@Maison.test'])->assertStatus(202);
+        $this->postJson('/api/v1/join/brand', $this->brandForm(['socials' => []]))->assertStatus(422)->assertJsonValidationErrors('socials');
+        $this->postJson('/api/v1/join/brand', $this->brandForm())->assertStatus(202);
         $this->assertSame(0, User::query()->count());
         $code = null;
         Mail::assertSent(JoinCodeMail::class, function (JoinCodeMail $m) use (&$code) {
             $code = $m->code;
 
-            return $m->hasTo('laura@maison.test') && str_contains($m->render(), 'Confirm your email');
+            return $m->hasTo('laura@maison.test') && str_contains($m->render(), 'Confirm your email') && str_contains($m->render(), 'send us your request');
         });
+        $admin = $this->makeUser('admin', ['admin_role' => 'owner', 'email' => 'owner@example.test']);
 
         $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code === '000000' ? '111111' : '000000'])->assertStatus(422);
-        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertOk()->assertJsonPath('user.account_type', 'brand');
+        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertOk()
+            ->assertJsonPath('user.account_type', 'brand')->assertJsonPath('user.approved', false)->assertJsonPath('user.setup', [])->assertJsonPath('user.welcome', false);
 
+        // Under review: the account is there, the app is not.
         $user = User::query()->where('email', 'laura@maison.test')->sole();
-        $this->assertTrue($user->isApproved());
-        $this->assertSame('Maison Verde', $user->brandProfile->business_name);
-        $this->assertSame('Laura Ozola', $user->brandProfile->contact_name);
-        $this->assertNull($user->brandProfile->profile_completed_at);
-        $this->getJson('/api/v1/session')->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->assertSame(1, (int) $user->account_status);
+        $brand = $user->brandProfile;
+        $this->assertSame(['Maison Verde', 'Laura Ozola', $this->riga->id, [['platform' => 'instagram', 'username' => 'maisonverde']]], [$brand->business_name, $brand->contact_name, (int) $brand->city_id, $brand->socials]);
+        $this->getJson('/api/v1/house/desk')->assertStatus(403)->assertJsonPath('error.code', 'membership_pending');
+        $r = $user->membershipRequest();
+        $this->assertSame(['brand', 'pending', 'Maison Verde', 'Riga, Latvia'], [$r->type, $r->status, $r->business_name, $r->details['city']]);
+        Mail::assertSent(AdminNoticeMail::class, fn ($m) => $m->hasTo($admin->email) && str_contains($m->render(), '@maisonverde'));
 
         // The code works once.
         auth()->forgetGuards();
         $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertStatus(422);
+
+        $this->actingAs($admin)->get("/admin/membership/{$r->id}")->assertOk()->assertSee('Maison Verde')->assertSee('instagram.com/maisonverde');
+        $this->actingAs($admin)->get(route('admin.users.edit', $user))->assertOk()->assertSee('waits for your approval');
+        $this->approve($r);
+
+        // Let in: the free months begin, they are welcomed, and then set themselves up.
+        $this->assertTrue($brand->fresh()->isApproved());
+        $this->assertSame('welcome', Plans::of($brand->fresh())->source);
+        Mail::assertSent(MembershipWelcome::class, fn ($m) => $m->hasTo('laura@maison.test') && ! str_contains($m->render(), 'Card number'));
+        // Publishing comes after the setup: no notice says otherwise.
+        $this->assertSame(0, AppNotification::query()->where('user_id', $user->id)->count());
+        $this->actingAs($user->fresh(), 'sanctum')->getJson('/api/v1/me')->assertJsonPath('approved', true)->assertJsonPath('welcome', true)
+            ->assertJsonPath('setup', ['password', 'photo', 'location', 'contact'])->assertJsonPath('setup_told', ['contact_name']);
+        $this->postJson('/api/v1/me/welcomed')->assertOk()->assertJsonPath('welcome', false);
+    }
+
+    /** iPhone builds before 0.24.0 don't ask for them. */
+    public function test_a_brand_on_an_older_build_may_leave_its_profiles_out(): void
+    {
+        $form = $this->brandForm();
+        unset($form['socials']);
+        $this->withHeader('X-App-Version', '0.23.0 (1)')->postJson('/api/v1/join/brand', $form)->assertStatus(202);
+        $this->flushHeaders()->postJson('/api/v1/join/brand', ['email' => 'other@maison.test'] + $form)->assertStatus(422);
+    }
+
+    /** Spam, or they changed their mind: the account that waited goes along, as a creator's does. */
+    public function test_deleting_a_brands_request_deletes_the_account_that_waited(): void
+    {
+        $user = $this->confirm($this->brandForm(), '/brand');
+        $this->actingAs($this->makeUser('admin'))->delete('/admin/membership/'.$user->membershipRequest()->id)->assertSessionHas('admin_success');
+        $this->assertModelMissing($user);
+        $this->assertSame(0, MembershipRequest::query()->count());
     }
 
     public function test_registering_with_a_members_email_sends_a_login_code_instead(): void
     {
         $member = $this->makeUser('influencer', ['email' => 'mia@members.test']);
-        $this->postJson('/api/v1/join/brand', ['city_id' => $this->riga->id, 'business_name' => 'Mia Cafe', 'name' => 'Mia', 'email' => 'mia@members.test'])->assertStatus(202);
+        $this->postJson('/api/v1/join/brand', $this->brandForm(['email' => 'mia@members.test']))->assertStatus(202);
         Mail::assertNotSent(JoinCodeMail::class);
         $code = null;
         Mail::assertSent(LoginCodeMail::class, function ($m) use (&$code) {
@@ -585,7 +657,7 @@ class MembershipTest extends TestCase
 
     public function test_five_wrong_codes_spend_a_brand_registration(): void
     {
-        $this->postJson('/api/v1/join/brand', ['city_id' => $this->riga->id, 'business_name' => 'Maison Verde', 'name' => 'Laura Ozola', 'email' => 'laura@maison.test']);
+        $this->postJson('/api/v1/join/brand', $this->brandForm());
         $code = null;
         Mail::assertSent(JoinCodeMail::class, function ($m) use (&$code) {
             $code = $m->code;

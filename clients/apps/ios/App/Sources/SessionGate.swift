@@ -91,7 +91,7 @@ struct AsksAgain: ViewModifier {
     }
 }
 
-/// Under review, until our team has answered; the app opens from here by itself.
+/// Under review, creators and brands alike, until our team has answered; the app opens from here by itself.
 struct PendingScreen: View {
     @Environment(Session.self) private var session
     @Environment(\.theme) private var theme
@@ -102,9 +102,15 @@ struct PendingScreen: View {
         LoginPage(step: 0) {
             VStack(alignment: .leading, spacing: 28) {
                 LoginHeading(title: tr("Under review"), lead: tr("Thank you for asking to join. We look at every request ourselves, and will write to \(email) as soon as we have an answer."))
-                Button(tr("Log out")) { Task { await session.logOut() } }
-                    .buttonStyle(.primary)
-                    .disabled(session.isWorking)
+                VStack(spacing: 12) {
+                    Button(tr("Log out")) { Task { await session.logOut() } }
+                        .buttonStyle(.primary)
+                        .disabled(session.isWorking)
+                    ChangeBrand()
+                        .font(.footnote)
+                        .foregroundStyle(theme.dark.fgMuted)
+                        .buttonStyle(.plain)
+                }
             }
         }
         .environment(\.theme, theme.dark)

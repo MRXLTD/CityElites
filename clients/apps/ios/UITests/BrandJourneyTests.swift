@@ -427,8 +427,8 @@ final class BrandJourneyTests: JourneyTestCase {
         }
     }
 
-    /// The first login of a new brand: three steps, then a look around until our
-    /// team has approved it (user decision 2026-12-25).
+    /// The first login of a brand our team has approved: its steps, then the app, as for creators
+    /// (user decision 2026-12-31).
     func test5FirstSetup() throws {
         startLoggedOut(text(containing: "Arriving today"))
 
@@ -456,13 +456,9 @@ final class BrandJourneyTests: JourneyTestCase {
             }
         }
 
-        step("A look around while we decide") {
-            XCTAssertTrue(title("We’re looking at your brand").waitForExistence(timeout: 30), "Home should say so")
-            shot("39-waiting-home")
-            openTab("Invitations")
-            tap(button("New invitation"), until: text(containing: "As soon as your brand is approved"), "The builder should say why Publish is off")
-            shot("39b-waiting-builder")
-            button("Cancel").tap()
+        step("The app is open") {
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30), "The last step opens the app")
+            shot("39-new-home")
             openTab("Me")
             logOut()
         }

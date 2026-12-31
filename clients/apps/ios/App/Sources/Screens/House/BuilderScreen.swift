@@ -73,12 +73,9 @@ struct BuilderScreen: View {
         }
     }
 
-    /// Why nothing can be published now: our team hasn't approved the brand yet, or
-    /// its plan has no room for another live invitation. Said before anything is filled in.
-    private func notYet(_ o: HouseOptions) -> String? {
-        if session.me?.brandWaiting == true { return tr("As soon as your brand is approved, you can publish invitations here. We’ll email you.") }
-        return o.plan.full
-    }
+    /// Why nothing can be published now: the plan has no room for another live invitation.
+    /// Said before anything is filled in.
+    private func notYet(_ o: HouseOptions) -> String? { o.plan.full }
 
     private func form(_ o: HouseOptions) -> some View {
         VStack(alignment: .leading, spacing: 28) {

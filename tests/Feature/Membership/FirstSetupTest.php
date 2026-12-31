@@ -79,7 +79,7 @@ class FirstSetupTest extends TestCase
         $user->forceFill(['password_set_at' => null])->save();
         $profile = $user->influencerProfile;
         Sanctum::actingAs($user);
-        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('setup', Setup::CREATOR)->assertJsonPath('brand_waiting', false)->assertJsonPath('declined', null);
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('setup', Setup::CREATOR)->assertJsonPath('declined', null);
 
         // A password first of all; iPhone builds from before that go on without one.
         $this->getJson('/api/v1/me', ['X-App-Version' => '0.17.2 (202)'])->assertJsonPath('setup.0', 'photo');
@@ -149,12 +149,12 @@ class FirstSetupTest extends TestCase
         $this->putJson('/api/v1/account/socials', ['socials' => [['platform' => 'instagram', 'username' => 'elena.v']]])->assertOk();
     }
 
-    public function test_a_brand_sets_itself_up_and_waits_for_our_answer(): void
+    public function test_a_brand_sets_itself_up_and_the_app_opens(): void
     {
         Mail::fake();
-        $admin = $this->makeUser('admin', ['account_status' => 1, 'admin_role' => 'owner', 'email' => 'owner@example.test']);
         $user = $this->newcomer('brand');
         $brand = $user->brandProfile;
+        $brand->forceFill(['approved_at' => now()])->save();
 
         $brand->forceFill(['profile_image' => 'storage/brands/a.webp'])->save();
         $this->step($user, 'photo')->assertOk();
@@ -164,25 +164,38 @@ class FirstSetupTest extends TestCase
         $this->step($user, 'contact')->assertStatus(422);
         Sanctum::actingAs($user->fresh());
         $this->patchJson('/api/v1/account', ['contact_name' => 'Rui Matos', 'contact_phone' => '+351 910000000'])->assertOk();
+        $this->step($user, 'contact')->assertOk()->assertJsonPath('setup', [])->assertJsonPath('approved', true);
+        // Our team has answered already: nothing more to look at.
+        $this->assertSame(0, MembershipRequest::query()->count());
         Mail::assertNothingSent();
-        $this->step($user, 'contact')->assertOk()->assertJsonPath('setup', [])->assertJsonPath('brand_waiting', true);
+        $this->assertProfile($this->makeInfluencer()->user, $user, 200);
+    }
 
-        // Our team hears about it once, with where they are.
+    /** Set up before anybody looked at it (a second brand of the same person): under review from the last step on. */
+    public function test_a_brand_nobody_has_looked_at_is_under_review_after_its_setup(): void
+    {
+        Mail::fake();
+        $admin = $this->makeUser('admin', ['account_status' => 1, 'admin_role' => 'owner', 'email' => 'owner@example.test']);
+        $user = $this->newcomer('brand');
+        $brand = $user->brandProfile;
+        $brand->forceFill(['profile_image' => 'storage/brands/a.webp', 'contact_name' => 'Rui Matos', 'contact_phone' => '+351910000000'])->save();
+        $brand->locations()->create(['formatted_address' => 'Rua do Porto 12, Lisbon', 'city' => 'Lisbon', 'latitude' => 38.7, 'longitude' => -9.1]);
+        foreach (Setup::BRAND as $step) {
+            $last = $this->step($user, $step)->assertOk();
+        }
+        $last->assertJsonPath('approved', false)->assertJsonPath('setup', []);
+
         $request = MembershipRequest::query()->sole();
         $this->assertSame(['brand', $user->id, 'Casa Verde', 'Lisbon'], [$request->type, $request->user_id, $request->business_name, $request->details['city']]);
         Mail::assertSent(AdminNoticeMail::class, fn ($m) => $m->hasTo($admin->email) && str_contains($m->render(), 'Rua do Porto 12'));
-        $this->step($user, 'contact')->assertOk();
-        $this->assertSame(1, MembershipRequest::query()->count());
 
-        // Until then other members don't see it; it sees itself.
+        // Nobody sees it before our answer.
         $creator = $this->makeInfluencer()->user;
         $this->assertProfile($creator, $user, 403);
-        $this->assertProfile($user, $user, 200);
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($admin)->get(route('admin.membership.show', $request))->assertOk()->assertSee('Casa Verde')->assertSee('@'.$user->username);
         $this->actingAs($admin)->get(route('admin.users.edit', $user))->assertOk()->assertSee('waits for your approval');
-        $this->actingAs($admin)->delete(route('admin.membership.destroy', $request))->assertSessionHas('admin_error');
         $this->actingAs($admin)->post(route('admin.membership.approve', $request))->assertSessionHas('admin_success');
 
         $this->assertTrue($brand->fresh()->isApproved());
@@ -190,7 +203,7 @@ class FirstSetupTest extends TestCase
         $this->assertSame('Your brand is approved', AppNotification::query()->where('user_id', $user->id)->value('title'));
         $this->assertProfile($creator, $user, 200);
         Sanctum::actingAs($user->fresh());
-        $this->getJson('/api/v1/me')->assertJsonPath('brand_waiting', false);
+        $this->getJson('/api/v1/me')->assertJsonPath('approved', true)->assertJsonPath('welcome', true);
     }
 
     public function test_a_declined_brand_sees_why_can_write_to_us_and_be_reconsidered(): void
@@ -209,14 +222,13 @@ class FirstSetupTest extends TestCase
         $this->actingAs($admin)->post(route('admin.membership.decline', $request), ['reason' => config('membership.decline_reasons.business')])->assertSessionHas('admin_success');
         Mail::assertSent(MembershipDecision::class, fn ($m) => $m->hasTo($user->email) && str_contains($m->render(), 'apply again from'));
         Sanctum::actingAs($user->fresh());
-        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('declined', config('membership.decline_reasons.business'))->assertJsonPath('brand_waiting', false);
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('declined', config('membership.decline_reasons.business'));
         $this->postJson('/api/v1/support/suspended', ['message' => 'Here is our registration.'])->assertSuccessful();
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($admin)->post(route('admin.membership.reopen', $request))->assertSessionHas('admin_success');
         Sanctum::actingAs($user->fresh());
-        $this->getJson('/api/v1/me')->assertJsonPath('declined', null)->assertJsonPath('brand_waiting', true);
-        $this->postJson('/api/v1/support/suspended', ['message' => 'Again.'])->assertNotFound();
+        $this->getJson('/api/v1/me')->assertJsonPath('declined', null)->assertJsonPath('approved', false);
     }
 
     public function test_a_photo_our_team_removed_is_asked_for_again(): void

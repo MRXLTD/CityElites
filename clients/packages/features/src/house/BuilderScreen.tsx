@@ -50,7 +50,6 @@ export function BuilderScreen({ onBack, onPublished, from }: { onBack: () => voi
 function Builder({ options: o, source, onBack, onPublished }: { options: Options; source?: HouseInvitation; onBack: () => void; onPublished: (code: string) => void }) {
   const publish = usePublish();
   const me = useMe().data;
-  const waiting = me?.brand_waiting ?? false;
   const staff = me?.access === 'staff';
   const go = useGo();
   // As many live invitations as the plan includes: said before anything is filled in.
@@ -169,12 +168,11 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
           e.preventDefault();
           if (needs) return;
           if (step < STEPS) setStep(step + 1);
-          else if (!waiting && !full) submit();
+          else if (!full) submit();
         }}
       >
         <StepBars step={step} of={STEPS} label={t('editor.step', { step, of: STEPS })} />
-        {waiting ? <Banner tone="warning">{t('setup.waitingPublish')}</Banner> : null}
-        {!waiting && full ? <Banner tone="warning">{o.plan.full}<SeePlans /></Banner> : null}
+        {full ? <Banner tone="warning">{o.plan.full}<SeePlans /></Banner> : null}
 
         {step === 1 ? (
           <Columns>
@@ -259,7 +257,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
         <div className="flex flex-col gap-3 md:items-end">
           {step === 2 && creates && content.length ? <p aria-live="polite" className="text-center text-sm text-fg-muted">{[contentWords(content, o), count === undefined ? null : fits(count)].filter(Boolean).join(' · ')}</p> : null}
           {needs ? <p className="text-center text-sm text-fg-muted">{needs}</p> : null}
-          <Button type="submit" size="lg" className="md:w-auto md:min-w-80" disabled={!!needs || (step === STEPS && (publish.isPending || waiting || full))}>
+          <Button type="submit" size="lg" className="md:w-auto md:min-w-80" disabled={!!needs || (step === STEPS && (publish.isPending || full))}>
             {step < STEPS ? t(NEXT[step - 1] ?? 'editor.next.look') : publish.isPending ? t('builder.publishing') : invited.length ? t('editor.publishInvite', { count: invited.length }) : t('builder.publish')}
           </Button>
         </div>

@@ -15,14 +15,16 @@ use App\Models\ContentNiche;
 use App\Models\InfluencerProfile;
 use App\Models\Location;
 use App\Models\User;
+use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 /**
- * Joining. Creators ask and brands register; both confirm their email with a
- * code, which opens their account. A creator's waits under review, a brand
- * sets itself up first. All public but asking again.
+ * Joining. Creators and brands ask the same way: a short form and a code that
+ * confirms their email and opens their account, under review until our team
+ * has answered. All public but asking again.
  */
 class JoinController extends Controller
 {
@@ -31,7 +33,7 @@ class JoinController extends Controller
      *
      * What the forms offer: countries, languages, niches, platforms, and their limits.
      *
-     * @response array{countries: array<int, array{code: string, name: string}>, languages: array<int, array{code: string, name: string}>, max_languages: int, niches: array<int, array{id: int, name: string}>, max_niches: int, platforms: string[], min_platforms: int}
+     * @response array{countries: array<int, array{code: string, name: string}>, languages: array<int, array{code: string, name: string}>, max_languages: int, niches: array<int, array{id: int, name: string}>, max_niches: int, platforms: string[], min_platforms: int, min_platforms_brand: int}
      *
      * @unauthenticated
      */
@@ -45,6 +47,7 @@ class JoinController extends Controller
             'max_niches' => InfluencerProfile::MAX_NICHES,
             'platforms' => AccountController::PLATFORMS,
             'min_platforms' => (int) config('membership.min_platforms'),
+            'min_platforms_brand' => (int) config('membership.min_platforms_brand'),
         ]);
     }
 
@@ -89,10 +92,9 @@ class JoinController extends Controller
     }
 
     /**
-     * Register a brand
+     * Request brand access
      *
-     * As Request membership, for a brand: the code opens its account, and the
-     * first setup follows.
+     * As Request membership, for a brand.
      *
      * @response 202 array{status: string, resend_after: int}
      *
@@ -100,13 +102,18 @@ class JoinController extends Controller
      */
     public function brand(Request $request, Signup $signup): JsonResponse
     {
+        $old = AppVersion::isBefore($request, AppVersion::BRANDS_ASK_LIKE_CREATORS);
         $data = $request->validate([
             'business_name' => ['required', 'string', 'min:2', 'max:255'],
-            /** The person registering. */
+            /** The person asking. */
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             /** From GET /join/cities, in one of the countries of GET /join/options. */
             'city_id' => Countries::cityRules(),
+            /** The brand's own; at least `min_platforms_brand` of GET /join/options. */
+            'socials' => [$old ? 'nullable' : 'required', 'array', 'min:'.config('membership.min_platforms_brand'), 'max:5'],
+            'socials.*.platform' => ['required', 'distinct', Rule::in(AccountController::PLATFORMS)],
+            'socials.*.username' => ['required', 'string', 'max:60'],
             /** The code of the brand whose link they came with (`/join/brand?from=…`); an unknown one is ignored. */
             'from' => ['nullable', 'string', 'max:12'],
         ]);
@@ -143,40 +150,48 @@ class JoinController extends Controller
     /**
      * What I asked with
      *
-     * A creator's last request, to look over before they ask again.
+     * Their last request, to look over before they ask again. What only a creator
+     * says (birthday, languages, niches) is empty for a brand.
      *
-     * @response array{name: string, born_on: string|null, city: array{id: int, name: string, country_code: string|null}|null, socials: array<int, array{platform: string, username: string}>, languages: string[], niche_ids: int[]}
+     * @response array{name: string, business_name: string|null, born_on: string|null, city: array{id: int, name: string, country_code: string|null}|null, socials: array<int, array{platform: string, username: string}>, languages: string[], niche_ids: int[]}
      */
     public function mine(Request $request): JsonResponse
     {
         $user = $request->user();
         $creator = $user->influencerProfile;
-        abort_if($creator === null, 404);
-        $city = $creator->locations()->with('location')->orderBy('sort_order')->first()?->location;
+        $brand = $user->brandProfile;
+        abort_if($creator === null && $brand === null, 404);
+        $city = $creator ? $creator->locations()->with('location')->orderBy('sort_order')->first()?->location : Location::query()->find((int) $brand->city_id);
+        $socials = $creator ? $creator->socials()->orderBy('id')->get(['platform', 'username'])->toArray() : ($brand->socials ?? []);
 
         return response()->json([
-            'name' => (string) $user->name,
-            'born_on' => $creator->born_on?->toDateString(),
+            'name' => (string) ($brand ? ($brand->contact_name ?: $user->name) : $user->name),
+            'business_name' => $brand?->business_name,
+            'born_on' => $creator?->born_on?->toDateString(),
             'city' => $city ? ['id' => (int) $city->id, 'name' => (string) $city->name, 'country_code' => $city->country_code] : null,
-            'socials' => $creator->socials()->orderBy('id')->get()->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username])->all(),
-            'languages' => Languages::of($creator),
-            'niche_ids' => $creator->niches()->orderBy('id')->pluck('content_niche_id')->map(fn ($id) => (int) $id)->all(),
+            'socials' => array_map(fn (array $s) => ['platform' => (string) $s['platform'], 'username' => (string) $s['username']], $socials),
+            'languages' => $creator ? Languages::of($creator) : [],
+            'niche_ids' => $creator === null ? [] : $creator->niches()->orderBy('id')->pluck('content_niche_id')->map(fn ($id) => (int) $id)->all(),
         ]);
     }
 
     /**
      * Ask again
      *
-     * Once `ask_again_at` has passed. A creator sends the form once more (the
-     * fields of Request membership, without the email); a brand sends nothing
-     * and goes through its first setup again.
+     * Once `ask_again_at` has passed: the form once more, without the email (the
+     * fields of Request membership, or of Request brand access). A brand that
+     * sends nothing asks with what it said the last time.
      */
     public function again(Request $request, MembershipService $membership): JsonResponse
     {
         $user = $request->user();
         abort_unless(in_array($user->account_type, ['influencer', 'brand'], true), 404);
         try {
-            $membership->askAgain($user, $user->account_type === 'influencer' ? $request->validate(JoinRequest::creator()) : null);
+            $membership->askAgain($user, match (true) {
+                $user->account_type === 'influencer' => $request->validate(JoinRequest::creator()),
+                $request->has('business_name') => $request->validate(JoinRequest::brand()),
+                default => null,
+            });
         } catch (MembershipException $e) {
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage()]], 422);
         }

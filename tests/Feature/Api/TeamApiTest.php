@@ -502,9 +502,9 @@ class TeamApiTest extends TestCase
         foreach (['photo', 'location', 'contact'] as $step) {
             $this->as($sofia, $second)->postJson('/api/v1/me/setup', ['step' => $step])->assertOk();
         }
-        $this->getJson('/api/v1/me')->assertJsonPath('setup', [])->assertJsonPath('brand_waiting', true);
+        $this->getJson('/api/v1/me')->assertJsonPath('setup', [])->assertJsonPath('approved', false);
         $this->assertDatabaseHas('membership_requests', ['type' => 'brand', 'business_name' => 'Rooftop 22', 'email' => strtolower($sofia->email), 'user_id' => $second->user_id]);
-        $this->as($sofia, $this->brand)->getJson('/api/v1/me')->assertJsonPath('setup', [])->assertJsonPath('brand_waiting', false);
+        $this->as($sofia, $this->brand)->getJson('/api/v1/me')->assertJsonPath('setup', [])->assertJsonPath('approved', true);
 
         // Notices about the second reach the same person.
         AppNotification::send($second->user, 'brand_approved', 'Your brand is approved', 'Go ahead.');

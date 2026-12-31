@@ -347,9 +347,6 @@
     "As a walk-in to": [
         "ScanScreen.swift"
     ],
-    "As soon as your brand is approved, you can publish invitations here. We’ll email you.": [
-        "BuilderScreen.swift"
-    ],
     "As usual": [
         "LocationsScreen.swift"
     ],
@@ -373,6 +370,9 @@
         "SetupScreen.swift"
     ],
     "At least {1}. We count your followers ourselves.": [
+        "JoinScreen.swift"
+    ],
+    "At least {1}. Where we can see your brand. They appear on your profile, too.": [
         "JoinScreen.swift"
     ],
     "At our location": [
@@ -1223,9 +1223,6 @@
     ],
     "Harassment or hate": [
         "Trust.swift"
-    ],
-    "Have a look around while you wait. You can publish and invite as soon as it’s approved. We’ll email you.": [
-        "DeskScreen.swift"
     ],
     "Hello, {1}": [
         "HomeScreen.swift"
@@ -2659,9 +2656,6 @@
     "Send report": [
         "TrustViews.swift"
     ],
-    "Send request": [
-        "JoinScreen.swift"
-    ],
     "Send to our team": [
         "BookingQuestions.swift"
     ],
@@ -2842,9 +2836,6 @@
     ],
     "Team": [
         "TeamScreen.swift"
-    ],
-    "Tell us about your business. We look at every brand before its first invitation goes out.": [
-        "JoinScreen.swift"
     ],
     "Tell us about yourself. We look at every request.": [
         "JoinScreen.swift"
@@ -3330,9 +3321,6 @@
     "We’ll email you at {1} once we’ve looked at it.": [
         "TrustViews.swift"
     ],
-    "We’re looking at your brand": [
-        "DeskScreen.swift"
-    ],
     "We’re so happy to have you at {app}. Your brand is approved, and creators can’t wait to hear from you.": [
         "SuspendedScreen.swift"
     ],
@@ -3344,9 +3332,6 @@
     ],
     "We’re so happy to have you at {app}. Your membership is approved and your card is waiting for you. All that’s left is to finish your profile.": [
         "SuspendedScreen.swift"
-    ],
-    "We’re still looking at your brand. You can publish and invite once it’s approved.": [
-        "ClubScreen.swift"
     ],
     "What a status brings": [
         "Perks.swift"
@@ -4036,6 +4021,9 @@
     ],
     "{1}’s open invitations": [
         "PastCollaborationScreen.swift"
+    ],
+    "{app} is a private club. Tell us where to find your brand and we will review your request by hand.": [
+        "JoinScreen.swift"
     ],
     "{app} is a private club. Tell us where you create and we will review your request by hand.": [
         "JoinScreen.swift"

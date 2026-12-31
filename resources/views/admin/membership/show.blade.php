@@ -27,11 +27,12 @@
                             <dt>Username</dt><dd>{{ $r->handle }}</dd>
                         @else
                             <dt>Business</dt><dd>{{ $r->business_name }}</dd>
-                            <dt>Phone</dt><dd>{{ $r->details['phone'] ?? '—' }}</dd>
-                            @if ($r->user)<dt>Profile</dt><dd><a href="{{ route('admin.users.edit', $r->user) }}">{{ '@'.$r->user->username }}</a>, with its photo and {{ $r->user->brandProfile?->locations->count() }} location{{ $r->user->brandProfile?->locations->count() === 1 ? '' : 's' }}</dd>@endif
-                            <dt>Website</dt><dd>@if (! empty($r->details['website']))<a href="{{ $r->details['website'] }}" target="_blank" rel="noopener noreferrer">{{ $r->details['website'] }}</a>@else — @endif</dd>
-                            <dt>Registration no.</dt><dd>{{ $r->details['registration_number'] ?? '—' }}</dd>
-                            <dt>Address</dt><dd>{{ $r->details['address'] ?? '—' }}</dd>
+                            {{-- What only a brand that has set itself up, or an older request, says. --}}
+                            @if (! empty($r->details['phone']))<dt>Phone</dt><dd>{{ $r->details['phone'] }}</dd>@endif
+                            @if (! empty($r->details['website']))<dt>Website</dt><dd><a href="{{ $r->details['website'] }}" target="_blank" rel="noopener noreferrer">{{ $r->details['website'] }}</a></dd>@endif
+                            @if (! empty($r->details['registration_number']))<dt>Registration no.</dt><dd>{{ $r->details['registration_number'] }}</dd>@endif
+                            @if (! empty($r->details['address']))<dt>Address</dt><dd>{{ $r->details['address'] }}</dd>@endif
+                            @if ($r->user)<dt>Account</dt><dd><a href="{{ route('admin.users.edit', $r->user) }}">{{ '@'.$r->user->username }}</a></dd>@endif
                         @endif
                         <dt>City</dt><dd>{{ $r->details['city'] ?? '—' }}</dd>
                         @if (! empty($r->details['why']))<dt>Why</dt><dd>{{ $r->details['why'] }}</dd>@endif
@@ -41,7 +42,7 @@
                 </div>
             </div>
 
-            @if ($r->isCreator())
+            @if ($r->isCreator() || ! empty($r->details['socials']))
                 <div class="card">
                     <div class="card-head"><h2 class="card-title">Reach</h2>
                         <form method="POST" action="{{ route('admin.membership.crawl', $r) }}" class="ms-auto">@csrf<button class="btn btn--sm btn--ghost" type="submit">Count now</button></form>
@@ -57,7 +58,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="card-body ruled">
+                    @if ($r->isCreator())<div class="card-body ruled">
                         <strong>Niches:</strong> {{ $niches->implode(', ') ?: '—' }}
                         @if (! empty($r->details['languages']))<div class="mt-1"><strong>Languages:</strong> {{ \App\Domain\Identity\Languages::named($r->details['languages']) }}</div>@endif
                         @if ($r->proof_path)
@@ -67,7 +68,8 @@
                                 </a>
                             </div>
                         @endif
-                    </div>
+                    </div>@endif
+
                 </div>
             @endif
         </div>

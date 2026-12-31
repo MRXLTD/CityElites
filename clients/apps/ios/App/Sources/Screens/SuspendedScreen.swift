@@ -60,14 +60,10 @@ struct SuspendedScreen: View {
 }
 
 /// Somebody we couldn't take, kindly: the reason, and from when they may ask again (user decision
-/// 2026-12-30). Creators look over what they said, brands go through their first setup again.
+/// 2026-12-30). Then they look over what they said.
 struct DeclinedScreen: View {
-    @Environment(\.theme) private var theme
-    @Environment(Session.self) private var session
     let me: Me
     @State private var asking = false
-    @State private var working = false
-    @State private var failure: String?
 
     private var lead: String {
         let from: String = me.askAgainAt.map { tr("You’re warmly welcome to ask again from \(BookingText.day($0)).") } ?? tr("You’re warmly welcome to ask again.")
@@ -77,27 +73,12 @@ struct DeclinedScreen: View {
 
     var body: some View {
         ShutPage(me: me, title: tr("Thank you for asking"), lead: lead, leads: me.askAgainAt == nil) {
-            if let failure { FormMessage(failure) }
             if me.askAgainAt == nil {
-                Button(tr("Ask again")) { if me.isBrand { Task { await askAsBrand() } } else { asking = true } }
+                Button(tr("Ask again")) { asking = true }
                     .buttonStyle(.primary)
-                    .disabled(working)
             }
         }
-        .sheet(isPresented: $asking) { AskAgainSheet().boxed() }
-    }
-
-    private func askAsBrand() async {
-        guard let api = session.api else { return }
-        working = true
-        defer { working = false }
-        do {
-            let me: Me = try await api.post("me/request", Empty())
-            session.update(me)
-        } catch {
-            session.handle(error)
-            failure = error.localizedDescription
-        }
+        .sheet(isPresented: $asking) { AskAgainSheet(isBrand: me.isBrand).boxed() }
     }
 }
 

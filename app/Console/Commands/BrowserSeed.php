@@ -446,7 +446,7 @@ class BrowserSeed extends Command
         }
         $brand = $this->user('brand', 'casa-verde', 'newbrand@sandbox.test', 'Rui Matos');
         $brand->forceFill($new)->save();
-        BrandProfile::forceCreate(['user_id' => $brand->id, 'business_name' => 'Casa Verde', 'contact_name' => 'Rui Matos']);
+        BrandProfile::forceCreate(['user_id' => $brand->id, 'business_name' => 'Casa Verde', 'contact_name' => 'Rui Matos', 'approved_at' => now()]);
     }
 
     private function influencer(string $username, string $email, string $name, string $knownAs, array $socials, $nicheIds): InfluencerProfile

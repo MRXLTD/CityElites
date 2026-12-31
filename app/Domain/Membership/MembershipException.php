@@ -26,11 +26,6 @@ class MembershipException extends RuntimeException
         return new self('too_soon', w('You can’t ask again yet.'));
     }
 
-    public static function undecidedBrand(): self
-    {
-        return new self('undecided_brand', w('This brand is waiting for an answer. Approve or decline it first.'));
-    }
-
     public static function notReviewable(): self
     {
         return new self('not_reviewable', w('This request has already been dealt with.'));

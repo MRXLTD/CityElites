@@ -1,7 +1,8 @@
 // Joining, end to end (user decisions 2026-12-30): Request access from the login, a creator
 // asks with a country and a city, confirms the email and waits under review; the page opens by
 // itself once an admin approves, and the emailed card number activates too. Another one is
-// declined and reads from when they may ask again. A brand registers and sets itself up.
+// declined and reads from when they may ask again. A brand goes the same way: its request, Under
+// review, the approval, the welcome and its first setup.
 // Codes and card numbers are read from the mail log.
 import { readFileSync } from 'node:fs';
 
@@ -24,7 +25,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
         await page.getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'Latvian' });
         const niches = page.locator('fieldset').filter({ has: page.getByText('Niches', { exact: true }) });
         await niches.getByRole('button').first().click();
-        const send = page.getByRole('button', { name: 'Send request' });
+        const send = page.getByRole('button', { name: 'Submit request' });
         expect(await send.isDisabled(), 'two profiles at least');
         await page.getByLabel('TikTok handle').fill('@' + handle);
         expect(await page.getByLabel('TikTok handle').inputValue() === handle, 'the @ stands there already');
@@ -46,24 +47,26 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await guest.goto('/bookings');
     await guest.getByRole('heading', { name: 'Under review' }).waitFor();
 
-    step('a brand registers on its own page and is in with the emailed code');
+    step('a brand asks on its own page, with the same form, and waits just the same');
     const brand = await as('guest');
     await brand.goto('/join/brand');
     expect(await brand.getByRole('radio', { name: 'Brand' }).count() === 0, 'no creator/brand switch on the page');
-    await brand.getByLabel('Business name').fill('Maison Verde');
     await brand.getByLabel('Your name').fill('Laura Ozola');
+    await brand.getByLabel('Business name').fill('Maison Verde');
     await brand.getByLabel('Email').fill('laura@example.test');
     await brand.getByRole('textbox', { name: 'City' }).click();
     await brand.getByRole('button', { name: 'Riga', exact: true }).click();
-    await shot(brand, 'j-3-brand');
-    await brand.getByRole('button', { name: 'Submit request' }).click();
+    const ask = brand.getByRole('button', { name: 'Submit request' });
+    expect(await ask.isDisabled(), 'one profile at least');
+    await brand.getByLabel('Instagram handle').fill('maisonverde');
+    await shot(brand, 'j-3-brand', { full: true });
+    await ask.click();
     await brand.getByText(/We sent a 6-digit code/).waitFor();
     const code = last(/(\d{6}) is your [^\n]* confirmation code/g);
     expect(code, 'a confirmation code was logged');
     await brand.getByLabel('Confirmation code').fill(code);
-    await brand.getByRole('heading', { name: 'Create a password' }).waitFor();
-    await brand.getByText('Step 1 of 4').waitFor();
-    await shot(brand, 'j-4-brand-in');
+    await brand.getByRole('heading', { name: 'Under review' }).waitFor();
+    await shot(brand, 'j-4-brand-review');
 
     step('an admin approves the creator');
     const admin = await as('admin');
@@ -75,6 +78,21 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByText(/Approved\. The account is open/).waitFor();
     const number = last(/[Yy]our card number(?: is|:) (\d{4} ?\d{4})/g)?.replace(' ', '');
     expect(number, 'the welcome email carried the card number');
+
+    step('and the brand');
+    await go(admin, '/admin/membership');
+    await admin.getByRole('row', { name: /Maison Verde/ }).getByRole('link', { name: /Review/ }).click();
+    await admin.getByRole('link', { name: 'maisonverde', exact: true }).waitFor();
+    await shot(admin, 'j-5b-brand-decision', { full: true });
+    await admin.getByRole('button', { name: 'Approve', exact: true }).click();
+    await admin.getByText(/Approved\. The account is open/).waitFor();
+    await brand.reload();
+    await brand.getByRole('heading', { name: 'Welcome, Maison Verde' }).waitFor();
+    await shot(brand, 'j-4b-brand-welcome');
+    await brand.getByRole('button', { name: 'Finish setting up my profile' }).click();
+    await brand.getByRole('heading', { name: 'Create a password' }).waitFor();
+    await brand.getByText('Step 1 of 4').waitFor();
+    await shot(brand, 'j-4c-brand-setup');
 
     step('Under review opens by itself');
     await guest.reload();

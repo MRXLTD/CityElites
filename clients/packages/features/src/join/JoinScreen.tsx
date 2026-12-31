@@ -9,21 +9,21 @@ import { usePriceList } from '../plans/queries';
 import { LegalNote } from '../site/LegalNote';
 import { LanguagePicker } from '../account/LanguagePicker';
 import { CityField, type ChosenCity } from './CityField';
-import { useAskAgainWith, useConfirmJoin, useJoinOptions, useMyRequest, useRegisterBrand, useSubmitJoin, type CreatorForm as CreatorFields } from './queries';
+import { useAskAgainWith, useConfirmJoin, useJoinOptions, useMyRequest, useSubmitBrand, useSubmitJoin, type BrandForm as BrandFields, type CreatorForm as CreatorFields } from './queries';
 
 /**
- * Joining: two separate pages, no switch between them. `/join`: creators ask
- * with the least we need to check them. `/join/brand`: brands register. Both
- * confirm their email with a code, which opens their account (user decision
- * 2026-12-30): a creator's waits under review, a brand sets itself up first.
+ * Joining: two separate pages, no switch between them, and the same way in
+ * (user decision 2026-12-31). `/join` for creators, `/join/brand` for brands:
+ * the least we need to check them, a code that confirms their email and opens
+ * their account, and then Under review until our team has answered.
  */
-export function JoinScreen({ onIn, onLogin, type = 'creator', from }: { /** Signed in: under review, or the first setup. */ onIn: () => void; onLogin: () => void; type?: 'creator' | 'brand'; /** Whose link they came with. */ from?: string }) {
+export function JoinScreen({ onIn, onLogin, type = 'creator', from }: { /** Signed in, and under review. */ onIn: () => void; onLogin: () => void; type?: 'creator' | 'brand'; /** Whose link they came with. */ from?: string }) {
   return (
     <AuthPage long>
       <div className="flex flex-col gap-8">
         <AuthHeading title={type === 'brand' ? t('join.brandTitle') : t('join.title')}>{type === 'brand' ? t('join.brandSubtitle') : t('join.subtitle')}</AuthHeading>
 
-        {type === 'creator' ? <CreatorJoin onIn={onIn} /> : <BrandForm from={from} onIn={onIn} />}
+        {type === 'creator' ? <CreatorJoin onIn={onIn} /> : <BrandJoin from={from} onIn={onIn} />}
 
         <p className="text-sm text-fg-muted">
           {t('join.haveAccount')}{' '}
@@ -36,41 +36,78 @@ export function JoinScreen({ onIn, onLogin, type = 'creator', from }: { /** Sign
   );
 }
 
-/** A creator we could not take asks again, with what they said the last time filled in. */
-export function AskAgainForm({ onSent }: { onSent: () => void }) {
+/** Somebody we could not take asks again, with what they said the last time filled in. */
+export function AskAgainForm({ brand, onSent }: { brand: boolean; onSent: () => void }) {
   const mine = useMyRequest();
   const options = useJoinOptions();
   const send = useAskAgainWith();
   if (!mine.data || !options.data) return mine.error ? <Banner>{errorMessage(mine.error)}</Banner> : <Skeleton className="h-40 rounded-lg" />;
   const m = mine.data;
   const here = m.city && options.data.countries.some((c) => c.code === m.city?.country_code) ? m.city : null;
+  const start = { name: m.name, country: here?.country_code ?? '', city: here ? { id: here.id, name: here.name } : null, handles: Object.fromEntries(m.socials.map((s) => [s.platform, s.username])) };
+  const form = { busy: send.isPending, error: send.error };
+  const done = { onSuccess: onSent };
+  return brand
+    ? <BrandForm {...form} start={{ ...start, business_name: m.business_name ?? '' }} onSend={(f) => send.mutate(f, done)} />
+    : <CreatorForm {...form} start={{ ...start, born_on: m.born_on ?? '', languages: m.languages, niches: m.niche_ids }} onSend={(f) => send.mutate(f, done)} />;
+}
+
+/** The form, then the code. The form is kept while the code is entered: Change details brings everything back as it was. */
+function Asking<T>({ busy, onSend, onIn, form }: { busy: boolean; onSend: (fields: T, email: string, sent: () => void) => void; onIn: () => void; form: (email: ReactNode, send: (fields: T) => void) => ReactNode }) {
+  const [email, setEmail] = useState('');
+  const [fields, setFields] = useState<T | null>(null);
+  const [sent, setSent] = useState(false);
+  const send = (f: T) => { setFields(f); onSend(f, email, () => setSent(true)); };
   return (
-    <CreatorForm
-      start={{ name: m.name, born_on: m.born_on ?? '', country: here?.country_code ?? '', city: here ? { id: here.id, name: here.name } : null, handles: Object.fromEntries(m.socials.map((s) => [s.platform, s.username])), languages: m.languages, niches: m.niche_ids }}
-      busy={send.isPending}
-      error={send.error}
-      onSend={(form) => send.mutate(form, { onSuccess: onSent })}
-    />
+    <>
+      {sent && fields ? <CodeStep email={email} busy={busy} onAgain={() => send(fields)} onBack={() => setSent(false)} onIn={onIn} /> : null}
+      <div hidden={sent}>
+        {form(<TextField label={t('join.email')} icon="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />, send)}
+      </div>
+    </>
   );
 }
 
 function CreatorJoin({ onIn }: { onIn: () => void }) {
   const submit = useSubmitJoin();
-  const [email, setEmail] = useState('');
-  const [form, setForm] = useState<CreatorFields | null>(null);
-  const [sent, setSent] = useState(false);
-  const send = (fields: CreatorFields) => { setForm(fields); submit.mutate({ ...fields, email }, { onSuccess: () => setSent(true) }); };
-
   return (
-    <>
-      {sent && form ? <CodeStep email={email} busy={submit.isPending} onAgain={() => send(form)} onBack={() => setSent(false)} onIn={onIn} /> : null}
-      {/* Kept while the code is entered: Change details brings everything back as it was. */}
-      <div hidden={sent}>
-        <CreatorForm busy={submit.isPending} error={submit.error} onSend={send} note={<LegalNote text="join.privacy" />}>
-          <TextField label={t('join.email')} icon="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        </CreatorForm>
-      </div>
-    </>
+    <Asking<CreatorFields>
+      busy={submit.isPending}
+      onIn={onIn}
+      onSend={(fields, email, sent) => submit.mutate({ ...fields, email }, { onSuccess: sent })}
+      form={(email, send) => <CreatorForm busy={submit.isPending} error={submit.error} onSend={send} note={<LegalNote text="join.privacy" />}>{email}</CreatorForm>}
+    />
+  );
+}
+
+function BrandJoin({ from, onIn }: { from?: string; onIn: () => void }) {
+  const submit = useSubmitBrand();
+  return (
+    <Asking<BrandFields>
+      busy={submit.isPending}
+      onIn={onIn}
+      onSend={(fields, email, sent) => submit.mutate({ ...fields, email, ...(from ? { from } : {}) }, { onSuccess: sent })}
+      form={(email, send) => (
+        <div className="flex flex-col gap-6">
+          <BrandStart from={from} />
+          <BrandForm busy={submit.isPending} error={submit.error} onSend={send} note={<LegalNote text="join.privacy" />}>{email}</BrandForm>
+        </div>
+      )}
+    />
+  );
+}
+
+/** Where somebody can be seen, a field for every platform (user decision 2026-12-18). */
+function ProfilesField({ least, hint, platforms, handles, onChange }: { least: number; hint: string; platforms: string[]; handles: Handles; onChange: (handles: Handles) => void }) {
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1 flex w-full items-baseline justify-between px-1 text-fg-muted">
+        <span className="ch-caps text-2xs">{t('join.platforms')}</span>
+        <span className="text-sm">{t('join.atLeast', { n: least })}</span>
+      </legend>
+      <SocialFields platforms={platforms} handles={handles} onChange={onChange} />
+      <p className="px-1 text-sm text-fg-muted">{hint}</p>
+    </fieldset>
   );
 }
 
@@ -104,14 +141,7 @@ function CreatorForm({ start, busy, error, onSend, note, children }: { start?: S
       <CityField country={country} city={city} onChange={(c, x) => { setCountry(c); setCity(x); }} />
       <DateField label={t('join.birthday')} hint={t('join.birthdayHint')} wrong={t('common.dateWrong')} min="1900-01-02" value={born_on} onChange={setBorn} error={fieldError(error, 'born_on')} required autoComplete="bday" />
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 flex w-full items-baseline justify-between px-1 text-fg-muted">
-          <span className="ch-caps text-2xs">{t('join.platforms')}</span>
-          <span className="text-sm">{t('join.atLeast', { n: least })}</span>
-        </legend>
-        <SocialFields platforms={platforms} handles={handles} onChange={setHandles} />
-        <p className="px-1 text-sm text-fg-muted">{t('join.platformsHint')}</p>
-      </fieldset>
+      <ProfilesField least={least} hint={t('join.platformsHint')} platforms={platforms} handles={handles} onChange={setHandles} />
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 ch-caps px-1 text-2xs text-fg-muted">{t('join.languages')}</legend>
@@ -198,30 +228,33 @@ function BrandStart({ from }: { from?: string }) {
   );
 }
 
-function BrandForm({ from, onIn }: { from?: string; onIn: () => void }) {
-  const register = useRegisterBrand();
+/** What we ask a brand: who asks, for which business, and where we can see it. Everything else belongs to the first setup. */
+function BrandForm({ start, busy, error, onSend, note, children }: { start?: { name: string; business_name: string; country: string; city: ChosenCity | null; handles: Handles }; busy: boolean; error: unknown; onSend: (form: BrandFields) => void; note?: ReactNode; /** Below the names. */ children?: ReactNode }) {
   const options = useJoinOptions();
-  const [f, setF] = useState({ business_name: '', name: '', email: '' });
-  const [chosen, setCountry] = useState('');
-  const [city, setCity] = useState<ChosenCity | null>(null);
-  const [sent, setSent] = useState(false);
+  const [name, setName] = useState(start?.name ?? '');
+  const [business_name, setBusiness] = useState(start?.business_name ?? '');
+  const [chosen, setCountry] = useState(start?.country ?? '');
+  const [city, setCity] = useState<ChosenCity | null>(start?.city ?? null);
+  const [handles, setHandles] = useState<Handles>(start?.handles ?? {});
   const country = chosen || (options.data?.countries[0]?.code ?? '');
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const send = () => { if (city) register.mutate({ ...f, city_id: city.id, ...(from ? { from } : {}) }, { onSuccess: () => setSent(true) }); };
-
-  if (sent) return <CodeStep email={f.email} busy={register.isPending} onAgain={send} onBack={() => setSent(false)} onIn={onIn} />;
-
+  const platforms = (options.data?.platforms ?? [...PLATFORMS]).map(String);
+  const socials = toSocials(platforms, handles);
+  const least = options.data?.min_platforms_brand ?? 1;
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (city) onSend({ name, business_name, city_id: city.id, socials });
+  };
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex flex-col gap-6">
-      <BrandStart from={from} />
-      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required minLength={2} autoComplete="name" />
-      <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required minLength={2} autoComplete="organization" />
-      <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
+    <form onSubmit={send} className="flex flex-col gap-6">
+      <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} autoComplete="name" />
+      <TextField label={t('join.businessName')} icon="star" value={business_name} onChange={(e) => setBusiness(e.target.value)} required minLength={2} autoComplete="organization" />
+      {children}
       <CityField country={country} city={city} onChange={(c, x) => { setCountry(c); setCity(x); }} />
-      {register.isError ? <Banner>{errorMessage(register.error)}</Banner> : null}
-      <LegalNote text="join.privacy" />
-      <Button type="submit" size="lg" disabled={register.isPending || !city}>
-        {t('join.register')}
+      <ProfilesField least={least} hint={t('join.brandPlatformsHint')} platforms={platforms} handles={handles} onChange={setHandles} />
+      {error ? <Banner>{errorMessage(error)}</Banner> : null}
+      {note}
+      <Button type="submit" size="lg" disabled={busy || !city || socials.length < least}>
+        {busy ? t('join.sending') : t('join.submit')}
       </Button>
     </form>
   );

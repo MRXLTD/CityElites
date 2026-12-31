@@ -308,9 +308,9 @@ struct ProfileScreen: View {
         }
     }
 
-    /// What "Share profile" sends. Nobody else sees a brand's page before it is approved.
+    /// What "Share profile" sends.
     private var shared: SharedPage? {
-        guard let profile, !profile.isMe || session.me?.brandWaiting != true else { return nil }
+        guard let profile else { return nil }
         return SharedPage(url: AppConfig.profileLink(profile.username), name: profile.name)
     }
 

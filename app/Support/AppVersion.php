@@ -29,6 +29,9 @@ final class AppVersion
     /** The first build with the list "Now": older ones look for a visit that has begun under Upcoming. */
     public const HAS_NOW = '0.21.0';
 
+    /** The first build whose form asks a brand for its social media profiles, and which asks again with that form. */
+    public const BRANDS_ASK_LIKE_CREATORS = '0.24.0';
+
     /** An iPhone build that says it is older than that; never the website, which says nothing. */
     public static function isBefore(Request $request, string $version): bool
     {

@@ -42,7 +42,7 @@ final class AdminAlerts
     public static function application(MembershipRequest $request): void
     {
         self::send('applications', new AdminNoticeMail('applications', $request->displayName().' asks to join', [
-            $request->isCreator() ? 'A new request to join waits for your answer.' : 'A new brand has set itself up. It can’t publish or invite before you approve it.',
+            'A new request to join waits for your answer.',
         ], [
             'Name' => (string) $request->name,
             'City' => (string) ($request->details['city'] ?? ''),

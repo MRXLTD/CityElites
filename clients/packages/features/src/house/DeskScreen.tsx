@@ -1,6 +1,5 @@
 import { t } from '@collabhub/i18n';
 import { ActionTile, Avatar, Banner, Card, ClubTile, EmptyState, Icon, ListRow, NumberTile, Rating, PageHeader, PhotoTile, Statement, TileRow, Tiles, WideTile, cx } from '@collabhub/ui';
-import { useAskAgain, useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { DeskLoading } from '../shell/DeskLoading';
 import { HomeActions } from '../shell/HomeActions';
@@ -37,8 +36,6 @@ export function DeskScreen({
   onBell: () => void;
 }) {
   const desk = useDesk();
-  const me = useMe();
-  useAskAgain(me.data?.brand_waiting === true);
   if (desk.isPending) return <DeskLoading onBell={onBell} onProfile={onProfile} />;
   if (desk.isError) return <div className="p-5"><Banner>{errorMessage(desk.error)}</Banner></div>;
   const d = desk.data;
@@ -64,12 +61,6 @@ export function DeskScreen({
     <div className="mx-auto max-w-6xl pb-8">
       <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} actions={<HomeActions onBell={onBell} onProfile={onProfile} />} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
-        {me.data?.brand_waiting ? (
-          <Banner tone="warning">
-            <span className="block font-display">{t('setup.waitingTitle')}</span>
-            <span className="block">{t('setup.waitingBody')}</span>
-          </Banner>
-        ) : null}
         <PushCard />
         <Tiles>
           {d.coming.length > 1 ? (

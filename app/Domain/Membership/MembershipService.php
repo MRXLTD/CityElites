@@ -19,12 +19,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Who gets into the club. Creators ask with the least we need to check them
- * (name, city, handles, languages, niches); once they have confirmed their
- * email (Signup) their account is there and waits "under review" (user
- * decision 2026-12-30). A human reviews; approval opens the app and emails a
- * welcome with their card number, which activates the account once
- * (AuthController::activate). Brands set themselves up first (askForBrand).
+ * Who gets into the club. Creators and brands ask the same way (user decisions
+ * 2026-12-30 and 31), with the least we need to check them; once they have
+ * confirmed their email (Signup) their account is there and waits "under
+ * review". A human reviews; approval opens the app, with a welcome and the
+ * first setup, and emails them: a creator with their card number, which
+ * activates the account once (AuthController::activate).
  */
 class MembershipService
 {
@@ -64,11 +64,10 @@ class MembershipService
     }
 
     /**
-     * Asking again, from the date the declined page named. A creator looks over
-     * the same form; a brand goes through its first setup again, whose last
-     * step asks us (user decision 2026-12-30).
+     * Asking again, from the date the declined page named, with the same form
+     * looked over (user decisions 2026-12-30 and 31).
      *
-     * @param  array<string, mixed>|null  $data  a creator's form
+     * @param  array<string, mixed>|null  $data  the form; null: all as the last time (a brand, from an iPhone build before 0.24.0)
      */
     public function askAgain(User $user, ?array $data = null): void
     {
@@ -76,17 +75,16 @@ class MembershipService
         if (! self::mayAskAgain($request)) {
             throw MembershipException::tooSoon();
         }
-        if ($user->account_type === 'brand') {
-            $request->forceFill(['ask_again_at' => null, 'welcomed_again_at' => null])->save();
-            $user->brandProfile->forceFill(['declined_at' => null, 'decline_reason' => null])->save();
-            foreach (array_diff(Setup::BRAND, ['password']) as $step) {
-                Setup::reopen($user, $step);
-            }
-
-            return;
-        }
         $next = DB::transaction(function () use ($user, $request, $data) {
             $request->forceFill(['ask_again_at' => null, 'welcomed_again_at' => null])->save();
+            if ($user->account_type === 'brand') {
+                $brand = $user->brandProfile;
+                if ($data !== null) {
+                    $this->fillBrand($brand, $data);
+                }
+
+                return $this->brandRequest($user, $data === null ? (array) $request->details : ['phone' => $brand->contact_phone] + self::details($data), $request->ip);
+            }
             $next = MembershipRequest::query()->create([
                 'type' => 'creator', 'email' => Str::lower((string) $user->email), 'name' => trim($data['name']), 'handle' => $user->username,
                 'details' => self::details($data), 'ip' => $request->ip, 'user_id' => $user->id,
@@ -102,25 +100,25 @@ class MembershipService
     /** @param array<string, mixed> $data @return array<string, mixed> */
     private static function details(array $data): array
     {
-        $city = Location::query()->find((int) $data['city_id']);
+        $city = Location::query()->find((int) ($data['city_id'] ?? 0));
 
         return [
             'city' => $city ? trim($city->name.', '.$city->country, ', ') : '',
             'city_id' => $city?->id,
             'born_on' => $data['born_on'] ?? null,
-            'socials' => collect($data['socials'])->map(fn ($s) => [
+            'socials' => collect($data['socials'] ?? [])->map(fn ($s) => [
                 'platform' => $s['platform'],
                 'username' => ltrim(Str::lower(trim($s['username'])), '@'),
             ])->values()->all(),
             'languages' => array_values($data['languages'] ?? []),
-            'niche_ids' => array_map('intval', $data['niche_ids']),
+            'niche_ids' => array_map('intval', $data['niche_ids'] ?? []),
         ];
     }
 
     /** Reviewers see real follower counts, not only handles. */
     private function tellReviewers(MembershipRequest $request): void
     {
-        \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($request->details['socials']));
+        \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($request->details['socials'] ?? []));
         AdminAlerts::application($request);
     }
 
@@ -136,7 +134,7 @@ class MembershipService
         };
     }
 
-    /** A brand that registered and set itself up waits for our answer (user decision 2026-12-25): until then it can look around, not publish or invite. */
+    /** A brand that has set itself up and was never looked at (a second one of the same person, or one from before 2026-12-31): under review from here on. */
     public function askForBrand(User $user): void
     {
         $brand = $user->brandProfile;
@@ -144,15 +142,26 @@ class MembershipService
             return;
         }
         $places = $brand->locations()->get();
-        AdminAlerts::application(MembershipRequest::query()->create([
+        $this->tellReviewers($this->brandRequest($user, ['city' => $places->pluck('city')->filter()->unique()->implode(', '), 'phone' => $brand->contact_phone, 'address' => $places->first()?->formatted_address, 'socials' => $brand->socials ?? []]));
+    }
+
+    /** What our team decides about; until then the account is under review. @param array<string, mixed> $details */
+    private function brandRequest(User $user, array $details, ?string $ip = null): MembershipRequest
+    {
+        $brand = $user->brandProfile;
+        $brand->forceFill(['declined_at' => null, 'decline_reason' => null])->save();
+        $user->forceFill(['account_status' => 1])->save();
+
+        return MembershipRequest::query()->create([
             'type' => 'brand',
             'email' => Str::lower((string) $user->mailbox()?->email),
             'name' => $brand->contact_name ?: $user->name,
             'handle' => $user->username,
             'business_name' => $brand->business_name,
-            'details' => ['city' => $places->pluck('city')->filter()->unique()->implode(', '), 'phone' => $brand->contact_phone, 'address' => $places->first()?->formatted_address],
+            'details' => $details,
+            'ip' => $ip,
             'user_id' => $user->id,
-        ]));
+        ]);
     }
 
     /** The account that waited is a member's now. */
@@ -170,9 +179,12 @@ class MembershipService
     {
         $user = $request->user;
         $user->brandProfile->forceFill(['approved_at' => now(), 'declined_at' => null, 'decline_reason' => null])->save();
-        $user->forceFill(['greet_at' => now()])->save();
+        $user->forceFill(['account_status' => 2, 'greet_at' => now()])->save();
         $request->forceFill(['accepted_at' => now()])->save();
-        AppNotification::send($user, 'brand_approved', w('Your brand is approved'), w('You can publish invitations and invite creators now.'), '/invitations/new');
+        // Whoever has yet to set themselves up can't publish: the welcome says what comes next.
+        if ($user->setup_completed_at !== null) {
+            AppNotification::send($user, 'brand_approved', w('Your brand is approved'), w('You can publish invitations and invite creators now.'), '/invitations/new');
+        }
         Mail::to($user->mailbox()?->email)->locale(Words::ofEmail((string) $user->mailbox()?->email))->send(new MembershipWelcome($user));
 
         return $user;
@@ -237,10 +249,6 @@ class MembershipService
     /** Removes a request (spam, or the applicant asked), with the account that waited for it. A member's account stays. */
     public function delete(MembershipRequest $request): void
     {
-        // Without its request a brand would wait for ever.
-        if ($request->user?->brandProfile?->isApproved() === false && in_array($request->status, ['pending', 'waitlisted'], true)) {
-            throw MembershipException::undecidedBrand();
-        }
         if ($request->proof_path) {
             Storage::disk('local')->delete($request->proof_path);
         }
@@ -303,20 +311,32 @@ class MembershipService
     }
 
     /**
-     * A brand that registered (Signup proved the email): it
-     * sets itself up in the app, then our team looks at it (askForBrand).
+     * A brand's request, with the account that waits for our answer (user decision 2026-12-31).
+     *
+     * @param  array<string, mixed>  $data  the validated form (JoinRequest::brand())
      */
-    public function registerBrand(string $email, string $name, string $businessName, ?BrandProfile $referredBy = null, ?int $cityId = null): User
+    public function submitBrand(array $data, ?string $ip = null, ?BrandProfile $referredBy = null): User
     {
-        return DB::transaction(function () use ($email, $name, $businessName, $referredBy, $cityId) {
-            if (User::query()->whereRaw('lower(email) = ?', [Str::lower($email)])->exists()) {
+        $email = Str::lower(trim($data['email']));
+        $request = DB::transaction(function () use ($data, $email, $ip, $referredBy) {
+            if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
                 throw MembershipException::emailTaken();
             }
-            $user = $this->newUser(Str::lower($email), 'brand', User::generateUsernameFrom($businessName), $name);
-            BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => $businessName, 'contact_name' => $name, 'referred_by_id' => $referredBy?->id, 'city_id' => $cityId]);
+            $user = $this->newUser($email, 'brand', User::generateUsernameFrom(trim($data['business_name'])), trim($data['name']), 1);
+            $this->fillBrand(BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => trim($data['business_name']), 'referred_by_id' => $referredBy?->id]), $data);
 
-            return $user;
+            return $this->brandRequest($user->fresh(), self::details($data), $ip);
         });
+        $this->tellReviewers($request);
+
+        return $request->user;
+    }
+
+    /** What they said in the form is what their profile begins with. @param array<string, mixed> $data */
+    private function fillBrand(BrandProfile $brand, array $data): void
+    {
+        $brand->forceFill(['business_name' => trim($data['business_name']), 'contact_name' => trim($data['name']), 'city_id' => isset($data['city_id']) ? (int) $data['city_id'] : $brand->city_id])->save();
+        $brand->syncSocials(self::details($data)['socials'] ?: ($brand->socials ?? []));
     }
 
     /** No password: members log in with an emailed code (they may set one with Forgot password). */

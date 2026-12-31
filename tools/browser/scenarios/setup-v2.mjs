@@ -1,6 +1,5 @@
 // The first login (user decision 2026-12-25): what a membership needs, one step
-// at a time and none to skip, then the app. A brand then looks around while our team looks
-// at it: publishing waits for the approval. Reseed after.
+// at a time and none to skip, then the app; for a creator and for a brand. Reseed after.
 //   bin/browse run setup-v2 --width mobile|desktop
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -184,30 +183,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(rui, 'setup-14-contact');
     await next(rui, 'Finish');
 
-    step('they look around while we look at them');
+    step('the app opens');
     await rui.getByRole('heading', { name: 'Casa Verde' }).waitFor();
-    await rui.getByText('We’re looking at your brand').waitFor();
     await settled(rui);
     await shot(rui, 'setup-15-desk');
-    await go(rui, '/invitations/new');
-    await rui.getByText(/As soon as your brand is approved/).waitFor();
-    await shot(rui, 'setup-16-waiting');
-
-    step('an admin approves the brand');
-    const admin = await as('admin');
-    admin.setDefaultTimeout(8_000);
-    await go(admin, '/admin/membership');
-    await shot(admin, 'setup-17-queue', { full: true });
-    await admin.getByRole('row', { name: /Casa Verde/ }).getByRole('link', { name: /Review/ }).click();
-    await shot(admin, 'setup-18-review', { full: true });
-    await admin.getByRole('button', { name: /Approve/ }).click();
-    await admin.locator('.alert.success').waitFor();
-    await rui.reload();
-    await rui.getByText(/As soon as your brand is approved/).waitFor({ state: 'detached' });
-    await go(rui, '/');
-    await rui.getByRole('heading', { name: /^Welcome, / }).waitFor();
-    await shot(rui, 'setup-19-welcome');
-    await rui.getByRole('button', { name: 'Let’s begin' }).click();
-    await rui.getByRole('heading', { name: 'Casa Verde' }).waitFor();
-    expect((await rui.getByText('We’re looking at your brand').count()) === 0, 'the note is gone');
 }

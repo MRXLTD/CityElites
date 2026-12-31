@@ -1185,12 +1185,6 @@
             "Mail/ConfirmEmailMail.php"
         ]
     },
-    "Enter this code to open your brand account.": {
-        "names": [],
-        "files": [
-            "Mail/JoinCodeMail.php"
-        ]
-    },
     "Enter this code to send us your request.": {
         "names": [],
         "files": [
@@ -4297,12 +4291,6 @@
         ],
         "files": [
             "Domain/Team/TeamException.php"
-        ]
-    },
-    "This brand is waiting for an answer. Approve or decline it first.": {
-        "names": [],
-        "files": [
-            "Domain/Membership/MembershipException.php"
         ]
     },
     "This card cannot be used: {1}.": {

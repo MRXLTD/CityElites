@@ -481,9 +481,9 @@ spec is not in the repo: ask the user.
   Forgot password = code or link, new password, signed in at once
   (`ResetCodes`). API login with `device_name` gives a bearer token; the web
   uses the Sanctum cookie (`GET /session`).
-- **Joining (U 2026-12-30, `Signup`)**: `/access`, then one form each for creators and brands with country (`JOIN_COUNTRIES`: LV, EE, LT, FI) and city; an
-  emailed code confirms the address and opens the account, **under review** until an admin decides. A creator gives two accounts at least. Declined: a kind page with
-  the date from which they may ask again (`ASK_AGAIN_MONTHS`, 3) and one reminder then. Approval emails the card with **Activate your card**: the number
+- **Joining (U 2026-12-30, `Signup`), the same for creators and brands (U 2026-12-31)**: `/access`, then one form each, of one shape, with the least our team needs: country (`JOIN_COUNTRIES`: LV, EE, LT, FI) and city; an
+  emailed code confirms the address and opens the account, **under review** until an admin decides. A creator gives two social media profiles at least, a brand one (`min_platforms_brand`). Declined: a kind page with
+  the date from which they may ask again (`ASK_AGAIN_MONTHS`, 3) and one reminder then; asking again is the same form, filled in (`AskAgainForm`, iOS `AskAgainSheet`). After the approval: the welcome, then the first setup. A creator's approval emails the card with **Activate your card**: the number
   alone signs in once, within 30 days, sent off by its last digit (U 2026-12-31). Fortify `/register` is off. Nobody learns from an answer who is a member; emails match whatever their capitals
   (`User::findByEmail()`).
 - **Only approved members use the app** (`account_status` 2, alias `approved`).
@@ -503,9 +503,9 @@ spec is not in the repo: ask the user.
   to 0.17.0 is in the git history (`AccountProof`); its columns (`proven_at`, `proof_*`) are
   still in the table, unused: empty them before anything new reads them. Parked: signing in with
   each platform; `/connect/…` is kept free for it.
-- **New brands wait for an admin (U)**: `/me` says `brand_waiting`; they look around, the
-  builder's Publish is off, nobody else sees their profile. Approve or decline (with a
-  reason, by email) in `/admin/membership`.
+- **New brands wait for an admin (U) under review, as creators do (U 2026-12-31; looking around meanwhile is gone)**: `account_status` 1
+  and a request until somebody approves or declines (with a reason, by email) in `/admin/membership`; `approved_at` starts the free months. A second
+  brand of the same person sets itself up first (`askForBrand`), then waits the same way.
 - **Suspended (U 2026-12-25)**: a member stays logged in, and can log in with a
   code, a password or a new one, but only to one page: "Card deactivated"
   (brands "Membership deactivated"; "suspended" is the admin's word alone), Log
@@ -513,10 +513,10 @@ spec is not in the repo: ask the user.
   email). `EnsureNotSuspended` (alias `active`) refuses the rest with
   `account_suspended`; admins, and iPhone builds before 0.14.0 (`AppVersion`,
   header `X-App-Version`), are logged out and refused.
-- What stands between the login and the app (suspended, waiting for approval, a
-  declined brand, the welcome, the first setup, welcome back) is chosen in one place: web
+- What stands between the login and the app (suspended, under review,
+  declined, the welcome, the first setup, welcome back) is chosen in one place: web
   `RequireAuth`, iOS `Me.door`. Pages that wait for our team ask again every 10 seconds (`useAskAgain`, iOS `AsksAgain`). **Whoever is approved is
-  welcomed once (U 2026-12-30)**: `users.greet_at`, `welcome` in `/me`, `POST /me/welcomed`; a brand on its Home, never in the middle of something.
+  welcomed once (U 2026-12-30)**: `users.greet_at`, `welcome` in `/me`, `POST /me/welcomed`; one that has set itself up before, on its Home, never in the middle of something.
 - **Report and Block (`Domain/Trust`, U)**: a round "…" on somebody's profile and in a
   chat, a small link on an invitation; guests can report a profile. Reports are decided
   in Admin → Reports (dismiss, warn, remove the content, suspend): the reporter hears

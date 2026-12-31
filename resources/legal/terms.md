@@ -19,8 +19,7 @@ You can reach us at {support}. That address is also our single point of contact 
 ## 3. Becoming a member
 
 - You have to be 18 or older.
-- Creators apply. We look at every application and may say no.
-- Brands register, and we look at them before they can publish or invite. We may say no here too.
+- Creators and brands apply. We look at every application and may say no.
 - What you tell us about yourself has to be true and kept up to date. Social accounts you add must be your own, and we ask you to show that.
 - One person, one membership. Your card and your account are yours alone and can’t be passed on or sold.
 - Keep your way of logging in to yourself. If you think someone else has used your account, tell us at once.

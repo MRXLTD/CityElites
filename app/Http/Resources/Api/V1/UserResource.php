@@ -74,8 +74,6 @@ class UserResource extends JsonResource
              * @var list<string>
              */
             'setup_told' => array_values(array_intersect(['name', 'city', 'contact_name'], Setup::told($me))),
-            /** A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
-            'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
             /** Somebody we couldn't take: the app shows only this reason, with Get support and Log out. */
             'declined' => $refused === null ? null : (string) ($brand->decline_reason ?? $refused->decision_reason),
             /** From when they may ask again; null when they may now (POST /me/request), or when nobody declined them. */

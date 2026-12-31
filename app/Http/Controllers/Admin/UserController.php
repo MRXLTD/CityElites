@@ -214,7 +214,7 @@ class UserController extends Controller
         if ($brand = $user->brandProfile) {
             if ($brand->declined_at) {
                 $missing[] = 'Declined '.$brand->declined_at->diffForHumans().($brand->decline_reason ? ': '.$brand->decline_reason : '.');
-            } elseif (! $brand->isApproved() && ! $open) {
+            } elseif (! $brand->isApproved()) {
                 $missing[] = 'This brand waits for your approval (Requests).';
             }
         }
@@ -265,7 +265,7 @@ class UserController extends Controller
         if ($asked && in_array($asked->status, ['pending', 'waitlisted'], true)) {
             $membership->approve($asked, $admin);
 
-            return back()->with('admin_success', 'Approved. The welcome with the card number was emailed.');
+            return back()->with('admin_success', 'Approved. The welcome'.($asked->isCreator() ? ' with the card number' : '').' was emailed.');
         }
 
         // Not fillable on purpose (see User); this is the one admin action that sets it.

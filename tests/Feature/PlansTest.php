@@ -105,7 +105,7 @@ class PlansTest extends TestCase
 
     public function test_a_new_brand_gets_three_months_from_the_day_it_is_let_in(): void
     {
-        $user = app(MembershipService::class)->registerBrand('new@example.test', 'Rui', 'Casa Verde');
+        $user = app(MembershipService::class)->submitBrand(['email' => 'new@example.test', 'name' => 'Rui', 'business_name' => 'Casa Verde']);
         $this->assertSame('free', Plans::of($user->brandProfile)->source);
 
         $user->brandProfile->forceFill(['approved_at' => now()])->save();
@@ -594,7 +594,7 @@ class PlansTest extends TestCase
         $this->getJson("/api/v1/plans?from={$code}")->assertJsonPath('referral.name', 'Harbour Kitchen')->assertJsonPath('referral.months', 1);
         $this->getJson('/api/v1/plans?from=BZZZZ')->assertJsonPath('referral', null);
 
-        $new = app(MembershipService::class)->registerBrand('rui@example.test', 'Rui', 'Casa Verde', $this->brand)->brandProfile;
+        $new = app(MembershipService::class)->submitBrand(['email' => 'rui@example.test', 'name' => 'Rui', 'business_name' => 'Casa Verde'], null, $this->brand)->brandProfile;
         $new->forceFill(['approved_at' => now()])->save();
         [$ours, $theirs] = [Plans::of($this->brand)->until, Plans::of($new)->until];
 
@@ -620,7 +620,7 @@ class PlansTest extends TestCase
     public function test_the_link_is_remembered_while_the_address_is_confirmed(): void
     {
         $sent = null;
-        $this->postJson('/api/v1/join/brand', ['city_id' => \App\Models\Location::forceCreate(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'population' => 1, 'latitude' => 57, 'longitude' => 24, 'provider' => 'test', 'external_id' => 'riga'])->id, 'business_name' => 'Casa Verde', 'name' => 'Rui', 'email' => 'rui@example.test', 'from' => strtolower($this->brand->user->code)])->assertStatus(202);
+        $this->postJson('/api/v1/join/brand', ['city_id' => \App\Models\Location::forceCreate(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'population' => 1, 'latitude' => 57, 'longitude' => 24, 'provider' => 'test', 'external_id' => 'riga'])->id, 'business_name' => 'Casa Verde', 'name' => 'Rui', 'email' => 'rui@example.test', 'socials' => [['platform' => 'instagram', 'username' => 'casaverde']], 'from' => strtolower($this->brand->user->code)])->assertStatus(202);
         Mail::assertSent(JoinCodeMail::class, function ($m) use (&$sent) {
             $sent = $m->code;
 

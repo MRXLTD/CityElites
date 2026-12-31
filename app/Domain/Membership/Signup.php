@@ -46,7 +46,7 @@ class Signup
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         Cache::put($this->key($email), ['type' => $type, 'data' => $data, 'ip' => $ip, 'code' => $this->hash($code), 'attempts' => 0], now()->addMinutes(self::MINUTES));
 
-        Mail::to($email)->send(new JoinCodeMail($email, $code, $type));
+        Mail::to($email)->send(new JoinCodeMail($email, $code));
     }
 
     /** The new (or existing) account, if the code is right; null otherwise. */
@@ -72,7 +72,7 @@ class Signup
         $data = $pending['data'];
         try {
             return $pending['type'] === 'brand'
-                ? $this->membership->registerBrand($email, trim($data['name']), trim($data['business_name']), Referrals::brandOf($data['from'] ?? null), (int) $data['city_id'])
+                ? $this->membership->submitBrand(['email' => $email] + $data, $pending['ip'], Referrals::brandOf($data['from'] ?? null))
                 : $this->membership->submit(['email' => $email] + $data, $pending['ip']);
         } catch (MembershipException) {
             return null;

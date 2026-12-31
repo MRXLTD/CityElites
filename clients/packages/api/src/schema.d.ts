@@ -1912,9 +1912,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Register a brand
-         * @description As Request membership, for a brand: the code opens its account, and the
-         *     first setup follows.
+         * Request brand access
+         * @description As Request membership, for a brand.
          */
         post: operations["v1.join.brand"];
         delete?: never;
@@ -1953,15 +1952,16 @@ export interface paths {
         };
         /**
          * What I asked with
-         * @description A creator's last request, to look over before they ask again.
+         * @description Their last request, to look over before they ask again. What only a creator
+         *     says (birthday, languages, niches) is empty for a brand.
          */
         get: operations["v1.me.request.show"];
         put?: never;
         /**
          * Ask again
-         * @description Once `ask_again_at` has passed. A creator sends the form once more (the
-         *     fields of Request membership, without the email); a brand sends nothing
-         *     and goes through its first setup again.
+         * @description Once `ask_again_at` has passed: the form once more, without the email (the
+         *     fields of Request membership, or of Request brand access). A brand that
+         *     sends nothing asks with what it said the last time.
          */
         post: operations["v1.me.request.store"];
         delete?: never;
@@ -4232,8 +4232,6 @@ export interface components {
             setup_steps: string[];
             /** @description What the first setup doesn't ask again, as they said it when they asked to join: `name`, `city`, `contact_name`. */
             setup_told: string[];
-            /** @description A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
-            brand_waiting: boolean;
             /** @description Somebody we couldn't take: the app shows only this reason, with Get support and Log out. */
             declined: string | null;
             /** @description From when they may ask again; null when they may now (POST /me/request), or when nobody declined them. */
@@ -9102,6 +9100,7 @@ export interface operations {
                         max_niches: number;
                         platforms: string[];
                         min_platforms: number;
+                        min_platforms_brand: number;
                     };
                 };
             };
@@ -9196,12 +9195,18 @@ export interface operations {
             content: {
                 "application/json": {
                     business_name: string;
-                    /** @description The person registering. */
+                    /** @description The person asking. */
                     name: string;
                     /** Format: email */
                     email: string;
                     /** @description From GET /join/cities, in one of the countries of GET /join/options. */
                     city_id: number;
+                    /** @description The brand's own; at least `min_platforms_brand` of GET /join/options. */
+                    socials: {
+                        /** @enum {string} */
+                        platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
+                        username: string;
+                    }[];
                     /** @description The code of the brand whose link they came with (`/join/brand?from=…`); an unknown one is ignored. */
                     from?: string | null;
                 };
@@ -9291,6 +9296,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         name: string;
+                        business_name: string | null;
                         born_on: string | null;
                         city: {
                             id: number;

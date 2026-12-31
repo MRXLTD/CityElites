@@ -10,6 +10,8 @@ return [
     'ask_again_months' => max(0, (int) env('ASK_AGAIN_MONTHS', 3)),
     // The fewest social media profiles a creator applies with.
     'min_platforms' => 2,
+    // And a brand: where we can see what it does.
+    'min_platforms_brand' => 1,
 
     // Short reasons the reviewer can pick; sent to the applicant.
     'decline_reasons' => [

@@ -398,9 +398,7 @@ struct InviteSheet: View {
                 VStack(alignment: .leading, spacing: 26) {
                     if let invitations {
                         if invitations.isEmpty {
-                            EmptyList(systemImage: "envelope.open", title: tr("No live invitations"), message: session.me?.brandWaiting == true
-                                ? tr("We’re still looking at your brand. You can publish and invite once it’s approved.")
-                                : tr("Publish an invitation with an open date first."))
+                            EmptyList(systemImage: "envelope.open", title: tr("No live invitations"), message: tr("Publish an invitation with an open date first."))
                         } else {
                             form(invitations)
                         }

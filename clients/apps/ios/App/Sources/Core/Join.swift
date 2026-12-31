@@ -1,8 +1,8 @@
 import DesignSystem
 import Foundation
 
-/// Asking to join (user decision 2026-12-30): one form for creators and one for brands, an emailed
-/// code confirms the address and opens the account, under review until our team has answered.
+/// Asking to join (user decisions 2026-12-30 and 31): a short form, much the same for creators and
+/// brands, an emailed code confirms the address and opens the account, under review until our team has answered.
 struct JoinOptions: Decodable, Sendable {
     struct Country: Decodable, Sendable, Identifiable {
         let code: String
@@ -22,6 +22,7 @@ struct JoinOptions: Decodable, Sendable {
     let maxNiches: Int
     let platforms: [String]
     let minPlatforms: Int
+    let minPlatformsBrand: Int
 }
 
 struct JoinSocial: Codable, Sendable {
@@ -40,11 +41,13 @@ struct CreatorRequest: Encodable, Sendable {
     let languages: [String]
 }
 
+/// What a brand tells us; `email` only the first time.
 struct BrandRequest: Encodable, Sendable {
     let businessName: String
     let name: String
-    let email: String
+    var email: String?
     let cityId: Int
+    let socials: [JoinSocial]
 }
 
 /// `GET /me/request`: what they said the last time.
@@ -56,6 +59,7 @@ struct LastRequest: Decodable, Sendable {
     }
 
     let name: String
+    let businessName: String?
     let bornOn: String?
     let city: City?
     let socials: [JoinSocial]
@@ -77,7 +81,7 @@ enum JoinAPI {
     static func ask(_ form: CreatorRequest, _ s: Session) async throws { _ = try await server(s).post("join", form, as: Empty.self) }
     static func ask(_ form: BrandRequest, _ s: Session) async throws { _ = try await server(s).post("join/brand", form, as: Empty.self) }
     static func last(_ s: Session) async throws -> LastRequest { try await server(s).get("me/request") }
-    static func askAgain(_ form: CreatorRequest, _ s: Session) async throws -> Me { try await server(s).post("me/request", form) }
+    static func askAgain(_ form: some Encodable & Sendable, _ s: Session) async throws -> Me { try await server(s).post("me/request", form) }
 
     private static func server(_ s: Session) throws -> APIClient {
         guard let api = s.api else { throw APIError(status: 0, code: "preview", message: tr("This build has no server.")) }

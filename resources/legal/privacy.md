@@ -10,7 +10,7 @@ Our representative in the European Union will be named here before {app} opens t
 
 ## 2. What we use, and why
 
-**When you apply or register.** Creators give us their name, email, city, date of birth, languages, social media profiles and niches, and can add a picture of their audience statistics. Brands give us the name of the business, a contact person, an email, a phone number and their addresses. We need this to decide about your membership and to run it. We also keep the internet address the application came from, to stop abuse.
+**When you apply.** Creators give us their name, email, city, date of birth, languages, social media profiles and niches, and can add a picture of their audience statistics. Brands give us the name of the business, a contact person, an email, the city and social media profiles, and once we have approved them a phone number and their addresses. We need this to decide about your membership and to run it. We also keep the internet address the application came from, to stop abuse.
 
 **Your profile.** Your photos, your name and the one you’re known by, your city, languages, niches and social media profiles, or a brand’s name, photos, locations, niches and social media profiles, and what you choose to write about yourself: an intro line, answers, good-to-know facts and links. Anybody who opens your profile sees this. We also keep the whole picture behind each photo, for you alone, so that you can frame it again; it goes when the photo goes.
 

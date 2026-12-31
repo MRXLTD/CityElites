@@ -114,7 +114,7 @@ export function ProfileScreen({
             <>
               {/* Nobody else sees a brand's page before it is approved. */}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
-              {me.data?.brand_waiting ? null : <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />}
+              <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />
             </>
           ) : !p.is_me ? (
             <>
@@ -186,7 +186,6 @@ export function ProfileScreen({
 
 /** The original "Offer" sheet: a brand picks one of its live invitations (and a date) for this creator. */
 function InviteSheet({ open, onOpenChange, username, name, onInvited }: { onInvited?: (code: string) => void; open: boolean; onOpenChange: (o: boolean) => void; username: string; name: string }) {
-  const me = useMe();
   const list = useHouseInvitations('live');
   const [offer, setOffer] = useState<number | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
@@ -222,7 +221,7 @@ function InviteSheet({ open, onOpenChange, username, name, onInvited }: { onInvi
     >
       <div className="flex flex-col gap-5">
         {isPlanLimit(invite.error) ? <Problem error={invite.error} /> : null}
-        {list.isSuccess && items.length === 0 ? <Banner tone="warning">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
+        {list.isSuccess && items.length === 0 ? <Banner tone="warning">{t('profile.noInvitations')}</Banner> : null}
         <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
           <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>
           {items.length ? <p className="px-1 text-sm text-fg-muted">{t('profile.inviteAnyone', { name })}</p> : null}

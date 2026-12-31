@@ -58,7 +58,7 @@ class MembershipRequestController extends Controller
     {
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:2000']]);
 
-        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), $membershipRequest->user_id && ! $membershipRequest->isCreator() ? 'Approved. The brand can publish and invite now, and was told.' : 'Approved. The account is open and a welcome'.($membershipRequest->isCreator() ? ' with the card number' : '').' was emailed to '.$membershipRequest->email.'.');
+        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), 'Approved. The account is open and a welcome'.($membershipRequest->isCreator() ? ' with the card number' : '').' was emailed to '.$membershipRequest->email.'.');
     }
 
     public function waitlist(Request $request, MembershipRequest $membershipRequest): RedirectResponse
@@ -95,11 +95,7 @@ class MembershipRequestController extends Controller
 
     public function destroy(MembershipRequest $membershipRequest): RedirectResponse
     {
-        try {
-            $this->membership->delete($membershipRequest);
-        } catch (MembershipException $e) {
-            return back()->with('admin_error', $e->getMessage());
-        }
+        $this->membership->delete($membershipRequest);
 
         return redirect()->route('admin.membership.index')->with('admin_success', 'Request deleted.');
     }

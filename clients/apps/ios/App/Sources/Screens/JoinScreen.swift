@@ -62,16 +62,6 @@ struct JoinScreen: View {
     @State private var code = ""
     @State private var shakes = 0
 
-    private struct BrandDraft {
-        var business = ""
-        var name = ""
-        var email = ""
-        var country = ""
-        var city: AccountData.City?
-
-        var isReady: Bool { trim(business).count > 1 && trim(name).count > 1 && email.contains("@") && city != nil }
-    }
-
     var body: some View {
         AuthPage(title: isBrand ? tr("Request brand access") : tr("Request membership"), subtitle: subtitle) {
             VStack(alignment: .leading, spacing: 28) {
@@ -97,14 +87,14 @@ struct JoinScreen: View {
     private var subtitle: String {
         if sentTo != nil { return "" }
         return isBrand
-            ? tr("Tell us about your business. We look at every brand before its first invitation goes out.")
+            ? tr("{app} is a private club. Tell us where to find your brand and we will review your request by hand.")
             : tr("{app} is a private club. Tell us where you create and we will review your request by hand.")
     }
 
     @ViewBuilder
     private func creatorForm(_ options: JoinOptions) -> some View {
         CreatorFields(options: options, draft: $creator, asksEmail: true)
-        foot(tr("Send request"), ready: creator.isReady(options)) {
+        foot(ready: creator.isReady(options)) {
             try await JoinAPI.ask(creator.request(email: creator.email), session)
             sentTo = trim(creator.email)
         }
@@ -112,26 +102,20 @@ struct JoinScreen: View {
 
     @ViewBuilder
     private func brandForm(_ options: JoinOptions) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            JoinText(tr("Your name"), $brand.name, content: .name)
-            JoinText(tr("Business name"), $brand.business, content: .organizationName)
-            JoinText(tr("Email"), $brand.email, content: .emailAddress)
-            CountryAndCity(countries: options.countries, country: $brand.country, city: $brand.city)
-        }
-        foot(tr("Submit request"), ready: brand.isReady) {
-            guard let city = brand.city else { return }
-            try await JoinAPI.ask(BrandRequest(businessName: trim(brand.business), name: trim(brand.name), email: trim(brand.email), cityId: city.id), session)
+        BrandFields(options: options, draft: $brand, asksEmail: true)
+        foot(ready: brand.isReady(options)) {
+            try await JoinAPI.ask(brand.request(email: brand.email), session)
             sentTo = trim(brand.email)
         }
     }
 
     @ViewBuilder
-    private func foot(_ title: String, ready: Bool, _ send: @escaping @MainActor () async throws -> Void) -> some View {
+    private func foot(ready: Bool, _ send: @escaping @MainActor () async throws -> Void) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if let failure { FormMessage(failure) }
             PrivacyNote()
             Button { Task { await run(send) } } label: {
-                if working { ProgressView().tint(theme.actionFg) } else { Text(title) }
+                if working { ProgressView().tint(theme.actionFg) } else { Text(tr("Submit request")) }
             }
             .buttonStyle(.primary)
             .disabled(working || !ready)
@@ -166,8 +150,8 @@ struct JoinScreen: View {
     private func again() async throws {
         code = ""
         session.loginError = nil
-        if isBrand, let city = brand.city {
-            try await JoinAPI.ask(BrandRequest(businessName: trim(brand.business), name: trim(brand.name), email: trim(brand.email), cityId: city.id), session)
+        if isBrand {
+            try await JoinAPI.ask(brand.request(email: brand.email), session)
         } else {
             try await JoinAPI.ask(creator.request(email: creator.email), session)
         }
@@ -181,13 +165,15 @@ struct JoinScreen: View {
     }
 }
 
-/// A creator we could not take asks again, with what they said the last time filled in.
+/// Somebody we could not take asks again, with what they said the last time filled in.
 struct AskAgainSheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @Environment(Session.self) private var session
+    let isBrand: Bool
     @State private var options: JoinOptions?
     @State private var draft = CreatorDraft()
+    @State private var brand = BrandDraft()
     @State private var working = false
     @State private var failure: String?
 
@@ -197,13 +183,17 @@ struct AskAgainSheet: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(tr("This is what you told us the last time. Change whatever is different now.")).foregroundStyle(theme.fgMuted)
                     if let options {
-                        part { CreatorFields(options: options, draft: $draft, asksEmail: false) }
+                        if isBrand {
+                            part { BrandFields(options: options, draft: $brand, asksEmail: false) }
+                        } else {
+                            part { CreatorFields(options: options, draft: $draft, asksEmail: false) }
+                        }
                         if let failure { FormMessage(failure) }
                         Button { Task { await send() } } label: {
-                            if working { ProgressView().tint(theme.actionFg) } else { Text(tr("Send request")) }
+                            if working { ProgressView().tint(theme.actionFg) } else { Text(tr("Submit request")) }
                         }
                         .buttonStyle(.primary)
-                        .disabled(working || !draft.isReady(options, email: false))
+                        .disabled(working || !(isBrand ? brand.isReady(options, email: false) : draft.isReady(options, email: false)))
                     } else if let failure {
                         FormMessage(failure)
                     } else {
@@ -226,7 +216,8 @@ struct AskAgainSheet: View {
         guard options == nil else { return }
         do {
             let known = try await JoinAPI.options(session)
-            draft = CreatorDraft(try await JoinAPI.last(session), known)
+            let last = try await JoinAPI.last(session)
+            if isBrand { brand = BrandDraft(last, known) } else { draft = CreatorDraft(last, known) }
             options = known
         } catch {
             session.handle(error)
@@ -239,7 +230,12 @@ struct AskAgainSheet: View {
         failure = nil
         defer { working = false }
         do {
-            let me = try await JoinAPI.askAgain(draft.request(email: nil), session)
+            let me: Me
+            if isBrand {
+                me = try await JoinAPI.askAgain(brand.request(email: nil), session)
+            } else {
+                me = try await JoinAPI.askAgain(draft.request(email: nil), session)
+            }
             dismiss()
             session.update(me)
         } catch {
@@ -250,6 +246,56 @@ struct AskAgainSheet: View {
 }
 
 private func trim(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+/// A handle for each platform that has one.
+private func socials(_ handles: [String: String]) -> [JoinSocial] {
+    Platform.all.compactMap { key in
+        let handle = trim(handles[key] ?? "")
+        return handle.isEmpty ? nil : JoinSocial(platform: key, username: handle)
+    }
+}
+
+extension LastRequest {
+    /// Their city, if it is still in one of the countries of the form.
+    fileprivate func place(_ options: JoinOptions) -> (country: String, city: AccountData.City)? {
+        guard let city, let code = city.countryCode, options.countries.contains(where: { $0.code == code }) else { return nil }
+        return (code, AccountData.City(id: city.id, name: city.name, country: nil))
+    }
+
+    fileprivate var handles: [String: String] {
+        Dictionary(socials.map { ($0.platform, $0.username) }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
+struct BrandDraft {
+    var name = ""
+    var business = ""
+    var email = ""
+    var country = ""
+    var city: AccountData.City?
+    var handles: [String: String] = [:]
+
+    init() {}
+
+    init(_ last: LastRequest, _ options: JoinOptions) {
+        name = last.name
+        business = last.businessName ?? ""
+        if let place = last.place(options) {
+            country = place.country
+            city = place.city
+        }
+        handles = last.handles
+    }
+
+    func isReady(_ options: JoinOptions, email asksEmail: Bool = true) -> Bool {
+        guard trim(name).count > 1, trim(business).count > 1, city != nil else { return false }
+        return socials(handles).count >= options.minPlatformsBrand && (!asksEmail || email.contains("@"))
+    }
+
+    func request(email: String?) -> BrandRequest {
+        BrandRequest(businessName: trim(business), name: trim(name), email: email.map(trim), cityId: city?.id ?? 0, socials: socials(handles))
+    }
+}
 
 struct CreatorDraft {
     var name = ""
@@ -267,30 +313,23 @@ struct CreatorDraft {
     init(_ last: LastRequest, _ options: JoinOptions) {
         name = last.name
         born = last.bornOn.flatMap { BirthdayField.format.date(from: $0) }
-        if let city = last.city, let code = city.countryCode, options.countries.contains(where: { $0.code == code }) {
-            country = code
-            self.city = AccountData.City(id: city.id, name: city.name, country: nil)
+        if let place = last.place(options) {
+            country = place.country
+            city = place.city
         }
-        handles = Dictionary(last.socials.map { ($0.platform, $0.username) }, uniquingKeysWith: { first, _ in first })
+        handles = last.handles
         languages = last.languages
         niches = last.nicheIds
     }
 
-    private var socials: [JoinSocial] {
-        Platform.all.compactMap { key in
-            let handle = trim(handles[key] ?? "")
-            return handle.isEmpty ? nil : JoinSocial(platform: key, username: handle)
-        }
-    }
-
     func isReady(_ options: JoinOptions, email asksEmail: Bool = true) -> Bool {
         guard trim(name).count > 1, city != nil, born != nil, !languages.isEmpty, !niches.isEmpty else { return false }
-        return socials.count >= options.minPlatforms && (!asksEmail || email.contains("@"))
+        return socials(handles).count >= options.minPlatforms && (!asksEmail || email.contains("@"))
     }
 
     func request(email: String?) -> CreatorRequest {
         CreatorRequest(name: trim(name), email: email.map(trim), cityId: city?.id ?? 0, bornOn: born.map { BirthdayField.format.string(from: $0) } ?? "",
-                       socials: socials, nicheIds: niches, languages: languages)
+                       socials: socials(handles), nicheIds: niches, languages: languages)
     }
 }
 
@@ -321,17 +360,7 @@ private struct CreatorFields: View {
     }
 
     private var accounts: some View {
-        FormGroup(tr("Social media profiles"), hint: tr("At least \(options.minPlatforms). We count your followers ourselves.")) {
-            VStack(spacing: 0) {
-                ForEach(options.platforms, id: \.self) { key in
-                    if key != options.platforms.first { Divider().overlay(theme.border) }
-                    SocialField(platform: key, handle: Binding(get: { draft.handles[key] ?? "" }, set: { draft.handles[key] = $0 }))
-                        .frame(minHeight: 52)
-                        .padding(.horizontal, 16)
-                }
-            }
-            .background(theme.surface, in: TokenShape(theme.radius.lg))
-        }
+        ProfilesField(options.platforms, hint: tr("At least \(options.minPlatforms). We count your followers ourselves."), handles: $draft.handles)
     }
 
     private var matters: some View {
@@ -342,6 +371,62 @@ private struct CreatorFields: View {
             FormGroup(tr("Niches"), hint: tr("Up to \(options.maxNiches). The first you pick is your main one. Invitations are matched on them.")) {
                 NichePicker(niches: options.niches.map { .init(id: $0.id, name: $0.name) }, max: options.maxNiches, chosen: $draft.niches)
             }
+        }
+    }
+}
+
+/// What we ask a brand: who asks, for which business, and where we can see it. Everything else
+/// belongs to the first setup.
+private struct BrandFields: View {
+    let options: JoinOptions
+    @Binding var draft: BrandDraft
+    let asksEmail: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            part { about }
+            part { accounts }
+        }
+    }
+
+    private var about: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            JoinText(tr("Your name"), $draft.name, content: .name)
+            JoinText(tr("Business name"), $draft.business, content: .organizationName)
+            if asksEmail { JoinText(tr("Email"), $draft.email, content: .emailAddress) }
+            CountryAndCity(countries: options.countries, country: $draft.country, city: $draft.city)
+        }
+    }
+
+    private var accounts: some View {
+        ProfilesField(options.platforms, hint: tr("At least \(options.minPlatformsBrand). Where we can see your brand. They appear on your profile, too."), handles: $draft.handles)
+    }
+}
+
+/// Where somebody can be seen, a field for every platform.
+private struct ProfilesField: View {
+    @Environment(\.theme) private var theme
+    let platforms: [String]
+    let hint: String
+    @Binding var handles: [String: String]
+
+    init(_ platforms: [String], hint: String, handles: Binding<[String: String]>) {
+        self.platforms = platforms
+        self.hint = hint
+        _handles = handles
+    }
+
+    var body: some View {
+        FormGroup(tr("Social media profiles"), hint: hint) {
+            VStack(spacing: 0) {
+                ForEach(platforms, id: \.self) { key in
+                    if key != platforms.first { Divider().overlay(theme.border) }
+                    SocialField(platform: key, handle: Binding(get: { handles[key] ?? "" }, set: { handles[key] = $0 }))
+                        .frame(minHeight: 52)
+                        .padding(.horizontal, 16)
+                }
+            }
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
         }
     }
 }

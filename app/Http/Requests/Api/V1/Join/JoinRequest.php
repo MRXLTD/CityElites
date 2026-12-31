@@ -17,12 +17,24 @@ class JoinRequest extends FormRequest
     }
 
     /**
-     * A creator's request: the least we need to check them. Brands register
-     * themselves (POST /join/brand).
+     * A creator's request: the least we need to check them. A brand's is POST /join/brand.
      */
     public function rules(): array
     {
         return ['email' => ['required', 'email', 'max:255']] + self::creator();
+    }
+
+    /** What a brand looks over when it asks again (the first time: JoinController::brand()). @return array<string, mixed> */
+    public static function brand(): array
+    {
+        return [
+            'business_name' => ['required', 'string', 'min:2', 'max:255'],
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'city_id' => Countries::cityRules(),
+            'socials' => ['required', 'array', 'min:'.config('membership.min_platforms_brand'), 'max:5'],
+            'socials.*.platform' => ['required', 'distinct', Rule::in(AccountController::PLATFORMS)],
+            'socials.*.username' => ['required', 'string', 'max:60'],
+        ];
     }
 
     /** What we ask a creator, the first time and when they ask again. @return array<string, mixed> */
