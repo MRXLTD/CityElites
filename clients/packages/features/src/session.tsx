@@ -65,6 +65,14 @@ export function useLogin() {
 }
 
 /** Emails a 6-digit code and a one-time sign-in link (always 202). */
+/** The login's first step: whoever has no password is sent the code at once. */
+export function useStartLogin() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (body: { email: string }) => unwrap(await api.POST('/auth/start', { body })),
+  });
+}
+
 export function useSendLoginCode() {
   const api = useApi();
   return useMutation({

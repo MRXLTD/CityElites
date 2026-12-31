@@ -92,6 +92,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('login-code-m:'.$request->ip()),
             Limit::perHour(30)->by('login-code-h:'.$request->ip()),
         ]);
+        // The login's first step. It says whether somebody without a password belongs to an address, so few tries.
+        RateLimiter::for('login-start', fn (Request $request) => [
+            Limit::perMinute(10)->by('login-start-m:'.$request->ip()),
+            Limit::perHour(60)->by('login-start-h:'.$request->ip()),
+        ]);
         RateLimiter::for('join', fn (Request $request) => Limit::perHour(10)->by('join:'.$request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by('contact:'.$request->ip()));
         RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(40)->by('geocode:'.($request->user()?->id ?? $request->ip())));

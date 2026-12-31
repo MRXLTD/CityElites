@@ -8,16 +8,21 @@ class JourneyTestCase: XCTestCase {
     private var failures = 0
 
     /// Logs in with the emailed code, read from the test server's mail log.
-    func logIn(as address: String, until arrived: XCUIElement) throws {
+    func logIn(as address: String, hasPassword: Bool = true, until arrived: XCUIElement) throws {
         let email = app.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
         shot("01-login")
         email.tap()
         email.typeText(address)
         // The form slides up with the keyboard: a slow Mac can miss the button once.
-        tap(button("Continue"), until: button("Log in with password"), "The next step offers the password too")
-        button("Receive a code").tap()
+        if hasPassword {
+            tap(button("Continue"), until: button("Log in with password"), "The next step offers the password too")
+            button("Receive a code").tap()
+        } else {
+            tap(button("Continue"), until: title("Check your email"), "Without a password the code comes at once")
+        }
         XCTAssertTrue(title("Check your email").waitForExistence(timeout: 20), "The code step should show")
+        XCTAssertEqual(button("Log in with password").exists, hasPassword, "A password is offered only to whoever has one")
         shot("01b-login-code")
         let code = try XCTUnwrap(emailedCode(), "The test server should have emailed a code")
         app.textFields.firstMatch.typeText(code)

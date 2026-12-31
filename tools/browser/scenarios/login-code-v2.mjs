@@ -56,6 +56,20 @@ export default async function ({ as, shot, step, expect, allow }) {
     if (lastMail().code !== mailsBefore) throw new Error('choosing the password sent a code');
     await shot(other, 'code-5-password');
 
+    step('without a password the code comes at once, and no password is offered');
+    const fresh = await as('guest');
+    await fresh.goto('/login');
+    await fresh.getByLabel('Email').fill('new@sandbox.test');
+    const mails = lastMail().code;
+    await fresh.getByRole('button', { name: 'Continue' }).click();
+    await fresh.getByRole('heading', { name: 'Check your email' }).waitFor();
+    await sleep(500);
+    expect(lastMail().code !== mails, 'the code was sent without a choice');
+    expect((await fresh.getByRole('button', { name: 'Log in with password' }).count()) === 0, 'no password to log in with');
+    await shot(fresh, 'code-5b-no-password');
+    await fresh.getByLabel('Login code').pressSequentially(lastMail().code);
+    await fresh.getByRole('heading', { name: 'Create a password' }).waitFor();
+
     step('the emailed link signs in on the web');
     const asker = await as('guest');
     await asker.goto('/login');

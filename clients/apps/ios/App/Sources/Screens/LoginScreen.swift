@@ -26,6 +26,8 @@ struct LoginScreen: View {
     /// The password iOS fills in together with a saved login's email.
     @State private var savedPassword = ""
     @State private var showsPassword = false
+    /// Whether a password can be offered at all (user decision 2026-12-31).
+    @State private var hasPassword = true
     @State private var wait = 0
     @FocusState private var focus: Field?
 
@@ -138,7 +140,7 @@ struct LoginScreen: View {
     }
 
     /// After the email: a code or the password. No code is sent unless asked
-    /// for (user decision 2026-12-18).
+    /// for (user decision 2026-12-18), but to somebody without a password, who has no choice.
     private var chooseStep: some View {
         VStack(alignment: .leading, spacing: 28) {
             heading(tr("How would you like to log in?"), tr("Logging in as \(email)."))
@@ -179,8 +181,10 @@ struct LoginScreen: View {
                 .frame(maxWidth: .infinity)
             }
             VStack(spacing: 16) {
-                Button(tr("Log in with password")) { go(.password) }
-                    .buttonStyle(.secondary)
+                if hasPassword {
+                    Button(tr("Log in with password")) { go(.password) }
+                        .buttonStyle(.secondary)
+                }
                 Button(tr("Use a different email")) { go(.email) }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
@@ -271,12 +275,28 @@ struct LoginScreen: View {
     private func go(_ next: Step) {
         session.loginError = nil
         step = next
-        focus = next == .password ? .password : (next == .email ? .email : nil)
+        savedPassword = ""
+        focus = next == .password ? .password : nil
+        guard next == .email else { return }
+        email = ""
+        // Not before the form has slid in: iOS picks the fields a saved login goes into as the
+        // keyboard opens, and filled in nothing at all (user report 2026-12-31).
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            if step == .email, path.isEmpty, focus == nil { focus = .email }
+        }
     }
 
     private func chooseHow() {
-        guard validEmail else { return }
-        go(.choose)
+        guard validEmail, !session.isWorking else { return }
+        Task {
+            guard let start = await session.startLogin(email: email) else { return }
+            hasPassword = start.password
+            if start.password { return go(.choose) }
+            wait = start.resendAfter ?? 30
+            code = ""
+            go(.code)
+        }
     }
 
     private func sendCode() {

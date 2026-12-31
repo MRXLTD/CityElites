@@ -6914,6 +6914,91 @@
                 "security": []
             }
         },
+        "/auth/start": {
+            "post": {
+                "operationId": "v1.auth.start",
+                "description": "The email alone. Whoever has chosen a password picks between it and a code\n(`password` is true); whoever has none is sent the code at once (user decision\n2026-12-31), as by Email a login code. An address nobody has gets the same\nanswer as one with a password.",
+                "summary": "Begin to log in",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "app_scheme": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "password": {
+                                            "type": "boolean"
+                                        },
+                                        "resend_after": {
+                                            "type": "integer",
+                                            "const": 30
+                                        }
+                                    },
+                                    "required": [
+                                        "password",
+                                        "resend_after"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
         "/auth/login-code": {
             "post": {
                 "operationId": "v1.auth.login-code",

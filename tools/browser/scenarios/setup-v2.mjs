@@ -2,8 +2,10 @@
 // at a time and none to skip, then the app. A brand then looks around while our team looks
 // at it: publishing waits for the approval. Reseed after.
 //   bin/browse run setup-v2 --width mobile|desktop
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+const LOG = new URL('../../../storage/logs/laravel.log', import.meta.url);
 const picture = fileURLToPath(new URL('../../../public/gfx/images/site/face-4.webp', import.meta.url));
 const logo = fileURLToPath(new URL('../../../public/icon-512.png', import.meta.url));
 
@@ -14,8 +16,11 @@ export default async function ({ as, go, shot, step, expect, allow }) {
         await go(page, '/login');
         await page.getByLabel('Email').fill(email);
         await page.getByRole('button', { name: 'Continue' }).click();
-        await page.getByRole('button', { name: 'Log in with password' }).click();
-        await page.getByLabel('Password').fill('password');
+        // Nobody new has a password: the code comes at once (user decision 2026-12-31).
+        await page.getByRole('heading', { name: 'Check your email' }).waitFor();
+        await page.waitForTimeout(500);
+        const codes = [...readFileSync(LOG, 'utf8').matchAll(/Subject: (\d{6}) is your /g)];
+        await page.getByLabel('Login code').pressSequentially(codes.at(-1)[1]);
     };
     const at = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor();
     const next = (page, name = 'Continue') => page.getByRole('button', { name, exact: true }).click();

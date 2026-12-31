@@ -113,6 +113,14 @@ final class Session {
         }
     }
 
+    /// The email's step: whether they have a password to log in with. Whoever has none
+    /// is sent the code at once (user decision 2026-12-31). Nil when it failed.
+    func startLogin(email: String) async -> LoginStart? {
+        await attempt { api in
+            try await api.post("auth/start", LoginCodeRequest(email: Self.clean(email), appScheme: AppConfig.urlScheme))
+        }
+    }
+
     /// Emails a 6-digit code and a sign-in link that opens this app. Returns
     /// the seconds to wait before asking again, or nil when it failed.
     func requestCode(email: String) async -> Int? {

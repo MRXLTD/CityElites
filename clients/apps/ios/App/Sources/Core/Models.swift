@@ -106,8 +106,9 @@ struct Me: Codable, Sendable, Equatable {
     enum Door: Sendable { case suspended, pending, declined, welcome, setup, welcomeBack }
     var door: Door? {
         if suspended == true { return .suspended }
-        if !approved { return .pending }
+        // Before Under review: a creator we couldn't take was never approved.
         if declined != nil { return .declined }
+        if !approved { return .pending }
         if welcome == true { return .welcome }
         if setup?.isEmpty == false { return .setup }
         return welcomeBack == true ? .welcomeBack : nil
@@ -130,6 +131,12 @@ struct LoginRequest: Encodable, Sendable {
 struct LoginCodeRequest: Encodable, Sendable {
     let email: String
     let appScheme: String?
+}
+
+/// The login's first step: without a password the code is on its way already.
+struct LoginStart: Decodable, Sendable {
+    let password: Bool
+    let resendAfter: Int?
 }
 
 struct LoginCodeSent: Decodable, Sendable {

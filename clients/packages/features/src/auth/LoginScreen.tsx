@@ -10,7 +10,7 @@ import {
     type RefObject,
 } from "react";
 import { errorMessage } from "../errors";
-import { useLogin, useLoginWithCode, useSendLoginCode } from "../session";
+import { useLogin, useLoginWithCode, useSendLoginCode, useStartLogin } from "../session";
 
 type Step = "email" | "choose" | "code" | "password";
 
@@ -61,6 +61,9 @@ export function LoginScreen({
     const [saved, setSaved] = useState("");
     const [wait, setWait] = useState(0);
     const [wrong, setWrong] = useState(0);
+    /** Whether a password can be offered at all (user decision 2026-12-31). */
+    const [hasPassword, setHasPassword] = useState(true);
+    const start = useStartLogin();
     const send = useSendLoginCode();
     const verify = useLoginWithCode();
     const login = useLogin();
@@ -100,13 +103,27 @@ export function LoginScreen({
             },
         );
 
-    /** After the email comes the choice: a code or the password. No code is
-     *  sent unless asked for (user decision 2026-12-18). */
+    /** After the email comes the choice: a code or the password. No code is sent unless asked
+     *  for (user decision 2026-12-18), but to somebody without a password, who has no choice. */
     const submitEmail = (e: FormEvent) => {
         e.preventDefault();
         if (saved) return signInWithSaved();
         login.reset();
-        setStep("choose");
+        send.reset();
+        verify.reset();
+        start.mutate(
+            { email },
+            {
+                onSuccess: (data) => {
+                    setHasPassword(data.password);
+                    if (!data.password) {
+                        setWait(data.resend_after);
+                        setCode("");
+                    }
+                    setStep(data.password ? "choose" : "code");
+                },
+            },
+        );
     };
 
     /** Both fields as they stand now: the email may have been filled in a moment after the password. */
@@ -158,8 +175,8 @@ export function LoginScreen({
                         <AuthHeading title={t("auth.title")}>
                             {t("auth.subtitle")}
                         </AuthHeading>
-                        {send.error || login.error ? (
-                            <Banner>{errorMessage(send.error ?? login.error)}</Banner>
+                        {start.error || login.error ? (
+                            <Banner>{errorMessage(start.error ?? login.error)}</Banner>
                         ) : null}
                         <div className="relative flex flex-col">
                             <TextField
@@ -194,7 +211,7 @@ export function LoginScreen({
                                 }}
                             />
                         </div>
-                        <Button type="submit" size="lg" disabled={entering}>
+                        <Button type="submit" size="lg" disabled={entering || start.isPending}>
                             {entering ? t("auth.signingIn") : t("common.continue")}
                         </Button>
                         {/* Links, not buttons (user decision 2026-12-18): beside Forgot password. */}
@@ -297,14 +314,16 @@ export function LoginScreen({
                                 )}
                             </p>
                         </div>
-                        <Button
-                            variant="secondary"
-                            size="lg"
-                            arrow={false}
-                            onClick={() => setStep("password")}
-                        >
-                            {t("auth.withPassword")}
-                        </Button>
+                        {hasPassword ? (
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                arrow={false}
+                                onClick={() => setStep("password")}
+                            >
+                                {t("auth.withPassword")}
+                            </Button>
+                        ) : null}
                         <button
                             type="button"
                             className={`${link} self-center`}

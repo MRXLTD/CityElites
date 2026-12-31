@@ -54,6 +54,31 @@ class AuthController extends Controller
     }
 
     /**
+     * Begin to log in
+     *
+     * The email alone. Whoever has chosen a password picks between it and a code
+     * (`password` is true); whoever has none is sent the code at once (user decision
+     * 2026-12-31), as by Email a login code. An address nobody has gets the same
+     * answer as one with a password.
+     *
+     * @unauthenticated
+     */
+    public function start(Request $request, LoginCodes $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'app_scheme' => ['nullable', 'string', 'max:100'],
+        ]);
+        $user = User::findByEmail($data['email']);
+        $password = ! $user?->mayLogIn() || $user->hasPassword();
+        if (! $password) {
+            $codes->send($data['email'], $data['app_scheme'] ?? null);
+        }
+
+        return response()->json(['password' => $password, 'resend_after' => LoginCodes::RESEND_SECONDS]);
+    }
+
+    /**
      * Email a login code
      *
      * Emails a 6-digit code and a one-time sign-in link, both valid 10

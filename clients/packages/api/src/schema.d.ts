@@ -444,6 +444,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin to log in
+         * @description The email alone. Whoever has chosen a password picks between it and a code
+         *     (`password` is true); whoever has none is sent the code at once (user decision
+         *     2026-12-31), as by Email a login code. An address nobody has gets the same
+         *     answer as one with a password.
+         */
+        post: operations["v1.auth.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login-code": {
         parameters: {
             query?: never;
@@ -6297,6 +6320,50 @@ export interface operations {
                             code: "too_many_attempts";
                             message: string;
                         };
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    app_scheme?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        password: boolean;
+                        /** @constant */
+                        resend_after: 30;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

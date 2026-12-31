@@ -549,6 +549,24 @@ final class CreatorJourneyTests: JourneyTestCase {
             dismissSavePassword()
         }
 
+        step("Choose it after Use a different email") {
+            openTab("Me")
+            logOut()
+            let email = app.textFields.firstMatch
+            XCTAssertTrue(email.waitForExistence(timeout: 30), "The login screen should show")
+            email.tap()
+            email.typeText("somebody@else.test")
+            tap(button("Continue"), until: button("Use a different email"), "The next step can be left again")
+            button("Use a different email").tap()
+            sleep(2)
+            shot("22b-another-email")
+            openPasswords(tapsField: false)
+            let saved = NSPredicate(format: "label ==[c] %@", address)
+            app.staticTexts.matching(identifier: "AccountItem").matching(saved).firstMatch.tap()
+            allowSavedLogin()
+            XCTAssertTrue(home.waitForExistence(timeout: 30), "The saved login should sign in there too")
+        }
+
         // Three times: what faded out at Log out came back with the next login, on Me, now and then.
         for round in 1 ... 3 {
             step("Choose it from the list: one look and in, on Home (\(round))") {
@@ -671,7 +689,7 @@ final class CreatorJourneyTests: JourneyTestCase {
         startLoggedOut(text(containing: "Hello,"))
 
         try step("Set up a creator's account") {
-            try logIn(as: "new@sandbox.test", until: title("Create a password"))
+            try logIn(as: "new@sandbox.test", hasPassword: false, until: title("Create a password"))
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
             XCTAssertFalse(button("Continue").isEnabled, "A step cannot be skipped")
             shot("31-setup-first")
@@ -759,10 +777,10 @@ final class CreatorJourneyTests: JourneyTestCase {
     }
 
     /// The email's keyboard, its Passwords key, a look, and iOS's list is there.
-    private func openPasswords() {
+    private func openPasswords(tapsField: Bool = true) {
         let email = app.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 30), "The login screen should show")
-        email.tap()
+        if tapsField { email.tap() }
         let key = app.buttons["Passwords"]
         XCTAssertTrue(key.waitForExistence(timeout: 15), "The keyboard should offer Passwords")
         key.tap()

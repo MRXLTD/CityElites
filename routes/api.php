@@ -71,6 +71,7 @@ Route::post('team/accept', [TeamInviteController::class, 'accept'])->middleware(
 Route::post('emails/off', EmailsOffController::class)->middleware('throttle:30,1')->name('api.v1.emails.off');
 Route::post('errors', ErrorController::class)->middleware('throttle:20,1')->name('api.v1.errors');
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+Route::post('auth/start', [AuthController::class, 'start'])->middleware('throttle:login-start')->name('api.v1.auth.start');
 Route::post('auth/login-code', [AuthController::class, 'sendCode'])->middleware('throttle:login-code')->name('api.v1.auth.login-code');
 Route::post('auth/login-code/verify', [AuthController::class, 'verifyCode'])->middleware('throttle:20,1')->name('api.v1.auth.login-code.verify');
 Route::post('auth/activate', [AuthController::class, 'activate'])->middleware('throttle:10,1')->name('api.v1.auth.activate');

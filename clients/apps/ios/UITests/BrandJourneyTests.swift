@@ -394,7 +394,7 @@ final class BrandJourneyTests: JourneyTestCase {
         startLoggedOut(text(containing: "Arriving today"))
 
         try step("Set up a brand's account") {
-            try logIn(as: "newbrand@sandbox.test", until: title("Create a password"))
+            try logIn(as: "newbrand@sandbox.test", hasPassword: false, until: title("Create a password"))
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
             setupStep("Create a password", shot: "38a-setup-password") { newPassword() }
             dismissSavePassword()

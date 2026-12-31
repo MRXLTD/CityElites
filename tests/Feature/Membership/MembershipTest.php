@@ -3,10 +3,12 @@
 namespace Tests\Feature\Membership;
 
 use App\Domain\Membership\MembershipRequest;
+use App\Domain\Membership\MembershipService;
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Mail\AskAgainMail;
-use App\Mail\MembershipDecision;
 use App\Mail\JoinCodeMail;
 use App\Mail\LoginCodeMail;
+use App\Mail\MembershipDecision;
 use App\Mail\MembershipWelcome;
 use App\Models\ContentNiche;
 use App\Models\Location;
@@ -16,6 +18,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
@@ -83,6 +86,86 @@ class MembershipTest extends TestCase
         auth()->forgetGuards();
 
         return User::query()->findOrFail($id);
+    }
+
+    /** Asks for a code with the email alone and types it in; what `/me` says to whoever comes in. */
+    private function comeIn(User $user, bool $app): array
+    {
+        $this->travel(1)->minutes();
+        $this->flushHeaders();
+        $this->flushSession();
+        auth()->forgetGuards();
+        RateLimiter::clear('login-start-m:127.0.0.1');
+        Mail::fake();
+        $chosen = $this->postJson('/api/v1/auth/start', ['email' => $user->email])->assertOk()->json('password');
+        if ($chosen) {
+            $this->postJson('/api/v1/auth/login-code', ['email' => $user->email])->assertStatus(202);
+        }
+        $code = Mail::sent(LoginCodeMail::class, fn (LoginCodeMail $m) => $m->hasTo($user->email))->sole()->code;
+        $answer = $this->postJson('/api/v1/auth/login-code/verify', ['email' => $user->email, 'code' => $code] + ($app ? ['device_name' => 'iPhone'] : []), $app ? ['X-App-Version' => '0.22.0'] : [])
+            ->assertOk()->json();
+        auth()->forgetGuards();
+        if ($app) {
+            $this->withToken($answer['token']);
+        }
+        $me = $this->getJson('/api/v1/me')->assertOk()->json();
+        $this->assertSame($user->code, $me['code']);
+
+        return $me + ['app' => fn (string $path) => $this->getJson('/api/v1/'.$path)];
+    }
+
+    /**
+     * Everybody with an account gets a code and is let in, also whoever may use nothing: they
+     * land on the one page that says why (user decision 2026-12-31).
+     */
+    #[DataProvider('bothWays')]
+    public function test_everybody_with_an_account_gets_a_code_and_lands_on_their_page(bool $app): void
+    {
+        $refused = fn (array $me, string $why) => $me['app']('invitations')->assertForbidden()->assertJsonPath('error.code', $why);
+
+        // Under review: the account is there from the emailed code on, with no password yet.
+        $request = $this->request();
+        $elena = $request->user;
+        $me = $this->comeIn($elena, $app);
+        $this->assertFalse($me['approved']);
+        $this->assertNull($me['declined']);
+        $refused($me, 'membership_pending');
+
+        // Declined: the page with the reason.
+        app(MembershipService::class)->decline($request, $this->makeUser('admin'), 'fit');
+        $me = $this->comeIn($elena, $app);
+        $this->assertNotNull($me['declined']);
+        $refused($me, 'membership_pending');
+
+        // A brand waits for our answer inside, and is told when it is a no.
+        $laura = $this->confirm(['email' => 'laura@maison.test', 'name' => 'Laura Ozola', 'business_name' => 'Maison Verde', 'city_id' => $this->riga->id], '/brand');
+        $me = $this->comeIn($laura, $app);
+        $this->assertTrue($me['brand_waiting']);
+        $this->assertNotEmpty($me['setup']);
+        app(MembershipService::class)->decline(MembershipRequest::forceCreate(['type' => 'brand', 'email' => $laura->email, 'name' => 'Laura Ozola', 'user_id' => $laura->id, 'details' => [], 'status' => 'pending']), $this->makeUser('admin'), 'fit');
+        $this->assertNotNull($this->comeIn($laura, $app)['declined']);
+
+        // Suspended, with a password and without one, creator and brand, approved or not.
+        foreach ([$this->makeInfluencer()->user, $this->makeBrand()->user, $elena] as $user) {
+            foreach ([now(), null] as $password) {
+                $user->forceFill(['suspended_at' => now(), 'password_set_at' => $password])->save();
+                $me = $this->comeIn($user, $app);
+                $this->assertTrue($me['suspended']);
+                $refused($me, 'account_suspended');
+            }
+        }
+
+        // Paused: logging in is what ends it, and they are welcomed back.
+        $leo = $this->makeInfluencer()->user;
+        $leo->forceFill(['paused_at' => now()->subWeek()])->save();
+        $me = $this->comeIn($leo, $app);
+        $this->assertTrue($me['welcome_back']);
+        $me['app']('invitations')->assertOk();
+    }
+
+    public static function bothWays(): array
+    {
+        return ['on the website' => [false], 'in the iPhone app' => [true]];
     }
 
     /** Approves as an admin; returns the new member. */
@@ -252,12 +335,15 @@ class MembershipTest extends TestCase
             $this->actingAs($admin)->post("/admin/membership/{$r->id}/decline", ['reason' => 'Not the right fit.']);
         }
         config(['mail.reserved_addresses' => true]);
-        $told = fn () => tap(null, function () { Mail::fake(); $this->artisan('membership:ask-again'); });
+        $told = fn () => tap(null, function () {
+            Mail::fake();
+            $this->artisan('membership:ask-again');
+        });
         $told();
         Mail::assertNothingSent();
 
         $this->travelTo(now()->addMonthsNoOverflow(3)->addDay()->setTime(22, 0)); // midnight in Riga
-        app(\App\Domain\Membership\MembershipService::class)->askAgain($asked->user, array_diff_key($this->creatorForm(), ['email' => 1]));
+        app(MembershipService::class)->askAgain($asked->user, array_diff_key($this->creatorForm(), ['email' => 1]));
         $told();
         Mail::assertNothingSent();
 
@@ -276,7 +362,7 @@ class MembershipTest extends TestCase
         $user = $this->makeBrand()->user;
         $user->forceFill(['setup_completed_at' => now(), 'setup_done' => ['password', 'photo', 'location', 'contact']])->save();
         $user->brandProfile->forceFill(['approved_at' => null])->save();
-        app(\App\Domain\Membership\MembershipService::class)->askForBrand($user);
+        app(MembershipService::class)->askForBrand($user);
         $admin = $this->makeUser('admin');
         $this->actingAs($admin)->post('/admin/membership/'.$user->membershipRequest()->id.'/decline', ['reason' => 'Not the right fit.']);
         auth()->forgetGuards();
@@ -436,7 +522,7 @@ class MembershipTest extends TestCase
             return $m->hasTo('laura@maison.test') && str_contains($m->render(), 'Confirm your email');
         });
 
-        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => '000000' === $code ? '111111' : '000000'])->assertStatus(422);
+        $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code === '000000' ? '111111' : '000000'])->assertStatus(422);
         $this->postJson('/api/v1/join/verify', ['email' => 'laura@maison.test', 'code' => $code])->assertOk()->assertJsonPath('user.account_type', 'brand');
 
         $user = User::query()->where('email', 'laura@maison.test')->sole();
@@ -488,7 +574,7 @@ class MembershipTest extends TestCase
 
     public function test_options_offer_every_platform_the_app_knows_once_each(): void
     {
-        $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('platforms', \App\Http\Controllers\Api\V1\AccountController::PLATFORMS);
+        $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('platforms', AccountController::PLATFORMS);
         // Two handles on one platform would fail when the account is created: refused up front.
         $this->postJson('/api/v1/join', $this->creatorForm(['socials' => [['platform' => 'x', 'username' => 'a'], ['platform' => 'x', 'username' => 'b']]]))->assertStatus(422);
     }

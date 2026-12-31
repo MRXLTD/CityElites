@@ -44,6 +44,19 @@ class LoginCodeApiTest extends TestCase
         return basename(parse_url($mail->url, PHP_URL_PATH));
     }
 
+    public function test_without_a_password_the_code_comes_at_once_and_no_password_is_offered(): void
+    {
+        $start = fn (string $email) => $this->postJson(route('api.v1.auth.start'), ['email' => $email])->assertOk()->json('password');
+
+        $this->assertTrue($start($this->member->email));
+        $this->assertTrue($start('nobody@example.com'), 'An address nobody has looks like one with a password');
+        Mail::assertNothingSent();
+
+        $this->member->forceFill(['password_set_at' => null])->save();
+        $this->assertFalse($start(strtoupper($this->member->email)));
+        Mail::assertSent(LoginCodeMail::class, 1);
+    }
+
     public function test_a_code_signs_in_once_and_the_email_carries_code_and_link(): void
     {
         $mail = $this->ask();
