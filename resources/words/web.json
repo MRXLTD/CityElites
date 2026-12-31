@@ -1285,7 +1285,7 @@
   "plan.kept": "You keep {plan}",
   "plan.choose": "Choose {plan}",
   "plan.change": "Change to {plan}",
-  "plan.yours": "Your plan now",
+  "plan.yours": "Current plan",
   "plan.yoursFrom": "Yours from {date}",
   "plan.upgradeTo": "Upgrade to {plan}",
   "plan.includedIn": "Included in {plan}",

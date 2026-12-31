@@ -6,6 +6,9 @@ import { formatDay, money } from '../format';
 import { aMonth, type PricedPlan } from './CurrencySwitch';
 import type { Plan } from './queries';
 
+/** The largest plan: it alone stands on the artwork, whatever it is called (user decision 2026-12-31). */
+export const topPlan = (plans: readonly Plan[]) => plans.reduce<Plan | undefined>((top, p) => (p.price_cents > (top?.price_cents ?? 0) ? p : top), undefined)?.slug;
+
 /** Next to each other from a desktop up; four and more in rows of two and three. */
 const COLUMNS: Record<number, string> = { 1: '', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4', 5: 'md:grid-cols-2 lg:grid-cols-3', 6: 'md:grid-cols-2 lg:grid-cols-3' };
 
@@ -54,16 +57,18 @@ function Price({ of: p, on, small, currency, runsUntil }: { of: PricedPlan; on: 
 /**
  * The plans side by side, on the site and in a brand's settings: name, price,
  * what it is for and what it includes. While every plan includes everything,
- * that is said once, below them. One of them stands on the site's artwork, in
- * the accent colour (user decision 2026-12-26).
+ * that is said once, below them. The largest stands on the site's artwork, in the
+ * accent colour; the one a brand is on has an outline and a tag (user decision 2026-12-31).
  */
-export function PlanPanel({ plans, currency = 'eur', same, accent, art = folds, tag, foot, saleUntil }: {
+export function PlanPanel({ plans, currency = 'eur', same, accent, current, art = folds, tag, foot, saleUntil }: {
   plans: readonly PricedPlan[];
   /** What their prices are in. */
   currency?: string;
   same: boolean;
   /** The plan that stands out. */
   accent?: string;
+  /** The plan they are on. */
+  current?: string;
   /** What it stands on: the artwork in the member's accent, or in the site's lime. */
   art?: typeof folds | typeof artwork;
   tag?: (plan: PricedPlan) => ReactNode;
@@ -79,10 +84,10 @@ export function PlanPanel({ plans, currency = 'eur', same, accent, art = folds, 
         {plans.map((p) => {
           const on = p.slug === accent;
           return (
-            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on && art.className)} style={on ? art.style : undefined}>
+            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on && art.className, p.slug === current && 'ch-plan-current')} style={on ? art.style : undefined}>
               <div className="flex min-h-7 items-center justify-between gap-3">
                 <h3 className="font-display text-2xl">{p.name}</h3>
-                {tag?.(p)}
+                {p.slug === current ? <Pill tone={on ? 'neutral' : 'accent'}>{t('plan.yours')}</Pill> : tag?.(p)}
               </div>
               <Price of={p} on={on} small={cents} currency={currency} runsUntil={p.per === 'month' && p.sale && !p.sale.months ? saleUntil : null} />
               {p.tagline ? <p className={cx('leading-relaxed', !on && 'text-fg-muted')}>{p.tagline}</p> : null}

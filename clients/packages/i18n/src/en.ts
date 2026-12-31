@@ -1325,7 +1325,7 @@ export const en = {
     kept: 'You keep {plan}',
     choose: 'Choose {plan}',
     change: 'Change to {plan}',
-    yours: 'Your plan now',
+    yours: 'Current plan',
     yoursFrom: 'Yours from {date}',
     upgradeTo: 'Upgrade to {plan}',
     includedIn: 'Included in {plan}',

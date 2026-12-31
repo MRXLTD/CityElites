@@ -5,13 +5,13 @@ import { artwork, folds } from '../folds';
 import { useMe } from '../session';
 import { Reveal } from '../site/blocks';
 import type { SiteNav } from '../site/SiteLayout';
-import { PlanPanel } from './PlanPanel';
+import { PlanPanel, topPlan } from './PlanPanel';
 import { CurrencySwitch, PeriodSwitch, priced, type Period } from './CurrencySwitch';
 import { usePriceList } from './queries';
 
 /**
  * The plans on the Download page (user decision 2026-12-25). Everything in it
- * comes from Admin → Plans; the one a new brand starts with stands out.
+ * comes from Admin → Plans; the largest stands out (user decision 2026-12-31).
  */
 export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
   const me = useMe();
@@ -20,7 +20,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
   const [per, setPer] = useState<Period>('month');
   if (list.isError) return null;
   const start = list.data?.welcome;
-  const accent = list.data?.plans.find((p) => p.name === start?.plan)?.slug;
+  const begins = list.data?.plans.find((p) => p.name === start?.plan)?.slug;
   const free = list.data?.plans.find((p) => p.price_cents === 0)?.name ?? '';
   const welcome = !start ? '' : free ? (start.months === 1 ? t('plans.welcomeOne', { plan: start.plan, free }) : t('plans.welcome', { months: start.months, plan: start.plan, free })) : start.months === 1 ? t('plans.welcomePayOne', { plan: start.plan }) : t('plans.welcomePay', { months: start.months, plan: start.plan });
   const brand = me.data?.account_type === 'brand';
@@ -30,12 +30,10 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
       <div className="mb-10 flex flex-col items-start gap-5">
         <Reveal><Pill tone="accent">{t('plans.eyebrow')}</Pill></Reveal>
         <Reveal as="h2" delay={1} className="font-display ch-head text-4xl md:text-6xl"><span id="plans">{t('plans.title')}</span></Reveal>
-        <div className="flex w-full flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('plans.lead')}</Reveal>
-          <div className="flex flex-wrap gap-3">
-            <PeriodSwitch plans={list.data?.plans ?? []} currency={currency} value={per} onChange={setPer} />
-            <CurrencySwitch of={list.data?.currencies ?? []} value={currency} onChange={setCurrency} />
-          </div>
+        <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('plans.lead')}</Reveal>
+        <div className="mt-3 flex w-full flex-wrap justify-center gap-3 empty:hidden">
+          <PeriodSwitch plans={list.data?.plans ?? []} currency={currency} value={per} onChange={setPer} />
+          <CurrencySwitch of={list.data?.currencies ?? []} value={currency} onChange={setCurrency} />
         </div>
       </div>
       {list.data ? (
@@ -44,9 +42,9 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
             plans={priced(list.data.plans, currency, per)}
             currency={currency}
             same={list.data.same}
-            accent={accent}
+            accent={topPlan(list.data.plans)}
             art={me.data ? folds : artwork}
-            tag={(p) => (start && p.slug === accent ? <Pill>{start.months === 1 ? t('plans.tagOne') : t('plans.tag', { months: start.months })}</Pill> : null)}
+            tag={(p) => (start && p.slug === begins ? <Pill>{start.months === 1 ? t('plans.tagOne') : t('plans.tag', { months: start.months })}</Pill> : null)}
           />
         </Reveal>
       ) : (

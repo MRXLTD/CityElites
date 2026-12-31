@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { formatDay, money } from '../format';
 import { useMe } from '../session';
 import { CurrencySwitch, PeriodSwitch, priced, type Period, type PricedPlan } from './CurrencySwitch';
-import { PlanPanel } from './PlanPanel';
+import { PlanPanel, topPlan } from './PlanPanel';
 import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan as Offered } from './queries';
 
 type OurPlan = Offered & PricedPlan;
@@ -89,7 +89,8 @@ function Ours({ d }: { d: HousePlan }) {
     const mine = sub ? (sub.next ? p.slug === sub.next.slug && p.per === 'month' : p.slug === sub.slug && (p.per === sub.period || p.price_cents === 0)) : !d.current.until && p.slug === d.current.slug;
     // Chosen already, but a better plan still runs: it takes over when that one is over.
     if (mine && sub?.next) return <Mark>{t('plan.yoursFrom', { date: formatDay(sub.renews_at ?? '') })}</Mark>;
-    if (mine && !ends) return <Mark>{sub && p.slug !== d.current.slug && d.current.until ? t('plan.yoursFrom', { date: formatDay(d.current.until) }) : t('plan.yours')}</Mark>;
+    // The one they are on says so at its top (user decision 2026-12-31).
+    if (mine && !ends) return sub && p.slug !== d.current.slug && d.current.until ? <Mark>{t('plan.yoursFrom', { date: formatDay(d.current.until) })}</Mark> : null;
     if (p.price_cents === 0) {
       if (sub && !ends) return <Button variant={quiet} className="w-full" onClick={() => setChosen(p)}>{t('plan.change', { plan: p.name })}</Button>;
       return d.current.until ? <Small onAccent={onAccent}>{t('plan.from', { date: formatDay(d.current.until) })}</Small> : null;
@@ -134,15 +135,13 @@ function Ours({ d }: { d: HousePlan }) {
       </Card>
 
       <section className="flex flex-col gap-3" aria-labelledby="plan-all">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
-          <div className="flex flex-wrap gap-3">
-            <PeriodSwitch plans={d.plans} currency={currency} value={per} onChange={setPer} />
-            <CurrencySwitch of={d.currencies} value={currency} onChange={setCurrency} />
-          </div>
+        <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
+        <div className="mb-2 flex flex-wrap justify-center gap-3 empty:hidden">
+          <PeriodSwitch plans={d.plans} currency={currency} value={per} onChange={setPer} />
+          <CurrencySwitch of={d.currencies} value={currency} onChange={setCurrency} />
         </div>
         {d.open ? null : <p className="text-fg-muted">{t('plan.closed')}</p>}
-        <PlanPanel plans={plans} currency={currency} same={d.same} accent={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
+        <PlanPanel plans={plans} currency={currency} same={d.same} accent={topPlan(d.plans)} current={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
         <p className="text-sm text-fg-muted">{t(per === 'year' ? 'plans.vatYear' : 'plans.vat')}{d.currencies.length > 1 ? ` ${t('plans.currencyStays')}` : ''}</p>
       </section>
 

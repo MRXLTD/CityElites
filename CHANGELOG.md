@@ -16,6 +16,7 @@ between two builds: those lines stand first and move under the next build's numb
 - The username of a cancelled card stays reserved for good.
 - Website: logging in from a profile or another page with the menu beside it opens a window over the page, and one stays there.
 - Logging out, pausing or cancelling on the website leads to its home page, no longer to the login.
+- Website, plans: Monthly or Yearly and the currency stand in the middle, only the largest plan has the coloured background, and the plan a brand is on has an outline and the tag "Current plan".
 - A new film, one for the website and the iPhone app. On the website the login and the forgotten password stand on it now, too, at the left on wide screens, as the welcome does.
 
 ## 0.23.0

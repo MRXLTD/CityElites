@@ -490,6 +490,9 @@
   .ch-film::after { background: linear-gradient(to right, black 45%, transparent 75%), linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 30%); }
 }
 
+/* The plan a brand is on: an outline in the accent; on the artwork, which has that colour itself, a dark line inside it. */
+.ch-plan-current { border-radius: var(--ch-radius-lg); box-shadow: inset 0 0 0 2px var(--ch-color-action), inset 0 0 0 4px var(--ch-color-surface); }
+
 /* Text marquee on a video (the landing strip; Rawtracks "text-marquee-video-background").
    Always black words on the lime clip, whatever the theme. */
 .ch-marquee { position: relative; isolation: isolate; overflow: hidden; background: rgb(231 244 0); color: black; }
