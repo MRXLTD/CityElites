@@ -249,7 +249,7 @@
     }));
 
     // Changelog: a link to a version opens it.
-    const version = () => { const v = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (v && v.matches('.versions details')) { v.open = true; v.scrollIntoView({ block: 'center' }); } };
+    const version = () => { const v = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (v && v.matches('.versions details')) { v.open = true; v.scrollIntoView(); } };
     addEventListener('hashchange', version);
     version();
 })();

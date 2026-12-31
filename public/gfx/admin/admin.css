@@ -101,7 +101,7 @@ a.link:hover,.card p a:hover,.table td a:not(.btn):hover{text-decoration-color:v
 .card-body+.card-body,.card-body.ruled{border-top:1px solid var(--border-soft);padding-top:14px;margin-top:14px}
 a.card:hover{border-color:var(--t-light)}
 /* Changelog: one list of versions, each opens in its place. */
-.versions{padding:0;overflow:hidden}.versions details+details{border-top:1px solid var(--border)}
+.versions{padding:0;overflow:hidden}.versions details{scroll-margin-top:72px}.versions details+details{border-top:1px solid var(--border)}
 .versions summary{display:flex;align-items:center;gap:8px 16px;padding:16px 20px;cursor:pointer;list-style:none}.versions summary::-webkit-details-marker{display:none}
 .versions summary>code{flex:0 0 72px;padding:0;background:none;color:inherit;font-weight:700}.versions .what{flex:1;min-width:0;font-weight:500}
 .versions .counts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.versions .date{flex:0 0 80px;text-align:right}
