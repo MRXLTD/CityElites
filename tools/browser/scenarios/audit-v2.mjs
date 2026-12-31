@@ -40,14 +40,15 @@ export default async function ({ as, go, step, expect, shot }) {
     await round(brand, 'requests');
     await go(brand, '/invitations');
     await brand.getByText('Tasting menu for two').first().click();
-    await brand.getByRole('button', { name: /^Edit .+/ }).last().click();
-    const dialog = brand.getByRole('dialog');
-    await dialog.waitFor();
+    await brand.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    await brand.getByRole('button', { name: /^Dates and places/ }).click();
+    await brand.getByRole('dialog').first().getByRole('button', { name: /\d\d\.\d\d\.\d{4}/ }).first().click();
+    const dialog = brand.getByRole('dialog').last();
+    await brand.waitForTimeout(500);
     await shot(brand, 'edit-date');
     await dialog.getByLabel('Places').fill('7');
     await dialog.getByRole('button', { name: 'Save' }).click();
-    await dialog.waitFor({ state: 'detached' });
-    await brand.getByText(/of 7 taken/).first().waitFor();
+    await brand.getByRole('dialog').first().getByText(/7 places|of 7/).first().waitFor();
 
     step('admin: unapprove Leo, log, security');
     const admin = await as('admin');
@@ -67,6 +68,6 @@ export default async function ({ as, go, step, expect, shot }) {
     step('Leo waits');
     const leo = await as('influencer2');
     await go(leo, '/');
-    await leo.getByText('Almost there').waitFor();
+    await leo.getByText('Under review').waitFor();
     await shot(leo, 'pending');
 }

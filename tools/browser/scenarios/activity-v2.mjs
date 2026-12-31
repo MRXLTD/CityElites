@@ -14,6 +14,8 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('heading', { name: 'Harbour Kitchen', level: 1 }).waitFor();
 
     step('she cancels: that is a notification');
+    // Not in the same second as her message, or the row could say either.
+    await mia.waitForTimeout(1_100);
     const cancelled = await mia.evaluate(async () => {
         const list = await fetch('/api/v1/collaborations?scope=upcoming', { headers: { Accept: 'application/json' } }).then((r) => r.json());
         const code = list.data.find((c) => c.offer.title === 'Sunday Brunch Club').code;

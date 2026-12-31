@@ -3,7 +3,6 @@
 @php
     $mayChange = \App\Support\AdminRoles::allows(auth()->user(), 'admin.subscriptions.change', false);
     $runs = (bool) $has?->isRunning();
-    $years = $plans->contains(fn ($p) => $p->stripePrice($has?->in() ?? \App\Domain\Billing\Currency::Eur, \App\Domain\Billing\Period::Year) !== null);
 @endphp
 
 @section('title', $brand->business_name)
@@ -34,23 +33,8 @@
                     </div>
                 @endif
             </div>
+            @include('admin.subscriptions.change')
             @if ($runs && $mayChange)
-                <form method="POST" action="{{ route('admin.subscriptions.change', $editedUser) }}" class="card" data-confirm="Change the plan of {{ $brand->business_name }}? They are told at once.">
-                    @csrf
-                    <div class="card-head"><h2 class="card-title">Another plan</h2></div>
-                    <div class="row form">
-                        <div class="{{ $years ? 'c6' : '' }}"><label class="field-label" for="s-plan">Plan</label><select id="s-plan" name="plan_id" class="select">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected($p->id === $has->plan_id)>{{ $p->name }}, {{ $has->in()->money((int) $p->priceIn($has->in())) }} a month</option>@endforeach</select></div>
-                        @if ($years)<div class="c6"><label class="field-label" for="s-period">Paid</label><select id="s-period" name="period" class="select"><option value="month">By the month</option><option value="year" @selected($has->by()->value === 'year')>By the year</option></select></div>@else<input type="hidden" name="period" value="{{ $has->by()->value }}">@endif
-                        <div>
-                            <div class="checks col">
-                                <label class="check"><input type="radio" class="tick" name="when" value="next" checked><span>From the next payment<span class="field-help" style="display:block">They have the plan now and pay its price from the next payment on.</span></span></label>
-                                <label class="check"><input type="radio" class="tick" name="when" value="now"><span>Settle it now<span class="field-help" style="display:block">The rest of the month is charged to their card at once, or counts towards the next invoices.</span></span></label>
-                            </div>
-                            @if ($years)<div class="field-help mt-2">A year is always paid at once. Months after a year begin when it is over.</div>@endif
-                        </div>
-                    </div>
-                    <div class="card-foot"><button class="btn btn--primary">Change plan</button></div>
-                </form>
                 @if ($has->by()->value === 'month' && ($discounts->isNotEmpty() || $has->hasSale()))
                     <form method="POST" action="{{ route('admin.subscriptions.discount', $editedUser) }}" class="card">
                         @csrf

@@ -6,6 +6,7 @@ use App\Domain\Billing\Billing;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Period;
 use App\Domain\Billing\Plans;
+use App\Domain\Billing\PlanSweep;
 use App\Domain\Billing\StripeException;
 use App\Domain\Billing\StripeSetup;
 use App\Models\AdminAction;
@@ -65,9 +66,65 @@ class BillingDeskTest extends TestCase
         foreach (['failing', 'later', 'ending', 'none', 'nonsense'] as $state) {
             $this->get(route('admin.subscriptions.index', ['state' => $state]))->assertOk();
         }
-        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertSee('Another plan')->assertSee('Settle it now');
-        $this->get(route('admin.subscriptions.show', $free->user))->assertOk()->assertDontSee('Another plan');
+        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertSee('Change the plan')->assertSee('settle the difference');
+        $this->get(route('admin.subscriptions.show', $free->user))->assertOk()->assertSee('Change the plan')->assertDontSee('settle the difference');
         $this->get(route('admin.subscriptions.show', $this->makeInfluencer()->user))->assertNotFound();
+    }
+
+    public function test_a_plan_changes_up_and_down_for_a_brand_that_pays_nothing(): void
+    {
+        $free = $this->makeBrand();
+        $set = fn (string $plan, ?string $until = null) => $this->post(route('admin.subscriptions.change', $free->user), array_filter(['plan_id' => $this->plan($plan)->id, 'when' => 'end', 'until' => $until]));
+        $was = Plans::of($free);
+        $this->assertSame(['pro', 'welcome'], [$was->plan->slug, $was->source]);
+        $this->get(route('admin.users.edit', [$free->user, 'tab' => 'plan']))->assertOk()->assertSee('Change the plan')->assertSee($was->until->format('Y-m-d'));
+
+        // Down, until its free time would have been over; nothing dearer comes back.
+        $set('plus')->assertSessionHas('admin_success');
+        $now = Plans::of($free);
+        $this->assertSame(['plus', 'set', $was->until->format('d.m.Y')], [$now->plan->slug, $now->source, $now->until->format('d.m.Y')]);
+        $this->assertSame(1, Plans::grants($free)->count());
+
+        // Up, until a day of our own; then it is over and they choose themselves.
+        $set('pro', now()->addDays(40)->format('Y-m-d'))->assertSessionHas('admin_success');
+        $this->assertSame('pro', Plans::of($free)->plan->slug);
+        $this->travel(30)->days();
+        app(PlanSweep::class)->run();
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $free->user_id, 'type' => 'plan_ending']);
+        $this->travel(11)->days();
+        $this->assertSame('free', Plans::of($free)->source);
+
+        // To the free plan at once, and never to a day that is over.
+        $set('pro');
+        $set('free')->assertSessionHas('admin_success');
+        $this->assertSame('free', Plans::of($free)->source);
+        $set('pro', now()->subDay()->format('Y-m-d'))->assertSessionHasErrors('until');
+    }
+
+    public function test_a_plan_we_choose_for_a_brand_that_pays_lasts_until_the_paid_time_is_over(): void
+    {
+        $end = Plans::subscription($this->brand)->renews_at;
+        $this->change('pro', 'end');
+        $has = Plans::subscription($this->brand);
+        $this->assertTrue($has->isEnding(), 'Nothing more is charged');
+        $now = Plans::of($this->brand);
+        $this->assertSame(['pro', 'set', $end->timestamp], [$now->plan->slug, $now->source, $now->until->timestamp]);
+
+        // Down as well, though they have paid for more, and even to the free plan.
+        $this->change('free', 'end');
+        $this->assertSame(['free', 'set'], [Plans::of($this->brand)->plan->slug, Plans::of($this->brand)->source]);
+
+        // They go on paying after all: what they pay for counts.
+        app(Billing::class)->resume($this->brand);
+        $this->assertSame(['plus', 'subscription'], [Plans::of($this->brand)->plan->slug, Plans::of($this->brand)->source]);
+    }
+
+    public function test_only_owners_change_a_plan(): void
+    {
+        $manager = $this->makeUser('admin');
+        $manager->forceFill(['admin_role' => 'manager'])->save();
+        $this->actingAs($manager)->post(route('admin.subscriptions.change', $this->brand->user), ['plan_id' => $this->plan('pro')->id, 'when' => 'end'])->assertForbidden();
+        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertDontSee('Change the plan');
     }
 
     public function test_another_plan_is_set_at_stripe_and_the_brand_hears_about_it(): void

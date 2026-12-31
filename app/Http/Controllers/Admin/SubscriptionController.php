@@ -20,6 +20,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /** Which brand has which plan, and changing it at Stripe from here (user decision 2026-12-30). */
@@ -79,7 +80,6 @@ class SubscriptionController extends Controller
             'brand' => $brand,
             'now' => Plans::of($brand),
             'has' => $has,
-            'plans' => Plan::query()->where('price_cents', '>', 0)->inOrder()->get(),
             'discounts' => $has?->plan ? Discount::query()->open()->get()->filter(fn (Discount $d) => $d->covers($has->plan, $has->in())) : collect(),
             'invoices' => Invoice::query()->where('brand_profile_id', $brand->id)->latest('issued_at')->limit(40)->get(),
         ]);
@@ -87,10 +87,20 @@ class SubscriptionController extends Controller
 
     public function change(Request $request, User $user): RedirectResponse
     {
-        $data = $request->validate(['plan_id' => ['required', 'integer', 'exists:plans,id'], 'period' => ['required', 'in:month,year'], 'when' => ['required', 'in:now,next']]);
+        $data = $request->validate([
+            'plan_id' => ['required', 'integer', 'exists:plans,id'], 'period' => ['required_unless:when,end', 'in:month,year'], 'when' => ['required', 'in:end,now,next'],
+            // A brand that pays has its plan until what is paid is over.
+            'until' => ['nullable', 'date_format:Y-m-d', 'after:today', 'before:'.now()->addYears(3)->format('Y-m-d')],
+        ], ['until.after' => 'Choose a day after today.', 'until.before' => 'Choose a day within three years.']);
         $brand = $this->brand($user);
 
-        return $this->try(function () use ($brand, $data) {
+        return $this->try(function () use ($brand, $data, $request) {
+            if ($data['when'] === 'end') {
+                $plan = Plan::query()->findOrFail($data['plan_id']);
+                $grant = $this->desk->set($brand, $plan, isset($data['until']) ? Carbon::createFromFormat('Y-m-d', $data['until'])->endOfDay() : null, $request->user()->id);
+
+                return "{$brand->business_name} has {$plan->name} now".($grant === null ? '' : ', until '.$grant->ends_at->format('d.m.Y').'. After that they choose and pay themselves').'. They have been told.';
+            }
             $has = $this->desk->change($brand, Plan::query()->findOrFail($data['plan_id']), Period::from($data['period']), $data['when'] === 'now');
 
             return $has->next ? "{$brand->business_name} goes on with {$has->next->name}, by the month, when the paid year is over." : "{$brand->business_name} has {$has->plan?->name} now, ".$has->in()->money((int) $has->price_cents).' '.$has->by()->words().'. They have been told.';

@@ -17,6 +17,9 @@ between two builds: those lines stand first and move under the next build's numb
 - New, Results on an invitation's own page: who has seen it, requests, visits and the audience reached.
 - New, Your content: everything creators delivered, booking by booking, for one invitation or all, with pictures and links, and one file to download. Opened from Home or from an invitation.
 
+- Admin, Texts: a sidebar shows where a text appears, in the iPhone app and on the website, with a box around it, and which emails it stands in.
+- Admin: any brand's plan can be changed, up or down, on the brand's own page and under Subscriptions. It lasts until the end of the current period; to go on after that, the brand chooses a plan itself.
+
 ## 0.22.0
 
 - Admin → Texts: every text of the website, the iPhone app and the emails can be edited. Nothing changes for members before you press Publish, and nobody has to update the app.

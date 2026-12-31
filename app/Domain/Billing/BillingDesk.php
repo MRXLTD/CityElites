@@ -65,6 +65,47 @@ class BillingDesk
         return $fresh;
     }
 
+    /**
+     * Another plan at once, up or down, for any brand and without a payment
+     * (user decision 2026-12-31). It lasts until `$until`, for a brand that pays
+     * until the end of what is paid; nothing is charged after that, and the
+     * brand has to choose a plan itself to go on.
+     */
+    public function set(BrandProfile $brand, Plan $plan, ?Carbon $until, ?int $by = null): ?PlanGrant
+    {
+        $has = Plans::subscription($brand);
+        $has = $has?->isRunning() ? $has : null;
+        if ($has !== null) {
+            if (! $has->isEnding()) {
+                $this->billing->cancel($brand);
+                $has = Plans::subscription($brand) ?? $has;
+            }
+            $until = $has->ends_at?->isFuture() ? $has->ends_at : $until;
+        }
+        $until ??= self::periodEnd($brand);
+        // What they had until now is over: afterwards nothing older comes back.
+        foreach (Plans::grants($brand) as $old) {
+            $old->starts_at->isFuture() ? $old->delete() : $old->forceFill(['ends_at' => now(), 'told_at' => now()])->save();
+        }
+        $grant = $has === null && $plan->isFree() ? null : PlanGrant::query()->create([
+            'brand_profile_id' => $brand->id, 'plan_id' => $plan->id, 'reason' => 'set', 'starts_at' => now(), 'ends_at' => $until, 'granted_by' => $by,
+        ]);
+        $this->tell($brand, w('Your plan is {plan} now', ['plan' => $plan->name]), $grant === null || $plan->isFree()
+            ? w('Our team set this up with you. Confirmed bookings and live invitations stay as they are.')
+            : w('Our team set this up with you. It’s yours until {date}; choose a plan before that date to go on.', ['date' => $until->format('d.m.Y')]));
+
+        return $grant;
+    }
+
+    /** When what a brand has now is over, or in a month if it has no end. */
+    public static function periodEnd(BrandProfile $brand): Carbon
+    {
+        $has = Plans::subscription($brand);
+        $end = $has?->isRunning() ? ($has->ends_at ?? $has->renews_at) : Plans::of($brand)->until;
+
+        return $end?->isFuture() ? $end : now()->addMonthNoOverflow();
+    }
+
     /** One of ours on a running subscription, from its next payment on, whoever it is offered to. */
     public function discount(BrandProfile $brand, Discount $discount): Subscription
     {

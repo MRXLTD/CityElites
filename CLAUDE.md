@@ -782,6 +782,8 @@ iOS `AccentFolds`.
   Bookings), Care (Inbox, Reports, Announcements), Money (Subscriptions, Payments, Plans with Discounts, Free months, Stripe), System (Settings,
   Texts, Health with Errors and Log). A place with several pages shows them as tabs. The search (Ctrl K, `SearchController`) finds members,
   invitations, bookings, pages and settings. A new scheduled command needs its line in `Ops\JobRuns::LABELS`.
+- **Any brand's plan can be changed (U 2026-12-31)**, up or down, on its own page: `BillingDesk::set()`, a grant with the reason `set`. It lasts until the current period is over (a
+  subscription ends then), after that the brand renews itself.
 - **Money through Stripe (`Billing\BillingDesk`)**: change a brand's plan (from the next payment, or settled now), discounts, end or go on,
   refunds in full or part, another try, void. Tried against the real test account 2026-12-31.
 - **Close the club** (`Site\Maintenance`, `ClosedForNow`, Settings → The app): everybody but admins gets a 503 with `X-Closed`, on which the web app
@@ -791,6 +793,9 @@ iOS `AccentFolds`.
   members before **Publish**, which needs no app update: answers carry `X-Words` (`lv.3`) and both apps fetch `GET /words/{language}`.
   With one language there is no choice to be seen; with more, App settings has a block (kept with the account, and on the phone after Log out)
   and the website a round button after Log in. A language switched off falls back to English.
+  **A sidebar shows where a text appears (U 2026-12-31, `Words\Places`)**: pictures of both apps with a box around it, in `storage/app/word-places` (not in
+  git). They are made by walking through every page: `bin/word-places` for the website, the journeys' `words-*.txt` for the iPhone
+  (`words:places <folder> --iphone`); do both again when pages have changed.
   In code the English text is the key: PHP `w('… {name}', [...])`, web `t()` from `en.ts`, iPhone `tr("…")`, never a word built from pieces or
   from an enum's name. After changing texts: `npm run texts:build` in `clients`, then `php artisan words:collect` (as for the API, on the test
   database); `WordsTest` fails when the lists in `resources/words` are stale. In English still: iOS's permission questions, the data export.

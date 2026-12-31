@@ -71,14 +71,22 @@ class PlanSweep
             $grant->forceFill(['warned_at' => now()])->save();
             $now = Plans::of($grant->brand);
             // More free time follows, they pay already, or it was only for a few days.
-            if (! $now->isFreeTime() || $now->until?->ne($grant->ends_at) || Plans::subscription($grant->brand)?->counts() || $grant->starts_at->diffInDays($grant->ends_at) < 27) {
+            if (! $now->isFreeTime() || $now->until?->ne($grant->ends_at) || $this->paysOn($grant->brand) || $grant->starts_at->diffInDays($grant->ends_at) < 27) {
                 continue;
             }
-            $this->tell($grant->brand, 'plan_ending', w('Your free time on {plan} ends on {date}', ['plan' => $grant->plan->name, 'date' => $grant->ends_at->format('d.m.Y')]), Plans::free()->isNone() ? w('Choose a plan before that date to go on.') : w('After that you’re on {free}, unless you choose a plan.', ['free' => Plans::free()->name]), PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
+            $about = ['plan' => $grant->plan->name, 'date' => $grant->ends_at->format('d.m.Y')];
+            $this->tell($grant->brand, 'plan_ending', $grant->reason === 'set' ? w('Your time on {plan} ends on {date}', $about) : w('Your free time on {plan} ends on {date}', $about), Plans::free()->isNone() ? w('Choose a plan before that date to go on.') : w('After that you’re on {free}, unless you choose a plan.', ['free' => Plans::free()->name]), PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
             $n++;
         }
 
         return $n;
+    }
+
+    private function paysOn(BrandProfile $brand): bool
+    {
+        $has = Plans::subscription($brand);
+
+        return $has?->counts() === true && ! $has->isEnding();
     }
 
     /** It is over, and nothing took its place. */

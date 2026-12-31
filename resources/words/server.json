@@ -2166,6 +2166,20 @@
             "Domain/Trust/Reports.php"
         ]
     },
+    "Our team set this up with you. Confirmed bookings and live invitations stay as they are.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/BillingDesk.php"
+        ]
+    },
+    "Our team set this up with you. It’s yours until {1}; choose a plan before that date to go on.": {
+        "names": [
+            "date"
+        ],
+        "files": [
+            "Domain/Billing/BillingDesk.php"
+        ]
+    },
     "Paid": {
         "names": [],
         "files": [
@@ -5371,6 +5385,14 @@
             "Domain/Billing/Billing.php"
         ]
     },
+    "Your plan is {1} now": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/BillingDesk.php"
+        ]
+    },
     "Your profile needs a photo. Change it instead.": {
         "names": [],
         "files": [
@@ -5410,6 +5432,15 @@
         ],
         "files": [
             "Mail/PlanMail.php"
+        ]
+    },
+    "Your time on {1} ends on {2}": {
+        "names": [
+            "plan",
+            "date"
+        ],
+        "files": [
+            "Domain/Billing/PlanSweep.php"
         ]
     },
     "Your visit": {

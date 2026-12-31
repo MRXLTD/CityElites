@@ -66,7 +66,9 @@ final class Plans
         $paid = self::subscription($brand);
 
         $found = $grants->filter(fn (PlanGrant $g) => $g->starts_at->lte(now()))->map(fn (PlanGrant $g) => new CurrentPlan($g->plan, $g->reason, $g->ends_at));
-        if ($paid?->counts() && $paid->plan) {
+        // Our team chose another plan until the paid time is over: that one counts, up or down.
+        $set = $grants->contains(fn (PlanGrant $g) => $g->reason === 'set' && $g->starts_at->lte(now()));
+        if ($paid?->counts() && $paid->plan && ! ($set && $paid->isEnding())) {
             $found->push(new CurrentPlan($paid->plan, 'subscription', $paid->isEnding() ? $paid->ends_at : null));
         }
         // The dearest one; of two alike the one that lasts longer.

@@ -340,6 +340,10 @@ class Billing
             'card_last4' => is_array($method) ? ($method['card']['last4'] ?? $method['sepa_debit']['last4'] ?? null) : null,
             'synced_at' => now(),
         ])->save();
+        if ($row->isRunning() && ! $row->isEnding()) {
+            // They pay from now on: what our team chose for them until then is free time like any other.
+            PlanGrant::query()->where('brand_profile_id', $brand->id)->where('reason', 'set')->where('ends_at', '>', now())->update(['reason' => 'gift']);
+        }
         if (isset($sale['discount'])) {
             Discounts::used($sale['discount'], $brand);
         }

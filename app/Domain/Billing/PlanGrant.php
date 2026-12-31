@@ -18,6 +18,8 @@ class PlanGrant extends Model
         'gift' => 'From the team',
         'notice' => 'Was free until then',
         'paid' => 'Paid until then',
+        // Another plan from the admin (BillingDesk::set): it counts before a subscription that ends.
+        'set' => 'Chosen by the team',
     ];
 
     protected $guarded = [];
