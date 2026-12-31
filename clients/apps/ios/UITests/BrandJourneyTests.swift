@@ -293,7 +293,7 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("27b-home-numbers")
             content.tap()
             let picture = button(beginning: "Picture 1 by ")
-            XCTAssertTrue(picture.waitForExistence(timeout: 20), "What Leo delivered should be there")
+            XCTAssertTrue(picture.waitForExistence(timeout: 20), "What Mia delivered should be there")
             sleep(2)
             shot("27c-content")
             picture.tap()

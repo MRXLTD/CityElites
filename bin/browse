@@ -110,7 +110,7 @@ case "${1:-}" in
         ;;
     seed)
         rm -rf "$ROOT/tools/browser/out/.auth$SANDBOX"
-        "${AS_SITE_USER[@]}" env "${SANDBOX_ENV[@]}" "$PHP" artisan browser:seed
+        "${AS_SITE_USER[@]}" env "${SANDBOX_ENV[@]}" "$PHP" artisan browser:seed "${@:2}"
         ;;
     shot|sweep|run)
         [ -f "$ROOT/storage/browser-app/index.html" ] || { echo "no sandbox app build: run bin/browse build" >&2; exit 1; }

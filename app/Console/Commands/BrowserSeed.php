@@ -214,14 +214,7 @@ class BrowserSeed extends Command
         foreach (['https://instagram.com/p/winepairing', 'https://www.tiktok.com/@leoeats/video/7301'] as $url) {
             DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'link', 'url' => $url, 'sent_at' => $ad->delivered_at]);
         }
-        foreach (['face-4', 'reward-experience'] as $name) {
-            $photo = public_path("gfx/images/site/{$name}.webp");
-            if (File::exists($photo)) {
-                $path = DeliveryItem::folder($ad->id)."/{$name}.webp";
-                Storage::disk('local')->put($path, File::get($photo));
-                DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'picture', 'path' => $path, 'sent_at' => $ad->delivered_at]);
-            }
-        }
+        $this->pictures($ad);
 
         DB::table('saved_brands')->insert(['influencer_profile_id' => $leo->id, 'brand_profile_id' => $brand->id, 'created_at' => now()]);
         DB::table('saved_creators')->insert(['brand_profile_id' => $brand->id, 'influencer_profile_id' => $leo->id, 'created_at' => now()]);
@@ -265,10 +258,24 @@ class BrowserSeed extends Command
         }
     }
 
+    /** Two pictures handed in with a booking's delivery. */
+    private function pictures(Collaboration $c): void
+    {
+        foreach (['face-4', 'reward-experience'] as $name) {
+            $photo = public_path("gfx/images/site/{$name}.webp");
+            if (File::exists($photo)) {
+                $path = DeliveryItem::folder($c->id)."/{$name}.webp";
+                Storage::disk('local')->put($path, File::get($photo));
+                DeliveryItem::query()->create(['collaboration_id' => $c->id, 'kind' => 'picture', 'path' => $path, 'sent_at' => $c->delivered_at]);
+            }
+        }
+    }
+
     /**
      * Mia's extra bookings for the iOS UI journey: one visited yesterday (to
      * deliver, on the wine night so the tasting menu stays
-     * free to request), one completed (to rate), and a second brunch date so today's
+     * free to request), one completed with what
+     * she delivered (to rate; Leo's delivery is sent back for changes on the way), and a second brunch date so today's
      * booking can be moved.
      */
     private function iosJourney(BrandProfile $brand, BrandLocation $harbour, InfluencerProfile $mia, Offer $brunch, Offer $dinner): void
@@ -286,12 +293,15 @@ class BrowserSeed extends Command
             foreach ($events as $type) {
                 CollaborationEvent::query()->create(['collaboration_id' => $c->id, 'type' => $type, 'to_status' => $type]);
             }
+
+            return $c;
         };
 
         $booking($dinner, now()->subDay()->setTime(19, 30), Status::CheckedIn,
             ['checked_in_at' => now()->subDay()], ['requested', 'confirmed', 'checked_in']);
-        $booking($brunch, now()->subDays(3)->setTime(11, 0), Status::Completed,
-            ['checked_in_at' => now()->subDays(3), 'completed_at' => now()->subDays(3), 'rating_closes_at' => now()->addDays(4)], ['requested', 'confirmed', 'checked_in', 'completed']);
+        $rated = $booking($brunch, now()->subDays(3)->setTime(11, 0), Status::Completed,
+            ['checked_in_at' => now()->subDays(3), 'delivered_at' => now()->subDays(3), 'completed_at' => now()->subDays(3), 'rating_closes_at' => now()->addDays(4)], ['requested', 'confirmed', 'checked_in', 'completed']);
+        $this->pictures($rated);
     }
 
     private function copyReferenceData(): void
