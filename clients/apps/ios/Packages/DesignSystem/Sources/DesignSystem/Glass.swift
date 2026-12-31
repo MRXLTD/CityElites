@@ -16,6 +16,13 @@ public extension View {
         }
     }
 
+    /// Glass on a photo is dark in light mode too: iOS would make it pale there, and the
+    /// words on it could not be read.
+    @ViewBuilder
+    func darkOnPhoto(_ onPhoto: Bool) -> some View {
+        if onPhoto { environment(\.colorScheme, .dark) } else { self }
+    }
+
     /// Something to choose, as glass: chosen it is in the accent, never a solid block
     /// of it (user decision 2026-12-30), as the tab bar shows its open page.
     func choiceGlass<S: InsettableShape>(_ shape: S, on: Bool) -> some View {

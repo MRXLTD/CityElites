@@ -34,6 +34,7 @@ extension View {
         return self
             .foregroundStyle(color)
             .glassSurface(shape, tint: tint)
+            .darkOnPhoto(onPhoto)
             .overlay { shape.strokeBorder(edge, lineWidth: 1) }
     }
 }

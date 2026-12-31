@@ -45,7 +45,9 @@ struct FoldChips: View {
     private var line: some View {
         ScrollViewReader { reader in
             ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { chips } }
-                .scrollClipDisabled(!isWider)
+                // Cut off at the sides only: the pills' soft shadows, cut off below, were a grey box.
+                .scrollClipDisabled()
+                .clipShape(SidesOnly(cut: isWider))
                 .onChange(of: selection) { withAnimation(.snappy) { reader.scrollTo(selection) } }
         }
     }
@@ -79,4 +81,10 @@ struct FoldChips: View {
             .accessibilityAddTraits(on ? .isSelected : [])
         }
     }
+}
+
+private struct SidesOnly: Shape {
+    let cut: Bool
+
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: cut ? 0 : -60, dy: -40)) }
 }

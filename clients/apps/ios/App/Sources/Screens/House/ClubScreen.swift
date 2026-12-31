@@ -286,7 +286,7 @@ struct SaveButton: View {
         let heart = Image(systemName: isOn ? "heart.fill" : "heart")
         if onPhoto {
             heart.font(.system(size: 15, weight: .medium)).foregroundStyle(isOn ? theme.badge : theme.fg)
-                .frame(width: 36, height: 36).glassSurface(Circle())
+                .frame(width: 36, height: 36).glassSurface(Circle()).darkOnPhoto(true)
         } else {
             heart.font(.system(size: 17, weight: .medium)).foregroundStyle(isOn ? theme.badge : theme.fgMuted)
         }

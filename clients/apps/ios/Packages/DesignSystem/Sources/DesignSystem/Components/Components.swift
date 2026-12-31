@@ -263,7 +263,8 @@ public struct PhotoTag: View {
         } else {
             label
                 .foregroundStyle(theme.onPhoto)
-                .glassSurface(TokenShape(theme.radius.pill), tint: Color.black.opacity(0.25))
+                .glassSurface(TokenShape(theme.radius.pill), tint: Color.black.opacity(0.4))
+                .darkOnPhoto(true)
         }
     }
 

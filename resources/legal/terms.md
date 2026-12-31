@@ -1,4 +1,4 @@
-<!-- 2026-12-27 -->
+<!-- 2026-12-31 -->
 
 These terms are the agreement between you and MRX LTD, the company behind {app}. They apply when you join {app} or use the website or the app. We’ve tried to write them so that you can read them in one go.
 
