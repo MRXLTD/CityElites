@@ -283,6 +283,10 @@
   -webkit-backdrop-filter: var(--ch-overlay-filter-webkit);
   backdrop-filter: var(--ch-overlay-filter);
 }
+.ch-overlay-deep { --ch-overlay-filter: blur(var(--ch-blur-md)); --ch-overlay-filter-webkit: blur(var(--ch-blur-md)); }
+@media (min-width: 48rem) { .ch-sheet-glass { max-width: 30rem; } }
+/* What stands in for a profile that is not shown: no line or face of it can be made out. */
+.ch-hidden-profile { filter: blur(calc(var(--ch-blur-sm) * 1.4)); }
 .ch-overlay[data-state='open'] { animation: ch-fade-in var(--ch-motion-base) var(--ch-motion-ease); }
 /* The light on a member card (CardShimmer.tsx), under its words and code. Every
    layer is painted once and only moves (the glitter's sparks are drawn): place

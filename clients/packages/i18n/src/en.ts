@@ -8,6 +8,12 @@ export const en = {
   common: { anyTime: 'Any time', anyTimeBetween: 'Any time, {from} – {until}', dateWrong: 'Please enter a date as dd.mm.yyyy.', close: 'Close', continue: 'Continue', back: 'Back', pagesOf: 'Pages: {list}', page: 'Page {n}', previousPage: 'Previous page', nextPage: 'Next page' },
   /** Creators' statuses (Reputation::LABELS); the card prints City Elite as Elite (API tier_label). */
   tier: { member: 'Member', insider: 'Insider', club: 'Club', city_elite: 'City Elite' },
+  notFound: {
+    eyebrow: 'Error 404',
+    title: 'Page not found',
+    body: 'This page doesn’t exist, or it has moved. The address may have a typo in it.',
+    home: 'To the home page',
+  },
   auth: {
     requestMembership: 'Request membership',
     title: 'Welcome',
@@ -1476,6 +1482,8 @@ export const en = {
     save: 'Save',
     saved: 'Saved',
     password: 'Password',
+    public: 'Public profile',
+    publicHint: 'Visitors who aren’t logged in see it, too. Members and brands always do.',
     viewProfile: 'View my profile',
   },
   about: {
@@ -1540,9 +1548,10 @@ export const en = {
     accounts: 'Social media profiles',
     accountLabel: '{platform} @{handle}',
     socialLabel: '{platform} @{handle}: {count} followers',
-    goneTitle: 'Nobody here',
-    goneBody: 'This profile doesn’t exist any more.',
-    goneGuest: 'This profile doesn’t exist, or only members see it. Log in to have a look.',
+    /** What stands in place of a profile (user decisions 2026-12-31). */
+    privateTitle: 'This profile is private',
+    privateBody: 'Log in to see it.',
+    unavailableTitle: 'This profile is currently not available',
     work: 'Past collaborations',
     active: 'Open invitations',
     /** Creators a brand has worked with (user decision 2026-12-26). */

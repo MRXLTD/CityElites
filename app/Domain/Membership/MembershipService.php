@@ -349,7 +349,7 @@ class MembershipService
     private function createCreator(MembershipRequest $request, int $status): User
     {
         $username = $request->handle ?: self::usernameFrom('', $request->name);
-        while (User::query()->where('username', $username)->exists() || in_array($username, User::reservedUsernames(), true)) {
+        while (! User::usernameIsFree($username) || in_array($username, User::reservedUsernames(), true)) {
             $username = Str::limit($username, 26, '').'-'.random_int(100, 999);
         }
 

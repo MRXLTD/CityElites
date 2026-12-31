@@ -209,7 +209,7 @@ class RestoredFeaturesApiTest extends TestCase
             ->assertJsonPath('is_me', false)->assertJsonPath('can_invite', false);
         Sanctum::actingAs($this->brand->user);
         $this->creator->user->forceFill(['suspended_at' => now()])->save();
-        $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertNotFound();
+        $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
     }
 
     public function test_chat_takes_locations_and_files_and_shows_booking_events(): void

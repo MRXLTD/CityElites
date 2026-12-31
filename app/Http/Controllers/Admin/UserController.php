@@ -236,6 +236,15 @@ class UserController extends Controller
         return back()->with('admin_success', 'Role: '.AdminRoles::LABELS[$role].'.');
     }
 
+    private static function freeUsername(?User $user = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+            if (strtolower((string) $value) !== $user?->username && ! User::usernameIsFree(strtolower((string) $value), $user?->id)) {
+                $fail('This username is taken, or somebody whose card was cancelled had it.');
+            }
+        };
+    }
+
     /** A suspended owner cannot sign in, so they do not count. */
     private function isLastOwner(User $user): bool
     {
@@ -372,7 +381,7 @@ class UserController extends Controller
             'username' => [
                 Rule::excludeIf($noPage), 'required', 'string', 'max:255',
                 'regex:/^[a-z0-9-]+$/',
-                Rule::unique('users', 'username')->ignore($user->id),
+                self::freeUsername($user),
                 Rule::notIn(User::reservedUsernames()),
             ],
             // Optional for every account type, not just admin rows — a
@@ -418,6 +427,9 @@ class UserController extends Controller
         }
         if (! $noPage) {
             $user->username = strtolower($validated['username']);
+        }
+        if (in_array($user->account_type, ['brand', 'influencer'], true) && $request->has('guests_see_profile')) {
+            $user->guests_see_profile = $request->boolean('guests_see_profile');
         }
 
         if (! empty($validated['password'])) {
@@ -518,7 +530,7 @@ class UserController extends Controller
             'username' => [
                 'required', 'string', 'max:255',
                 'regex:/^[a-z0-9-]+$/',
-                Rule::unique('users', 'username'),
+                self::freeUsername(),
                 Rule::notIn(User::reservedUsernames()),
             ],
             'password' => ['required', 'string', 'min:8'],

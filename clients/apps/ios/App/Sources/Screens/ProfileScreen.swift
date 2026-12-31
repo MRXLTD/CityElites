@@ -207,8 +207,10 @@ struct ProfileScreen: View {
 
     @State private var profile: Profile?
     @State private var failure: String?
-    /// Nobody by that name, or somebody who does not see this member any more.
+    /// Nobody by that name.
     @State private var isGone = false
+    /// There, but not to be seen now (`profile_unavailable`).
+    @State private var isHidden = false
     @State private var showsPlaces = false
     @State private var scroll = CoverScroll()
     @State private var width: CGFloat = 393
@@ -232,7 +234,9 @@ struct ProfileScreen: View {
             if let profile {
                 content(profile)
             } else if isGone {
-                EmptyList(systemImage: "person", title: tr("Nobody here"), message: tr("This profile doesn’t exist any more.")).padding(20)
+                EmptyList(systemImage: "person", title: tr("Page not found"), message: tr("This page doesn’t exist, or it has moved. The address may have a typo in it.")).padding(20)
+            } else if isHidden {
+                Color.clear.frame(height: 1)
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
@@ -251,6 +255,7 @@ struct ProfileScreen: View {
             }
             .ignoresSafeArea()
         }
+        .overlay { if isHidden { HiddenProfile() } }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let profile, profile.isMe {
@@ -432,11 +437,13 @@ struct ProfileScreen: View {
             profile = found
             failure = nil
             isGone = false
+            isHidden = false
         } catch {
             guard !(error is CancellationError) else { return }
             session.handle(error)
             isGone = (error as? APIError)?.status == 404
-            if isGone { profile = nil }
+            isHidden = (error as? APIError)?.code == "profile_unavailable"
+            if isGone || isHidden { profile = nil }
             failure = error.localizedDescription
         }
     }

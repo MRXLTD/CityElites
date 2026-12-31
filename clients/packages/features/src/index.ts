@@ -9,6 +9,7 @@ export { AwayScreen } from './AwayScreen';
 export { errorMessage } from './errors';
 export { useAccountLanguage } from './language';
 export { LoginScreen } from './auth/LoginScreen';
+export { LoginSheet } from './auth/LoginSheet';
 export { ActivateScreen } from './auth/ActivateScreen';
 export { LoginLinkScreen } from './auth/LoginLinkScreen';
 export { LandingScreen } from './landing/LandingScreen';

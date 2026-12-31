@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
 use App\Domain\Identity\MemberCard;
+use App\Domain\Identity\PublicProfile;
 use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
@@ -26,10 +27,16 @@ class PastController extends Controller
     public function __invoke(Request $request, Collaboration $collaboration): array
     {
         $c = $collaboration->load('offer.niches.contentNiche', 'brand.user', 'brand.locations', 'influencer.user', 'influencer.socials', 'influencer.locations.location', 'slot', 'location');
-        abort_unless($c->status === Status::Completed && ! $c->is_gift && self::visible($c), 404);
+        abort_unless($c->status === Status::Completed && ! $c->is_gift, 404);
         $viewer = Acting::viewer($request);
         $mine = $viewer !== null && $c->isParty($viewer);
-        abort_if(! $mine && (Blocks::between($viewer?->id, $c->brand->user_id) || Blocks::between($viewer?->id, $c->influencer->user_id)), 404);
+        if (! self::visible($c) || (! $mine && (Blocks::between($viewer?->id, $c->brand->user_id) || Blocks::between($viewer?->id, $c->influencer->user_id)))) {
+            PublicProfile::unavailable();
+        }
+        // As private as the profiles it stands on (user decision 2026-12-31).
+        if (PublicProfile::hidesFrom($c->brand->user, $viewer) || PublicProfile::hidesFrom($c->influencer->user, $viewer)) {
+            PublicProfile::refuse();
+        }
         $agreed = $c->agreed();
         $open = Offer::query()->openToCreators()->where('brand_profile_id', $c->brand_profile_id);
 

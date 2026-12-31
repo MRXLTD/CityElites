@@ -176,7 +176,7 @@ class FirstSetupTest extends TestCase
 
         // Until then other members don't see it; it sees itself.
         $creator = $this->makeInfluencer()->user;
-        $this->assertProfile($creator, $user, 404);
+        $this->assertProfile($creator, $user, 403);
         $this->assertProfile($user, $user, 200);
 
         $this->app['auth']->forgetGuards();

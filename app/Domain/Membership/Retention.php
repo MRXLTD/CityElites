@@ -47,9 +47,9 @@ final class Retention
     /** Daily. */
     public static function sweep(): void
     {
-        // The card number is never given out again, whoever had it.
+        // The card number and the username are never given out again, whoever had them.
         CancelledCard::query()->where('cancelled_at', '<', now()->subYears(self::CANCELLED_YEARS))->where('email', '!=', '')
-            ->update(['name' => 'A former member', 'email' => '', 'username' => null, 'reason' => null]);
+            ->update(['name' => 'A former member', 'email' => '', 'reason' => null]);
         self::deleteApplications(MembershipRequest::query()->whereNull('user_id')->whereIn('status', ['declined', 'waitlisted'])->where('reviewed_at', '<', now()->subYears(self::APPLICATION_YEARS)));
         // Somebody whose account waited for that answer goes with it.
         MembershipRequest::query()->whereNotNull('user_id')->where('status', 'declined')->where('reviewed_at', '<', now()->subYears(self::APPLICATION_YEARS))->with('user.brandProfile')->get()

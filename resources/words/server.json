@@ -4409,6 +4409,18 @@
             "Domain/Billing/PlanException.php"
         ]
     },
+    "This profile is currently not available.": {
+        "names": [],
+        "files": [
+            "Domain/Identity/PublicProfile.php"
+        ]
+    },
+    "This profile is private. Log in to see it.": {
+        "names": [],
+        "files": [
+            "Domain/Identity/PublicProfile.php"
+        ]
+    },
     "This report has already been decided.": {
         "names": [],
         "files": [

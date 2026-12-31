@@ -64,12 +64,12 @@ class LegalPagesTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('proofs/a.png', 'x');
         $policy = SiteTexts::original('privacy');
-        foreach (['After three years only the number remains' => Retention::CANCELLED_YEARS === 3, 'Applications we decline**: two years' => Retention::APPLICATION_YEARS === 2, 'Messages from the contact form**: two years' => Retention::CONTACT_YEARS === 2, 'Decided reports**: three years' => Retention::REPORT_YEARS === 3, 'up to 90 days' => config('notices.errors_kept_days') === 90, 'never handed in**: 60 days' => Retention::LEFT_PICTURES_DAYS === 60, 'opened {app}**: 13 months' => Retention::USAGE_MONTHS === 13, 'address for a gift**: 30 days' => Retention::GIFT_ADDRESS_DAYS === 30] as $words => $kept) {
+        foreach (['After three years only those two remain' => Retention::CANCELLED_YEARS === 3, 'Applications we decline**: two years' => Retention::APPLICATION_YEARS === 2, 'Messages from the contact form**: two years' => Retention::CONTACT_YEARS === 2, 'Decided reports**: three years' => Retention::REPORT_YEARS === 3, 'up to 90 days' => config('notices.errors_kept_days') === 90, 'never handed in**: 60 days' => Retention::LEFT_PICTURES_DAYS === 60, 'opened {app}**: 13 months' => Retention::USAGE_MONTHS === 13, 'address for a gift**: 30 days' => Retention::GIFT_ADDRESS_DAYS === 30] as $words => $kept) {
             $this->assertStringContainsString($words, $policy);
             $this->assertTrue($kept, $words);
         }
 
-        $old = CancelledCard::query()->create(['card_number' => '10101010', 'name' => 'Elena', 'email' => 'elena@example.test', 'account_type' => 'influencer', 'how' => 'member', 'reason' => 'Moving', 'joined_at' => now()->subYears(5), 'cancelled_at' => now()->subYears(3)->subDay()]);
+        $old = CancelledCard::query()->create(['card_number' => '10101010', 'username' => 'elena', 'name' => 'Elena', 'email' => 'elena@example.test', 'account_type' => 'influencer', 'how' => 'member', 'reason' => 'Moving', 'joined_at' => now()->subYears(5), 'cancelled_at' => now()->subYears(3)->subDay()]);
         $recent = CancelledCard::query()->create(['card_number' => '20202020', 'name' => 'Laura', 'email' => 'laura@example.test', 'account_type' => 'influencer', 'how' => 'member', 'joined_at' => now()->subYears(5), 'cancelled_at' => now()->subYears(2)]);
         MembershipRequest::query()->create(['type' => 'creator', 'email' => 'a@example.test', 'name' => 'A', 'details' => [], 'status' => 'declined', 'proof_path' => 'proofs/a.png'])->forceFill(['reviewed_at' => now()->subYears(2)->subDay()])->save();
         MembershipRequest::query()->create(['type' => 'creator', 'email' => 'b@example.test', 'name' => 'B', 'details' => [], 'status' => 'pending'])->forceFill(['created_at' => now()->subYears(3)])->save();
@@ -79,7 +79,7 @@ class LegalPagesTest extends TestCase
 
         Retention::sweep();
 
-        $this->assertSame(['10101010', 'A former member', ''], array_values($old->fresh()->only(['card_number', 'name', 'email'])));
+        $this->assertSame(['10101010', 'elena', 'A former member', '', null], array_values($old->fresh()->only(['card_number', 'username', 'name', 'email', 'reason'])));
         $this->assertSame('laura@example.test', $recent->fresh()->email);
         $this->assertSame(['b@example.test'], MembershipRequest::query()->pluck('email')->all());
         Storage::disk('local')->assertMissing('proofs/a.png');

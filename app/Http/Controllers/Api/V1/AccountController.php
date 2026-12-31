@@ -75,7 +75,7 @@ class AccountController extends Controller
      * that only an admin corrects it). Brands: `business_name`, `contact_name`,
      * `contact_phone`, and `own_name`, how the team knows the person signed in
      * (whoever registered the brand is its contact person: theirs is
-     * `contact_name`). Both choose their `username` in the first setup; once
+     * `contact_name`). Both: `guests_see_profile`, and they choose their `username` in the first setup; once
      * that is done it stays (only an admin changes it), and one sent is ignored.
      */
     public function update(Request $request): JsonResponse
@@ -99,6 +99,7 @@ class AccountController extends Controller
             'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:255'],
             'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
             'own_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:120'],
+            'guests_see_profile' => ['sometimes', 'boolean'],
             // Theirs to choose until the first setup is done.
             'username' => [Rule::excludeIf(! Username::isOpen($user)), 'sometimes', 'required', 'string', Username::rule($user)],
         ], ['phone.regex' => w('Start with + and the country code.'), 'contact_phone.regex' => w('Start with + and the country code.')]);
@@ -112,6 +113,10 @@ class AccountController extends Controller
         }
         if (isset($data['own_name']) && ! $login->is($user)) {
             $login->forceFill(['name' => trim($data['own_name'])])->save();
+        }
+
+        if (isset($data['guests_see_profile'])) {
+            $user->guests_see_profile = (bool) $data['guests_see_profile'];
         }
 
         if ($brand && $user->brandProfile) {
@@ -514,6 +519,8 @@ class AccountController extends Controller
             'has_password' => (bool) $login->hasPassword(),
             /** They choose their username once, in the first setup. */
             'username_open' => Username::isOpen($user),
+            /** Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+            'guests_see_profile' => (bool) $user->guests_see_profile,
             /** Up to `max_photos`, the main one first. */
             'photos' => self::photos($creator ?? $brand),
             'max_photos' => ProfilePhotos::MAX,

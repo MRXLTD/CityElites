@@ -81,12 +81,18 @@ final class LinkPreview
         };
     }
 
+    /** Whether guests may see this profile. */
+    public static function shows(User $user): bool
+    {
+        return self::profile((string) $user->code) !== null;
+    }
+
     /** A profile that guests may see (as in ProfileController). */
     private static function profile(string $name): ?User
     {
         return User::query()
             ->when(PublicCode::isCode($name), fn ($q) => $q->where('code', $name), fn ($q) => $q->where('username', strtolower($name)))
-            ->whereIn('account_type', ['influencer', 'brand'])->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at')
+            ->whereIn('account_type', ['influencer', 'brand'])->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at')->where('guests_see_profile', true)
             ->where(fn ($q) => $q->where('account_type', 'influencer')->orWhereHas('brandProfile', fn ($b) => $b->whereNotNull('approved_at')))
             ->with('influencerProfile.locations.location', 'brandProfile.locations')->first();
     }
@@ -101,7 +107,7 @@ final class LinkPreview
     {
         $c = PublicCode::isCode($code) ? Collaboration::query()->where('code', $code)->where('status', Status::Completed->value)->visits()->with('offer', 'brand.user', 'influencer.user')->first() : null;
 
-        return $c !== null && PastController::visible($c) ? $c : null;
+        return $c !== null && PastController::visible($c) && $c->brand->user->guests_see_profile && $c->influencer->user->guests_see_profile ? $c : null;
     }
 
     private static function photoOf(User $user): ?string

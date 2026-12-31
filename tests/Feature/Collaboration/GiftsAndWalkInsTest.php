@@ -305,6 +305,6 @@ class GiftsAndWalkInsTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('mine', false)->assertJsonPath('brand.username', $this->brand->user->username)->assertJsonPath('creator.username', $this->creator->user->username)
             ->assertJsonPath('invitation', $offer->code)->assertDontSee('secret')->assertDontSee('private')->assertDontSee('Came late');
         $this->creator->user->forceFill(['paused_at' => now()])->save();
-        $this->getJson($url)->assertStatus(404);
+        $this->getJson($url)->assertStatus(403)->assertJsonPath('error.code', 'profile_unavailable');
     }
 }

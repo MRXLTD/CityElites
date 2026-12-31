@@ -295,7 +295,7 @@ enum Sample {
          "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z"},
                      {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null}],
          "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],
-         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}], "username_open": true, "max_cities": 1,
+         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}], "username_open": true, "guests_see_profile": true, "max_cities": 1,
          "languages": [{"code": "en", "name": "English"}, {"code": "lv", "name": "Latvian"}, {"code": "pt", "name": "Portuguese"}, {"code": "de", "name": "German"}], "language_codes": ["en", "lv"], "max_languages": 8,
          "niches": [{"id": 1, "name": "Food & Drink"}, {"id": 2, "name": "Travel"}, {"id": 3, "name": "Fashion"}, {"id": 4, "name": "Wellness"}, {"id": 5, "name": "Lifestyle"}, {"id": 6, "name": "Culture"}],
          "niche_ids": [1, 2], "max_niches": 8, "pending_email": null,

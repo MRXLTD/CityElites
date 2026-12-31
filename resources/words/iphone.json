@@ -1962,9 +1962,6 @@
     "Nobody has to travel": [
         "PhotoPage.swift"
     ],
-    "Nobody here": [
-        "ProfileScreen.swift"
-    ],
     "Nobody is booked for today": [
         "DeskScreen.swift"
     ],
@@ -2222,6 +2219,9 @@
     "Owner": [
         "TeamScreen.swift"
     ],
+    "Page not found": [
+        "ProfileScreen.swift"
+    ],
     "Paid until {1}. From then on it’s {2}, paid monthly.": [
         "Plan.swift"
     ],
@@ -2346,6 +2346,9 @@
     ],
     "Proposed date passed": [
         "Bookings.swift"
+    ],
+    "Public profile": [
+        "AccountScreen.swift"
     ],
     "Publish an invitation so creators can request a spot.": [
         "InvitationsScreen.swift"
@@ -3083,6 +3086,9 @@
     "This one is by personal invitation from the brand. There’s more waiting for you in Discover.": [
         "InvitationScreen.swift"
     ],
+    "This page doesn’t exist, or it has moved. The address may have a typo in it.": [
+        "ProfileScreen.swift"
+    ],
     "This preview build has no server, so nothing can be sent.": [
         "Messages.swift",
         "Support.swift"
@@ -3098,8 +3104,8 @@
         "Session.swift",
         "Team.swift"
     ],
-    "This profile doesn’t exist any more.": [
-        "ProfileScreen.swift"
+    "This profile is currently not available": [
+        "HiddenProfile.swift"
     ],
     "Those booked are asked": [
         "EditInvitationScreen.swift"
@@ -3292,6 +3298,9 @@
     ],
     "Visit recorded": [
         "BookingQuestions.swift"
+    ],
+    "Visitors who aren’t logged in see it, too. Members and brands always do.": [
+        "AccountScreen.swift"
     ],
     "Visits": [
         "HouseInvitationScreen.swift"

@@ -14,6 +14,8 @@ export interface SheetProps {
   bare?: boolean;
   /** Room for two columns on desktops, where pages have them too (`useWide`). */
   wide?: boolean;
+  /** A narrow window of glass over a page that is blurred more than usual: logging in. */
+  glass?: boolean;
   /** Pinned under the content: the primary action. */
   footer?: ReactNode;
   children: ReactNode;
@@ -24,7 +26,7 @@ export interface SheetProps {
  * (drag it down to dismiss) and a centred dialog on desktop. Radix supplies
  * focus trapping, Escape and screen-reader roles.
  */
-export function Sheet({ open, onOpenChange, title, description, closeLabel, bare, wide, footer, children }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, description, closeLabel, bare, wide, glass, footer, children }: SheetProps) {
   const start = useRef<number | null>(null);
   const [drag, setDrag] = useState(0);
 
@@ -44,10 +46,10 @@ export function Sheet({ open, onOpenChange, title, description, closeLabel, bare
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="ch-overlay fixed inset-0 z-40 bg-overlay" />
+        <Dialog.Overlay className={cx(glass && 'ch-overlay-deep', 'ch-overlay fixed inset-0 z-40 bg-overlay')} />
         <Dialog.Content
           style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
-          className={cx(wide && 'ch-sheet-wide', 'ch-sheet max-h-sheet fixed bg-bg inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-xl text-fg shadow-lg ring-1 ring-border md:inset-x-auto md:left-1/2 md:w-full md:max-w-3xl md:-translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:max-w-2xl lg:-translate-y-1/2 lg:rounded-xl')}
+          className={cx(wide && 'ch-sheet-wide', glass ? 'ch-sheet-glass glass' : 'bg-bg', 'ch-sheet max-h-sheet fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-xl text-fg shadow-lg ring-1 ring-border md:inset-x-auto md:left-1/2 md:w-full md:max-w-3xl md:-translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:max-w-2xl lg:-translate-y-1/2 lg:rounded-xl')}
           aria-describedby={description ? undefined : undefined}
         >
           <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="tap flex shrink-0 cursor-grab justify-center pb-1 pt-2.5 lg:hidden">

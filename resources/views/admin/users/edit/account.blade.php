@@ -57,6 +57,11 @@
                         </div>
                     @endif
 
+                    @unless ($editedUser->account_type === 'team' || $editedUser->account_type === 'admin')
+                        <input type="hidden" name="guests_see_profile" value="0">
+                        <label class="check mb-3"><input type="checkbox" name="guests_see_profile" value="1" class="tick" {{ old('guests_see_profile', $editedUser->guests_see_profile) ? 'checked' : '' }}> <span>Public profile: visitors who aren’t logged in see it, too. Members and brands always do.</span></label>
+                    @endunless
+
                     @if ($editedUser->account_type === 'influencer')
                         <div class="eyebrow muted mt-4 mb-2">Profile</div>
 

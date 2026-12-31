@@ -229,7 +229,7 @@ class MembershipTest extends TestCase
         $this->getJson('/api/v1/invitations')->assertForbidden()->assertJsonPath('error.code', 'membership_pending');
         $this->app['auth']->forgetGuards();
         $this->flushSession();
-        $this->getJson('/api/v1/profiles/elena-v')->assertNotFound();
+        $this->getJson('/api/v1/profiles/elena-v')->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
     }
 
     public function test_the_countries_and_their_cities(): void

@@ -17,6 +17,10 @@ between two builds: those lines stand first and move under the next build's numb
 - New, Results on an invitation's own page: who has seen it, requests, visits and the audience reached.
 - New, Your content: everything creators delivered, booking by booking, for one invitation or all, with pictures and links, and one file to download. Opened from Home or from an invitation.
 
+- New, Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. On the website now, in the iPhone app from the next version on. An admin can set it, too.
+- A profile that is blocked, paused, suspended, cancelled or waiting for approval says "This profile is currently not available", never why. Only an address that belongs to nobody is a "Page not found".
+- The username of a cancelled card stays reserved for good.
+- Website: logging in from a profile or another page with the menu beside it opens a window over the page, and one stays there.
 - Logging out, pausing or cancelling on the website leads to its home page, no longer to the login.
 - Me: App settings stands above Card settings.
 - Admin, Texts: a sidebar shows where a text appears, in the iPhone app and on the website, with a box around it, and which emails it stands in.

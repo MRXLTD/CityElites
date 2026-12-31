@@ -57,7 +57,7 @@ class MemberCardApiTest extends TestCase
 
         $creator = $this->makeInfluencer();
         $creator->user->forceFill(['suspended_at' => now()])->save();
-        $this->getJson("/api/v1/profiles/{$creator->user->code}")->assertNotFound();
+        $this->getJson("/api/v1/profiles/{$creator->user->code}")->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
         $this->getJson('/api/v1/profiles/MZZZZ')->assertNotFound()->assertJsonPath('error.code', 'not_found')->assertJsonPath('error.message', 'This is no longer available.');
     }
 

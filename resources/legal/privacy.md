@@ -1,4 +1,4 @@
-<!-- 2026-12-30 -->
+<!-- 2026-12-31 -->
 
 This page explains which personal data {app} uses, why, who sees it, and what you can do about it.
 
@@ -49,7 +49,7 @@ Whom you see and what you can ask for depends in part on figures: an invitation 
 
 ## 4. Who sees what
 
-- **Everyone**: your profile at {url}/your-name.
+- **Everyone**: your profile at {url}/your-name, unless you switch off Public profile under Your profile. Then only members and brands who are logged in see it.
 - **Members**: your profile, and with whom you have a booking also its details, your messages to them and, once both have rated or 7 days are over, the rating you gave them. If they send you a gift by post, also the address you gave for it.
 - **Our team**: what they need for their work.
 - **Nobody else** gets your email address, phone number or date of birth from us, and we never sell data or show advertising.
@@ -72,7 +72,7 @@ On our server in Germany. Because our company is in the United Kingdom, our team
 ## 6. How long we keep it
 
 - **Your account, bookings and messages**: as long as you’re a member. Messages belong to the booking and stay with it, so that both sides can look up what was agreed.
-- **When you cancel your membership**, all of this is deleted at once, on both sides. What’s left is a record that you were a member: name, email, card number, status and the reason you gave. We need it to recognise a new application and never to give out a number twice. After three years only the number remains.
+- **When you cancel your membership**, all of this is deleted at once, on both sides. What’s left is a record that you were a member: name, email, username, card number, status and the reason you gave. We need it to recognise a new application and never to give out a number or a username twice. After three years only those two remain.
 - **A paused membership** is cancelled after a year. We write to you a week before.
 - **Applications we decline**: two years, so that we can look at a new one fairly.
 - **Messages from the contact form**: two years. **Decided reports**: three years.

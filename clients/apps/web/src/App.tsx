@@ -25,6 +25,7 @@ import {
   ActivateScreen,
   JoinScreen,
   LoginScreen,
+  LoginSheet,
   LoginLinkScreen,
   LandingScreen,
   HowItWorksScreen,
@@ -354,18 +355,9 @@ function GuestPast({ code }: { code: string }) {
   const navigate = useNavigate();
   const back = useBack();
   return (
-    <AppShell
-      items={siteNav}
-      current=""
-      onNavigate={(href) => navigate(href)}
-      brand={<Wordmark {...wordmarkParts()} />}
-      brandMark={<Wordmark compact {...wordmarkParts()} />}
-      navLabel={t('site.nav.label')}
-      routeKey={code}
-      action={{ label: t('site.login'), icon: 'user', onClick: () => navigate(loginFrom(`/past/${code}`)) }}
-    >
-      <PastCollaborationScreen code={code} onBack={back('/')} onProfile={(u) => navigate(`/${u}`)} onInvitations={(u) => navigate(`/${u}`)} onMine={() => navigate(loginFrom(`/past/${code}`))} />
-    </AppShell>
+    <GuestShell path={`/past/${code}`}>
+      {(login) => <PastCollaborationScreen code={code} onBack={back('/')} onProfile={(u) => navigate(`/${u}`)} onInvitations={(u) => navigate(`/${u}`)} onMine={login} onHome={() => navigate('/')} onLogin={login} onAccess={() => navigate('/access')} />}
+    </GuestShell>
   );
 }
 
@@ -376,7 +368,7 @@ function isProfilePath(path: string) {
 }
 
 /** The site's pages, as the guest's menu on a public profile. */
-const siteNav: NavItem[] = [
+const siteNav = (): NavItem[] => [
   { href: '/', label: t('site.nav.home'), icon: 'home' },
   { href: '/how-it-works', label: t('site.nav.how'), icon: 'list' },
   { href: '/download', label: t('site.nav.download'), icon: 'download' },
@@ -385,32 +377,53 @@ const siteNav: NavItem[] = [
 ];
 
 /**
- * A public profile for guests (user decision 2026-12-18): the app's shell with
- * the site's menu, "Log in" where members have My Card, and a sticky bar on
- * the marquee video that asks whether to log in or to sign up.
+ * What guests see with a menu beside it (user decision 2026-12-18): the app's shell with the
+ * site's menu and "Log in" where members have My Card. Every way to log in from here opens a
+ * window over the page (user decision 2026-12-31), and they stay on it.
  */
+function GuestShell({ path, footer, children }: { path: string; footer?: (login: () => void) => ReactNode; children: (login: () => void) => ReactNode }) {
+  const navigate = useNavigate();
+  const [asking, setAsking] = useState(false);
+  // Kept for a day, for whoever takes the email's link or sets a new password instead.
+  const login = () => { keepReturn(path, 1); setAsking(true); };
+  const leave = (to: string) => { setAsking(false); navigate(to); };
+  return (
+    <>
+      <AppShell
+        items={siteNav()}
+        current=""
+        onNavigate={(href) => navigate(href)}
+        brand={<Wordmark {...wordmarkParts()} />}
+        brandMark={<Wordmark compact {...wordmarkParts()} />}
+        navLabel={t('site.nav.label')}
+        routeKey={path}
+        action={{ label: t('site.login'), icon: 'user', onClick: login }}
+        footer={footer?.(login)}
+      >
+        {children(login)}
+      </AppShell>
+      <LoginSheet open={asking} onOpenChange={setAsking} onDone={() => void takeReturn()} onForgot={() => leave('/password/forgot')} onAccess={() => leave('/access')} />
+    </>
+  );
+}
+
+/** A public profile for guests, with a sticky bar on the marquee video that asks whether to log in or to sign up. */
 function GuestProfile() {
   const navigate = useNavigate();
   const username = useLocation().pathname.replace(/^\/|\/$/g, '');
   return (
-    <AppShell
-      items={siteNav}
-      current=""
-      onNavigate={(href) => navigate(href)}
-      brand={<Wordmark {...wordmarkParts()} />}
-      brandMark={<Wordmark compact {...wordmarkParts()} />}
-      navLabel={t('site.nav.label')}
-      routeKey={username}
-      action={{ label: t('site.login'), icon: 'user', onClick: () => navigate(loginFrom(`/${username}`)) }}
-      footer={<CollaborateStrip username={username} onLogin={() => navigate(loginFrom(`/${username}`))} onJoin={(as) => navigate(`${as === 'brand' ? '/join/brand' : '/join'}?return=${encodeURIComponent(`/${username}`)}`)} />}
-    >
-      <ProfileScreen
-        username={username}
-        onOpenItem={({ past }) => navigate(past ? `/past/${past}` : loginFrom(`/${username}`))}
-        onResolved={(u) => navigate(`/${u}`, { replace: true })}
-        guest
-      />
-    </AppShell>
+    <GuestShell path={`/${username}`} footer={(login) => <CollaborateStrip username={username} onLogin={login} onJoin={(as) => navigate(`${as === 'brand' ? '/join/brand' : '/join'}?return=${encodeURIComponent(`/${username}`)}`)} />}>
+      {(login) => (
+        <ProfileScreen
+          username={username}
+          onOpenItem={({ past }) => (past ? navigate(`/past/${past}`) : login())}
+          onResolved={(u) => navigate(`/${u}`, { replace: true })}
+          onLogin={login}
+          onAccess={() => navigate('/access')}
+          guest
+        />
+      )}
+    </GuestShell>
   );
 }
 
@@ -894,7 +907,7 @@ function PastCollaborationRoute() {
   const me = useMe();
   const back = useBack();
   const mine = me.data?.account_type === 'brand' ? `/requests/${code}` : `/bookings/${code}`;
-  return <PastCollaborationScreen code={code} onBack={back('/')} onProfile={(u) => navigate(`/${u}`)} onInvitations={(u) => navigate(`/${u}`)} onMine={() => navigate(mine)} />;
+  return <PastCollaborationScreen code={code} onBack={back('/')} onProfile={(u) => navigate(`/${u}`)} onInvitations={(u) => navigate(`/${u}`)} onMine={() => navigate(mine)} onHome={() => navigate('/')} />;
 }
 
 /** The button of an email: `?to=` a page of ours, `&app=` the app's URL scheme. */

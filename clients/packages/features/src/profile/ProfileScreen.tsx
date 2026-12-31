@@ -1,7 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, QuietLink, SegmentedControl, Sheet, Strip, TextArea, useToast, cx, SkeletonProfile } from '@collabhub/ui';
+import { Banner, BarButton, Button, Marquee, PageHeader, QuietLink, SegmentedControl, Sheet, Strip, TextArea, useToast, cx, SkeletonProfile } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
-import { ApiFailure } from '../api';
 import { errorMessage, isPlanLimit } from '../errors';
 import { Problem } from '../Problem';
 import { formatSlot } from '../format';
@@ -12,6 +11,7 @@ import { useMe } from '../session';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { AboutTab } from './AboutTab';
+import { HiddenProfile, whyHidden } from './HiddenProfile';
 import { OwnPhotoSheet, PhotoGallery } from './PhotoGallery';
 import { ProfileCover, ProfileTop } from './ProfileTop';
 import { People } from './People';
@@ -32,6 +32,8 @@ export function ProfileScreen({
   onOpenBooking,
   onInvited,
   guest,
+  onLogin,
+  onAccess,
 }: {
   /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
   username: string;
@@ -50,6 +52,9 @@ export function ProfileScreen({
   onInvited?: (code: string) => void;
   /** A guest's view: no top bar, room for the Collaborate strip (`CollaborateStrip`, the shell's footer). */
   guest?: boolean;
+  /** Guests, where the profile is private. */
+  onLogin?: () => void;
+  onAccess?: () => void;
 }) {
   const q = useProfile(username);
   const go = useGo();
@@ -70,10 +75,10 @@ export function ProfileScreen({
   }, [resolved, username, onResolved]);
   if (q.isPending) return <SkeletonProfile />;
   if (q.isError) {
-    const gone = q.error instanceof ApiFailure && q.error.status === 404;
-    return (
+    const why = whyHidden(q.error);
+    return why ? <HiddenProfile why={why} onHome={() => go('/')} onLogin={onLogin} onAccess={onAccess} /> : (
       <div className="mx-auto max-w-6xl p-5 pt-safe md:px-8 md:pt-12">
-        {gone ? <EmptyState icon="user" title={t('profile.goneTitle')} body={t(guest ? 'profile.goneGuest' : 'profile.goneBody')} /> : <Banner>{errorMessage(q.error)}</Banner>}
+        <Banner>{errorMessage(q.error)}</Banner>
       </div>
     );
   }
@@ -303,7 +308,7 @@ export function CollaborateStrip({ username, onLogin, onJoin }: { username: stri
         closeLabel={t('common.close')}
         footer={
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="quiet" size="lg" onClick={onLogin}>{t('profile.collaborateLogin')}</Button>
+            <Button variant="quiet" size="lg" onClick={() => { setAsking(false); onLogin(); }}>{t('profile.collaborateLogin')}</Button>
             <Button size="lg" onClick={() => onJoin(q.data.type === 'brand' ? 'influencer' : 'brand')}>{t('profile.collaborateJoin')}</Button>
           </div>
         }

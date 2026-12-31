@@ -2,9 +2,14 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Removal;
+use App\Domain\Collaboration\Status;
+use App\Domain\Membership\Username;
 use App\Domain\Messaging\ThreadService;
+use App\Domain\Trust\Blocks;
 use App\Mail\ConfirmCodeMail;
 use App\Mail\LoginCodeMail;
 use App\Models\User;
@@ -139,15 +144,121 @@ class PrivacyApiTest extends TestCase
         $this->as($foreign)->getJson('/api/v1/me')->assertOk();
     }
 
-    public function test_everybody_sees_a_profile_and_nobody_can_switch_that_off(): void
+    /** Public profile, in Your profile (user decision 2026-12-31): visitors only, never members and brands. */
+    public function test_a_private_profile_is_private_to_visitors_alone(): void
+    {
+        [$creator, $brand] = [$this->makeInfluencer(), $this->makeBrand()];
+        $creator->forceFill(['known_as' => 'Mia Hidden'])->save();
+        $slot = OfferSlot::query()->create(['offer_id' => $this->makeOffer($brand)->id, 'starts_at' => now()->subDay(), 'capacity' => 2, 'party_size_max' => 2]);
+        $work = Collaboration::query()->create(['offer_id' => $slot->offer_id, 'offer_slot_id' => $slot->id, 'influencer_profile_id' => $creator->id, 'brand_profile_id' => $brand->id, 'status' => Status::Completed, 'initiated_by' => 'influencer', 'party_size' => 1, 'completed_at' => now()]);
+        $theirs = '/api/v1/profiles/'.$creator->user->username;
+        $hosts = '/api/v1/profiles/'.$brand->user->username;
+        $guest = fn () => $this->app['auth']->forgetGuards();
+        $this->getJson($hosts)->assertOk()->assertSee('Mia Hidden');
+        $this->getJson($theirs)->assertOk()->assertJsonCount(1, 'items');
+
+        Sanctum::actingAs($creator->user);
+        $this->getJson('/api/v1/account')->assertJsonPath('guests_see_profile', true);
+        $this->patchJson('/api/v1/account', ['guests_see_profile' => false])->assertOk()->assertJsonPath('guests_see_profile', false);
+        $this->getJson($theirs)->assertOk()->assertJsonPath('is_me', true);
+
+        // A visitor hears that it is private, and reads the name nowhere else.
+        $guest();
+        foreach ([$theirs, $theirs.'/collaborators?page=1', '/api/v1/past/'.$work->code] as $url) {
+            $this->getJson($url)->assertForbidden()->assertJsonPath('error.code', 'profile_private')->assertDontSee('Mia Hidden');
+        }
+        $this->getJson($hosts)->assertOk()->assertDontSee('Mia Hidden')->assertJsonCount(0, 'past.items')->assertJsonPath('collaborators.total', 0);
+        $this->getJson($hosts.'/collaborators?page=1')->assertOk()->assertJsonPath('collaborators.total', 0);
+        $this->get('/'.$creator->user->username)->assertOk()->assertDontSee('Mia Hidden');
+        $this->getJson('/api/v1/profiles/nobody-at-all')->assertNotFound();
+
+        // Members and brands see everybody.
+        foreach ([$this->makeBrand()->user, $this->makeInfluencer()->user] as $member) {
+            Sanctum::actingAs($member);
+            $this->getJson($theirs)->assertOk()->assertJsonPath('name', 'Mia Hidden');
+            $this->getJson($hosts)->assertOk()->assertJsonCount(1, 'past.items')->assertJsonPath('collaborators.total', 1);
+            $this->getJson('/api/v1/past/'.$work->code)->assertOk();
+        }
+        // Whoever still waits for our approval is a visitor.
+        $waiting = $this->makeInfluencer()->user;
+        $waiting->forceFill(['account_status' => 1])->save();
+        Sanctum::actingAs($waiting);
+        $this->getJson($theirs)->assertForbidden();
+
+        // A brand's works the same, for the creator's own list too.
+        $creator->user->forceFill(['guests_see_profile' => true])->save();
+        $brand->user->forceFill(['guests_see_profile' => false])->save();
+        $guest();
+        $this->getJson($hosts)->assertForbidden();
+        $this->getJson($theirs)->assertOk()->assertJsonCount(0, 'items')->assertDontSee((string) $brand->business_name);
+
+    }
+
+    /** Never a 404 and never why (user decision 2026-12-31). */
+    public function test_what_nobody_can_see_now_is_currently_not_available(): void
+    {
+        [$creator, $brand] = [$this->makeInfluencer(), $this->makeBrand()];
+        $this->unavailable($creator->user, fn () => $creator->user->forceFill(['paused_at' => now()])->save());
+        $this->unavailable($creator->user, fn () => $creator->user->forceFill(['paused_at' => null, 'suspended_at' => now(), 'guests_see_profile' => false])->save());
+        $this->unavailable($creator->user, fn () => $creator->user->forceFill(['suspended_at' => null, 'account_status' => 1])->save());
+        $this->unavailable($brand->user, fn () => $brand->forceFill(['approved_at' => null])->save());
+        $brand->forceFill(['approved_at' => now()])->save();
+        $creator->user->forceFill(['account_status' => 2])->save();
+        Sanctum::actingAs($creator->user);
+        $this->postJson('/api/v1/blocks', ['username' => $brand->user->username])->assertSuccessful();
+        $this->unavailable($brand->user, fn () => null, $creator->user);
+        $this->unavailable($creator->user, fn () => null, $brand->user);
+    }
+
+    /** The name of a cancelled card is nobody's again, and its links lead to the same page (user decision 2026-12-31). */
+    public function test_the_username_of_a_cancelled_card_stays_reserved(): void
     {
         $user = $this->makeInfluencer()->user;
-        $url = '/api/v1/profiles/'.$user->username;
-        Sanctum::actingAs($user);
-        $this->getJson('/api/v1/account')->assertJsonMissingPath('guests_see_profile');
-        $this->patchJson('/api/v1/account', ['guests_see_profile' => false])->assertOk();
+        $user->forceFill(['username' => 'mia-travels'])->save();
+        $code = $user->code;
+        app(Removal::class)->user($user, how: 'admin');
+        foreach (['mia-travels', $code] as $name) {
+            $this->getJson('/api/v1/profiles/'.$name)->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
+            $this->get('/'.$name)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        }
+        $this->getJson('/api/v1/profiles/mia-travel')->assertNotFound();
+        $this->get('/mia-travel')->assertNotFound();
+
+        $next = $this->makeInfluencer()->user;
+        $this->assertNotNull(Username::problem($next, 'mia-travels'));
+        $this->assertSame('mia-travels-2', User::generateUsernameFrom('Mia Travels'));
+        $admin = User::factory()->create(['account_type' => 'admin', 'account_status' => 2]);
+        $this->actingAs($admin)->patch(route('admin.users.update', $next), ['name' => $next->name, 'username' => 'mia-travels', 'email' => $next->email])->assertSessionHasErrors('username');
+        $this->actingAs($admin)->patch(route('admin.users.update', $next), ['name' => $next->name, 'username' => $next->username, 'email' => $next->email])->assertSessionHasNoErrors();
+    }
+
+    private function unavailable(User $user, callable $change, ?User $viewer = null): void
+    {
+        $change();
+        $viewer ??= $this->makeBrand()->user;
+        Sanctum::actingAs($viewer);
+        $this->assertSame(
+            ['error' => ['code' => 'profile_unavailable', 'message' => 'This profile is currently not available.']],
+            $this->getJson('/api/v1/profiles/'.$user->username)->assertForbidden()->json(),
+        );
         $this->app['auth']->forgetGuards();
-        $this->getJson($url)->assertOk();
+        if (! Blocks::between($viewer->id, $user->id)) {
+            $this->getJson('/api/v1/profiles/'.$user->username)->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
+            $this->get('/'.$user->username)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')->assertDontSee($user->displayName());
+        }
+    }
+
+    public function test_an_admin_makes_a_profile_private_or_public(): void
+    {
+        $admin = User::factory()->create(['account_type' => 'admin', 'account_status' => 2]);
+        $user = $this->makeInfluencer()->user;
+        $save = fn (array $more = []) => $this->actingAs($admin)->patch(route('admin.users.update', $user), ['name' => $user->name, 'username' => $user->username, 'email' => $user->email] + $more)->assertSessionHasNoErrors();
+        $save(['guests_see_profile' => '0']);
+        $this->assertFalse($user->fresh()->guests_see_profile);
+        $save();
+        $this->assertFalse($user->fresh()->guests_see_profile);
+        $save(['guests_see_profile' => '1']);
+        $this->assertTrue($user->fresh()->guests_see_profile);
     }
 
     public function test_the_download_holds_the_members_own_data_and_nobody_elses_address(): void

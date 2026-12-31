@@ -52,7 +52,11 @@ export function useAskAgain(waiting = true) {
 /** Takes over an answer that says who is signed in, and for which brand. */
 export function useSignedIn() {
   const qc = useQueryClient();
-  return (user: Me) => void qc.setQueryData(['me'], signedIn(qc, user));
+  return (user: Me) => {
+    // What a visitor was told (a private profile, one without Invite) is asked again.
+    void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me', refetchType: 'none' });
+    qc.setQueryData(['me'], signedIn(qc, user));
+  };
 }
 
 export function useLogin() {

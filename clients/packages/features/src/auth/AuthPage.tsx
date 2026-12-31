@@ -28,11 +28,11 @@ export function AuthPage({ children, long = false, logo = true, corner }: { chil
 }
 
 /** The large title and lead line every signed-out screen opens with. */
-export function AuthHeading({ title, children }: { title: string; children?: ReactNode }) {
+export function AuthHeading({ title, children, small }: { title: string; children?: ReactNode; /** In a window over a page. */ small?: boolean }) {
   return (
     <div>
-      <h1 className="font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{title}</h1>
-      {children ? <p className="mt-4 text-base text-fg-muted">{children}</p> : null}
+      {small ? <h2 className="pr-12 font-display text-3xl ch-head tracking-tight">{title}</h2> : <h1 className="font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{title}</h1>}
+      {children ? <p className={cx(small ? 'mt-2' : 'mt-4', 'text-base text-fg-muted')}>{children}</p> : null}
     </div>
   );
 }

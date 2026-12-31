@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, Column, Columns, Icon, PageHeader, QuietLink, Sheet, TextField, useToast, SkeletonForm, SkeletonFields } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage, fieldError } from '../errors';
+import { SwitchCard } from '../house/editor/parts';
 import { Block } from './Block';
 import { CityPicker } from './CityPicker';
 import { LanguagePicker } from './LanguagePicker';
@@ -59,6 +60,7 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
         {about.data ? <Intro about={about.data} onAbout={onAbout} /> : <SkeletonFields fields={1} />}
         <Details account={a} />
         <Email account={a} />
+        <PublicProfile account={a} />
         </Column>
         <Column>
         {brand ? null : <CityBlock account={a} />}
@@ -73,6 +75,21 @@ export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onB
         {onLeave ? <QuietLink onClick={onLeave}>{t(a.user.main ? 'me.leaveRow' : 'team.leaveRow')}</QuietLink> : null}
       </div>
     </div>
+  );
+}
+
+/** Whether visitors who aren't logged in see it (user decision 2026-12-31); a switch saves at once. */
+function PublicProfile({ account: a }: { account: Account }) {
+  const save = useUpdateAccount();
+  const toast = useToast();
+  return (
+    <SwitchCard
+      id="public-profile"
+      title={t('account.public')}
+      hint={t('account.publicHint')}
+      checked={save.isPending ? !!save.variables?.guests_see_profile : a.guests_see_profile}
+      onChange={(on) => save.mutate({ guests_see_profile: on }, { onSuccess: () => toast.show(t('settings.saved')), onError: (e) => toast.show(errorMessage(e), 'error') })}
+    />
   );
 }
 

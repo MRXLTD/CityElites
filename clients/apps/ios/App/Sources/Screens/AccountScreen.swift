@@ -63,6 +63,8 @@ private struct AccountForm: View {
     /// One handle per platform; empty = none.
     @State private var handles: [String: String] = [:]
     @State private var saves = BlockSaves()
+    /// The switch as it was just set, until the account says the same.
+    @State private var isPublic: Bool?
 
     private enum Field: String {
         case businessName, contactName, contactPhone, name, knownAs, phone, ownName
@@ -90,6 +92,7 @@ private struct AccountForm: View {
             part { detailsSection }
             if account.ownName != nil { part { youSection } }
             part { emailSection }
+            if account.guestsSeeProfile != nil { part { publicSection } }
             if !isBrand {
                 part { citySection }
                 part { languagesSection }
@@ -218,6 +221,33 @@ private struct AccountForm: View {
         } header: {
             header(tr("Email"))
         }
+    }
+
+    /// A switch saves at once (user decision 2026-12-31).
+    private var publicSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { isPublic ?? account.guestsSeeProfile ?? true }, set: { on in Task { await makePublic(on) } })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("Public profile"))
+                    Text(tr("Visitors who aren’t logged in see it, too. Members and brands always do."))
+                        .font(.footnote)
+                        .foregroundStyle(theme.fgMuted)
+                }
+            }
+            .tint(theme.switchOn)
+            .listRowBackground(theme.surface)
+            if let failure = saves.failures["public"] {
+                Text(failure).font(.footnote).foregroundStyle(theme.negative).listRowBackground(theme.surface)
+            }
+        }
+    }
+
+    private func makePublic(_ on: Bool) async {
+        isPublic = on
+        await saves.run("public", session) {
+            changed(try await AccountAPI.update(AccountPatch(guestsSeeProfile: on), session))
+        }
+        isPublic = nil
     }
 
     private func emailButton(_ title: String, ready: Bool, _ work: @escaping @MainActor () async throws -> Void) -> some View {

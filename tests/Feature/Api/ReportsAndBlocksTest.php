@@ -192,7 +192,7 @@ class ReportsAndBlocksTest extends TestCase
         $this->assertSame(Status::Cancelled, $c->fresh()->status);
 
         foreach ([[$creator, $brand], [$brand, $creator]] as [$one, $other]) {
-            $this->as($one)->getJson('/api/v1/profiles/'.$other->username)->assertNotFound();
+            $this->as($one)->getJson('/api/v1/profiles/'.$other->username)->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
             $this->as($one)->getJson('/api/v1/inbox')->assertOk()->assertJsonCount(0, 'data');
             $this->as($one)->getJson("/api/v1/collaborations/{$c->code}/thread")->assertOk()->assertJsonPath('can_send', false);
             $this->as($one)->getJson('/api/v1/inbox/summary')->assertOk()->assertJsonPath('messages', 0);

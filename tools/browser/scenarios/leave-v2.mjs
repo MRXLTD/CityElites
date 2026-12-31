@@ -14,7 +14,7 @@ const settle = (username) =>
     });
 
 export default async function ({ as, go, shot, step, expect, allow }) {
-    allow(/404 GET .*\/mia-travels|status of 404/);
+    allow(/403 GET .*\/mia-travels|status of 403/);
     step('a guest opens a creator profile');
     const guest = await as('guest');
     await go(guest, '/mia-travels');
@@ -33,7 +33,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await go(guest, '/mia-travels');
     await strip.click();
     await ask.getByRole('button', { name: 'Log in' }).click();
-    await guest.waitForURL((u) => u.pathname === '/login' && u.searchParams.get('return') === '/mia-travels');
+    // A window over the page (user decision 2026-12-31).
+    await guest.getByRole('dialog', { name: 'Log in' }).getByLabel('Email').waitFor();
     const member = await as('guest');
     await go(member, '/login?return=%2Fmia-travels');
     await member.getByLabel('Email').fill('brand@sandbox.test');
@@ -68,7 +69,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('a guest no longer finds the paused profile');
     await go(guest, '/mia-travels');
     await shot(guest, 'l-paused-profile');
-    await guest.getByText('Nobody here').waitFor();
+    await guest.getByRole('heading', { name: 'This profile is currently not available' }).waitFor();
 
     step('logging in again brings the member back');
     const back = await as('guest');

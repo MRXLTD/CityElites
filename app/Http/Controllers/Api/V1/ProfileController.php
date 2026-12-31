@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Domain\Identity\About;
 use App\Domain\Identity\MemberCard;
+use App\Domain\Identity\PublicProfile;
 use App\Domain\Social\FollowerSync;
 use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BrandLocation;
 use App\Models\BrandNiche;
 use App\Models\BrandProfile;
+use App\Models\CancelledCard;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\ProfilePhoto;
@@ -41,7 +43,9 @@ class ProfileController extends Controller
      * A creator or brand by username, or by public code (a scanned member
      * card holds `/MXXXX`): identity, socials, standing (score, badge,
      * completed, reply time) and their invitations or past work. Public
-     * (user decision 2026-12-18): guests see it too, signed in or not.
+     * (user decision 2026-12-18): guests see it too, signed in or not, unless
+     * the member keeps it to members (403 `profile_private`). One that nobody
+     * can see now answers 403 `profile_unavailable`, without a reason.
      * `items` come in pages of nine; `page` picks one, `pages` says how many.
      */
     public function show(Request $request, string $username): JsonResponse
@@ -55,6 +59,7 @@ class ProfileController extends Controller
         if ($user->account_type === 'influencer') {
             $p = $user->influencerProfile()->with(['socials', 'locations.location', 'niches.contentNiche'])->firstOrFail();
             $work = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)->visits()
+                ->whereHas('brand.user', fn ($u) => PublicProfile::scope($u, $viewer))
                 ->with('offer', 'brand')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
 
             return response()->json([
@@ -225,14 +230,21 @@ class ProfileController extends Controller
     {
         $user = User::query()
             ->when(PublicCode::isCode($username), fn ($q) => $q->where('code', $username), fn ($q) => $q->where('username', strtolower($username)))
-            ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->whereNull('paused_at')->firstOrFail();
+            ->whereIn('account_type', ['influencer', 'brand'])->first();
+        if ($user === null) {
+            CancelledCard::wasAt($username) ? PublicProfile::unavailable() : abort(404);
+        }
         // Guests too: the viewer may be nobody (cookie session or bearer token otherwise).
         $viewer = Acting::viewer($request);
         // Nobody sees a brand or a creator before we approved them, nor whom they blocked or who blocked them.
-        abort_unless($viewer?->id === $user->id || (
-            $user->isApproved() && ($user->brandProfile?->isApproved() ?? true)
-            && ! Blocks::between($viewer?->id, $user->id)
-        ), 404);
+        if ($user->suspended_at !== null || $user->paused_at !== null || ($viewer?->id !== $user->id && (
+            ! $user->isApproved() || ! ($user->brandProfile?->isApproved() ?? true) || Blocks::between($viewer?->id, $user->id)
+        ))) {
+            PublicProfile::unavailable();
+        }
+        if (PublicProfile::hidesFrom($user, $viewer)) {
+            PublicProfile::refuse();
+        }
 
         return [$user, $viewer];
     }
@@ -245,7 +257,7 @@ class ProfileController extends Controller
     private function past(BrandProfile $brand, ?User $viewer, int $page): LengthAwarePaginator
     {
         return Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Completed->value)->visits()
-            ->whereHas('influencer.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')->where('account_status', '>=', 2)->whereNotIn('id', Blocks::around($viewer?->id)))
+            ->whereHas('influencer.user', fn ($u) => PublicProfile::scope($u->whereNull('suspended_at')->whereNull('paused_at')->where('account_status', '>=', 2)->whereNotIn('id', Blocks::around($viewer?->id)), $viewer))
             ->with('offer', 'influencer.user')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
     }
 
@@ -260,7 +272,7 @@ class ProfileController extends Controller
             ->groupBy($theirs)->select($theirs, DB::raw('MAX(completed_at) AS last_at'));
         $found = $model->newQuery()->select("{$table}.*")
             ->joinSub($last, 'work', "work.{$theirs}", '=', "{$table}.id")
-            ->whereHas('user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')->when($whose instanceof BrandProfile, fn ($q) => $q->where('account_type', 'influencer')->where('account_status', '>=', 2)))
+            ->whereHas('user', fn ($u) => PublicProfile::scope($u->whereNull('suspended_at')->whereNull('paused_at')->when($whose instanceof BrandProfile, fn ($q) => $q->where('account_type', 'influencer')->where('account_status', '>=', 2)), $viewer))
             // Nobody sees a brand before we approved it.
             ->when($whose instanceof InfluencerProfile, fn ($q) => $q->whereNotNull("{$table}.approved_at"))
             ->whereNotIn("{$table}.user_id", Blocks::around($viewer?->id))

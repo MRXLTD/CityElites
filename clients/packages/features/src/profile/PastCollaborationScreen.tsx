@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
 import { audienceLine, formatDay } from '../format';
+import { HiddenProfile, whyHidden } from './HiddenProfile';
 import { PhotoCardTop, usePhotoTop, type PhotoTopProps } from '../photo/PhotoTop';
 
 /**
@@ -11,7 +12,7 @@ import { PhotoCardTop, usePhotoTop, type PhotoTopProps } from '../photo/PhotoTop
  * picture 10): what it was, who hosted it and who made the content. Its two sides are
  * sent to their own page about it.
  */
-export function PastCollaborationScreen({ code, onBack, onProfile, onInvitations, onMine }: { code: string; onBack: () => void; onProfile: (username: string) => void; /** The brand's open invitations: on its profile. */ onInvitations: (username: string) => void; onMine: () => void }) {
+export function PastCollaborationScreen({ code, onBack, onProfile, onInvitations, onMine, onHome, onLogin, onAccess }: { onHome: () => void; /** Guests, where one of its two sides is private. */ onLogin?: () => void; onAccess?: () => void; code: string; onBack: () => void; onProfile: (username: string) => void; /** The brand's open invitations: on its profile. */ onInvitations: (username: string) => void; onMine: () => void }) {
   const api = useApi();
   const query = useQuery({ queryKey: ['past', code], queryFn: async () => unwrap(await api.GET('/past/{collaboration}', { params: { path: { collaboration: code } } })) });
   const phone = usePhone();
@@ -19,6 +20,8 @@ export function PastCollaborationScreen({ code, onBack, onProfile, onInvitations
   const c = query.data;
   const top: PhotoTopProps = { eyebrow: c?.brand.name, facts: c ? [...(c.date ? [{ icon: 'calendar' as const, text: formatDay(c.date) }] : []), ...(c.brand.city ? [{ icon: 'pin' as const, text: c.brand.city }] : [])] : [], images: c?.images ?? [], title: c?.title ?? '', detail: c ? [c.date ? formatDay(c.date) : null, c.brand.city].filter(Boolean).join(' · ') : null };
   const { photo, hero } = usePhotoTop(top);
+  const why = whyHidden(query.error);
+  if (why) return <HiddenProfile why={why} onHome={onHome} onLogin={onLogin} onAccess={onAccess} />;
   if (query.isError) return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={t('bookings.titles.past')} onBack={onBack} backLabel={t('common.back')} />

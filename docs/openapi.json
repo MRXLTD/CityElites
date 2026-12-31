@@ -771,6 +771,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -1098,6 +1102,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -1130,7 +1135,7 @@
             },
             "patch": {
                 "operationId": "v1.account.update",
-                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). Both choose their `username` in the first setup; once\nthat is done it stays (only an admin changes it), and one sent is ignored.",
+                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). Both: `guests_see_profile`, and they choose their `username` in the first setup; once\nthat is done it stays (only an admin changes it), and one sent is ignored.",
                 "summary": "Update account details",
                 "tags": [
                     "Account"
@@ -1187,6 +1192,9 @@
                                         "type": "string",
                                         "maxLength": 120
                                     },
+                                    "guests_see_profile": {
+                                        "type": "boolean"
+                                    },
                                     "username": {
                                         "type": "string",
                                         "description": "Theirs to choose until the first setup is done."
@@ -1214,6 +1222,10 @@
                                         "username_open": {
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
+                                        },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
                                         },
                                         "photos": {
                                             "type": "array",
@@ -1542,6 +1554,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -1895,6 +1908,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -2222,6 +2239,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -2312,6 +2330,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -2639,6 +2661,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -2739,6 +2762,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -3066,6 +3093,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -3154,6 +3182,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -3481,6 +3513,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -3549,6 +3582,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -3876,6 +3913,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -3958,6 +3996,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -4285,6 +4327,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -4448,6 +4491,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -4775,6 +4822,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -4882,6 +4930,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -5209,6 +5261,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -5377,6 +5430,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -5704,6 +5761,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -5922,6 +5980,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -6249,6 +6311,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -6424,6 +6487,10 @@
                                             "type": "boolean",
                                             "description": "They choose their username once, in the first setup."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Public profile: whether visitors who aren't signed in see it; members and brands always do."
+                                        },
                                         "photos": {
                                             "type": "array",
                                             "description": "Up to `max_photos`, the main one first.",
@@ -6751,6 +6818,7 @@
                                         "user",
                                         "has_password",
                                         "username_open",
+                                        "guests_see_profile",
                                         "photos",
                                         "max_photos",
                                         "phone",
@@ -18376,7 +18444,7 @@
         "/profiles/{username}": {
             "get": {
                 "operationId": "v1.profiles.show",
-                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work. Public\n(user decision 2026-12-18): guests see it too, signed in or not.\n`items` come in pages of nine; `page` picks one, `pages` says how many.",
+                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work. Public\n(user decision 2026-12-18): guests see it too, signed in or not, unless\nthe member keeps it to members (403 `profile_private`). One that nobody\ncan see now answers 403 `profile_unavailable`, without a reason.\n`items` come in pages of nine; `page` picks one, `pages` says how many.",
                 "summary": "Public profile",
                 "tags": [
                     "Profile"

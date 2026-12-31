@@ -716,9 +716,12 @@ spec is not in the repo: ask the user.
 - `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
-- Profiles are public at `/{username}` (guests get a Collaborate strip that asks to log in or to sign up, with `?return=` back to it (U 2026-12-26; kept in `return-to` for the ways in that go on from an email)); hidden when
-  suspended, paused, blocked, or a brand waiting for approval: then a 404, "Nobody here".
-  **Nobody can make theirs private (U 2026-12-26).** Share (web `ShareProfile`: the phone's own
+- Profiles are public at `/{username}` (guests get a Collaborate strip that asks to log in or to sign up, with `?return=` back to it (U 2026-12-26; kept in `return-to` for the ways in that go on from an email)).
+  **Public profile (U 2026-12-31; `guests_see_profile`, `Identity\PublicProfile`)**, a switch in Your profile, is about visitors who aren't logged in alone: members and
+  brands see every profile. Off: visitors get 403 `profile_private`, a dim, very blurry shape of a profile that asks them to log in (`HiddenProfile`, always the same picture), and read the
+  name in no list, past collaboration or link preview either (every new page for guests asks `PublicProfile`). **Blocked, paused, suspended, cancelled or waiting for approval**: the same page for everybody,
+  "This profile is currently not available" (403 `profile_unavailable`), never why. **404 "Page not found" is for nobody at all.** The username of a cancelled card stays reserved for good (`User::usernameIsFree()`).
+  **Guests log in in a window over the page (U)** wherever they have the menu beside it (`GuestShell`, `LoginSheet`), and stay on that page. Share (web `ShareProfile`: the phone's own
   sheet, on a desktop the link is copied; iOS `ShareLink`). 
 - **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
   on the server, `label` in every answer. Picking every one is "All locations"

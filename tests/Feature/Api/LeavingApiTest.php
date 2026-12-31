@@ -26,7 +26,7 @@ class LeavingApiTest extends TestCase
         Sanctum::actingAs($user);
         $this->postJson('/api/v1/account/pause')->assertOk();
         $this->assertNotNull($user->fresh()->paused_at);
-        $this->getJson('/api/v1/profiles/'.$user->username)->assertNotFound();
+        $this->getJson('/api/v1/profiles/'.$user->username)->assertForbidden()->assertJsonPath('error.code', 'profile_unavailable');
 
         // Nothing reaches them while paused (the row is kept, no push).
         AppNotification::send($user->fresh(), 'v2_reminder', 'Visit tomorrow');

@@ -101,6 +101,12 @@ class User extends Authenticatable
         return ! self::query()->where('card_number', $n)->exists() && ! CancelledCard::query()->where('card_number', $n)->exists();
     }
 
+    /** Nobody has it, and nobody had it when their card was cancelled: links to them never lead to somebody else (user decision 2026-12-31). */
+    public static function usernameIsFree(string $username, ?int $except = null): bool
+    {
+        return ! self::query()->where('username', $username)->when($except !== null, fn ($q) => $q->whereKeyNot($except))->exists() && ! CancelledCard::hadUsername($username);
+    }
+
     public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'champagne', 'gray'];
 
     /** @use HasFactory<UserFactory> */
@@ -141,6 +147,7 @@ class User extends Authenticatable
             // {kind: {email, push}}, only what was ever switched (NoticeKind).
             'notification_settings' => 'array',
             'digest_sent_at' => 'datetime',
+            'guests_see_profile' => 'boolean',
             'setup_done' => 'array',
             'setup_completed_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
@@ -404,7 +411,7 @@ class User extends Authenticatable
 
         while (
             in_array($username, self::RESERVED_USERNAMES, true)
-            || static::where('username', $username)->exists()
+            || ! self::usernameIsFree($username)
         ) {
             $username = $slug.'-'.$suffix;
             $suffix++;

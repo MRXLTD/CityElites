@@ -57,7 +57,7 @@ export interface paths {
          *     that only an admin corrects it). Brands: `business_name`, `contact_name`,
          *     `contact_phone`, and `own_name`, how the team knows the person signed in
          *     (whoever registered the brand is its contact person: theirs is
-         *     `contact_name`). Both choose their `username` in the first setup; once
+         *     `contact_name`). Both: `guests_see_profile`, and they choose their `username` in the first setup; once
          *     that is done it stays (only an admin changes it), and one sent is ignored.
          */
         patch: operations["v1.account.update"];
@@ -2661,7 +2661,9 @@ export interface paths {
          * @description A creator or brand by username, or by public code (a scanned member
          *     card holds `/MXXXX`): identity, socials, standing (score, badge,
          *     completed, reply time) and their invitations or past work. Public
-         *     (user decision 2026-12-18): guests see it too, signed in or not.
+         *     (user decision 2026-12-18): guests see it too, signed in or not, unless
+         *     the member keeps it to members (403 `profile_private`). One that nobody
+         *     can see now answers 403 `profile_unavailable`, without a reason.
          *     `items` come in pages of nine; `page` picks one, `pages` says how many.
          */
         get: operations["v1.profiles.show"];
@@ -4552,6 +4554,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4653,6 +4657,7 @@ export interface operations {
                     contact_name?: string | null;
                     contact_phone?: string | null;
                     own_name?: string;
+                    guests_see_profile?: boolean;
                     /** @description Theirs to choose until the first setup is done. */
                     username?: string;
                 };
@@ -4670,6 +4675,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -4922,6 +4929,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5041,6 +5050,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5162,6 +5173,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5279,6 +5292,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5383,6 +5398,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5491,6 +5508,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5640,6 +5659,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5764,6 +5785,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -5888,6 +5911,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -6068,6 +6093,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;
@@ -6234,6 +6261,8 @@ export interface operations {
                         has_password: boolean;
                         /** @description They choose their username once, in the first setup. */
                         username_open: boolean;
+                        /** @description Public profile: whether visitors who aren't signed in see it; members and brands always do. */
+                        guests_see_profile: boolean;
                         /** @description Up to `max_photos`, the main one first. */
                         photos: {
                             id: number;

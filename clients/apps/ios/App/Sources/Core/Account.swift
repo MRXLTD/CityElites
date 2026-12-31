@@ -56,6 +56,8 @@ struct AccountData: Decodable, Sendable {
     var languageCodes: [String]? = nil
     var maxLanguages: Int? = nil
     let pendingEmail: String?
+    /// Whether visitors who aren't logged in see the profile; nil from a server that doesn't ask yet.
+    var guestsSeeProfile: Bool? = nil
     /// Cancel my card asks for the password when there is one, else an emailed code.
     var hasPassword: Bool? = nil
     /// They choose their username once, in the first setup (user decision 2026-12-26).
@@ -85,6 +87,7 @@ struct AccountPatch: Encodable, Sendable {
     var bornOn: String?
     var ownName: String?
     var username: String?
+    var guestsSeeProfile: Bool?
 }
 
 /// `GET /account/username`: how it would be written, and why they cannot have it.

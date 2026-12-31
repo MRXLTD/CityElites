@@ -44,15 +44,22 @@ function useFilledOnLoad(form: RefObject<HTMLFormElement | null>) {
  * sign-in button (LoginLinkScreen). A login the device has saved signs in at
  * the first step, with one look (user decision 2026-12-24).
  */
-export function LoginScreen({
-    onDone,
-    onForgot,
-    onAccess,
-}: {
+export function LoginScreen(props: LoginProps) {
+    return (
+        <AuthPage>
+            <LoginForm {...props} />
+        </AuthPage>
+    );
+}
+
+interface LoginProps {
     onDone: () => void;
     onForgot?: () => void;
     onAccess?: () => void;
-}) {
+}
+
+/** The three steps without the page around them; `small`: in a window over another page (LoginSheet). */
+export function LoginForm({ onDone, onForgot, onAccess, small }: LoginProps & { small?: boolean }) {
     const [step, setStep] = useState<Step>("email");
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
@@ -75,7 +82,8 @@ export function LoginScreen({
     const filledOnLoad = useFilledOnLoad(emailForm);
 
     // Each step puts the cursor in its field (not on first load: the page title reads first).
-    const moved = useRef(false);
+    // In the window they have just asked for it; phones wait for a tap, or the keyboard hides half of it.
+    const moved = useRef(!!small && window.matchMedia("(pointer: fine)").matches);
     useEffect(() => {
         if (moved.current && step !== "code")
             frame.current
@@ -163,7 +171,6 @@ export function LoginScreen({
         "text-sm text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2";
 
     return (
-        <AuthPage>
             <div ref={frame}>
                 {step === "email" ? (
                     <form
@@ -172,7 +179,7 @@ export function LoginScreen({
                         onSubmit={submitEmail}
                         className="ch-step-in flex flex-col gap-8"
                     >
-                        <AuthHeading title={t("auth.title")}>
+                        <AuthHeading small={small} title={t("auth.title")}>
                             {t("auth.subtitle")}
                         </AuthHeading>
                         {start.error || login.error ? (
@@ -234,7 +241,7 @@ export function LoginScreen({
 
                 {step === "choose" ? (
                     <div key="choose" className="ch-step-in flex flex-col gap-8">
-                        <AuthHeading title={t("auth.chooseTitle")}>
+                        <AuthHeading small={small} title={t("auth.chooseTitle")}>
                             {t("auth.loggingInAs", { email })}
                         </AuthHeading>
                         {send.error ? (
@@ -269,7 +276,7 @@ export function LoginScreen({
 
                 {step === "code" ? (
                     <div key="code" className="ch-step-in flex flex-col gap-8">
-                        <AuthHeading title={t("auth.codeTitle")}>
+                        <AuthHeading small={small} title={t("auth.codeTitle")}>
                             {t("auth.codeSent", { email })}
                         </AuthHeading>
                         {verify.error ? (
@@ -340,7 +347,7 @@ export function LoginScreen({
                         onSubmit={submitPassword}
                         className="ch-step-in flex flex-col gap-8"
                     >
-                        <AuthHeading title={t("auth.passwordTitle")}>
+                        <AuthHeading small={small} title={t("auth.passwordTitle")}>
                             {t("auth.loggingInAs", { email })}
                         </AuthHeading>
                         {login.error ? (
@@ -405,6 +412,5 @@ export function LoginScreen({
                     </form>
                 ) : null}
             </div>
-        </AuthPage>
     );
 }
