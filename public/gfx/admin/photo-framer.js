@@ -16,13 +16,13 @@
 
         const tool = document.createElement('div');
         tool.hidden = true;
-        tool.className = 'my-2';
+        tool.className = 'mt-2 mb-2';
         tool.innerHTML = `
             <canvas width="${width}" height="${height}" tabindex="0" role="application"
                 aria-label="Photo framing. Drag the photo, or move it with the arrow keys."
                 style="display: block; width: 100%; max-width: ${square ? 240 : 480}px; margin: 0 ${square ? 'auto' : '0'}; border-radius: ${square ? '20px' : '8px'}; cursor: grab; touch-action: none;"></canvas>
-            <label class="form-label text-start mt-2 mb-0" style="max-width: 480px;">Zoom
-                <input type="range" class="form-range" min="1" max="${MOST}" step="0.01" value="1">
+            <label class="field-label mt-2" style="max-width: 480px;">Zoom
+                <input type="range" class="full" min="1" max="${MOST}" step="0.01" value="1">
             </label>`;
         input.after(tool);
 

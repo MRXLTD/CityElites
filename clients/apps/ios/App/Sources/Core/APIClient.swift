@@ -25,6 +25,8 @@ struct APIError: Error, LocalizedError, Sendable, Equatable {
     var isOffline: Bool { status == 0 }
 
     /// Neither the server nor what stands before it can say anything just now.
+    /// Our team has closed the club for a moment (Admin → Settings).
+    var isClosed: Bool { code == "closed" }
     var isSilence: Bool { code == "offline" || [502, 503, 504].contains(status) }
 
     static func offline(_ message: String) -> APIError {
@@ -55,7 +57,7 @@ struct APIClient: Sendable {
             let value = try decode(answer, as: type, from: path)
             LastAnswers.keep(answer.data, for: path)
             return value
-        } catch let error as APIError where error.isSilence {
+        } catch let error as APIError where error.isSilence && !error.isClosed {
             guard let last, let value = try? Self.decoder.decode(T.self, from: last) else { throw error }
             return value
         }
@@ -177,11 +179,19 @@ struct APIClient: Sendable {
             throw APIError.offline("The server could not be reached. Check your connection and try again.")
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if [502, 503, 504].contains(status) { Connection.silence() } else { Connection.answered() }
-        guard (200..<300).contains(status) else {
-            throw Self.error(status: status, data: data)
+        if (200..<300).contains(status) {
+            Connection.answered()
+            return Answer(data: data, status: status, name: response.suggestedFilename)
         }
-        return Answer(data: data, status: status, name: response.suggestedFilename)
+        let refused = Self.error(status: status, data: data)
+        if refused.isClosed {
+            Connection.closed()
+        } else if [502, 503, 504].contains(status) {
+            Connection.silence()
+        } else {
+            Connection.answered()
+        }
+        throw refused
     }
 
     private func decode<T: Decodable>(_ result: Answer, as type: T.Type, from path: String) throws -> T {

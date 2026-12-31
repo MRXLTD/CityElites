@@ -5,7 +5,7 @@
     const max = Number(field.getAttribute('maxlength')) || 0;
     if (!min && max > 5000) return;
     const note = document.createElement('div');
-    note.className = 'form-text text-end m-0';
+    note.className = 'field-help right';
     note.setAttribute('aria-hidden', 'true');
     const count = () => {
       const typed = min ? field.value.trim().length : field.value.length;

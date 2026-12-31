@@ -1,0 +1,187 @@
+// The admin's own small script: menus, the drawer, dialogs, tabs, the search (Ctrl K),
+// times and dates in the admin's own zone. No library behind it.
+(() => {
+    const root = document.documentElement;
+    const all = (sel, from = document) => [...from.querySelectorAll(sel)];
+    const on = (type, fn) => document.addEventListener(type, fn);
+
+    // ---- appearance: with the account; "auto" follows the computer ----
+    const night = matchMedia('(prefers-color-scheme: dark)');
+    const paint = () => { root.dataset.theme = root.dataset.mode === 'auto' ? (night.matches ? 'dark' : 'light') : root.dataset.mode; };
+    night.addEventListener('change', paint);
+
+    // ---- drawer, menus, dialogs, notices ----
+    on('click', (e) => {
+        const t = e.target.closest('[data-drawer],[data-menu],[data-dialog],[data-close],[data-dismiss],[data-toggle]');
+        const open = t?.matches('[data-menu]') ? t.closest('.dd-wrap') : null;
+        all('.dd-wrap.is-open').forEach((w) => { if (w !== open && !w.contains(e.target)) shut(w); });
+        if (!t) {
+            if (e.target.matches('.drawer-backdrop')) document.body.classList.remove('has-drawer-open');
+            if (e.target.matches('dialog.modal')) e.target.close();
+            const row = e.target.closest('tr[data-href]');
+            if (row && !e.target.closest('a,button,input,select,label,form') && !getSelection().toString()) location.href = row.dataset.href;
+            return;
+        }
+        if (t.matches('[data-drawer]')) document.body.classList.toggle('has-drawer-open');
+        if (open) { const now = open.classList.toggle('is-open'); t.setAttribute('aria-expanded', now); }
+        if (t.matches('[data-dialog]')) document.getElementById(t.dataset.dialog)?.showModal();
+        if (t.matches('[data-close]')) t.closest('dialog')?.close();
+        if (t.matches('[data-dismiss]')) t.closest('.alert')?.remove();
+        if (t.matches('[data-toggle]')) { const el = document.getElementById(t.dataset.toggle); el.hidden = !el.hidden; t.setAttribute('aria-expanded', !el.hidden); if (!el.hidden) el.querySelector('input,select,textarea')?.focus(); }
+    });
+    const shut = (w) => { w.classList.remove('is-open'); w.querySelector('[data-menu]')?.setAttribute('aria-expanded', 'false'); };
+    on('keydown', (e) => { if (e.key === 'Escape') { all('.dd-wrap.is-open').forEach(shut); document.body.classList.remove('has-drawer-open'); } });
+
+    // ---- a form that asks first ----
+    on('submit', (e) => {
+        const ask = e.submitter?.dataset.confirm || e.target.dataset.confirm;
+        if (ask && !confirm(ask)) e.preventDefault();
+    });
+
+    // ---- tabs inside one page: the open one is in the address, so saving comes back to it ----
+    all('[data-tabs]').forEach((bar) => {
+        const tabs = all('.tab', bar);
+        const key = 'admin-tab:' + location.pathname;
+        const show = (name, keep) => {
+            const tab = tabs.find((t) => t.dataset.tab === name);
+            if (!tab) return false;
+            tabs.forEach((t) => { const is = t === tab; t.classList.toggle('is-active', is); t.setAttribute('aria-selected', is); t.tabIndex = is ? 0 : -1; document.getElementById('tab-' + t.dataset.tab)?.classList.toggle('is-active', is); });
+            if (keep) { history.replaceState(null, '', '#' + name); try { sessionStorage.setItem(key, name); } catch { /* Private windows. */ } }
+            return true;
+        };
+        tabs.forEach((t, i) => {
+            t.addEventListener('click', () => show(t.dataset.tab, true));
+            t.addEventListener('keydown', (e) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; next.focus(); show(next.dataset.tab, true); } });
+        });
+        // What was refused is shown first, then what the address says, then where they were before saving.
+        const wrong = document.querySelector('.tab-panel .is-invalid')?.closest('.tab-panel')?.id.slice(4);
+        const kept = document.querySelector('[data-flash]') ? sessionStorage.getItem(key) : null;
+        [wrong, location.hash.slice(1), kept, tabs[0]?.dataset.tab].some((name) => name && show(name, false));
+        addEventListener('hashchange', () => show(location.hash.slice(1), false));
+    });
+
+    // ---- hover words of a chart's columns ----
+    let tip;
+    const say = (e) => {
+        const el = e.target.closest?.('[data-tip]');
+        tip?.remove(); tip = null;
+        if (!el || ['mouseout', 'focusout'].includes(e.type)) return;
+        tip = Object.assign(document.createElement('div'), { id: 'tip', textContent: el.dataset.tip });
+        document.body.append(tip);
+        const r = el.getBoundingClientRect(), w = tip.offsetWidth;
+        tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+        tip.style.top = Math.max(6, r.top - tip.offsetHeight - 6) + 'px';
+    };
+    ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach((type) => on(type, say));
+
+    // ---- search ----
+    const palette = document.getElementById('palette');
+    if (palette) {
+        const input = palette.querySelector('input'), list = palette.querySelector('.palette-results'), empty = palette.querySelector('.palette-empty');
+        const pages = JSON.parse(document.getElementById('palette-pages').textContent);
+        let found = [], at = 0, timer, asked = 0;
+        const draw = () => {
+            list.replaceChildren(...found.map((r, i) => {
+                const a = document.createElement('a');
+                a.className = 'palette-result' + (i === at ? ' is-selected' : ''); a.href = r.url; a.id = 'palette-' + i; a.setAttribute('role', 'option'); a.setAttribute('aria-selected', i === at);
+                const icon = document.createElement('span'); icon.className = 'palette-result-icon';
+                if (r.photo) { const img = new Image(28, 28); img.src = r.photo; img.alt = ''; img.style.cssText = 'width:28px;height:28px;object-fit:cover;border-radius:6px'; icon.append(img); } else { const s = document.createElement('i'); s.className = 'ti ti-' + r.icon; icon.append(s); }
+                const copy = document.createElement('span'); copy.className = 'palette-result-copy';
+                const name = document.createElement('span'); name.className = 'palette-result-label'; name.textContent = r.title; copy.append(name);
+                if (r.detail) { const d = document.createElement('span'); d.className = 'palette-result-detail'; d.textContent = r.detail; copy.append(d); }
+                const group = document.createElement('span'); group.className = 'palette-result-section'; group.textContent = r.group;
+                a.append(icon, copy, group);
+                return a;
+            }));
+            empty.hidden = found.length > 0;
+            input.setAttribute('aria-activedescendant', found.length ? 'palette-' + at : '');
+            list.children[at]?.scrollIntoView({ block: 'nearest' });
+        };
+        const look = () => {
+            const q = input.value.trim(), words = q.toLowerCase();
+            const mine = pages.filter((p) => !words || (p.title + ' ' + p.group + ' ' + (p.detail || '')).toLowerCase().includes(words));
+            found = mine; at = 0; draw();
+            clearTimeout(timer);
+            if (q.length < 2) return;
+            const turn = ++asked;
+            timer = setTimeout(() => fetch(palette.dataset.search + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((rows) => { if (turn === asked) { const rules = mine.filter((p) => p.group === 'Settings'); found = [...mine.filter((p) => p.group !== 'Settings'), ...rows, ...rules]; draw(); } }).catch(() => {}), 180);
+        };
+        const toggle = (open) => { document.body.classList.toggle('has-palette-open', open); if (open) { input.value = ''; look(); input.focus(); } };
+        on('click', (e) => { if (e.target.closest('[data-palette]')) toggle(true); else if (e.target === palette || e.target.closest('.palette-esc')) toggle(false); });
+        on('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggle(!document.body.classList.contains('has-palette-open')); return; }
+            if (!document.body.classList.contains('has-palette-open')) return;
+            if (e.key === 'Escape') toggle(false);
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % (found.length || 1); draw(); }
+            if (e.key === 'Enter' && found[at]) { e.preventDefault(); location.href = found[at].url; }
+        });
+        input.addEventListener('input', look);
+    }
+
+    // ---- a city out of the list ----
+    all('[data-city-search]').forEach((box) => {
+        const input = box.querySelector('input[type=text]'), hidden = box.querySelector('input[type=hidden]'), menu = box.querySelector('.dd-menu'), submit = box.closest('form').querySelector('[data-needs-city]');
+        let timer;
+        input.addEventListener('input', () => {
+            clearTimeout(timer); hidden.value = ''; submit.disabled = true;
+            const q = input.value.trim();
+            if (q.length < 2) return box.classList.remove('is-open');
+            timer = setTimeout(() => fetch(box.dataset.citySearch + '?q=' + encodeURIComponent(q)).then((r) => r.json()).then((cities) => {
+                menu.replaceChildren(...cities.map((c) => {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'dd-menu-item full'; b.textContent = c.name + ', ' + c.country;
+                    b.addEventListener('click', () => { input.value = b.textContent; hidden.value = c.id; submit.disabled = false; box.classList.remove('is-open'); });
+                    return b;
+                }));
+                box.classList.toggle('is-open', cities.length > 0);
+            }), 250);
+        });
+    });
+
+    // ---- rows to add and take away ----
+    all('[data-rows]').forEach((box) => {
+        const form = box.closest('form');
+        let n = box.children.length;
+        form.querySelector('[data-add-row]')?.addEventListener('click', () => {
+            const row = form.querySelector('template').content.cloneNode(true);
+            all('[name]', row).forEach((el) => { el.name = el.name.replace('__', n); });
+            box.append(row); n += 1; box.lastElementChild.querySelector('input')?.focus();
+        });
+        box.addEventListener('click', (e) => e.target.closest('[data-remove-row]')?.closest('[data-row]').remove());
+    });
+
+    // ---- times are stored in UTC: shown in the admin's own zone, which goes with forms that take a time ----
+    const parts = { day: '2-digit', month: '2-digit', year: 'numeric' };
+    const whole = new Intl.DateTimeFormat('en-GB', { ...parts, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), day = new Intl.DateTimeFormat('en-GB', parts);
+    all('[data-local][datetime]').forEach((el) => {
+        const d = new Date(el.getAttribute('datetime'));
+        if (!isNaN(d)) el.textContent = (el.hasAttribute('data-day') ? day : whole).format(d).replace(',', '').replace(/\//g, '.');
+    });
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    all('[data-local-time-form] input[name="tz"]').forEach((el) => { el.value = zone; });
+
+    // ---- a date is typed as dd.mm.yyyy, whatever the computer's own way; the browser's field stays behind it, for its calendar ----
+    all('input[type="date"]').forEach((iso) => {
+        const typed = document.createElement('input'), group = document.createElement('div'), open = document.createElement('button');
+        const shown = (v) => (v ? v.split('-').reverse().join('.') : '');
+        const read = (v) => {
+            const m = /^(\d{1,2})\D(\d{1,2})\D(\d{4})$/.exec(v.trim());
+            if (!m) return '';
+            const text = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, d = new Date(text + 'T00:00:00Z');
+            return !isNaN(d) && d.toISOString().slice(0, 10) === text ? text : '';
+        };
+        Object.assign(typed, { type: 'text', inputMode: 'numeric', placeholder: 'dd.mm.yyyy', className: iso.className, required: iso.required, id: iso.id, value: shown(iso.value) });
+        iso.removeAttribute('id');
+        Object.assign(open, { type: 'button', className: 'btn', innerHTML: '<i class="ti ti-calendar" aria-hidden="true"></i>' });
+        open.setAttribute('aria-label', 'Open the calendar');
+        group.className = 'input-group'; group.style.position = 'relative';
+        iso.before(group); group.append(typed, open, iso);
+        iso.required = false; iso.tabIndex = -1; iso.setAttribute('aria-hidden', 'true'); iso.className = '';
+        iso.style.cssText = 'position:absolute;bottom:0;right:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0';
+        typed.addEventListener('input', () => { iso.value = read(typed.value); typed.setCustomValidity(typed.value && !iso.value ? 'Please enter a date as dd.mm.yyyy.' : ''); });
+        iso.addEventListener('change', () => { typed.value = shown(iso.value); typed.setCustomValidity(''); });
+        // A click anywhere in the field opens the calendar, so nobody has to type.
+        [open, typed].forEach((el) => el.addEventListener('click', () => { try { iso.showPicker(); } catch { typed.focus(); } }));
+    });
+    all('input[type="time"]').forEach((el) => el.addEventListener('click', () => { try { el.showPicker(); } catch { /* It is typed there. */ } }));
+})();

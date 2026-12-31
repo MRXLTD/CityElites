@@ -13,6 +13,9 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## On the website since 0.19.1
 
+- The admin is new from the ground up, on the Adminator template: black, with a menu in five groups (Overview, Club, Care, Money, System), pages in tabs in place of long ones, and a search over members, invitations, bookings, pages and settings (Ctrl K). Each admin can choose dark, light or automatic.
+- Admin → Subscriptions: every brand's plan, what it pays and when. Change its plan, give or take a discount, end the subscription or let it go on. Admin → Payments: every invoice, money back in full or in part, another try at a payment that failed.
+- Admin → Settings: grouped, each with a name of its own; those that controlled nothing are gone. "Close the club" shows "We’ll be right back" to members and visitors, on the website and in the app, while admins still get in.
 - An opened invitation or booking says more on its photo: whose it is and what kind, the place, what one receives, with the status at the top left. On phones the date is in its own tile right below. Several photos have their strip of small ones at the right, halfway up, on every one of these pages.
 - From the iPhone app a brand can open its plan on the website, already signed in, and go back to the app from there.
 - Cards of bookings look like all others: the status at the top left, no photo of the other side.

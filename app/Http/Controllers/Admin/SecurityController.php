@@ -35,6 +35,15 @@ class SecurityController extends Controller
 {
     public function __construct(private readonly TwoFactorAuthenticationProvider $totp) {}
 
+    /** Dark, light or as the computer has it; dark to begin with (user decision 2026-12-30). */
+    public function appearance(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['mode' => ['required', 'in:dark,light,auto']]);
+        $request->user()->forceFill(['theme_mode' => $data['mode']])->save();
+
+        return back();
+    }
+
     /** Sends a code to the new address; the email changes once it is typed in. */
     public function email(Request $request, EmailChangeService $emails): RedirectResponse
     {

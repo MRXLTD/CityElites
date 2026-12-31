@@ -396,6 +396,8 @@ class Billing
             match ($event['type']) {
                 'invoice.paid' => $this->paid($row->brand, $object),
                 'invoice.payment_failed', 'invoice.payment_action_required' => $this->failed($row->brand, $object),
+                'invoice.voided', 'invoice.marked_uncollectible' => $this->keep($row->brand, $object),
+                'charge.refunded' => app(BillingDesk::class)->refunded($object),
                 default => null,
             };
             if ($before && ! $now?->counts()) {
@@ -434,7 +436,7 @@ class Billing
     }
 
     /** @param array<string, mixed> $invoice */
-    private function keep(BrandProfile $brand, array $invoice): Invoice
+    public function keep(BrandProfile $brand, array $invoice): Invoice
     {
         return Invoice::query()->updateOrCreate(['stripe_invoice_id' => $invoice['id']], [
             'brand_profile_id' => $brand->id,

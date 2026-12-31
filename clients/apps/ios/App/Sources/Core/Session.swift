@@ -80,13 +80,22 @@ final class Session {
     }
 
     /// On launch: a saved token signs straight in.
+    /// Knocks while the server is silent, and shows "We’ll be right back" once our team has closed the club.
+    private func listens(to api: APIClient) {
+        Connection.shared.knock = { await api.knock() }
+        Connection.shared.onClosed = { [weak self] in
+            guard let self, self.me != nil else { return }
+            self.state = .offline(.away)
+        }
+    }
+
     func restore() async {
         guard let api, LaunchOptions.loading == nil, state == .starting || isOffline else { return }
         guard api.tokens.read() != nil else {
             state = .signedOut
             return
         }
-        Connection.shared.knock = { await api.knock() }
+        listens(to: api)
         do {
             let me: Me = try await api.get("me")
             signIn(me)
@@ -366,7 +375,7 @@ final class Session {
         state = .signedIn(me)
         // My Card opens without internet, also when it was never opened before.
         if afresh, !me.isBrand, let api {
-            Connection.shared.knock = { await api.knock() }
+            listens(to: api)
             Task { _ = try? await api.get("me/card", as: MemberCardData.self) }
         }
     }

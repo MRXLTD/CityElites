@@ -186,7 +186,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByRole('row', { name: /Casa Verde/ }).getByRole('link', { name: /Review/ }).click();
     await shot(admin, 'setup-18-review', { full: true });
     await admin.getByRole('button', { name: /Approve/ }).click();
-    await admin.locator('.alert-success').waitFor();
+    await admin.locator('.alert.success').waitFor();
     await rui.reload();
     await rui.getByText(/As soon as your brand is approved/).waitFor({ state: 'detached' });
     await go(rui, '/');

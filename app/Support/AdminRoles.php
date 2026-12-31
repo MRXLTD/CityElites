@@ -21,9 +21,12 @@ final class AdminRoles
     ];
 
     /** Their own sign-in security is everyone's. */
-    private const EVERYONE = ['admin.dashboard', 'admin.security.*', 'admin.two-factor.*', 'admin.locations.search'];
+    private const EVERYONE = ['admin.dashboard', 'admin.security.*', 'admin.two-factor.*', 'admin.locations.search', 'admin.search'];
 
-    private const OWNER_ONLY = ['admin.settings.*', 'admin.texts.*', 'admin.errors.*', 'admin.health.*', 'admin.plans.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
+    private const OWNER_ONLY = ['admin.settings.*', 'admin.texts.*', 'admin.errors.*', 'admin.health.*', 'admin.plans.*', 'admin.payments.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
+
+    /** Everybody may see who has which plan; what is charged is the owner's business. */
+    private const OWNER_CHANGES = ['admin.subscriptions.*'];
 
     private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.reports.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
 
@@ -34,7 +37,7 @@ final class AdminRoles
         if ($role === 'owner' || Str::is(self::EVERYONE, $route)) {
             return true;
         }
-        if (Str::is(self::OWNER_ONLY, $route)) {
+        if (Str::is(self::OWNER_ONLY, $route) || (! $reading && Str::is(self::OWNER_CHANGES, $route))) {
             return false;
         }
         // Another admin's account is the owner's business.

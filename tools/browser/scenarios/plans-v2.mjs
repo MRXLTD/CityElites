@@ -96,6 +96,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('the admin gives a brand a free month');
     await go(admin, '/admin/users?q=Harbour');
     await admin.locator('tr', { hasText: 'brand@sandbox.test' }).locator('a[href$="/edit"]').first().click(); // not somebody who works there
+    await admin.getByRole('tab', { name: 'Plan', exact: true }).click();
     await admin.getByLabel('Free months').scrollIntoViewIfNeeded();
     await settled(admin);
     await shot(admin, 'plans-12-admin-brand', { full: true });
@@ -104,7 +105,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByText('For the photos').waitFor();
 
     step('a discount for new brands shows on the price list and on Home');
-    await go(admin, '/admin/plans');
+    await go(admin, '/admin/plans/discounts');
     await admin.getByRole('button', { name: 'New discount' }).click();
     await admin.getByLabel('Name', { exact: true }).first().waitFor();
     await admin.locator('#d-name').fill('Opening offer');
@@ -123,7 +124,29 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await admin.getByRole('button', { name: 'End', exact: true }).click();
     await admin.getByText('Opening offer is over.').waitFor();
 
+    step('a brand that pays: money back, another plan, and the end with the paid time');
+    await go(admin, '/admin/payments');
+    await admin.getByRole('row', { name: /CE-0012/ }).getByRole('button', { name: 'Refund' }).click();
+    await admin.getByRole('dialog').getByLabel('Amount').fill('20');
+    await settled(admin);
+    await shot(admin, 'plans-15-refund');
+    await admin.getByRole('dialog').getByRole('button', { name: 'Give it back' }).click();
+    await admin.getByText(/€20 of CE-0012 is on its way back/).waitFor();
+    await go(admin, '/admin/subscriptions?state=paying');
+    await admin.getByRole('link', { name: 'Rooftop 22' }).click();
+    await admin.getByLabel('Plan', { exact: true }).selectOption({ label: 'Pro, €99 a month' });
+    admin.once('dialog', (d) => d.accept());
+    await admin.getByRole('button', { name: 'Change plan' }).click();
+    await admin.getByText(/Rooftop 22 has Pro now/).waitFor();
+    admin.once('dialog', (d) => d.accept());
+    await admin.getByRole('button', { name: 'End after the paid time' }).click();
+    await admin.getByText(/Nothing more is charged\. The plan stays until/).waitFor();
+    await shot(admin, 'plans-16-subscription', { full: true });
+    await admin.getByRole('button', { name: 'Let it go on' }).click();
+    await admin.getByText('The subscription goes on.', { exact: true }).waitFor();
+
     step('with prices in pounds, visitors and the brand can choose the currency');
+    await go(admin, '/admin/plans');
     for (const [plan, price] of [['Plus', '59'], ['Pro', '85']]) await admin.getByLabel(`${plan}: price a month in pounds`).fill(price);
     await admin.getByRole('button', { name: 'Save plans' }).click();
     await admin.getByText('Plans saved.').waitFor();

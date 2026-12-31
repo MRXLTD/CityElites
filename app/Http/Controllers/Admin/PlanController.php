@@ -27,21 +27,41 @@ class PlanController extends Controller
 {
     public function __construct(private readonly StripeSetup $setup) {}
 
-    public function index(Stripe $stripe): View
+    public function index(): View
     {
         return view('admin.plans.index', [
             'plans' => Plan::query()->inOrder()->get(),
-            'discounts' => Discount::query()->latest('id')->get(),
-            'usedBy' => Discounts::counts(),
             'features' => Feature::cases(),
             'on' => BrandProfile::query()->whereNotNull('approved_at')->get()->countBy(fn (BrandProfile $b) => (int) Plans::of($b)->plan->id),
-            'income' => self::income(),
             'pounds' => in_array(Currency::Gbp, Plans::currencies(), true),
             'oldPrices' => Subscription::query()->with('plan')->whereIn('status', ['active', 'trialing', 'past_due'])->get()->filter(fn (Subscription $s) => $s->plan && $s->price_cents !== $s->plan->priceIn($s->in(), $s->by()))->countBy('plan_id'),
+        ]);
+    }
+
+    public function discounts(): View
+    {
+        return view('admin.plans.discounts', [
+            'plans' => Plan::query()->inOrder()->get(),
+            'discounts' => Discount::query()->latest('id')->get(),
+            'usedBy' => Discounts::counts(),
+            'pounds' => in_array(Currency::Gbp, Plans::currencies(), true),
+        ]);
+    }
+
+    public function free(): View
+    {
+        return view('admin.plans.free', [
+            'plans' => Plan::query()->inOrder()->get(),
             'rules' => [
                 'welcome' => ['months' => (int) Options::get('plans.welcome_months', Plans::WELCOME_MONTHS), 'plan' => Plans::welcome()['plan']->id ?? null],
                 'referral' => ['months' => (int) Options::get('plans.referral_months', Plans::REFERRAL_MONTHS), 'plan' => Plans::referral()['plan']->id ?? null],
             ],
+        ]);
+    }
+
+    public function stripe(Stripe $stripe): View
+    {
+        return view('admin.plans.stripe', [
             'connected' => $this->setup->isConnected() ? ['live' => $stripe->isLive(), 'at' => (string) Options::get('stripe.connected_at')] : null,
         ]);
     }
@@ -190,7 +210,7 @@ class PlanController extends Controller
             } catch (StripeException $e) {
                 report($e);
 
-                return back()->with('admin_error', $done.' But Stripe doesn’t know yet, so nobody can choose a changed plan: '.$e->getMessage().' Try “Set up again” below.');
+                return back()->with('admin_error', $done.' But Stripe doesn’t know yet, so nobody can choose a changed plan: '.$e->getMessage().' Try “Set up again” under Stripe.');
             }
         }
 

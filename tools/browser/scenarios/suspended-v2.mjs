@@ -32,8 +32,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const switchSuspension = async (page, button) => {
         await go(page, '/admin/users?q=mia');
         await page.getByRole('link', { name: 'Edit' }).first().click();
-        await page.getByRole('button', { name: button }).click();
-        await page.getByText(button === 'Suspend Account' ? 'Account suspended.' : 'Account unsuspended.').waitFor();
+        await page.getByRole('button', { name: button, exact: true }).click();
+        await page.getByText(button === 'Suspend' ? 'Account suspended.' : 'Account unsuspended.').waitFor();
     };
 
     step('suspended while the Inbox is open: the page takes its place');
@@ -45,7 +45,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByRole('heading', { name: /Messages|Inbox/ }).first().waitFor();
     const admin = await as('admin');
     admin.setDefaultTimeout(8_000);
-    await switchSuspension(admin, 'Suspend Account');
+    await switchSuspension(admin, 'Suspend');
     await shot(admin, 'susp-0-admin', { full: true });
     await mia.clock.fastForward(25_000);
     await mia.getByRole('heading', SUSPENDED).waitFor();
@@ -89,7 +89,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByRole('heading', SUSPENDED).waitFor();
 
     step('let back in: the app opens by itself');
-    await switchSuspension(admin, 'Unsuspend Account');
+    await switchSuspension(admin, 'Let them back in');
     await mia.clock.fastForward(61_000);
     await mia.getByRole('heading', { name: /Hello/ }).waitFor();
 

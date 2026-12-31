@@ -29,6 +29,7 @@ export default async function ({ as, shot, step, expect }) {
     step('invitation: places');
     await page.goto('/admin/invitations?state=live');
     await page.locator('tr', { hasText: 'Sunday Brunch Club' }).getByRole('link', { name: 'Edit' }).first().click();
+    await page.getByRole('tab', { name: /^Dates/ }).click();
     await page.getByRole('heading', { name: /^Dates/ }).waitFor();
     await fits('invitation');
     await shot(page, 'admin-invitation', { full: true });

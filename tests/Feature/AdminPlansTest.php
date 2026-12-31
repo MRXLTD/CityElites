@@ -50,7 +50,8 @@ class AdminPlansTest extends TestCase
     public function test_the_page_shows_what_plans_cost_and_include(): void
     {
         $this->actingAs($this->admin)->get(route('admin.plans.index'))->assertOk()
-            ->assertSee('Live invitations')->assertSee('Bookings a month')->assertSee('Not connected')->assertSee('No limit')->assertSee('value="69"', false)->assertSee('value="99"', false);
+            ->assertSee('Live invitations')->assertSee('Bookings a month')->assertSee('No limit')->assertSee('value="69"', false)->assertSee('value="99"', false);
+        $this->get(route('admin.plans.stripe'))->assertOk()->assertSee('Not connected');
         // Saved without a change it stays as it was: everything in every plan.
         $this->post(route('admin.plans.update'), $this->form())->assertSessionHas('admin_success');
         $this->assertTrue(Plan::query()->get()->every(fn (Plan $p) => $p->isComplete() && $p->features === null));
@@ -106,7 +107,7 @@ class AdminPlansTest extends TestCase
     public function test_connecting_stripe_and_a_changed_price(): void
     {
         $this->connectStripe();
-        $this->actingAs($this->admin)->get(route('admin.plans.index'))->assertSee('Connected to a test account')->assertSee('4242 4242 4242 4242');
+        $this->actingAs($this->admin)->get(route('admin.plans.stripe'))->assertSee('Connected to a test account')->assertSee('4242 4242 4242 4242');
         $this->post(route('admin.plans.connect'), ['secret' => 'pk_test_abc'])->assertSessionHasErrors('secret');
         $this->post(route('admin.plans.connect'))->assertSessionHas('admin_success');
         $this->assertStringNotContainsString('sk_test', (string) json_encode(AdminAction::query()->get()));
@@ -158,10 +159,11 @@ class AdminPlansTest extends TestCase
         $this->withoutFreeTime($this->brand);
         $this->subscribe($this->brand, 'plus');
         $renews = Plans::subscription($this->brand)->renews_at;
-        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertSee('1 brand pays')->assertSee('€69 a month');
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertSee('1 brand pays')->assertSee('€69');
         $this->post(route('admin.users.plan.give', $this->brand->user), ['plan_id' => $this->plan('pro')->id, 'months' => '1'])->assertSessionHas('admin_success');
         $this->assertSame(['plus', $renews->copy()->addMonthNoOverflow()->toDateString()], [Plans::of($this->brand)->plan->slug, Plans::subscription($this->brand)->renews_at->toDateString()]);
-        $this->get(route('admin.users.edit', $this->brand->user))->assertSee('See it at Stripe')->assertSee('End the subscription now');
+        $this->get(route('admin.users.edit', $this->brand->user))->assertSee('Subscription and payments');
+        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertSee('See it at Stripe')->assertSee('End the subscription now');
 
         $this->delete(route('admin.users.subscription.end', $this->brand->user))->assertSessionHas('admin_success');
         $this->assertFalse(Plans::subscription($this->brand)->isRunning());
@@ -187,7 +189,7 @@ class AdminPlansTest extends TestCase
         $support = $this->makeUser('admin', ['admin_role' => 'support']);
         $this->actingAs($manager)->get(route('admin.plans.index'))->assertForbidden();
         $this->post(route('admin.plans.connect'), ['secret' => 'sk_test_abc'])->assertForbidden();
-        $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('for a plan');
+        $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('brands pay');
         $this->post(route('admin.users.plan.give', $this->brand->user), ['plan_id' => $this->plan('pro')->id, 'months' => '1'])->assertSessionHas('admin_success');
         $this->app['auth']->forgetGuards();
         $this->actingAs($support)->post(route('admin.users.plan.give', $this->brand->user), ['plan_id' => $this->plan('pro')->id, 'months' => '1'])->assertForbidden();

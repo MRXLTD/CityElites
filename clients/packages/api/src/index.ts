@@ -16,6 +16,8 @@ export interface ApiOptions {
   onOtherBrand?: (error: ApiError) => void;
   /** After every request: whether the server answered at all. */
   onReached?: (reached: boolean) => void;
+  /** The club is closed for a moment (`Site\Maintenance`): the server has a page of its own for it. */
+  onClosed?: () => void;
   /** Which build of the web app the server has now. */
   onBuild?: (build: string) => void;
 }
@@ -33,11 +35,13 @@ const readCookie = (name: string): string | null => {
 };
 
 /** The one place that talks to the backend. Types come from the generated OpenAPI schema. */
-export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand, onReached, onBuild }: ApiOptions) {
+export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand, onReached, onClosed, onBuild }: ApiOptions) {
   const ask = async (request: Request): Promise<Response> => {
     try {
       const response = await fetch(request);
-      onReached?.(![502, 503, 504].includes(response.status));
+      const closed = response.headers.has('X-Closed');
+      onReached?.(closed || ![502, 503, 504].includes(response.status));
+      if (closed) onClosed?.();
       const build = response.headers.get('X-Web-Build');
       if (build) onBuild?.(build);
       return response;

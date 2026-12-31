@@ -1,44 +1,27 @@
 {{-- A member's handles, all of them counted by the crawler. --}}
-<div class="card mb-4">
-    <div class="card-header">
-        <h3 class="card-title">Social media profiles</h3>
-        <form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>
+<div class="card">
+    <div class="card-head">
+        <h2 class="card-title">Social media profiles</h2>
+        <form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="ms-auto">@csrf<button class="btn btn--sm btn--ghost" type="submit"><i class="ti ti-refresh" aria-hidden="true"></i>Count now</button></form>
     </div>
     <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
         @csrf
-        <div class="card-body">
-            <div id="socials-rows" data-counted="1">
-                @foreach ($socials as $index => $social)
-                    <div class="row g-2 mb-2 social-row">
-                        <div class="col-md-3">
-                            <select name="socials[{{ $index }}][platform]" class="form-select">
-                                @foreach (array_keys(\App\Models\InfluencerSocial::PLATFORM_LABELS) as $platform)
-                                    <option value="{{ $platform }}" {{ $social['platform'] === $platform ? 'selected' : '' }}>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$platform] }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="input-icon">
-                                <input type="text" name="socials[{{ $index }}][username]" class="form-control" value="{{ $social['username'] }}" placeholder="username">
-                                <span class="input-icon-addon"><i class="ti ti-at"></i></span>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-control-plaintext" title="Crawled, not editable">{{ $social['following_count'] === null ? 'Not counted yet' : number_format($social['following_count']).' followers' }}</div>
-                        </div>
-                        <div class="col-md-2">
-                            <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
-                        </div>
-                        @if ($social instanceof \App\Models\InfluencerSocial)<div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.</div>@endif
-                    </div>
-                @endforeach
-            </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="add-social-row">
-                <i class="ti ti-plus me-1"></i> Add Platform
-            </button>
+        <div data-rows="{{ count($socials) }}">
+            @foreach ($socials as $index => $social)
+<div class="row form mb-2" data-row>
+    <div class="c3"><select name="socials[{{ $index }}][platform]" class="select" aria-label="Platform">@foreach (\App\Models\InfluencerSocial::PLATFORM_LABELS as $platform => $name)<option value="{{ $platform }}" @selected($social['platform'] === $platform)>{{ $name }}</option>@endforeach</select></div>
+    <div class="c5"><div class="input-group"><span class="addon">@</span><input type="text" name="socials[{{ $index }}][username]" class="input" value="{{ $social['username'] }}" placeholder="username" aria-label="Username"></div></div>
+    <div class="c4 flex between"><span class="small muted">{{ $social['following_count'] === null ? 'Not counted yet' : number_format($social['following_count']).' followers' }}@if ($social instanceof \App\Models\InfluencerSocial)<br>{{ $social->crawlStatus() }}@endif</span><button type="button" class="btn btn--sm btn--ghost btn--icon" data-remove-row aria-label="Remove"><i class="ti ti-trash" aria-hidden="true"></i></button></div>
+</div>
+            @endforeach
         </div>
-        <div class="card-footer text-end">
-            <button type="submit" class="btn btn-primary">Save</button>
-        </div>
+        <template>
+<div class="row form mb-2" data-row>
+    <div class="c3"><select name="socials[__][platform]" class="select" aria-label="Platform">@foreach (\App\Models\InfluencerSocial::PLATFORM_LABELS as $platform => $name)<option value="{{ $platform }}" >{{ $name }}</option>@endforeach</select></div>
+    <div class="c5"><div class="input-group"><span class="addon">@</span><input type="text" name="socials[__][username]" class="input" value="" placeholder="username" aria-label="Username"></div></div>
+    <div class="c4 flex between"><span class="small muted">Counted after saving</span><button type="button" class="btn btn--sm btn--ghost btn--icon" data-remove-row aria-label="Remove"><i class="ti ti-trash" aria-hidden="true"></i></button></div>
+</div>
+        </template>
+        <div class="card-foot"><button type="button" class="btn btn--ghost" data-add-row><i class="ti ti-plus" aria-hidden="true"></i>Add a platform</button><button type="submit" class="btn btn--primary ms-auto">Save</button></div>
     </form>
 </div>

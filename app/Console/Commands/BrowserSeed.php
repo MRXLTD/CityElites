@@ -7,6 +7,7 @@ use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\PlanGrant;
 use App\Domain\Billing\Plans;
+use App\Domain\Billing\Stripe;
 use App\Domain\Billing\StripeSetup;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
@@ -376,7 +377,9 @@ class BrowserSeed extends Command
         PlanGrant::query()->where('brand_profile_id', $rooftop->id)->delete();
         app(Billing::class)->checkout($rooftop, Plan::query()->where('slug', 'plus')->sole());
         app(Billing::class)->sync($rooftop);
+        $customer = Plans::subscription($rooftop)?->stripe_customer_id;
         foreach ([1 => 'CE-0007', 0 => 'CE-0012'] as $monthsAgo => $number) {
+            app(Stripe::class)->post('invoices', ['id' => 'in_'.$number, 'customer' => $customer, 'number' => $number, 'status' => 'paid', 'total' => 6900, 'amount_paid' => 6900, 'currency' => 'eur', 'created' => now()->subMonthsNoOverflow($monthsAgo)->timestamp]);
             Invoice::query()->create(['brand_profile_id' => $rooftop->id, 'stripe_invoice_id' => 'in_'.$number, 'number' => $number, 'status' => 'paid', 'total_cents' => 6900, 'currency' => 'eur', 'page_url' => 'https://invoice.stripe.com/i/'.$number, 'issued_at' => now()->subMonthsNoOverflow($monthsAgo), 'emailed_at' => now()]);
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Site\Maintenance;
 use App\Http\Controllers\Controller;
 use App\Services\EnvFileService;
 use App\Support\AppSettings;
@@ -29,10 +30,11 @@ class SettingsController extends Controller
     {
         return view('admin.settings.index', [
             'rules' => AppSettings::RULES,
+            'closedSince' => Maintenance::since(),
             'values' => $this->envFileService->values(),
-            // The rules have their own card; everything else as the file groups it.
+            // What has a tab of its own stands there; everything else as the file groups it.
             'groups' => collect($this->envFileService->groupedPairs())
-                ->map(fn (array $g) => ['pairs' => array_values(array_filter($g['pairs'], fn ($p) => ! array_key_exists($p['key'], AppSettings::RULES)))] + $g)
+                ->map(fn (array $g) => ['pairs' => array_values(array_filter($g['pairs'], fn ($p) => ! AppSettings::isNamed($p['key']) && ! in_array($p['key'], AppSettings::UNUSED, true)))] + $g)
                 ->filter(fn (array $g) => $g['pairs'] !== [])->values()->all(),
             'backups' => array_slice($backups = $this->envFileService->backups(), 0, 20),
             'backupCount' => count($backups),
@@ -60,7 +62,7 @@ class SettingsController extends Controller
                 $problems['env.APP_NAME'] = 'The app needs a name.';
             }
 
-            if ($rule && ! array_key_exists($key, $current) && $value === $rule['default']) {
+            if (! array_key_exists($key, $current) && $value === ($rule['default'] ?? '')) {
                 continue; // Still the default: no line needed.
             }
             if ($rule && $rule['type'] === 'int' && (! ctype_digit($value) || (int) $value < ($rule['min'] ?? 1))) {
@@ -89,6 +91,15 @@ class SettingsController extends Controller
         }
 
         return redirect()->route('admin.settings.index')->with('admin_success', $backup === '' ? 'Nothing changed.' : 'Settings saved. A backup of the previous .env was written first.');
+    }
+
+    /** "We'll be right back" for everybody but admins, or open again. */
+    public function closed(Request $request): RedirectResponse
+    {
+        $on = $request->boolean('closed');
+        Maintenance::set($on);
+
+        return redirect()->route('admin.settings.index')->with('admin_success', $on ? 'The club is closed. Members and visitors see “We’ll be right back”.' : 'The club is open again.');
     }
 
     public function restore(Request $request): RedirectResponse

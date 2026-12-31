@@ -1,1 +1,1 @@
-@include('errors.page', ['eyebrow' => 'Back soon', 'title' => 'We’re polishing a few things', 'body' => 'The club is closed for a short moment while we improve it. Please come back in a few minutes.', 'again' => true])
+@include('errors.page', ['eyebrow' => 'Back soon', 'title' => 'We’ll be right back', 'body' => 'We’re polishing a few things. The club opens again in a short moment, and this page with it.', 'refresh' => 60, 'again' => true])

@@ -258,3 +258,13 @@ export function useKeepForOffline(me: Me | null | undefined, ask: () => void): v
     return () => window.clearTimeout(later);
   }, [me?.code]); // eslint-disable-line react-hooks/exhaustive-deps
 }
+
+let leaving = false;
+
+/** Our team has closed the club for a moment: the server's own page says so, and opens this one again by itself. */
+export function closed(): void {
+  // The way in for our team stays open.
+  if (leaving || /^\/(login|password)(\/|$)/.test(window.location.pathname)) return;
+  leaving = true;
+  window.location.reload();
+}

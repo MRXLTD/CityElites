@@ -43,8 +43,8 @@ class DashboardController extends Controller
             ], fn ($row) => $row['n'] > 0)),
             'brandCount' => User::where('account_type', 'brand')->count(),
             'influencerCount' => User::where('account_type', 'influencer')->count(),
-            'adminCount' => User::where('account_type', 'admin')->count(),
-            'suspendedCount' => User::whereNotNull('suspended_at')->count(),
+            'newBrands' => User::where('account_type', 'brand')->where('created_at', '>', now()->subDays(30))->count(),
+            'newCreators' => User::where('account_type', 'influencer')->where('created_at', '>', now()->subDays(30))->count(),
             'invitationCounts' => OfferController::counts(),
             'bookingCounts' => [
                 'requests' => $n(Status::Requested, Status::Waitlisted),
@@ -54,9 +54,9 @@ class DashboardController extends Controller
                 'completed' => $n(Status::Completed),
                 'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NotDelivered, Status::NoShow),
             ],
-            'income' => AdminRoles::allows(auth()->user(), 'admin.plans.index') ? PlanController::income() : null,
+            'income' => AdminRoles::allows(auth()->user(), 'admin.payments.index') ? PlanController::income() : null,
             'crawler' => CrawlerState::all(),
-            'recentUsers' => User::with(['brandProfile', 'influencerProfile'])->latest()->limit(10)->get(),
+            'recentUsers' => User::with(['brandProfile', 'influencerProfile'])->latest()->limit(8)->get(),
         ]);
     }
 }

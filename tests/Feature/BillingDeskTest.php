@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Billing\Billing;
+use App\Domain\Billing\Invoice;
+use App\Domain\Billing\Period;
+use App\Domain\Billing\Plans;
+use App\Domain\Billing\StripeException;
+use App\Domain\Billing\StripeSetup;
+use App\Models\AdminAction;
+use App\Models\AppNotification;
+use App\Models\BrandProfile;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\BuildsMarketplace;
+use Tests\Concerns\PaysWithStripe;
+use Tests\TestCase;
+
+/** Admin → Subscriptions and Payments: what our team does to a brand's plan and money at Stripe. */
+class BillingDeskTest extends TestCase
+{
+    use BuildsMarketplace;
+    use PaysWithStripe;
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private BrandProfile $brand;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->connectStripe();
+        $this->admin = $this->makeUser('admin');
+        $this->brand = $this->makeBrand();
+        $this->brand->forceFill(['business_name' => 'Harbour Kitchen'])->save();
+        $this->withoutFreeTime($this->brand);
+        $this->subscribe($this->brand, 'plus');
+        $this->actingAs($this->admin);
+    }
+
+    private function kept(int $cents = 6900, string $status = 'paid'): Invoice
+    {
+        $this->stripeSays($status === 'paid' ? 'invoice.paid' : 'invoice.payment_failed', $this->stripe->post('invoices', $this->invoice($this->brand, $cents, $status)));
+
+        return Invoice::query()->latest('id')->firstOrFail();
+    }
+
+    private function change(string $plan, string $when = 'next', string $period = 'month'): void
+    {
+        $this->post(route('admin.subscriptions.change', $this->brand->user), ['plan_id' => $this->plan($plan)->id, 'period' => $period, 'when' => $when]);
+    }
+
+    public function test_the_list_shows_who_has_what_and_finds_it(): void
+    {
+        $free = $this->makeBrand();
+        $free->forceFill(['business_name' => 'Quiet Corner'])->save();
+        $this->get(route('admin.subscriptions.index'))->assertOk()->assertSee('Harbour Kitchen')->assertSee('Quiet Corner')->assertSee('€69');
+        $this->get(route('admin.subscriptions.index', ['state' => 'paying']))->assertSee('Harbour Kitchen')->assertDontSee('Quiet Corner');
+        $this->get(route('admin.subscriptions.index', ['state' => 'free']))->assertSee('Quiet Corner')->assertDontSee('Harbour Kitchen');
+        $this->get(route('admin.subscriptions.index', ['q' => 'quiet']))->assertSee('Quiet Corner')->assertDontSee('Harbour Kitchen');
+        foreach (['failing', 'later', 'ending', 'none', 'nonsense'] as $state) {
+            $this->get(route('admin.subscriptions.index', ['state' => $state]))->assertOk();
+        }
+        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertSee('Another plan')->assertSee('Settle it now');
+        $this->get(route('admin.subscriptions.show', $free->user))->assertOk()->assertDontSee('Another plan');
+        $this->get(route('admin.subscriptions.show', $this->makeInfluencer()->user))->assertNotFound();
+    }
+
+    public function test_another_plan_is_set_at_stripe_and_the_brand_hears_about_it(): void
+    {
+        $this->change('pro', 'now');
+        $this->assertSame(['pro', 9900], [Plans::of($this->brand)->plan->slug, Plans::subscription($this->brand)->price_cents]);
+        $this->assertStringContainsString('€99 a month', AppNotification::query()->where('type', 'plan_gift')->sole()->body);
+        $this->assertSame('subscriptions.change', AdminAction::query()->latest('id')->value('action'));
+
+        // A cheaper one from the next payment on: what is paid for stays until then.
+        $this->change('plus');
+        $this->assertSame(['pro', 'plus'], [Plans::of($this->brand)->plan->slug, Plans::subscription($this->brand)->plan->slug]);
+        $this->change('plus');
+        $this->assertStringContainsString('already', (string) session('admin_error'));
+
+        // Stripe's own words reach the admin, and nothing is changed.
+        $this->stripe->refuse = new StripeException('Your card was declined.', 402);
+        $this->change('pro', 'now');
+        $this->assertSame(['Your card was declined.', 'plus'], [session('admin_error'), Plans::subscription($this->brand)->plan->slug]);
+    }
+
+    public function test_a_subscription_ends_with_the_paid_time_and_goes_on_again(): void
+    {
+        $this->post(route('admin.subscriptions.cancel', $this->brand->user))->assertSessionHas('admin_success');
+        $this->assertTrue(Plans::subscription($this->brand)->isEnding());
+        $this->get(route('admin.subscriptions.index', ['state' => 'ending']))->assertSee('Harbour Kitchen');
+        $this->post(route('admin.subscriptions.resume', $this->brand->user))->assertSessionHas('admin_success');
+        $this->assertFalse(Plans::subscription($this->brand)->isEnding());
+        $this->post(route('admin.subscriptions.read', $this->brand->user))->assertSessionHas('admin_success');
+    }
+
+    public function test_money_goes_back_in_parts_and_never_more_than_was_paid(): void
+    {
+        $invoice = $this->kept();
+        $this->get(route('admin.payments.index'))->assertOk()->assertSee('CE-0001')->assertSee('Harbour Kitchen');
+        $this->post(route('admin.payments.refund', $invoice), ['amount' => '20'])->assertSessionHas('admin_success');
+        $this->assertSame([2000, 4900], [$invoice->refresh()->refunded_cents, $invoice->left()]);
+        $this->assertSame('€20 is on its way back to you', AppNotification::query()->where('type', 'plan_gift')->latest('id')->value('title'));
+        $this->post(route('admin.payments.refund', $invoice), ['amount' => '49.01'])->assertSessionHas('admin_error');
+        $this->post(route('admin.payments.refund', $invoice), ['amount' => '-1'])->assertSessionHasErrors('amount');
+        $this->post(route('admin.payments.refund', $invoice), ['amount' => '49'])->assertSessionHas('admin_success');
+        $this->assertSame(0, $invoice->refresh()->left());
+        $this->get(route('admin.payments.index', ['state' => 'refunded']))->assertSee('CE-0001');
+        $this->get(route('admin.payments.index', ['state' => 'open']))->assertDontSee('CE-0001');
+        $this->get(route('admin.payments.index', ['q' => 'harbour']))->assertSee('CE-0001');
+    }
+
+    public function test_an_unpaid_invoice_is_tried_again_or_cancelled(): void
+    {
+        $invoice = $this->kept(6900, 'open');
+        $this->post(route('admin.payments.retry', $invoice))->assertSessionHas('admin_success');
+        $this->assertSame('paid', $invoice->refresh()->status);
+        $this->post(route('admin.payments.retry', $invoice))->assertSessionHas('admin_error');
+        $this->post(route('admin.payments.void', $invoice))->assertSessionHas('admin_error');
+
+        $other = $this->kept(6900, 'open');
+        $this->post(route('admin.payments.void', $other))->assertSessionHas('admin_success');
+        $this->assertSame('void', $other->refresh()->status);
+        $this->post(route('admin.payments.refund', $other), ['amount' => '1'])->assertSessionHas('admin_error');
+    }
+
+    public function test_a_year_goes_over_to_months_when_it_is_over(): void
+    {
+        $this->plan('pro')->forceFill(['year_off_kind' => 'percent', 'year_off' => 20])->save();
+        app(StripeSetup::class)->connect('sk_test_abc');
+        if (! $this->plan('pro')->stripePrice(Plans::subscription($this->brand)->in(), Period::Year)) {
+            $this->markTestSkipped('No yearly price in the pretend account.');
+        }
+        $this->change('pro', 'next', 'year');
+        $this->assertSame(Period::Year, Plans::subscription($this->brand)->by());
+        $this->change('plus');
+        $this->assertSame(['pro', 'plus'], [Plans::subscription($this->brand)->plan->slug, Plans::subscription($this->brand)->next->slug]);
+        app(Billing::class)->sync($this->brand);
+        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertSee('then Plus by the month');
+    }
+
+    public function test_managers_and_support_see_subscriptions_and_change_nothing(): void
+    {
+        $invoice = $this->kept();
+        foreach (['manager', 'support'] as $role) {
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($this->makeUser('admin', ['admin_role' => $role]));
+            $this->get(route('admin.subscriptions.index'))->assertOk();
+            $this->get(route('admin.subscriptions.show', $this->brand->user))->assertOk()->assertDontSee('Another plan')->assertDontSee('Give it back');
+            $this->post(route('admin.subscriptions.cancel', $this->brand->user))->assertForbidden();
+            $this->change('pro');
+            $this->assertSame('plus', Plans::subscription($this->brand)->plan->slug);
+            $this->get(route('admin.payments.index'))->assertForbidden();
+            $this->post(route('admin.payments.refund', $invoice), ['amount' => '1'])->assertForbidden();
+        }
+        $this->assertSame(0, $invoice->refresh()->refunded_cents);
+    }
+}

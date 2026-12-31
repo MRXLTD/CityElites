@@ -4,8 +4,8 @@ namespace App\Support;
 
 /**
  * What Admin → Settings knows about the `.env` keys: the rules an admin is
- * meant to change (shown first, in words, even while `.env` has no line for
- * them and the default applies), and the keys nothing reads any more.
+ * meant to change (in words, even while `.env` has no line for them and the
+ * default applies), where each one stands, and the keys nothing reads any more.
  */
 final class AppSettings
 {
@@ -28,22 +28,57 @@ final class AppSettings
         'SEVERAL_BRANDS' => ['label' => 'Several brands with one login', 'help' => 'Brands can open another brand and change between them (Your brands), and somebody can be in the teams of several. Off: one login, one brand.', 'type' => 'bool', 'default' => 'false'],
         'APP_STORE_URL' => ['label' => 'App Store link', 'help' => 'Where the Download page\'s App Store button leads. Empty: it says the app is coming.', 'type' => 'url', 'default' => ''],
         'GOOGLE_PLAY_URL' => ['label' => 'Google Play link', 'help' => 'The same for the Google Play button.', 'type' => 'url', 'default' => ''],
+        'STRIPE_TAX' => ['label' => 'Stripe adds VAT', 'help' => 'Set up Stripe Tax in the account first, or nobody can pay.', 'type' => 'bool', 'default' => 'false'],
     ];
 
-    /** Keys in `.env` that nothing in the app reads. */
-    public const UNUSED = ['VITE_APP_NAME', 'MAIL_ENCRYPTION', 'APP_THEME_COLOR', 'APP_FONT_HEADING', 'APP_FONT_BODY', 'LEGACY_UI', 'BRAND_STATUSES', 'MEMBERSHIP_OPEN_REGISTRATION', 'MEMBERSHIP_INVITE_DAYS'];
+    /**
+     * The page's tabs (user decision 2026-12-30). Whatever else is in `.env` stands under Server.
+     *
+     * @var array<string, array{title: string, about: string, keys: list<string>}>
+     */
+    public const TABS = [
+        'app' => ['title' => 'The app', 'about' => 'Its name, where to reach us, and the stores.', 'keys' => ['APP_NAME', 'SUPPORT_EMAIL', 'APP_STORE_URL', 'GOOGLE_PLAY_URL', 'IOS_URL_SCHEMES']],
+        'club' => ['title' => 'Club rules', 'about' => 'Who can join, who sees new invitations first, and what a text needs.', 'keys' => ['JOIN_COUNTRIES', 'ASK_AGAIN_MONTHS', 'EARLY_ACCESS_CITY_ELITE', 'EARLY_ACCESS_CLUB', 'EARLY_ACCESS_INSIDER', 'COLLAB_AUTO_RELEASE_DAYS', 'DESCRIPTION_MIN_LENGTH', 'DESCRIPTION_MAX_LENGTH', 'SEVERAL_BRANDS']],
+        'followers' => ['title' => 'Follower counts', 'about' => 'How followers are counted on public pages.', 'keys' => ['SOCIALS_ENABLED', 'SOCIALS_BRIGHTDATA_API_KEY', 'SOCIALS_BRIGHTDATA_PLATFORMS', 'SOCIALS_BRIGHTDATA_FRESH_HOURS', 'SOCIALS_PROXY_PLATFORMS', 'SOCIALS_PROXY_URL', 'SOCIALS_WEBSHARE_USERNAME', 'SOCIALS_WEBSHARE_PASSWORD', 'SOCIALS_WEBSHARE_COUNTRY']],
+        'email' => ['title' => 'Email', 'about' => 'The mailbox our emails leave from. Send yourself a test under Health.', 'keys' => ['MAIL_FROM_NAME', 'MAIL_FROM_ADDRESS', 'MAIL_MAILER', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_SCHEME', 'MAIL_USERNAME', 'MAIL_PASSWORD']],
+        'push' => ['title' => 'Push', 'about' => 'Notifications on phones and computers.', 'keys' => ['APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_BUNDLE_ID', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']],
+        'services' => ['title' => 'Services', 'about' => 'Address search and payments.', 'keys' => ['LOCATIONIQ_KEY', 'STRIPE_TAX', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET']],
+    ];
+
+    /** What the keys that are no rules are called. */
+    private const LABELS = [
+        'APP_NAME' => 'Name of the app', 'SUPPORT_EMAIL' => 'Support address', 'IOS_URL_SCHEMES' => 'Links that open the iPhone app',
+        'SOCIALS_BRIGHTDATA_API_KEY' => 'Bright Data key', 'SOCIALS_BRIGHTDATA_PLATFORMS' => 'Platforms counted through Bright Data', 'SOCIALS_BRIGHTDATA_FRESH_HOURS' => 'A count is used again for (hours)',
+        'SOCIALS_PROXY_URL' => 'Address of the proxy', 'SOCIALS_WEBSHARE_USERNAME' => 'Webshare user', 'SOCIALS_WEBSHARE_PASSWORD' => 'Webshare password', 'SOCIALS_WEBSHARE_COUNTRY' => 'Webshare country',
+        'MAIL_FROM_NAME' => 'Sender’s name', 'MAIL_FROM_ADDRESS' => 'Sender’s address', 'MAIL_MAILER' => 'Sent by', 'MAIL_HOST' => 'Mail server', 'MAIL_PORT' => 'Port', 'MAIL_SCHEME' => 'Encryption', 'MAIL_USERNAME' => 'User', 'MAIL_PASSWORD' => 'Password',
+        'APNS_KEY' => 'Apple’s key', 'APNS_KEY_ID' => 'Id of the key', 'APNS_TEAM_ID' => 'Team id', 'APNS_BUNDLE_ID' => 'Bundle id', 'VAPID_PUBLIC_KEY' => 'Web push: public key', 'VAPID_PRIVATE_KEY' => 'Web push: private key', 'VAPID_SUBJECT' => 'Web push: contact',
+        'LOCATIONIQ_KEY' => 'LocationIQ key', 'STRIPE_SECRET' => 'Stripe: secret key', 'STRIPE_WEBHOOK_SECRET' => 'Stripe: secret of its messages',
+    ];
+
+    /** Keys nothing in the app reads: not shown, whatever an old `.env` still says. */
+    public const UNUSED = ['VITE_APP_NAME', 'MAIL_ENCRYPTION', 'APP_THEME_COLOR', 'APP_FONT_HEADING', 'APP_FONT_BODY', 'LEGACY_UI', 'BRAND_STATUSES', 'MEMBERSHIP_OPEN_REGISTRATION', 'MEMBERSHIP_INVITE_DAYS', 'MIN_FOLLOWER_THRESHOLD', 'APP_FAKER_LOCALE', 'APP_MAINTENANCE_DRIVER', 'BROADCAST_CONNECTION', 'MEMCACHED_HOST', 'REDIS_CLIENT', 'REDIS_HOST', 'REDIS_PASSWORD', 'REDIS_PORT', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION', 'AWS_BUCKET', 'AWS_USE_PATH_STYLE_ENDPOINT'];
+
+    public static function label(string $key): ?string
+    {
+        return self::RULES[$key]['label'] ?? self::LABELS[$key] ?? null;
+    }
+
+    /** Whether it has a place of its own on the page. */
+    public static function isNamed(string $key): bool
+    {
+        return in_array($key, array_merge(...array_column(self::TABS, 'keys')), true);
+    }
 
     /** Heading of a block of `.env` keys, from its first key's prefix. */
     private const TITLES = [
-        'APP' => 'App', 'LOG' => 'Logging', 'DB' => 'Database', 'SESSION' => 'Sessions', 'MAIL' => 'Email', 'REDIS' => 'Redis', 'AWS' => 'Amazon storage',
-        'STRIPE' => 'Payments (Stripe)', 'VAPID' => 'Web push', 'APNS' => 'iPhone push (Apple)', 'SOCIALS' => 'Follower crawler', 'LOCATIONIQ' => 'Address search (LocationIQ)', 'MIN' => 'Invitation rules', 'DESCRIPTION' => 'Text lengths',
-        'CACHE' => 'Cache', 'BCRYPT' => 'Password hashing', 'BROADCAST' => 'Drivers', 'MEMCACHED' => 'Memcached', 'VITE' => 'Build', 'MEMBERSHIP' => 'Membership', 'COLLAB' => 'Bookings',
+        'APP' => 'App', 'LOG' => 'Logging', 'DB' => 'Database', 'SESSION' => 'Sessions', 'MAIL' => 'Email', 
+        
+        'CACHE' => 'Cache', 'BCRYPT' => 'Password hashing', 'FILESYSTEM' => 'Drivers',
     ];
 
     public static function title(string $firstKey): string
     {
         return match (true) {
-            str_starts_with($firstKey, 'APP_MAINTENANCE') => 'Maintenance mode',
             default => self::TITLES[explode('_', $firstKey)[0]] ?? 'General',
         };
     }
@@ -59,8 +94,10 @@ final class AppSettings
             $key === 'APNS_TEAM_ID' => 'Apple Developer account, Membership details.',
             $key === 'APNS_BUNDLE_ID' => 'The app\'s own id, as in its App Store listing.',
             in_array($key, ['STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET'], true) => 'Connect Stripe under Plans: that fills in both and sets everything up there.',
-            $key === 'STRIPE_TAX' => 'true: Stripe adds VAT by itself. Set up Stripe Tax in the account first, or nobody can pay.',
-            in_array($key, self::UNUSED, true) => 'Nothing in the app reads this.',
+            $key === 'IOS_URL_SCHEMES' => 'With it the button in an email’s page opens the app.',
+            $key === 'SUPPORT_EMAIL' => 'Shown to members and visitors; answers from the inbox leave from the sender’s address.',
+            $key === 'SOCIALS_BRIGHTDATA_API_KEY' => 'Counts Instagram and X. Paid for each count.',
+            $key === 'LOCATIONIQ_KEY' => 'Without it brands find no addresses.',
             default => null,
         };
     }

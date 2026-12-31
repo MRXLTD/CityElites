@@ -15,10 +15,20 @@ final class Connection {
     /// Asks the server something small; it says by itself whether it was answered.
     @ObservationIgnored var knock: (@MainActor () async -> Void)?
 
+    /// The server answers, only to say that the club is closed for a moment.
+    @ObservationIgnored var onClosed: (@MainActor () -> Void)?
+
     private init() {}
 
     nonisolated static func answered() {
         Task { @MainActor in shared.heard() }
+    }
+
+    nonisolated static func closed() {
+        Task { @MainActor in
+            shared.heard()
+            shared.onClosed?()
+        }
     }
 
     nonisolated static func silence() {

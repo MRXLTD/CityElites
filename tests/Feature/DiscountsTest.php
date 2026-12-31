@@ -169,7 +169,8 @@ class DiscountsTest extends TestCase
         // Not twice, and not again when it has run out.
         app(PlanSweep::class)->run();
         $this->assertSame(1, AppNotification::query()->where('type', 'plan_gift')->count());
-        $this->actingAs($this->admin)->get(route('admin.plans.index'))->assertOk()->assertSee('20% for 2 payments')->assertSee('1 brand')->assertSee('€55.20');
+        $this->actingAs($this->admin)->get(route('admin.plans.discounts'))->assertOk()->assertSee('20% for 2 payments')->assertSee('1 brand');
+        $this->get(route('admin.subscriptions.index'))->assertSee('€55.20');
         $this->assertSame(['months' => null, 'until' => null], collect($this->sale($this->brand, 'plus'))->only(['months', 'until'])->all());
     }
 
@@ -236,7 +237,7 @@ class DiscountsTest extends TestCase
         $this->assertSame('Your free time is over', AppNotification::query()->where('user_id', $this->brand->user_id)->where('type', 'plan_ended')->sole()->title);
         $this->subscribe($this->brand, 'free');
         $this->assertSame(['free', 'subscription'], [Plans::of($this->brand)->plan->slug, Plans::of($this->brand)->source]);
-        $this->actingAs($this->admin)->get(route('admin.plans.index'))->assertOk();
+        $this->actingAs($this->admin)->get(route('admin.plans.discounts'))->assertOk();
 
         // Somebody pays for it: it can't be free again, and two never are.
         $this->save(['free' => '0'])->assertSessionHas('admin_error', fn (string $s) => str_contains($s, 'Brands pay for Starter'));

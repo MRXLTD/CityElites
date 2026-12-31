@@ -15,6 +15,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
+@isset($refresh)<meta http-equiv="refresh" content="{{ $refresh }}">@endisset
 <title>{{ $title }} · {{ $app }}</title>
 <link rel="icon" href="/favicon.ico">
 <style>

@@ -10,6 +10,7 @@ use App\Domain\Ops\ErrorLog;
 use App\Domain\SupportDesk\SupportDeskException;
 use App\Domain\Team\TeamException;
 use App\Http\Middleware\ActForBrand;
+use App\Http\Middleware\ClosedForNow;
 use App\Http\Middleware\EnsureAdminConfinement;
 use App\Http\Middleware\EnsureApprovedMember;
 use App\Http\Middleware\EnsureAccountType;
@@ -63,7 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
 
-        $middleware->api(append: [TellWebBuild::class]);
+        $middleware->api(append: [TellWebBuild::class, ClosedForNow::class]);
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();
         // Reports of what broke must arrive whatever broke; they change nothing for anybody.
@@ -82,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // thing that bounces an admin AWAY from the rest of the app too,
         // so it can't be scoped to an admin-only route group.
         $middleware->web(append: [
+            ClosedForNow::class,
             EnsureNotSuspended::class,
             EnsureAdminConfinement::class,
         ]);

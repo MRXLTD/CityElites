@@ -33,6 +33,7 @@ export default async function ({ as, shot, step, expect }) {
     const admin = await as('admin');
     await admin.goto('/admin/users?q=Mia');
     await admin.getByRole('link', { name: 'Edit' }).first().click();
+    await admin.getByRole('tab', { name: 'Status and card' }).click();
     await admin.locator('select[name=status]').selectOption('city_elite');
     await admin.getByRole('button', { name: 'Save status' }).click();
     await admin.getByText('Status set to City Elite').waitFor();

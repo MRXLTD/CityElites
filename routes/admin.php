@@ -13,12 +13,15 @@ use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\MembershipRequestController;
 use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\DiscountController;
+use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\PushSubscriptionController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\SecurityController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StatisticsController;
+use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\SupportTicketController;
 use App\Http\Controllers\Admin\TextController;
 use App\Http\Controllers\Admin\UserController;
@@ -50,6 +53,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/security/email/confirm', [SecurityController::class, 'confirmEmail'])->middleware('throttle:10,1')->name('security.email.confirm');
     Route::post('/security/email/cancel', [SecurityController::class, 'cancelEmail'])->name('security.email.cancel');
     Route::post('/security/password', [SecurityController::class, 'password'])->middleware('throttle:10,1')->name('security.password');
+    Route::post('/security/appearance', [SecurityController::class, 'appearance'])->name('security.appearance');
     Route::post('/security/emails', [SecurityController::class, 'emails'])->name('security.emails');
     Route::get('/two-factor', [SecurityController::class, 'challenge'])->name('two-factor.challenge');
     Route::post('/two-factor', [SecurityController::class, 'verify'])->name('two-factor.verify');
@@ -114,7 +118,24 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/membership/{membershipRequest}/note', [MembershipRequestController::class, 'note'])->name('membership.note');
     Route::delete('/membership/{membershipRequest}', [MembershipRequestController::class, 'destroy'])->name('membership.destroy');
 
+    Route::get('/search', SearchController::class)->name('search');
+
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::get('/subscriptions/{user:code}', [SubscriptionController::class, 'show'])->name('subscriptions.show');
+    Route::post('/subscriptions/{user:code}/plan', [SubscriptionController::class, 'change'])->name('subscriptions.change');
+    Route::post('/subscriptions/{user:code}/discount', [SubscriptionController::class, 'discount'])->name('subscriptions.discount');
+    Route::post('/subscriptions/{user:code}/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+    Route::post('/subscriptions/{user:code}/resume', [SubscriptionController::class, 'resume'])->name('subscriptions.resume');
+    Route::post('/subscriptions/{user:code}/read', [SubscriptionController::class, 'read'])->name('subscriptions.read');
+    Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::post('/payments/{invoice}/refund', [PaymentController::class, 'refund'])->name('payments.refund');
+    Route::post('/payments/{invoice}/retry', [PaymentController::class, 'retry'])->name('payments.retry');
+    Route::post('/payments/{invoice}/void', [PaymentController::class, 'void'])->name('payments.void');
+
     Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
+    Route::get('/plans/discounts', [PlanController::class, 'discounts'])->name('plans.discounts');
+    Route::get('/plans/free-months', [PlanController::class, 'free'])->name('plans.free');
+    Route::get('/plans/stripe', [PlanController::class, 'stripe'])->name('plans.stripe');
     Route::post('/plans', [PlanController::class, 'update'])->name('plans.update');
     Route::post('/plans/new', [PlanController::class, 'store'])->name('plans.store');
     Route::post('/plans/free-months', [PlanController::class, 'options'])->name('plans.options');
@@ -171,6 +192,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::post('/settings/closed', [SettingsController::class, 'closed'])->name('settings.closed');
     Route::post('/settings/restore', [SettingsController::class, 'restore'])->name('settings.restore');
 
 });

@@ -29,6 +29,7 @@ export default async function ({ as, shot, step, expect }) {
     step('a member: the photo stands in its circle, zoomed and moved');
     await page.goto('/admin/users?type=influencer');
     await page.getByRole('link', { name: 'Edit' }).first().click();
+    await page.getByRole('tab', { name: 'Profile', exact: true }).click();
     await page.getByLabel('New photo').waitFor();
     expect(!(await frame.isVisible()), 'nothing to frame before a photo is chosen');
     await page.getByLabel('New photo').setInputFiles(wide);
@@ -60,6 +61,7 @@ export default async function ({ as, shot, step, expect }) {
     step('a file that is no picture goes to the server, which says so');
     await page.goto('/admin/users?type=influencer');
     await page.getByRole('link', { name: 'Edit' }).first().click();
+    await page.getByRole('tab', { name: 'Profile', exact: true }).click();
     await page.getByLabel('New photo').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
     await page.getByRole('button', { name: /^(Upload|Replace the main photo)$/ }).click();
     await page.getByText(/must be an image|must be a file of type/).first().waitFor();

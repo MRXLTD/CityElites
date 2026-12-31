@@ -18,7 +18,8 @@ class StripeSetup
         'checkout.session.completed',
         'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted',
         'customer.subscription.paused', 'customer.subscription.resumed',
-        'invoice.paid', 'invoice.payment_failed', 'invoice.payment_action_required',
+        'invoice.paid', 'invoice.payment_failed', 'invoice.payment_action_required', 'invoice.voided', 'invoice.marked_uncollectible',
+        'charge.refunded',
     ];
 
     public function __construct(private readonly Stripe $stripe, private readonly EnvFileService $env) {}
@@ -57,6 +58,7 @@ class StripeSetup
             $this->partFrom((string) $before);
         }
         Options::set('stripe.webhook', $webhookId);
+        Options::set('stripe.events', implode(',', self::EVENTS));
         Options::set('stripe.connected_at', now()->toIso8601String());
     }
 
@@ -214,6 +216,18 @@ class StripeSetup
         $made = $this->stripe->post('webhook_endpoints', ['url' => $url, 'enabled_events' => self::EVENTS, 'api_version' => Stripe::VERSION, 'description' => (string) config('app.name')]);
 
         return [(string) $made['id'], (string) $made['secret']];
+    }
+
+    /** A new version may want to hear about more: the address there is told once (PlanSweep). */
+    public function keepEvents(): void
+    {
+        $id = Options::get('stripe.webhook');
+        $all = implode(',', self::EVENTS);
+        if ($id === null || Options::get('stripe.events') === $all) {
+            return;
+        }
+        $this->stripe->post("webhook_endpoints/{$id}", ['enabled_events' => self::EVENTS]);
+        Options::set('stripe.events', $all);
     }
 
     /** From the test account to the live one: what was tried out goes. Brands that really pay are never given up. */

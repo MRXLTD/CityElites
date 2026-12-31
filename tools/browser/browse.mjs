@@ -41,7 +41,7 @@ const PAGES = {
     brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/notifications', '/scan', '/me', '/me/account', '/house/team', '/house/locations',
         '/settings', '/settings/plan', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/leo-eats'],
     influencer: ['/', '/discover', '/bookings', '/inbox', '/notifications', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/harbour-kitchen'],
-    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/collaborations', '/admin/plans', '/admin/reports', '/admin/inbox', '/admin/inbox?filter=all', '/admin/announcements', '/admin/health', '/admin/texts/website/home', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
+    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/collaborations', '/admin/plans', '/admin/plans/discounts', '/admin/plans/free-months', '/admin/plans/stripe', '/admin/subscriptions', '/admin/payments', '/admin/statistics', '/admin/errors', '/admin/reports', '/admin/inbox', '/admin/inbox?filter=all', '/admin/announcements', '/admin/health', '/admin/texts/website/home', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
 };
 
 // ---------------------------------------------------------------- args

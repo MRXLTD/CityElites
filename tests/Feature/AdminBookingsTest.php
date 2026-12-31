@@ -166,7 +166,7 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.collaborations.index', ['type' => 'attendance']))->assertOk()->assertDontSee($c->code);
         $this->actingAs($this->admin)->get(route('admin.invitations.edit', $this->offer))
             ->assertOk()->assertSee('Add date')->assertDontSee('Timing Mode');
-        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Member Card &amp; Status', false)->assertSee($this->creator->user->code);
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Status and card')->assertSee($this->creator->user->code);
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Bookings')->assertSee('Requests waiting');
     }
 

@@ -71,7 +71,8 @@ function page(request) {
     });
     var answer = fetch(request).then(function (response) {
         // The server itself is away: its own page says less than what the app has kept.
-        return response.status < 502 || response.status > 504 ? response : kept(SHELL, '/__shell').then(function (copy) {
+        // Closed by our team is something else (Site\Maintenance): that page says so.
+        return response.status < 502 || response.status > 504 || response.headers.has('X-Closed') ? response : kept(SHELL, '/__shell').then(function (copy) {
             return copy || response;
         });
     }, function (error) {

@@ -2,7 +2,7 @@ import { createApi, toApiError, type Api, type ApiError } from '@collabhub/api';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { refused, shownBrand } from './brand';
 import { heardBuild } from './newBuild';
-import { reached } from './offline';
+import { closed, reached } from './offline';
 
 export class ApiFailure extends Error {
   constructor(
@@ -24,7 +24,7 @@ export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }
 const ApiContext = createContext<Api | null>(null);
 
 export function ApiProvider({ baseUrl, children }: { baseUrl: string; children: ReactNode }) {
-  const api = useMemo(() => createApi({ baseUrl, getBrand: shownBrand, onOtherBrand: refused, onReached: reached, onBuild: heardBuild }), [baseUrl]);
+  const api = useMemo(() => createApi({ baseUrl, getBrand: shownBrand, onOtherBrand: refused, onReached: reached, onClosed: closed, onBuild: heardBuild }), [baseUrl]);
   return <ApiContext.Provider value={api}>{children}</ApiContext.Provider>;
 }
 

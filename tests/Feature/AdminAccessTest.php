@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\SearchController;
 use App\Models\AdminAction;
 use App\Models\User;
+use App\Support\AdminMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
@@ -89,13 +93,21 @@ class AdminAccessTest extends TestCase
     public function test_the_menu_leads_to_every_page(): void
     {
         $owner = $this->admin('owner');
-        $menu = (string) str($this->actingAs($owner)->get('/admin')->assertOk()->getContent())->between('<ul class="navbar-nav', '</ul>');
-        preg_match_all('/<a class="nav-link" href="([^"]+)">/', $menu, $links);
-        $this->assertCount(substr_count($menu, 'nav-link-title'), $links[1]);
-        $this->assertGreaterThan(12, count($links[1]));
+        preg_match_all('/<a class="nav-link [^"]*" href="([^"]+)"/', (string) $this->actingAs($owner)->get('/admin')->assertOk()->getContent(), $links);
+        $this->assertCount(15, $links[1]);
         foreach ($links[1] as $link) {
             $this->actingAs($owner)->get($link)->assertOk();
         }
+        // The search knows every page by name, those in tabs and each setting too.
+        $request = Request::create('/admin');
+        $request->setRouteResolver(fn () => Route::getRoutes()->getByName('admin.dashboard'));
+        $pages = collect(SearchController::pages(AdminMenu::for($owner, $request), $owner));
+        $this->assertSame([], array_diff(['Discounts', 'Log', 'Payments', 'Free months', 'Countries people can join from'], $pages->pluck('title')->all()));
+        foreach ($pages->pluck('url')->map(fn (string $u) => strtok($u, '#'))->unique()->diff($links[1]) as $url) {
+            $this->actingAs($owner)->get($url)->assertOk();
+        }
+        $support = $this->admin('support');
+        $this->assertNotContains('Settings', collect(SearchController::pages(AdminMenu::for($support, $request), $support))->pluck('group')->all());
     }
 
     public function test_one_owner_always_remains(): void

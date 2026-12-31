@@ -45,6 +45,11 @@ class PlanSweep
         if (! $this->billing->isOpen()) {
             return 0;
         }
+        try {
+            app(StripeSetup::class)->keepEvents();
+        } catch (Throwable $e) {
+            report($e);
+        }
         $read = 0;
         foreach (Subscription::query()->with('brand')->whereIn('status', ['active', 'trialing', 'past_due', 'unpaid', 'paused'])->get() as $has) {
             try {
