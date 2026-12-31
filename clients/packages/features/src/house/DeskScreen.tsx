@@ -12,8 +12,8 @@ import { useDesk } from './queries';
 
 /**
  * The brand's Home (the Desk until 2026-12-30), a mosaic of tiles like the
- * creator's (user decision 2026-12-26): who comes next, to swipe, Scan, the requests by their faces (each opens
- * its request, where it is answered) and the figures that open their lists.
+ * creator's (user decision 2026-12-26): who comes next, to swipe, Scan, who is open by their faces: whatever waits for the
+ * brand's answer, then the invitations it sent (user decision 2026-12-31; each opens its booking, where it is answered), and the figures that open their lists.
  */
 export function DeskScreen({
   onOpenRequest,
@@ -82,20 +82,23 @@ export function DeskScreen({
           <WideTile aria-labelledby="desk-requests">
             <div className="flex items-center justify-between gap-3">
               {/* Quieter when there is nothing to do (user decision 2026-12-26). */}
-              <h2 id="desk-requests" className={cx('font-display', d.counts.requests ? 'text-xl' : 'text-base')}>
-                {d.counts.requests === 0 ? t('house.allClear') : d.counts.requests === 1 ? t('house.waitingOne') : t('house.waitingMany', { count: figure(d.counts.requests) })}
+              <h2 id="desk-requests" className={cx('font-display', d.open.length ? 'text-xl' : 'text-base')}>
+                {d.counts.waiting ? t('house.waitingYou', { count: figure(d.counts.waiting) }) : d.counts.sent ? t('house.waitingThem', { count: figure(d.counts.sent) }) : t('house.allClear')}
               </h2>
-              <button type="button" onClick={() => onSeeRequests('requests')} className="ch-caps shrink-0 text-2xs text-accent outline-focus focus-visible:outline-2">
+              <button type="button" onClick={() => onSeeRequests(d.counts.requests + d.counts.sent > 0 || !d.counts.waiting ? 'requests' : 'now')} className="ch-caps shrink-0 text-2xs text-accent outline-focus focus-visible:outline-2">
                 {t('house.seeAll')}
               </button>
             </div>
-            {d.requests.length ? (
+            {d.open.length ? (
               <ul className="flex gap-4 overflow-hidden">
-                {d.requests.slice(0, 4).map((c) => (
+                {d.open.map(({ booking: c, word }) => (
                   <li key={c.id} className="min-w-0">
-                    <button type="button" aria-label={`${c.creator.name ?? ''}, ${c.offer.title}`} onClick={() => onOpenRequest(c.code)} className="tap flex w-16 flex-col items-center gap-1.5 rounded-md pt-1 outline-focus active:scale-95 focus-visible:outline-2">
+                    <button type="button" aria-label={`${c.creator.name ?? ''}, ${word}, ${c.offer.title}`} onClick={() => onOpenRequest(c.code)} className="tap flex w-16 flex-col items-center gap-1.5 rounded-md pt-1 outline-focus active:scale-95 focus-visible:outline-2">
                       <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />
-                      <span className="max-w-full truncate text-sm">{(c.creator.name ?? '').split(' ')[0]}</span>
+                      <span className="flex max-w-full flex-col items-center">
+                        <span className="max-w-full truncate text-sm">{(c.creator.name ?? '').split(' ')[0]}</span>
+                        <span className="max-w-full truncate text-xs text-fg-muted">{word}</span>
+                      </span>
                     </button>
                   </li>
                 ))}

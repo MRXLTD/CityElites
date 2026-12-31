@@ -48,9 +48,6 @@
         "DeskScreen.swift",
         "InvitationsScreen.swift"
     ],
-    "1 request waiting": [
-        "DeskScreen.swift"
-    ],
     "3 weeks+": [
         "ProfileScreen.swift"
     ],
@@ -3962,9 +3959,6 @@
         "DeskScreen.swift",
         "InvitationsScreen.swift"
     ],
-    "{1} requests waiting": [
-        "DeskScreen.swift"
-    ],
     "{1} says something is missing": [
         "BookingScreen.swift"
     ],
@@ -3985,6 +3979,12 @@
     ],
     "{1} waiting": [
         "EditInvitationScreen.swift"
+    ],
+    "{1} waiting for a reply": [
+        "DeskScreen.swift"
+    ],
+    "{1} waiting for you": [
+        "DeskScreen.swift"
     ],
     "{1} would rather not": [
         "ScanScreen.swift"

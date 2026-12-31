@@ -924,6 +924,7 @@
     "Content": {
         "names": [],
         "files": [
+            "Domain/Notices/Waiting.php",
             "Models/AppNotification.php"
         ]
     },
@@ -1329,6 +1330,7 @@
     "Gift": {
         "names": [],
         "files": [
+            "Domain/Notices/Waiting.php",
             "Models/AppNotification.php",
             "Models/Offer.php"
         ]
@@ -1627,6 +1629,12 @@
             "Domain/Billing/Feature.php"
         ]
     },
+    "Invited": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
     "Irish": {
         "names": [],
         "files": [
@@ -1893,6 +1901,12 @@
         "names": [],
         "files": [
             "Models/AppNotification.php"
+        ]
+    },
+    "New date": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
         ]
     },
     "New for you this week": {
@@ -2174,6 +2188,12 @@
             "Domain/Billing/BillingDesk.php"
         ]
     },
+    "Overdue": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
     "Paid": {
         "names": [],
         "files": [
@@ -2443,6 +2463,7 @@
     "Request": {
         "names": [],
         "files": [
+            "Domain/Notices/Waiting.php",
             "Models/AppNotification.php"
         ]
     },
@@ -2778,6 +2799,12 @@
         "names": [],
         "files": [
             "Http/Controllers/Api/V1/AccountController.php"
+        ]
+    },
+    "Started": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
         ]
     },
     "Story": {
@@ -4675,6 +4702,12 @@
             "Domain/Notices/Waiting.php"
         ]
     },
+    "Visit": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
     "Visit reminder": {
         "names": [],
         "files": [
@@ -6160,7 +6193,8 @@
             "creator"
         ],
         "files": [
-            "Domain/Collaboration/Listeners/NotifyParties.php"
+            "Domain/Collaboration/Listeners/NotifyParties.php",
+            "Domain/Notices/Waiting.php"
         ]
     },
     "{1} has your gift": {

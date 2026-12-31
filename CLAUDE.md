@@ -673,7 +673,7 @@ spec is not in the repo: ask the user.
   numbers with a large dim icon that open their lists; below, "Fresh, for you" with small cards. My Card wears its
   shimmer; no floating card here. A brand's
   (`coming`, `club_faces`, `rating` in `GET /house/desk`): the next arrivals large, to swipe (from tablets up two thirds as wide, the next one fading out at the edge, U 2026-12-30), The Club with faces, Scan,
-  the requests by their faces (answered on their own page, not here), numbers, rating;
+  whoever is open by their faces with one word each (U 2026-12-31, `Waiting::onHome()`: what waits for the brand, then the invitations it sent; answered on their own page, not here), numbers, rating;
   below, "How it's going" and the **top three invitations** (U).
 - **Lists (U 2026-12-30)**: Now (happening, gifts on their way, in delivery, to rate), Upcoming (under its days), Requests (All, Incoming, Sent; the red
   number), and Past behind a round button, under how it ended, headings only from two groups on (`groupBookings()`, iOS `BookingGroup`). The page opens on Now

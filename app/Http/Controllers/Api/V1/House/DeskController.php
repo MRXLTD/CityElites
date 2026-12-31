@@ -9,6 +9,7 @@ use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
+use App\Domain\Notices\Waiting;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\BrandProfile;
@@ -27,14 +28,19 @@ class DeskController extends Controller
 
     private const FACES = 6;
 
+    /** Faces on the card of what is open. */
+    private const OPEN = 4;
+
     /**
      * A brand's Home
      *
-     * What needs the brand's attention now: requests to answer, the next
+     * What needs the brand's attention now: `open`, the first of whatever waits for
+     * its answer (`counts.waiting`) and then of the invitations it sent that wait for
+     * the creator's (`counts.sent`), `word` saying what each is about; the next
      * arrivals (`coming`, the soonest first), deliveries to approve; how the
      * brand is doing, and a few faces from the Club (`club_faces`).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}, numbers: bool, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, waiting: int, sent: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}, numbers: bool, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, open: list<array{booking: CollaborationResource, kind: string, word: string}>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -44,7 +50,8 @@ class DeskController extends Controller
         $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
         $with = ['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
 
-        // Only what the brand has to answer: not the invitations it sent itself (user decision 2026-12-25).
+        $home = Waiting::onHome($request->user(), self::OPEN);
+        // For iPhone builds before 0.24.0, which show requests alone: not the invitations it sent itself (user decision 2026-12-25).
         $toAnswer = fn () => $mine()->where('status', Status::Requested->value)->where('initiated_by', 'influencer');
         $requests = $toAnswer()->with($with)->highestStatusFirst()->latest('id')->limit(5)->get();
         $arrivals = $mine()->where('status', Status::Confirmed->value)
@@ -67,6 +74,8 @@ class DeskController extends Controller
             'business_name' => (string) $brand->business_name,
             'counts' => [
                 'requests' => $toAnswer()->count(),
+                'waiting' => $home['waiting'],
+                'sent' => $home['sent'],
                 'today' => $mine()->where('status', Status::Confirmed->value)->visitOn()->count(),
                 'upcoming' => $mine()->where('status', Status::Confirmed->value)->visits()->count(),
                 'to_approve' => $mine()->where('status', Status::Delivered->value)->count(),
@@ -82,6 +91,7 @@ class DeskController extends Controller
             'next_photo_url' => $next ? $photo($next) : null,
             'coming' => $coming->map(fn (Collaboration $c) => ['booking' => (new CollaborationResource($c))->resolve(), 'photo_url' => $photo($c)])->values()->all(),
             'club_faces' => $faces,
+            'open' => $home['open']->map(fn (array $o) => ['booking' => (new CollaborationResource($o['booking']))->resolve(), 'kind' => (string) $o['kind'], 'word' => (string) $o['word']])->all(),
             'requests' => CollaborationResource::collection($requests)->resolve(),
             'arrivals' => CollaborationResource::collection($arrivals)->resolve(),
         ]);

@@ -25,12 +25,13 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('accept the waiting request from Home');
     // The requests are faces on a tile; each opens its request (user decision 2026-12-26).
-    await page.getByRole('region', { name: /request.* waiting/ }).getByRole('button', { name: /^Leo Eats/ }).click();
+    await page.getByRole('region', { name: /waiting for you/ }).getByRole('button', { name: /^Leo Eats, Request/ }).click();
     const accept = page.getByRole('button', { name: 'Accept' }).first();
     await accept.click();
     await accept.waitFor({ state: 'detached' });
     await page.goto('/');
-    await page.getByText('Nothing is waiting for you.').waitFor();
+    // Leo's content still waits for an answer, so the card isn't empty (user decision 2026-12-31).
+    await page.getByRole('region', { name: '1 waiting for you' }).getByRole('button', { name: /^Leo Eats, Content/ }).waitFor();
 
     step('publish a new invitation with the builder');
     await page.getByRole('link', { name: 'Invitations' }).filter({ visible: true }).first().click();

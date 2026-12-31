@@ -11232,7 +11232,7 @@
         "/house/desk": {
             "get": {
                 "operationId": "v1.house.desk",
-                "description": "What needs the brand's attention now: requests to answer, the next\narrivals (`coming`, the soonest first), deliveries to approve; how the\nbrand is doing, and a few faces from the Club (`club_faces`).",
+                "description": "What needs the brand's attention now: `open`, the first of whatever waits for\nits answer (`counts.waiting`) and then of the invitations it sent that wait for\nthe creator's (`counts.sent`), `word` saying what each is about; the next\narrivals (`coming`, the soonest first), deliveries to approve; how the\nbrand is doing, and a few faces from the Club (`club_faces`).",
                 "summary": "A brand's Home",
                 "tags": [
                     "Desk"
@@ -11254,6 +11254,12 @@
                                                 "requests": {
                                                     "type": "integer"
                                                 },
+                                                "waiting": {
+                                                    "type": "integer"
+                                                },
+                                                "sent": {
+                                                    "type": "integer"
+                                                },
                                                 "today": {
                                                     "type": "integer"
                                                 },
@@ -11269,6 +11275,8 @@
                                             },
                                             "required": [
                                                 "requests",
+                                                "waiting",
+                                                "sent",
                                                 "today",
                                                 "upcoming",
                                                 "to_approve",
@@ -11397,6 +11405,28 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "open": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "booking": {
+                                                        "$ref": "#/components/schemas/CollaborationResource"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "word": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "booking",
+                                                    "kind",
+                                                    "word"
+                                                ]
+                                            }
+                                        },
                                         "requests": {
                                             "type": "array",
                                             "items": {
@@ -11420,6 +11450,7 @@
                                         "next_photo_url",
                                         "coming",
                                         "club_faces",
+                                        "open",
                                         "requests",
                                         "arrivals"
                                     ]
@@ -16047,6 +16078,7 @@
                                                         "enum": [
                                                             "request",
                                                             "content",
+                                                            "started",
                                                             "overdue",
                                                             "deliver",
                                                             "address",

@@ -1445,7 +1445,9 @@ export interface paths {
         };
         /**
          * A brand's Home
-         * @description What needs the brand's attention now: requests to answer, the next
+         * @description What needs the brand's attention now: `open`, the first of whatever waits for
+         *     its answer (`counts.waiting`) and then of the invitations it sent that wait for
+         *     the creator's (`counts.sent`), `word` saying what each is about; the next
          *     arrivals (`coming`, the soonest first), deliveries to approve; how the
          *     brand is doing, and a few faces from the Club (`club_faces`).
          */
@@ -8333,6 +8335,8 @@ export interface operations {
                         business_name: string;
                         counts: {
                             requests: number;
+                            waiting: number;
+                            sent: number;
                             today: number;
                             upcoming: number;
                             to_approve: number;
@@ -8361,6 +8365,11 @@ export interface operations {
                             photo_url: string | null;
                         }[];
                         club_faces: string[];
+                        open: {
+                            booking: components["schemas"]["CollaborationResource"];
+                            kind: string;
+                            word: string;
+                        }[];
                         requests: components["schemas"]["CollaborationResource"][];
                         arrivals: components["schemas"]["CollaborationResource"][];
                     };
@@ -10216,7 +10225,7 @@ export interface operations {
                         waiting: {
                             code: string;
                             /** @enum {string} */
-                            kind: "request" | "content" | "overdue" | "deliver" | "address" | "send" | "visit" | "date" | "terms";
+                            kind: "request" | "content" | "started" | "overdue" | "deliver" | "address" | "send" | "visit" | "date" | "terms";
                             title: string;
                             invitation: string;
                             starts_at: string | null;

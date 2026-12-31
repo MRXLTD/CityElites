@@ -78,6 +78,43 @@ final class Waiting
         })->values()->all();
     }
 
+    /**
+     * Who stands on a brand's Home (user decision 2026-12-31): whatever waits for
+     * the brand, requests first, and behind it the invitations it sent that nobody
+     * has answered yet. `word` says in one word what it is about.
+     *
+     * @return array{waiting: int, sent: int, open: Collection<int, array{booking: Collaboration, kind: string, word: string}>}
+     */
+    public static function onHome(User $brand, int $limit): array
+    {
+        $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->brandProfile?->id);
+        $sent = fn () => $mine()->where('status', Status::Requested->value)->where('initiated_by', 'brand');
+        $with = ['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
+
+        $open = $mine()->waitingFor($brand)->with($with)->orderByRaw('case when status = ? then 0 else 1 end', [Status::Requested->value])
+            ->highestStatusFirst()->latest('id')->limit($limit)->get()->toBase()->map(fn (Collaboration $c) => self::entry($c, self::kind($c, true)));
+        if ($open->count() < $limit) {
+            $open = $open->concat($sent()->with($with)->latest('id')->limit($limit - $open->count())->get()->toBase()->map(fn (Collaboration $c) => self::entry($c, 'sent')));
+        }
+
+        return ['waiting' => $mine()->waitingFor($brand)->count(), 'sent' => $sent()->count(), 'open' => $open->values()];
+    }
+
+    /** @return array{booking: Collaboration, kind: string, word: string} */
+    private static function entry(Collaboration $c, string $kind): array
+    {
+        return ['booking' => $c, 'kind' => $kind, 'word' => match ($kind) {
+            'request' => w('Request'),
+            'sent' => w('Invited'),
+            'content' => w('Content'),
+            'overdue' => w('Overdue'),
+            'started' => w('Started'),
+            'visit' => w('Visit'),
+            'date' => w('New date'),
+            default => w('Gift'),
+        }];
+    }
+
     /** This update only says what stands under Waiting for you. */
     public function covers(AppNotification $update): bool
     {
@@ -97,7 +134,7 @@ final class Waiting
         return match (true) {
             $c->status === Status::Requested => 'request',
             $c->status === Status::Delivered => 'content',
-            $c->status === Status::CheckedIn => $brand ? 'overdue' : 'deliver',
+            $c->status === Status::CheckedIn => $brand ? ($c->deliver_overdue_at === null ? 'started' : 'overdue') : 'deliver',
             $c->awaitsAddress() => 'address',
             $c->awaitsPosting() => 'send',
             $c->arrival_asked_at !== null && ($brand || $c->arrival_asked_creator_at !== null) => 'visit',
@@ -116,6 +153,7 @@ final class Waiting
             'visit' => $brand ? [w('Did {name} come?', ['name' => $name]), w('Answer')] : [w('Were you at {name}?', ['name' => $name]), w('Answer')],
             'date' => [w('{name} proposes another time', ['name' => $name]), w('Look at it')],
             'content' => [w('{name} delivered', ['name' => $name]), w('View delivery')],
+            'started' => [w('{name} has started', ['name' => $name]), w('Look at it')],
             'overdue' => [w('{name}’s content is overdue', ['name' => $name]), w('Decide')],
             'deliver' => [w('Your content for {name}', ['name' => $name]), w('Deliver content')],
             default => [w('{name} changed the terms', ['name' => $name]), w('Look at it')],

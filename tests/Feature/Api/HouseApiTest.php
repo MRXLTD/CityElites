@@ -265,10 +265,19 @@ class HouseApiTest extends TestCase
             ->assertJsonCount(1, 'arrivals')
             ->assertJsonPath('requests.0.creator.followers', 50000);
 
+        $this->asBrand()->getJson('/api/v1/house/desk')->assertJsonPath('counts.waiting', 1)->assertJsonPath('counts.sent', 0)->assertJsonCount(1, 'open')->assertJsonPath('open.0.kind', 'request')->assertJsonPath('open.0.word', 'Request');
+
         // An invitation it sent itself is not for it to answer.
         $third = $this->makeInfluencer();
         $machine->invite($this->brand->user, $third, $offer, OfferSlot::query()->where('offer_id', $id)->orderBy('starts_at')->first(), null);
-        $this->asBrand()->getJson('/api/v1/house/desk')->assertJsonPath('counts.requests', 1)->assertJsonCount(1, 'requests');
+        $this->asBrand()->getJson('/api/v1/house/desk')->assertJsonPath('counts.requests', 1)->assertJsonCount(1, 'requests')
+            // But it is open, so it stands on the card, behind what waits for the brand (user decision 2026-12-31).
+            ->assertJsonPath('counts.waiting', 1)->assertJsonPath('counts.sent', 1)->assertJsonPath('open.*.kind', ['request', 'sent'])->assertJsonPath('open.1.word', 'Invited');
+
+        // Delivered content waits as well; a request that is answered leaves the card.
+        Collaboration::query()->where('influencer_profile_id', $second->id)->update(['status' => Status::Declined->value]);
+        Collaboration::query()->where('influencer_profile_id', $this->creator->id)->update(['status' => Status::Delivered->value]);
+        $this->asBrand()->getJson('/api/v1/house/desk')->assertJsonPath('counts.waiting', 1)->assertJsonPath('open.*.kind', ['content', 'sent']);
     }
 
     public function test_the_locations_of_a_published_invitation_can_change_but_not_where_a_creator_is_booked(): void

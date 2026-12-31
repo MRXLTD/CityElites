@@ -114,19 +114,23 @@ struct DeskScreen: View {
         Button { open(scope) } label: { NumberTile("\(value)", label, systemImage: systemImage) }.buttonStyle(.plain)
     }
 
-    /// Who is waiting for an answer, by their faces.
+    /// Who a booking is open with, by their faces: whatever waits for the brand's
+    /// answer, then the invitations it sent (user decision 2026-12-31).
     private func requests(_ d: Desk) -> some View {
-        Card {
+        let waiting = d.counts.waiting ?? d.counts.requests
+        let sent = d.counts.sent ?? 0
+        let quiet = waiting + sent == 0
+        return Card {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
                     // Quieter when there is nothing to do (user decision 2026-12-26).
-                    Text(waiting(d.counts.requests)).displayFont(d.counts.requests == 0 ? 16 : 20, relativeTo: d.counts.requests == 0 ? .body : .title3).foregroundStyle(theme.fg)
+                    Text(openTitle(waiting, sent)).displayFont(quiet ? 16 : 20, relativeTo: quiet ? .body : .title3).foregroundStyle(theme.fg)
                     Spacer(minLength: 8)
-                    Button(tr("See all")) { open(.requests) }.font(.subheadline).foregroundStyle(theme.accent)
+                    Button(tr("See all")) { open(d.counts.requests + sent > 0 || waiting == 0 ? .requests : .now) }.font(.subheadline).foregroundStyle(theme.accent)
                 }
-                if !d.requests.isEmpty {
+                if let faces = d.open, !faces.isEmpty {
                     HStack(alignment: .top, spacing: 12) {
-                        ForEach(d.requests.prefix(4)) { face($0) }
+                        ForEach(faces) { face($0.booking, $0.word) }
                     }
                 }
             }
@@ -134,22 +138,24 @@ struct DeskScreen: View {
         }
     }
 
-    private func waiting(_ count: Int) -> String {
-        HouseText.count(count, tr("1 request waiting"), { tr("\($0) requests waiting") }, none: tr("Nothing is waiting for you."))
+    private func openTitle(_ waiting: Int, _ sent: Int) -> String {
+        if waiting > 0 { return tr("\(HouseText.figure(waiting)) waiting for you") }
+        return sent > 0 ? tr("\(HouseText.figure(sent)) waiting for a reply") : tr("Nothing is waiting for you.")
     }
 
-    private func face(_ c: Booking) -> some View {
+    private func face(_ c: Booking, _ word: String) -> some View {
         NavigationLink(value: AppRoute.booking(c.code)) {
             VStack(spacing: 6) {
                 Avatar(name: c.creatorName, imageURL: c.creator.imageUrl.url, size: 56, elite: c.creator.isElite)
                 Text(c.creatorName.split(separator: " ").first.map(String.init) ?? c.creatorName)
                     .font(.footnote).foregroundStyle(theme.fg).lineLimit(1)
+                Text(word).font(.caption).foregroundStyle(theme.fgMuted).lineLimit(1).minimumScaleFactor(0.8).padding(.top, -4)
             }
             .frame(width: 64)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(c.creatorName), \(c.offer.title)")
+        .accessibilityLabel("\(c.creatorName), \(word), \(c.offer.title)")
     }
 
     private func going(_ d: Desk) -> some View {

@@ -9,6 +9,9 @@ import Observation
 struct Desk: Decodable, Sendable {
     struct Counts: Decodable, Sendable {
         let requests: Int
+        /// Whatever waits for the brand's answer, and the invitations that wait for a creator's.
+        var waiting: Int? = nil
+        var sent: Int? = nil
         let today: Int
         let upcoming: Int
         let toApprove: Int
@@ -44,6 +47,15 @@ struct Desk: Decodable, Sendable {
         var id: Int { booking.id }
     }
 
+    /// Somebody a booking is open with, and in one word what for.
+    struct Open: Decodable, Sendable, Identifiable {
+        let booking: Booking
+        let word: String
+        var id: Int { booking.id }
+    }
+
+    /// The first of whatever waits for the brand, then of the invitations it sent.
+    var open: [Open]? = nil
     let requests: [Booking]
     let arrivals: [Booking]
     /// Who comes next, up to eight, the first one first.
