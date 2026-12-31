@@ -31,6 +31,9 @@ xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 xcrun simctl install "$UDID" "$APP"
+# Answered beforehand: iOS's question would stand on every picture after Discover.
+xcrun simctl privacy "$UDID" grant location "$BUNDLE_ID" || true
+xcrun simctl location "$UDID" set 38.7223,-9.1393 || true
 
 shot() {
   local name="$1"; shift

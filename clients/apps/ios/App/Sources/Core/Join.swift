@@ -69,7 +69,17 @@ struct LastRequest: Decodable, Sendable {
 
 @MainActor
 enum JoinAPI {
-    static func options(_ s: Session) async throws -> JoinOptions { try await server(s).get("join/options") }
+    static func options(_ s: Session) async throws -> JoinOptions {
+        s.api == nil ? sample : try await server(s).get("join/options")
+    }
+
+    /// Without a server the form stands there all the same, for its pictures.
+    private static let sample = JoinOptions(
+        countries: [JoinOptions.Country(code: "LV", name: "Latvia"), JoinOptions.Country(code: "EE", name: "Estonia")],
+        languages: [], maxLanguages: 5,
+        niches: ["Fashion", "Food & Drink", "Travel", "Lifestyle"].enumerated().map { JoinOptions.Niche(id: $0.offset + 1, name: $0.element) },
+        maxNiches: 4, platforms: ["instagram", "tiktok", "youtube", "facebook", "x"], minPlatforms: 2, minPlatformsBrand: 1
+    )
 
     /// The largest cities of a country, or those that begin like that.
     static func cities(_ country: String, _ q: String, _ s: Session) async -> [AccountData.City] {

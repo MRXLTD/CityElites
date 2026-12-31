@@ -15,15 +15,19 @@ Below a version's number stand its date and a headline; every line stands under 
 it is: Added, Changed, Fixed or Removed (a test checks it). Admin → System →
 Changelog shows this file.
 
+## 0.24.0
+
+31.12.2026 · Links open inside the app, emails log you in, and a public profile is a choice
+
 ### Added
 
-- The buttons in our emails log you in and open the very page, on the website and in the iPhone app from the next version on. Each works once, for seven days, until the password or the email address changes. Not the ones about plans and payments, which are often passed on; Activate your card works as before.
+- The buttons in our emails log you in and open the very page, on the website and in the iPhone app. Each works once, for seven days, until the password or the email address changes. Not the ones about plans and payments, which are often passed on; Activate your card works as before.
 - Dates and times on the website can be typed, and their calendar or clock opens all the same, also in the admin. A date of birth begins with the year.
 - Social media profiles: one that another member already has is marked while it is typed, in the first setup and in Your profile, and can't be saved. A request to join shows it in the admin.
 - Admin, System: Changelog shows what was added, changed, fixed and removed with every version, with a search and how many of each kind there are.
 - Admin, Requests: a brand's request shows its social media profiles with their followers, and deleting it deletes the account that waited, as for creators.
-- Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. On the website now, in the iPhone app from the next version on. An admin can set it, too.
-- iPhone app, from the next version on: every web link opens in a drawer over the app, with a round button to close it, the address, one to load it again and, behind three dots, "Open in external browser". After a payment on Stripe’s page it says that the plan is confirmed and closes by itself.
+- Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. An admin can set it, too.
+- iPhone app: every web link opens in a drawer over the app, with a round button to close it, the address, one to load it again and, behind three dots, "Open in external browser". After a payment on Stripe’s page it says that the plan is confirmed and closes by itself.
 - Stripe's pages show an icon beside each plan: our crown on black, for the largest plan on lime.
 
 ### Changed
@@ -31,13 +35,13 @@ Changelog shows this file.
 - Plans: what a plan leaves out stands at its foot, and name, price and every feature are on the same line in all of them. What a year saves is a label beside the name, the old price stands beside the new one, and the small line below says the price without VAT and what it comes to a month.
 - A brand's Home: the card that said "Nothing is waiting for you" now shows everybody a booking is open with: requests, content to approve, visits, new dates and gifts to answer, then the invitations you sent that wait for a reply.
 - Plan prices include VAT: what is shown is what a brand pays, on our pages, in emails and on Stripe's page. Below each price stands the one without VAT, in small print ("VAT not applicable" for a free plan); how much VAT is in it (21% in euros, 20% in pounds) is set in Admin, Plans.
-- Brands join exactly as creators do: a short form (name, business, email, city and one social media profile), a code by email, Under review until we have answered, a welcome, and only then the password, photos, first location and phone number. A brand we couldn't take looks over the same form when it asks again. On the website now, in the iPhone app from the next version on; earlier versions show the same pages with the shorter form.
+- Brands join exactly as creators do: a short form (name, business, email, city and one social media profile), a code by email, Under review until we have answered, a welcome, and only then the password, photos, first location and phone number. A brand we couldn't take looks over the same form when it asks again. Earlier versions of the iPhone app show the same pages with the shorter form.
 - A profile that is blocked, paused, suspended, cancelled or waiting for approval says "This profile is currently not available", never why. Only an address that belongs to nobody is a "Page not found".
 - The username of a cancelled card stays reserved for good.
 - Website: logging in from a profile or another page with the menu beside it opens a window over the page, and one stays there.
 - Logging out, pausing or cancelling on the website leads to its home page, no longer to the login.
 - Website, plans: Monthly or Yearly and the currency stand in the middle on one line, on phones with € and £, only the largest plan has the coloured background, and the plan a brand is on has an outline and the tag "Current plan".
-- iPhone app, from the next version on: Your plan opens the website's plan page in that drawer, already logged in, where everything about plans and payments is done. The app's own plan page is gone.
+- iPhone app: Your plan opens the website's plan page in that drawer, already logged in, where everything about plans and payments is done. The app's own plan page is gone.
 - A new film, one for the website and the iPhone app. On the website the login stands on it now, too, at the left on wide screens, as the welcome does; on a computer the forgotten password as well.
 
 ### Fixed
