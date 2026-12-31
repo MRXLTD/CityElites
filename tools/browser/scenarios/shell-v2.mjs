@@ -68,6 +68,8 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(above.numbers > 0 && (above.photo < 0 || above.numbers < above.photo), `Upcoming and Completed come before the invitations (${JSON.stringify(above)})`);
     await nav('Me').click();
     if (page.viewportSize().width < 768) {
+        await page.waitForURL(/\/settings$/);
+        await page.waitForTimeout(200);
         expect(await nav('Me').getAttribute('aria-current') === 'page', 'Me is marked');
         await page.waitForTimeout(500);
         await shot(page, 'shell-6-me-list');
