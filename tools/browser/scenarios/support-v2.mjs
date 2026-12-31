@@ -21,6 +21,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await mia.getByText('Member Support').first().waitFor();
     const url = mia.url();
 
+    await mia.goto('/');
+
     step('the team answers in the admin');
     const admin = await as('admin');
     await go(admin, '/admin/inbox');
@@ -29,6 +31,12 @@ export default async function ({ as, go, shot, step, expect }) {
     await admin.getByRole('button', { name: /Send/ }).click();
     await admin.getByText(/Answer sent/).waitFor();
     await shot(admin, 's-3-admin', { full: true });
+
+    step('its number stands on Me (phones) or Settings (beside the menu)');
+    await mia.goto('/');
+    await mia.getByRole('link', { name: mia.viewportSize().width < 768 ? 'Me' : 'Settings', exact: true }).filter({ visible: true }).first().locator('[data-badge]').getByText('1', { exact: true }).waitFor();
+    await shot(mia, 's-3-number');
+    await mia.goto(url);
 
     step('the answer appears in the conversation; the creator writes back');
     await mia.getByText('Please update the app and open it again.').waitFor({ timeout: 15000 });
