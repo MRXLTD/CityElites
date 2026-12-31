@@ -117,7 +117,7 @@ class YearlyTest extends TestCase
     {
         $this->percent();
         $this->subscribe($this->brand, 'plus');
-        $this->actingAs($this->brand->user)->postJson('/api/v1/house/plan/change', ['plan' => 'plus', 'period' => 'year'])->assertOk()->assertJsonPath('url', fn ($url) => str_contains((string) $url, 'changed=1'));
+        $this->actingAs($this->brand->user)->postJson('/api/v1/house/plan/change', ['plan' => 'plus', 'period' => 'year'])->assertOk()->assertJsonPath('url', fn ($url) => str_contains((string) $url, 'changed=plan'));
         $this->getJson('/api/v1/house/plan')->assertOk();
         app(Billing::class)->sync($this->brand);
         $this->assertSame(Period::Year, Plans::subscription($this->brand)->by());
