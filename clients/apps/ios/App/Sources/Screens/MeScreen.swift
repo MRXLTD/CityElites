@@ -2,8 +2,8 @@ import DesignSystem
 import SwiftUI
 
 /// Me: the account (and the brands of one login, where it may hold several), then
-/// Your profile, Card settings (creators) or Manage team and Manage locations
-/// (brands), App settings, Your plan (brands), Privacy & security and Support, as
+/// Your profile, Manage team and Manage locations (brands), App settings, Card
+/// settings (creators) or Your plan (brands), Privacy & security and Support, as
 /// the web's /settings.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
@@ -41,7 +41,7 @@ struct MeScreen: View {
                     if session.shown?.severalBrands == true, let brands = session.shown?.brands { brandsRow(brands.count) }
                 }
 
-                // Order (user decision 2026-12-26).
+                // Order (user decisions 2026-12-26 and 31).
                 Section {
                     link(tr("Your profile"), "person.crop.circle", .account)
                     if session.shown?.isBrand == true {
@@ -50,10 +50,9 @@ struct MeScreen: View {
                         link(tr("Manage team"), "person.2", .team)
                         link(tr("Manage locations"), "mappin.and.ellipse", .locations)
                         }
-                    } else {
-                        link(tr("Card settings"), "person.text.rectangle", .cardSettings)
                     }
                     link(tr("App settings"), "slider.horizontal.3", .appSettings)
+                    if session.shown?.isBrand != true { link(tr("Card settings"), "person.text.rectangle", .cardSettings) }
                     if session.shown?.isBrand == true, isManager { link(tr("Your plan"), "creditcard", .plan) }
                     link(tr("Privacy & security"), "lock", .privacy)
                     link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support, count: badge?.support ?? 0)

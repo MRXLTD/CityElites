@@ -784,7 +784,7 @@ function MeRoute() {
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings, Me on phones: the profile, then Your profile, Card settings (creators) or Manage team and Manage locations (brands), App settings, Your plan (brands), Privacy & security, support. */
+/** /settings, Me on phones: the profile, then Your profile, Manage team and Manage locations (brands), App settings, Card settings (creators) or Your plan (brands), Privacy & security, support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (

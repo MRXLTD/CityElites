@@ -21,7 +21,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByRole('button', { name: 'Privacy & security' }).waitFor();
     // On phones the profile stands above them.
     const list = (await rows(mia)).filter((x) => !x.includes('View my profile'));
-    expect(list.join() === 'Your profile,Card settings,App settings,Privacy & security,Member support', `the creator's settings (${list})`);
+    expect(list.join() === 'Your profile,App settings,Card settings,Privacy & security,Member support', `the creator's settings (${list})`);
     const brand = await as('brand');
     brand.setDefaultTimeout(8_000);
     await go(brand, '/settings');

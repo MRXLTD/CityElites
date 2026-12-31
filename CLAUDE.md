@@ -539,7 +539,7 @@ spec is not in the repo: ask the user.
   signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
   in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or a
   code with an email of its own, `ConfirmCodes`, never a login code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
-- **Settings order (U)**: creators Your profile, Card settings, App settings,
+- **Settings order (U)**: creators Your profile, App settings, Card settings (U 2026-12-31),
   Privacy & security, Member support; brands (U 2026-12-26) Your profile, Manage team,
   Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link.
 - Account: name / known as, photo (500²; framed in its rounded square first, drag and
