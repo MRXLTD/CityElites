@@ -159,7 +159,7 @@ class Billing
                     'type' => 'subscription_update_confirm',
                     'subscription_update_confirm' => ['subscription' => $has->stripe_subscription_id, 'items' => [['id' => $has->stripe_item_id, 'price' => $plan->stripePrice($in, $by), 'quantity' => 1]],
                         ...($new === null ? [] : ['discounts' => [['coupon' => $this->discounts->coupon($new, $new->lasts(now()), $in)]]])],
-                    'after_completion' => ['type' => 'redirect', 'redirect' => ['return_url' => self::page().'?changed=1']],
+                    'after_completion' => ['type' => 'redirect', 'redirect' => ['return_url' => self::page().'?changed=plan']],
                 ], 'stripe.portal_change');
             }
 

@@ -83,12 +83,13 @@ struct BrandRootView: View {
     /// A tapped notice, or "Open in the app" of an email: the very page, on top of the list it belongs to.
     private func open(_ url: String) {
         let route = ActivityAPI.route(url, brand: true)
+        if route == .plan { return WebDrawer.openPlan(session) }
         let to: HouseTab
         switch route {
         case .booking, .bookingStep, .pastBookings, .completedBookings: to = .requests
         case .houseInvitation, .editInvitation: to = .invitations
         case .thread: to = .inbox
-        case .supportTicket, .support, .locations, .team, .plan, .account, .accountAt, .about, .appSettings, .privacy, .leave: to = .me
+        case .supportTicket, .support, .locations, .team, .account, .accountAt, .about, .appSettings, .privacy, .leave: to = .me
         case .some: to = .desk
         case nil: to = Self.lists[ActivityAPI.section(url)] ?? .desk
         }

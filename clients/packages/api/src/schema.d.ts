@@ -2465,9 +2465,10 @@ export interface paths {
         put?: never;
         /**
          * Our plan on the website
-         * @description For iPhone builds before 0.24.0 (later ones have no such button), where nothing is sold: the address of the website's
-         *     plan page, already signed in. It works once and for two minutes, so ask
-         *     right before opening it. `app_scheme` gives the page a way back to the app.
+         * @description For the iPhone app: the address of the website's plan page, already
+         *     logged in. It works once and for two minutes, so ask right before
+         *     opening it. `drawer`: it is shown over the app, without the website's
+         *     menu. Older builds send `app_scheme` instead, for a way back to the app.
          */
         post: operations["v1.house.plan.website"];
         delete?: never;
@@ -10571,7 +10572,6 @@ export interface operations {
                             total_cents: number;
                             currency: string;
                             url: string | null;
-                            paid: boolean;
                         }[];
                         referral: {
                             url: string;
@@ -10596,6 +10596,7 @@ export interface operations {
             content: {
                 "application/json": {
                     app_scheme?: string | null;
+                    drawer?: boolean | null;
                 };
             };
         };
@@ -10772,7 +10773,6 @@ export interface operations {
                             total_cents: number;
                             currency: string;
                             url: string | null;
-                            paid: boolean;
                         }[];
                         referral: {
                             url: string;

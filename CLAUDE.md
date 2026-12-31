@@ -328,7 +328,7 @@ spec is not in the repo: ask the user.
   place of the photo, on the iPhone only; it never stops what other apps play (`Chime.leaveOthersPlaying()`, U 2026-12-31). The icon follows the accent only if App Settings → Apply to app
   icon is ticked (`scripts/accent-icons.php` makes the icons).
 - **Web links open in a drawer over the app (U 2026-12-31, after Instagram's; `WebDrawer`)**, never in Safari: round X, address, round refresh, "…" with "Open in external
-  browser" alone. `MainApp` hands it to every `openURL` and `Link`, so a page never calls `UIApplication.open` for one; maps, phone numbers and iOS's Settings stay iOS's own. Stripe's way back (`?paid=`) shows the good news and closes it.
+  browser" alone. `MainApp` hands it to every `openURL` and `Link`, so a page never calls `UIApplication.open` for one; maps, phone numbers and iOS's Settings stay iOS's own. Stripe's way back after a payment (`?paid=`, `?changed=plan`) shows the good news, tells our server and closes it (`afterPayment` reloads what the plan had left out).
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
   server on the Mac (`browser:seed --reference=fixture --ios`), each side in
   parts (`test1…`, `test2…`, in that order; a tap on something missing ends a part);
@@ -586,7 +586,7 @@ spec is not in the repo: ask the user.
   (`Referrals`; never between brands of the same people). All of it is set in the admin.
 - **Stripe** (`Billing\Stripe`, plain HTTP, version in the class; no package): paying,
   the card and dearer changes happen on Stripe's pages, on the website only. The iPhone
-  app names no price, offers nothing to buy and has no button to the website's plans (website only, U 2026-12-31; Apple's rules 3.1.1), nor to an invoice that isn't paid. Admin → Plans →
+  app itself names no price: **Your plan opens the website's plan page in its drawer, already logged in (U 2026-12-31)** (`WebDrawer.openPlan`, `POST /house/plan/website` with `drawer`, one use, two minutes; the page stands alone there, `AppShell bare`). Apple's rules 3.1.1 don't allow that in every country: to be settled before the App Store. Admin → Plans →
   Connect takes the secret key and sets up products, prices and the webhook by itself.
   `plans:sweep` (daily) reads again what a webhook missed, warns a week before free time
   ends and says when it has ended. `STRIPE_FAKE=true` (sandbox) answers without Stripe.

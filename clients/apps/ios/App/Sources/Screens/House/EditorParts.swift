@@ -581,22 +581,9 @@ struct PeopleToInvite: View {
 
 // MARK: - What the plan leaves out
 
-/// The plan's page over what one is doing.
-struct PlanSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        part {
-            NavigationStack {
-                PlanScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-            }
-        }
-    }
-}
-
 /// It stays where it would be, dimmed and out of focus, and says which plan opens it
-/// (user decision 2026-12-30; the web's `UpgradeCard`). The app names no price and
-/// offers nothing to buy: "Included in …", never "Upgrade".
+/// (user decision 2026-12-30; the web's `UpgradeCard`). The app itself names no
+/// price: "Included in …", never "Upgrade"; a tap opens the website's plans in the drawer.
 struct UpgradeCard: View {
     enum Shape { case card, row, page }
 
@@ -604,7 +591,6 @@ struct UpgradeCard: View {
     @Environment(Session.self) private var session
     let upgrade: HouseOptions.Upgrade
     var shape = Shape.card
-    @State private var opens = false
 
     private var height: CGFloat? {
         switch shape {
@@ -619,9 +605,8 @@ struct UpgradeCard: View {
         if session.me?.access == "staff" {
             card
         } else {
-            Button { opens = true } label: { card }
+            Button { WebDrawer.openPlan(session) } label: { card }
                 .buttonStyle(.plain)
-                .sheet(isPresented: $opens) { PlanSheet() }
         }
     }
 

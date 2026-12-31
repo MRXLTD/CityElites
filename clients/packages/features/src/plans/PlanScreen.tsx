@@ -37,7 +37,7 @@ function standsAt(d: HousePlan): string {
  * on the payment provider's pages; `paid` and `changed` say that they come back
  * from one.
  */
-export function PlanScreen({ onBack, paid, changed, onReturned, onApp }: { /** Opened from the iPhone app: back there. */ onApp?: () => void; onBack: () => void; paid?: string; changed?: boolean; onReturned: () => void }) {
+export function PlanScreen({ onBack, paid, changed, onReturned, onApp }: { /** Opened from the iPhone app: back there. */ onApp?: () => void; /** None in the app's drawer. */ onBack?: () => void; paid?: string; changed?: boolean; onReturned: () => void }) {
   const me = useMe();
   const plan = useHousePlan();
   const refresh = useRefreshPlan();

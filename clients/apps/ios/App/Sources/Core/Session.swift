@@ -47,7 +47,7 @@ final class Session {
     var linked: String?
 
     @ObservationIgnored let api: APIClient?
-    @ObservationIgnored private let appearance: AppearanceStore
+    @ObservationIgnored let appearance: AppearanceStore
 
     init(appearance: AppearanceStore, baseURL: URL? = AppConfig.apiBaseURL) {
         self.appearance = appearance

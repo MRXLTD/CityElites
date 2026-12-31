@@ -507,17 +507,28 @@ final class BrandJourneyTests: JourneyTestCase {
         }
 
         step("The brand's plan") {
+            // The website's page in a drawer, already logged in (user decision 2026-12-31).
             button(beginning: "Your plan").tap()
-            XCTAssertTrue(text(containing: "Free until").waitForExistence(timeout: 20), "It says until when it is free")
-            XCTAssertTrue(text(containing: "What it includes").exists)
-            shot("45-plan")
-            let link = text(containing: "join/brand?from=B")
-            scrollTo(link)
-            XCTAssertTrue(link.exists, "The link that brings in a business")
-            button("Copy").tap()
-            XCTAssertTrue(button("Copied").waitForExistence(timeout: 5))
-            shot("45b-plan-link")
-            back()
+            let address = app.descendants(matching: .any)["web-address"].firstMatch
+            XCTAssertTrue(address.waitForExistence(timeout: 20), "The drawer opens")
+            shot("45-plan-opening")
+            let page = app.webViews.firstMatch
+            func inPage(_ words: String) -> XCUIElement {
+                page.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
+            }
+            XCTAssertTrue(inPage("Free until").waitForExistence(timeout: 60), "It is logged in and says until when it is free")
+            sleep(2)
+            shot("45b-plan")
+            // Paying at the test server's made-up Stripe leads straight back.
+            let choose = page.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Choose Plus")).firstMatch
+            XCTAssertTrue(choose.waitForExistence(timeout: 10), "A plan can be chosen")
+            scrollTo(choose)
+            shot("45c-plans")
+            choose.tap()
+            XCTAssertTrue(text(containing: "Your plan is confirmed").waitForExistence(timeout: 30), "It says that it is paid")
+            shot("45d-paid")
+            XCTAssertTrue(address.waitForNonExistence(timeout: 15), "And closes by itself")
+            shot("45e-after-paying")
         }
 
         step("Leave the team") {

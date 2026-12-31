@@ -56,6 +56,7 @@ struct EditInvitationScreen: View {
         .navigationTitle(tr("Edit invitation"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .afterPayment { if let fresh = try? await HouseAPI.options(session) { options = fresh } }
         .sheet(item: $open) { what in part { sheet(what) } }
     }
 

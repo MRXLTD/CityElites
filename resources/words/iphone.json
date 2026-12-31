@@ -231,12 +231,6 @@
     "After a year without logging in, your membership is cancelled. We email you a week before.": [
         "LeaveScreen.swift"
     ],
-    "After that you’re on {1}.": [
-        "Plan.swift"
-    ],
-    "After that you’re without a plan.": [
-        "Plan.swift"
-    ],
     "Agreed directly between you and the creator. {app} is not part of any payment.": [
         "HouseForms.swift"
     ],
@@ -489,9 +483,6 @@
     "Bordeaux": [
         "Tokens.swift"
     ],
-    "Bring in a business": [
-        "PlanScreen.swift"
-    ],
     "Browse invitations": [
         "BookingsScreen.swift",
         "HomeScreen.swift"
@@ -549,9 +540,6 @@
     ],
     "Cancelled": [
         "Bookings.swift"
-    ],
-    "Card": [
-        "PlanScreen.swift"
     ],
     "Card deactivated": [
         "SuspendedScreen.swift"
@@ -687,7 +675,6 @@
         "BrandsSheet.swift",
         "Delivery.swift",
         "EditInvitationScreen.swift",
-        "EditorParts.swift",
         "LegalScreen.swift",
         "LocationsScreen.swift",
         "PhotoGallery.swift",
@@ -798,12 +785,10 @@
         "BookingsScreen.swift"
     ],
     "Copied": [
-        "GiftCard.swift",
-        "PlanScreen.swift"
+        "GiftCard.swift"
     ],
     "Copy": [
         "GiftCard.swift",
-        "PlanScreen.swift",
         "SupportScreen.swift",
         "ThreadScreen.swift"
     ],
@@ -1033,9 +1018,6 @@
     "Ended invitations": [
         "InvitationsScreen.swift"
     ],
-    "Ends soon": [
-        "PlanScreen.swift"
-    ],
     "Enjoy it!": [
         "GiftCard.swift"
     ],
@@ -1155,12 +1137,6 @@
     ],
     "Frame your photo": [
         "PhotoCropper.swift"
-    ],
-    "Free for now": [
-        "PlanScreen.swift"
-    ],
-    "Free until {1}. {2}": [
-        "Plan.swift"
     ],
     "Fresh, for you": [
         "HomeScreen.swift"
@@ -1345,9 +1321,6 @@
         "BrandRootView.swift",
         "InboxScreen.swift",
         "RootView.swift"
-    ],
-    "Included": [
-        "PlanScreen.swift"
     ],
     "Included in {1}": [
         "BuilderScreen.swift",
@@ -2017,9 +1990,6 @@
         "ClubScreen.swift",
         "HouseContentScreen.swift"
     ],
-    "Not included": [
-        "PlanScreen.swift"
-    ],
     "Not now": [
         "JoinScreen.swift",
         "PushViews.swift"
@@ -2056,9 +2026,6 @@
     ],
     "Nothing is waiting for you.": [
         "DeskScreen.swift"
-    ],
-    "Nothing to pay until {1}.": [
-        "Plan.swift"
     ],
     "Nothing to show yet.": [
         "ProfileScreen.swift"
@@ -2227,9 +2194,6 @@
     "Page not found": [
         "ProfileScreen.swift"
     ],
-    "Paid until {1}. From then on it’s {2}, paid monthly.": [
-        "Plan.swift"
-    ],
     "Party of {1}": [
         "ScanScreen.swift"
     ],
@@ -2256,15 +2220,6 @@
         "BrandsSheet.swift",
         "HouseInvitationScreen.swift",
         "InvitationsScreen.swift"
-    ],
-    "Payment completed": [
-        "WebDrawer.swift"
-    ],
-    "Payment failed": [
-        "PlanScreen.swift"
-    ],
-    "Payments": [
-        "PlanScreen.swift"
     ],
     "Phone number": [
         "AccountScreen.swift",
@@ -2419,9 +2374,6 @@
     ],
     "Reachable": [
         "ServerCheckScreen.swift"
-    ],
-    "Receipt": [
-        "PlanScreen.swift"
     ],
     "Receive a code": [
         "LoginScreen.swift"
@@ -2713,9 +2665,6 @@
     "Send to our team": [
         "BookingQuestions.swift"
     ],
-    "Send your link to a business you’d like to see here. Once it has paid for a plan for the first time, you both get {1}.": [
-        "PlanScreen.swift"
-    ],
     "Sending…": [
         "SupportScreen.swift"
     ],
@@ -2747,9 +2696,6 @@
     ],
     "Settle these first": [
         "LeaveScreen.swift"
-    ],
-    "Share link": [
-        "PlanScreen.swift"
     ],
     "Share profile": [
         "TrustViews.swift"
@@ -2831,6 +2777,7 @@
     ],
     "Something went wrong. Please try again.": [
         "APIClient.swift",
+        "Plan.swift",
         "Session.swift"
     ],
     "Sort by": [
@@ -2989,9 +2936,6 @@
     ],
     "The link has expired": [
         "TeamScreen.swift"
-    ],
-    "The next payment is on {1}.": [
-        "Plan.swift"
     ],
     "The other side accepts or declines. Until then your booking stays as it is.": [
         "BookingScreen.swift"
@@ -3206,12 +3150,6 @@
     "Until {1}. Only the two of you see this page.": [
         "BookingScreen.swift"
     ],
-    "Until {1}. Then {2}.": [
-        "Plan.swift"
-    ],
-    "Until {1}. {2}": [
-        "Plan.swift"
-    ],
     "Up to {1} languages you create in. Brands look for them.": [
         "AccountScreen.swift"
     ],
@@ -3267,9 +3205,6 @@
     ],
     "Use this photo": [
         "PhotoCropper.swift"
-    ],
-    "Used so far": [
-        "PlanScreen.swift"
     ],
     "Username": [
         "SetupScreen.swift"
@@ -3431,9 +3366,6 @@
     ],
     "What is missing?": [
         "BookingScreen.swift"
-    ],
-    "What it includes": [
-        "PlanScreen.swift"
     ],
     "What should change?": [
         "BookingScreen.swift"
@@ -3697,9 +3629,6 @@
     "You only come along": [
         "PhotoPage.swift"
     ],
-    "You pay nothing, for as long as you like.": [
-        "Plan.swift"
-    ],
     "You plus 1": [
         "InvitationScreen.swift"
     ],
@@ -3777,9 +3706,6 @@
     "Your invitations move along. Creators who are booked are asked first, and keep the old address until they agree.": [
         "LocationsScreen.swift"
     ],
-    "Your last payment didn’t go through. We try again over the next days.": [
-        "Plan.swift"
-    ],
     "Your link: {1}. You can’t change it later.": [
         "SetupScreen.swift"
     ],
@@ -3807,13 +3733,9 @@
         "SetupScreen.swift"
     ],
     "Your plan": [
-        "MeScreen.swift",
-        "PlanScreen.swift"
+        "MeScreen.swift"
     ],
-    "Your plan can’t be changed in the app.": [
-        "PlanScreen.swift"
-    ],
-    "Your plan is updated": [
+    "Your plan is confirmed": [
         "WebDrawer.swift"
     ],
     "Your profile": [
@@ -3882,14 +3804,8 @@
     "You’re warmly welcome to ask again.": [
         "SuspendedScreen.swift"
     ],
-    "You’re without a plan right now. Everything you have stays; new invitations and bookings need a plan.": [
-        "Plan.swift"
-    ],
     "Zoom {1} percent": [
         "PhotoCropper.swift"
-    ],
-    "a free month": [
-        "PlanScreen.swift"
     ],
     "{1} (you)": [
         "TeamScreen.swift"
@@ -3957,17 +3873,11 @@
     "{1} for {2}": [
         "BookingScreen.swift"
     ],
-    "{1} free months": [
-        "PlanScreen.swift"
-    ],
     "{1} handle": [
         "SocialField.swift"
     ],
     "{1} has already been to you on this invitation, and asks for another date.": [
         "BookingScreen.swift"
-    ],
-    "{1} has joined through you.": [
-        "PlanScreen.swift"
     ],
     "{1} has no booking with you today.": [
         "ScanScreen.swift"
@@ -3986,9 +3896,6 @@
     ],
     "{1} hasn’t told you where to send it yet. We’ve asked them.": [
         "GiftCard.swift"
-    ],
-    "{1} have joined through you.": [
-        "PlanScreen.swift"
     ],
     "{1} invited you.": [
         "InvitationScreen.swift"
@@ -4050,9 +3957,6 @@
     ],
     "{1} of 5 stars": [
         "Stars.swift"
-    ],
-    "{1} of {2}": [
-        "PlanScreen.swift"
     ],
     "{1} of {2} taken": [
         "EditInvitationScreen.swift"

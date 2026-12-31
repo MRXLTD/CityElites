@@ -3,6 +3,8 @@ import {
   BookingScreen,
   OpenScreen,
   cameFromApp,
+  inDrawer,
+  keepDrawer,
   keepApp,
   PastCollaborationScreen,
   PastScreen,
@@ -506,6 +508,7 @@ function Shell() {
   }, [routeKey]);
   return (
     <AppShell
+      bare={inDrawer()}
       items={(isBrand ? brandNav : nav).map(live)}
       tabs={(isBrand ? brandPhoneNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings', badge: answered || elsewhere } : n))}
       secondaryItems={secondary.map((n) => ({ ...n, badge: answered }))}
@@ -582,7 +585,7 @@ function LoginLink() {
   // From the app to one page of ours, already signed in: no question, and a way back there.
   const to = ownPath(params.get('to'));
   const app = params.get('app');
-  return <LoginLinkScreen token={token} app={to ? null : app} onDone={() => { if (to && app) keepApp(app); navigate(to ?? takeReturn(), { replace: true }); }} onLogin={() => navigate('/login', { replace: true })} />;
+  return <LoginLinkScreen token={token} app={to ? null : app} onDone={() => { if (to && app) keepApp(app); if (to && params.has('drawer')) keepDrawer(); navigate(to ?? takeReturn(), { replace: true }); }} onLogin={() => navigate('/login', { replace: true })} />;
 }
 
 /** "Turn these emails off" at the foot of an email. */
@@ -861,13 +864,13 @@ function LocationsRoute() {
   return <LocationsScreen onBack={useBack()('/settings', true)} />;
 }
 
-/** Settings → Your plan. The payment provider sends them back to `?paid=cs_…` or `?changed=1`. */
+/** Settings → Your plan. The payment provider sends them back to `?paid=cs_…`, `?changed=plan` or `?changed=1`. */
 function PlanRoute() {
   const back = useBack();
   const [params, setParams] = useSearchParams();
   const paid = params.get('paid') ?? '';
   const returned = useCallback(() => setParams({}, { replace: true }), [setParams]);
-  return <PlanScreen onBack={back('/settings', true)} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} onApp={cameFromApp()} />;
+  return <PlanScreen onBack={inDrawer() ? undefined : back('/settings', true)} paid={/^cs_\w+$/.test(paid) ? paid : undefined} changed={params.has('changed')} onReturned={returned} onApp={cameFromApp()} />;
 }
 
 function PrivacyRoute() {

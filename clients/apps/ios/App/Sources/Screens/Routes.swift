@@ -100,22 +100,28 @@ extension View {
 
 private struct AppRoutes: ViewModifier {
     @Environment(\.tabStart) private var start
+    @Environment(Session.self) private var session
     let showsCard: Binding<Bool>
     let path: Binding<[AppRoute]>
     @State private var hasStarted = false
 
     func body(content: Content) -> some View {
         content
-            .environment(\.openRoute, OpenRoute { path.wrappedValue.append($0) })
+            .environment(\.openRoute, OpenRoute { open($0) })
             .navigationDestination(for: AppRoute.self) { route in
                 page(route)
-                    .environment(\.openRoute, OpenRoute { path.wrappedValue.append($0) })
+                    .environment(\.openRoute, OpenRoute { open($0) })
             }
             .onAppear {
                 guard !hasStarted, let route = start.route else { return }
                 hasStarted = true
                 path.wrappedValue = [route]
             }
+    }
+
+    /// Your plan is the website's page in the drawer, never one of this stack.
+    private func open(_ route: AppRoute) {
+        if route == .plan { WebDrawer.openPlan(session) } else { path.wrappedValue.append(route) }
     }
 
     private func page(_ route: AppRoute) -> AnyView {
@@ -135,7 +141,7 @@ private struct AppRoutes: ViewModifier {
         case .editInvitation(let code): return EditInvitationScreen(code: code).boxed()
         case .locations: return LocationsScreen().boxed()
         case .team: return TeamScreen().boxed()
-        case .plan: return PlanScreen().boxed()
+        case .plan: return EmptyView().boxed()
         case .club: return ClubScreen().boxed()
         case .content(let code): return HouseContentScreen(invitation: code).boxed()
         case .scan: return ScanScreen().boxed()

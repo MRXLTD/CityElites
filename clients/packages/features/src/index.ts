@@ -20,7 +20,7 @@ export { BookingsScreen } from './bookings/BookingsScreen';
 export { BookingScreen } from './bookings/BookingScreen';
 export { PastScreen } from './bookings/PastScreen';
 export { PastCollaborationScreen } from './profile/PastCollaborationScreen';
-export { OpenScreen, cameFromApp, keepApp } from './auth/OpenScreen';
+export { OpenScreen, cameFromApp, inDrawer, keepApp, keepDrawer } from './auth/OpenScreen';
 export { CardScreen } from './card/CardScreen';
 export { CardSettingsScreen } from './card/CardSettingsScreen';
 export { useCard } from './card/queries';

@@ -42,6 +42,8 @@ export interface AppShellProps {
   floating?: boolean;
   /** The signed-in account, shown at the foot of the desktop sidebar. */
   account?: { name: string; detail?: string; avatar: ReactNode; href: string; /** Another account of the same login; `badge` = something new there. */ change?: { label: string; onClick: () => void; badge?: boolean }; logout?: { label: string; onClick: () => void; pending?: boolean } };
+  /** The page alone, without any menu: in the iPhone app's drawer. */
+  bare?: boolean;
   /** Changes on every route, so each page slides in like a native push. */
   routeKey?: string;
   /** A strip fixed flush to the bottom edge, full width (beside the rail or sidebar); the phone tab bar and action sit above it. */
@@ -56,7 +58,7 @@ export interface AppShellProps {
  *  - desktop (lg +): a sidebar with labels, secondary items and the account.
  * Pure presentation: routing is injected.
  */
-export function AppShell({ items, tabs = items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, floating = true, account, routeKey, footer, children }: AppShellProps) {
+export function AppShell({ items, tabs = items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, floating = true, account, bare, routeKey, footer, children }: AppShellProps) {
   const go = (href: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -94,6 +96,14 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
       </a>
     );
   };
+
+  if (bare) {
+    return (
+      <div className="bg-backdrop min-h-dvh">
+        <main key={routeKey} className="ch-page-in @container min-w-0 pb-safe">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-backdrop min-h-dvh">

@@ -187,7 +187,7 @@ struct NotificationsScreen: View {
             if !alone { SectionTitle(tr("Earlier")) }
             RaisedRows(items: items) { item in
                 if let route = ActivityAPI.route(item.url, brand: session.shown?.isBrand == true) {
-                    NavigationLink(value: route) { row(item) }.buttonStyle(.plain)
+                    Button { openRoute(route) } label: { row(item) }.buttonStyle(.plain)
                 } else {
                     row(item)
                 }

@@ -35,6 +35,12 @@ export function keepApp(app: string) {
   if (canOpenApp(app)) sessionStorage.setItem(FROM_APP, app);
 }
 
+const IN_DRAWER = 'in-drawer';
+
+/** The page stands in a drawer over the iPhone app, which has the X: no menu and no way back here (user decision 2026-12-31). Remembered for this window, also while they pay. */
+export const keepDrawer = () => sessionStorage.setItem(IN_DRAWER, '1');
+export const inDrawer = () => sessionStorage.getItem(IN_DRAWER) !== null;
+
 /** The way back to the page of the app they came from. */
 export function cameFromApp(): (() => void) | undefined {
   const app = sessionStorage.getItem(FROM_APP);

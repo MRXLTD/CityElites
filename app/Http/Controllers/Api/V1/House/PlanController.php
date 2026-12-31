@@ -40,7 +40,7 @@ class PlanController extends Controller
      * plan decides it for good. The subscription's `period` is month or year;
      * `next` is the plan it goes on with, by the month, when a paid year is over.
      *
-     * @return array{currency: string, currencies: list<string>, current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, period: string, next: array{plan: string, slug: string}|null, status: string, renews_at: string|null, ends_at: string|null, sale: array{price_cents: int, until: string|null}|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, prices: list<array{currency: string, price_cents: int, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, year: array{price_cents: int, full_cents: int, off: string|null, free_months: int|null}|null}>, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, currency: string, url: string|null, paid: bool}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
+     * @return array{currency: string, currencies: list<string>, current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, period: string, next: array{plan: string, slug: string}|null, status: string, renews_at: string|null, ends_at: string|null, sale: array{price_cents: int, until: string|null}|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, prices: list<array{currency: string, price_cents: int, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, year: array{price_cents: int, full_cents: int, off: string|null, free_months: int|null}|null}>, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, currency: string, url: string|null}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
      */
     public function show(Request $request): array
     {
@@ -50,17 +50,18 @@ class PlanController extends Controller
     /**
      * Our plan on the website
      *
-     * For iPhone builds before 0.24.0 (later ones have no such button), where nothing is sold: the address of the website's
-     * plan page, already signed in. It works once and for two minutes, so ask
-     * right before opening it. `app_scheme` gives the page a way back to the app.
+     * For the iPhone app: the address of the website's plan page, already
+     * logged in. It works once and for two minutes, so ask right before
+     * opening it. `drawer`: it is shown over the app, without the website's
+     * menu. Older builds send `app_scheme` instead, for a way back to the app.
      *
      * @return array{url: string}
      */
     public function website(Request $request, WebLinks $links): array
     {
-        $data = $request->validate(['app_scheme' => ['nullable', 'string', 'max:100']]);
+        $data = $request->validate(['app_scheme' => ['nullable', 'string', 'max:100'], 'drawer' => ['nullable', 'boolean']]);
 
-        return ['url' => $links->to(Acting::login($request), '/settings/plan', $data['app_scheme'] ?? null)];
+        return ['url' => $links->to(Acting::login($request), '/settings/plan', $data['app_scheme'] ?? null, (bool) ($data['drawer'] ?? false))];
     }
 
     /**
@@ -87,7 +88,7 @@ class PlanController extends Controller
      * Reads the subscription there again. `session` is what the address came
      * back with after paying; leave it out after any other page there.
      *
-     * @return array{currency: string, currencies: list<string>, current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, period: string, next: array{plan: string, slug: string}|null, status: string, renews_at: string|null, ends_at: string|null, sale: array{price_cents: int, until: string|null}|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, prices: list<array{currency: string, price_cents: int, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, year: array{price_cents: int, full_cents: int, off: string|null, free_months: int|null}|null}>, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, currency: string, url: string|null, paid: bool}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
+     * @return array{currency: string, currencies: list<string>, current: array{slug: string, name: string, source: string, until: string|null, features: list<array{key: string, text: string, included: bool}>, usage: list<array{key: string, label: string, used: int, limit: int}>}, subscription: array{plan: string, slug: string, price_cents: int, period: string, next: array{plan: string, slug: string}|null, status: string, renews_at: string|null, ends_at: string|null, sale: array{price_cents: int, until: string|null}|null, card: string|null}|null, plans: list<array{slug: string, name: string, tagline: string|null, price_cents: int, features: list<array{key: string, text: string, included: bool}>, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, prices: list<array{currency: string, price_cents: int, sale: array{price_cents: int, off: string, months: int|null, until: string|null}|null, year: array{price_cents: int, full_cents: int, off: string|null, free_months: int|null}|null}>, buyable: bool, first_charge_at: string|null}>, same: bool, open: bool, invoices: list<array{number: string|null, issued_at: string, total_cents: int, currency: string, url: string|null}>, referral: array{url: string, months: int, brought: int, rewarded: int}|null}
      */
     public function refresh(Request $request): array
     {
@@ -233,8 +234,6 @@ class PlanController extends Controller
                 'total_cents' => (int) $i->total_cents,
                 'currency' => Currency::of($i->currency)->value,
                 'url' => $i->page_url === null ? null : (string) $i->page_url,
-                /** The page of one that isn't paid takes the payment. */
-                'paid' => $i->status === 'paid',
             ])->all(),
             /** Null while bringing in others brings nothing (or this brand isn't let in yet). */
             'referral' => $gift === null || ! $brand->isApproved() ? null : [

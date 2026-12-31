@@ -83,6 +83,7 @@ struct HouseContentScreen: View {
             }
         }
         .task(id: invitation) { await load(1) }
+        .afterPayment { await load(1) }
         .sheet(item: $file, onDismiss: { try? FileManager.default.removeItem(at: TrustAPI.exports) }) { ShareSheet(url: $0.url) }
         .fullScreenCover(item: $large) { one in DeliveredPicture(url: one.url, name: one.name) { large = nil } }
     }

@@ -62,6 +62,7 @@ struct ClubScreen: View {
             await load()
         }
         .task { if options == nil { options = try? await HouseAPI.options(session) } }
+        .afterPayment { options = try? await HouseAPI.options(session); await load() }
     }
 
     /// City Elites in a row of their own, larger, before everybody else (user decision 2026-12-26).

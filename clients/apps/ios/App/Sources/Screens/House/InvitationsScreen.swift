@@ -108,6 +108,7 @@ struct InvitationsScreen: View {
             .padding(.bottom, 32)
         }
         .refreshable { await load() }
+        .afterPayment { await load() }
     }
 
     private func tag(_ i: HouseInvitation) -> PhotoTag? {

@@ -45,6 +45,7 @@ struct LocationsScreen: View {
         .ownTitle(tr("Locations"))
         .task { await load() }
         .refreshable { await load() }
+        .afterPayment { await load() }
         .sheet(item: $open) { place in
             part { if let places { PlaceSheet(place: place, all: places) { self.places = $0 } } }
         }

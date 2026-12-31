@@ -24,7 +24,6 @@ struct BuilderScreen: View {
     @State private var failure: String?
     @State private var working = false
     @State private var asksLeave = false
-    @State private var opensPlan = false
 
     init(repeating source: HouseInvitation? = nil, published: @escaping (HouseInvitation) -> Void) {
         self.source = source
@@ -52,7 +51,7 @@ struct BuilderScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { leave } }
             .sheet(item: $date) { one in part { dateSheet(one) } }
-            .sheet(isPresented: $opensPlan) { PlanSheet() }
+            .afterPayment { if let fresh = try? await HouseAPI.options(session) { options = fresh } }
             .task { await load() }
             .task(id: draft.reach) { await count() }
             .task(id: step) { await suggest() }
@@ -123,7 +122,7 @@ struct BuilderScreen: View {
         let plan: HouseOptions.Upgrade? = type == "advertisement" ? o.upgrade("advertisements") : nil
         let hint: String = shut ? tr("Needs a location. Add one under Locations.") : plan.map { tr("Included in \($0.plan)") } ?? KindText.hint(type)
         let on: Bool = draft.type == type
-        return Button { if plan == nil { draft.choose(type) } else if session.me?.access != "staff" { opensPlan = true } } label: {
+        return Button { if plan == nil { draft.choose(type) } else if session.me?.access != "staff" { WebDrawer.openPlan(session) } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: InvitationText.typeIcon(type)).font(.system(size: 20)).padding(.bottom, 6)
                 Text(KindText.label(type)).displayFont(18, relativeTo: .headline)

@@ -34,6 +34,7 @@ struct DeskScreen: View {
                 .padding(.bottom, 32)
             }
             .refreshable { await load() }
+            .afterPayment { await load() }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: .constant(false), path: $path)

@@ -430,6 +430,17 @@ class PlansTest extends TestCase
         $this->assertNotNull(app(Billing::class)->firstCharge($this->brand, $this->plan('plus')));
     }
 
+    public function test_the_iphone_app_opens_the_plans_already_logged_in(): void
+    {
+        $url = $this->actingAs($this->brand->user)->postJson('/api/v1/house/plan/website', ['drawer' => true])->assertOk()->json('url');
+        $this->assertMatchesRegularExpression('#/login/link/\w{48}\?to=%2Fsettings%2Fplan&drawer=1$#', $url);
+        $token = basename((string) parse_url($url, PHP_URL_PATH));
+        auth()->forgetGuards();
+
+        $this->postJson('/api/v1/auth/login-link', ['token' => $token, 'device_name' => 'drawer'])->assertOk()->assertJsonPath('user.username', $this->brand->user->username);
+        $this->postJson('/api/v1/auth/login-link', ['token' => $token, 'device_name' => 'drawer'])->assertStatus(422);
+    }
+
     public function test_a_dearer_plan_is_confirmed_at_stripe_and_a_cheaper_one_waits_for_the_paid_month(): void
     {
         $this->connectStripe();
@@ -438,7 +449,7 @@ class PlansTest extends TestCase
         $this->actingAs($this->brand->user);
 
         $url = $this->postJson('/api/v1/house/plan/change', ['plan' => 'pro'])->assertOk()->json('url');
-        $this->assertStringEndsWith('/settings/plan?changed=1', $url);
+        $this->assertStringEndsWith('/settings/plan?changed=plan', $url);
         $flow = collect($this->stripe->asked)->firstWhere(1, 'billing_portal/sessions')[2];
         $this->assertSame(['subscription_update_confirm', Options::get('stripe.portal_change'), $this->plan('pro')->stripe_price_id], [$flow['flow_data']['type'], $flow['configuration'], $flow['flow_data']['subscription_update_confirm']['items'][0]['price']]);
         $renews = $this->postJson('/api/v1/house/plan/refresh')->assertJsonPath('current.slug', 'pro')->assertJsonPath('subscription.price_cents', 9900)->json('subscription.renews_at');
@@ -496,13 +507,10 @@ class PlansTest extends TestCase
 
         Mail::assertSent(PlanMail::class, 1);
         Mail::assertSent(PlanMail::class, fn (PlanMail $m) => $m->heading === 'Your invoice CE-0001' && $m->hasTo('books@example.test') && $m->facts['Amount'] === '€99' && $m->action['url'] === 'https://invoice.stripe.test/i/1');
-        $this->actingAs($this->brand->user)->getJson('/api/v1/house/plan')->assertJsonPath('invoices.0.number', 'CE-0001')->assertJsonPath('invoices.0.total_cents', 9900)->assertJsonPath('invoices.0.paid', true);
+        $this->actingAs($this->brand->user)->getJson('/api/v1/house/plan')->assertJsonPath('invoices.0.number', 'CE-0001')->assertJsonPath('invoices.0.total_cents', 9900);
         // The start of a free time is an invoice of nothing: not worth an email.
         $this->stripeSays('invoice.paid', $this->invoice($this->brand, 0));
         $this->assertSame(1, Invoice::query()->count());
-        // The page of one that isn't paid would take the payment: the iPhone app leaves it out.
-        $this->stripeSays('invoice.payment_failed', ['id' => 'in_owed', 'number' => 'CE-0002', 'status' => 'open', 'created' => time() + 60] + $invoice);
-        $this->getJson('/api/v1/house/plan')->assertJsonPath('invoices.0.number', 'CE-0002')->assertJsonPath('invoices.0.paid', false);
     }
 
     public function test_a_failed_payment_is_told_and_only_after_two_weeks_the_plan_is_gone(): void

@@ -53,7 +53,7 @@ struct MeScreen: View {
                     }
                     link(tr("App settings"), "slider.horizontal.3", .appSettings)
                     if session.shown?.isBrand != true { link(tr("Card settings"), "person.text.rectangle", .cardSettings) }
-                    if session.shown?.isBrand == true, isManager { link(tr("Your plan"), "creditcard", .plan) }
+                    if session.shown?.isBrand == true, isManager { planRow }
                     link(tr("Privacy & security"), "lock", .privacy)
                     link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support, count: badge?.support ?? 0)
                 }
@@ -126,6 +126,20 @@ struct MeScreen: View {
                 }
             }
         }
+        .listRowBackground(theme.surface)
+    }
+
+    /// The website's page in a drawer; the row looks like the others.
+    private var planRow: some View {
+        Button { WebDrawer.openPlan(session) } label: {
+            HStack {
+                Label(tr("Your plan"), systemImage: "creditcard")
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .listRowBackground(theme.surface)
     }
 

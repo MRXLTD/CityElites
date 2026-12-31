@@ -35,6 +35,7 @@ struct HouseInvitationScreen: View {
             // Back from Edit too.
             .onAppear { Task { await load() } }
             .refreshable { await load() }
+            .afterPayment { await load() }
             .sheet(isPresented: $inviting) { InviteCreators(code: code) }
             .fullScreenCover(isPresented: $repeating) {
                 BuilderScreen(repeating: invitation) { published in
