@@ -1,1 +1,4065 @@
-{}
+{
+    " Possible until {1}.": [
+        "BookingQuestions.swift"
+    ],
+    " · round {1}": [
+        "Delivery.swift"
+    ],
+    ", or after {1}": [
+        "BookingQuestions.swift"
+    ],
+    "1 City Elite": [
+        "ClubScreen.swift"
+    ],
+    "1 collaboration": [
+        "ProfileScreen.swift"
+    ],
+    "1 creator is booked": [
+        "EditInvitationScreen.swift"
+    ],
+    "1 creator is booked on this date": [
+        "EditInvitationScreen.swift"
+    ],
+    "1 creator will be asked": [
+        "EditInvitationScreen.swift"
+    ],
+    "1 location": [
+        "ProfileTop.swift"
+    ],
+    "1 member": [
+        "ClubScreen.swift"
+    ],
+    "1 member fits": [
+        "EditorParts.swift"
+    ],
+    "1 new request this week": [
+        "DeskScreen.swift"
+    ],
+    "1 open invitation": [
+        "ProfileTop.swift"
+    ],
+    "1 place": [
+        "BuilderScreen.swift"
+    ],
+    "1 request": [
+        "DeskScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "1 request waiting": [
+        "DeskScreen.swift"
+    ],
+    "3 weeks+": [
+        "ProfileScreen.swift"
+    ],
+    "6-digit code": [
+        "AccountScreen.swift",
+        "PrivacyScreen.swift"
+    ],
+    "<1 day": [
+        "ProfileScreen.swift"
+    ],
+    "<1 hour": [
+        "ProfileScreen.swift"
+    ],
+    "<1 week": [
+        "ProfileScreen.swift"
+    ],
+    "<2 hours": [
+        "ProfileScreen.swift"
+    ],
+    "<3 days": [
+        "ProfileScreen.swift"
+    ],
+    "<3 weeks": [
+        "ProfileScreen.swift"
+    ],
+    "A booking appears here on its day and stays until it’s completed and rated.": [
+        "BookingsScreen.swift"
+    ],
+    "A gift, no strings": [
+        "PhotoPage.swift"
+    ],
+    "A note (optional)": [
+        "ClubScreen.swift"
+    ],
+    "A note from {1}": [
+        "BookingScreen.swift"
+    ],
+    "A note to the brand": [
+        "InvitationScreen.swift"
+    ],
+    "A person on our team looks at every report. {1} doesn’t hear who sent it.": [
+        "TrustViews.swift"
+    ],
+    "A place opened up": [
+        "Bookings.swift"
+    ],
+    "A review is the creator’s own opinion. It completes by itself after 3 days, unless something you agreed on is missing.": [
+        "Delivery.swift"
+    ],
+    "A walk-in at {1}": [
+        "BookingScreen.swift"
+    ],
+    "A word with it, or a tracking link (optional)": [
+        "GiftCard.swift"
+    ],
+    "AF93 AL355 DZ213 AS1684 AD376 AO244 AI1264 AG1268 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BH973 BD880 BB1246 BY375 BE32 BZ501 BJ229 BM1441 BT975 BO591 BA387 BW267 BR55 VG1284 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 KY1345 CF236 TD235 CL56 CN86 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1767 DO1809 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FK500 FO298 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1473 GP590 GU1671 GT502 GG44 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IM44 IL972 IT39 JM1876 JP81 JE44 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 MX52 FM691 MD373 MC377 MN976 ME382 MS1664 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 KP850 MK389 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1787 QA974 RE262 RO40 RU7 RW250 KN1869 LC1758 VC1784 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1721 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TO676 TT1868 TN216 TR90 TM993 TC1649 TV688 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VA379 VE58 VN84 VI1340 YE967 ZM260 ZW263": [
+        "Countries.swift"
+    ],
+    "API version": [
+        "ServerCheckScreen.swift"
+    ],
+    "About": [
+        "BookingScreen.swift",
+        "EditAboutScreen.swift",
+        "PastCollaborationScreen.swift",
+        "ProfileScreen.swift"
+    ],
+    "Accent colour": [
+        "AppSettingsScreen.swift"
+    ],
+    "Accept new date": [
+        "BookingScreen.swift"
+    ],
+    "Accept new terms": [
+        "BookingQuestions.swift"
+    ],
+    "Accept this gift": [
+        "InvitationScreen.swift"
+    ],
+    "Access": [
+        "TeamScreen.swift"
+    ],
+    "Activate": [
+        "AuthScreens.swift"
+    ],
+    "Activate another card?": [
+        "MainApp.swift"
+    ],
+    "Activate your card": [
+        "AuthScreens.swift",
+        "JoinScreen.swift"
+    ],
+    "Add a city": [
+        "LocationsScreen.swift"
+    ],
+    "Add a cover": [
+        "HouseForms.swift"
+    ],
+    "Add a date": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Add a detail": [
+        "EditAboutScreen.swift"
+    ],
+    "Add a language": [
+        "LanguagePicker.swift"
+    ],
+    "Add a link": [
+        "Delivery.swift",
+        "EditAboutScreen.swift"
+    ],
+    "Add a location": [
+        "LocationsScreen.swift"
+    ],
+    "Add a photo": [
+        "HouseForms.swift",
+        "PhotosCard.swift",
+        "ProfileTop.swift"
+    ],
+    "Add a screenshot or file": [
+        "SupportScreen.swift"
+    ],
+    "Add another brand": [
+        "BrandsSheet.swift"
+    ],
+    "Add at least 1 date.": [
+        "InvitationDraft.swift"
+    ],
+    "Add at least 1 photo.": [
+        "InvitationDraft.swift"
+    ],
+    "Add at least 1 picture, up to 5: your logo or photos of your place. Creators see the main one on every invitation. Then choose your username.": [
+        "SetupScreen.swift"
+    ],
+    "Add at least 1, up to 5. Brands see the main one next to your name, so choose one that shows your face.": [
+        "SetupScreen.swift"
+    ],
+    "Add at least 1, up to 5: your logo or photos of your place. Creators see the main one on every invitation.": [
+        "SetupScreen.swift"
+    ],
+    "Add pictures": [
+        "Delivery.swift"
+    ],
+    "Add the code or link.": [
+        "InvitationDraft.swift"
+    ],
+    "Add the ones you create on, at least one. We count your followers ourselves.": [
+        "SetupScreen.swift"
+    ],
+    "Add them to your profile, so the right invitations find you.": [
+        "HomeScreen.swift"
+    ],
+    "Add to calendar": [
+        "BookingScreen.swift"
+    ],
+    "Add your address": [
+        "GiftCard.swift"
+    ],
+    "Added to the waitlist": [
+        "Bookings.swift"
+    ],
+    "Additional guests": [
+        "InvitationScreen.swift"
+    ],
+    "Address sent": [
+        "BookingScreen.swift",
+        "Bookings.swift"
+    ],
+    "Advertisement": [
+        "Invitations.swift"
+    ],
+    "After a year without logging in, your card is cancelled. We email you a week before.": [
+        "LeaveScreen.swift"
+    ],
+    "After a year without logging in, your membership is cancelled. We email you a week before.": [
+        "LeaveScreen.swift"
+    ],
+    "After that you’re on {1}.": [
+        "Plan.swift"
+    ],
+    "After that you’re without a plan.": [
+        "Plan.swift"
+    ],
+    "Agreed directly between you and the creator. {app} is not part of any payment.": [
+        "HouseForms.swift"
+    ],
+    "Agreed directly between you and {1}. {app} is not part of any payment.": [
+        "InvitationScreen.swift"
+    ],
+    "Agreed terms kept": [
+        "Bookings.swift"
+    ],
+    "Alerts for messages, requests and bookings, even when the app is closed.": [
+        "PushViews.swift"
+    ],
+    "All": [
+        "BookingsScreen.swift",
+        "BuilderScreen.swift",
+        "DiscoverScreen.swift",
+        "InboxScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "All invitations": [
+        "InvitationsScreen.swift"
+    ],
+    "All locations": [
+        "EditInvitationScreen.swift",
+        "PlacePicker.swift",
+        "TeamScreen.swift"
+    ],
+    "All niches": [
+        "ClubScreen.swift",
+        "DiscoverScreen.swift"
+    ],
+    "All platforms": [
+        "ClubScreen.swift"
+    ],
+    "Allow the camera to scan, or enter the card number.": [
+        "ScanScreen.swift"
+    ],
+    "Already a member?": [
+        "JoinScreen.swift"
+    ],
+    "An advertisement": [
+        "PhotoPage.swift"
+    ],
+    "An advertisement needs your sign-off. Approve it, or send it back with what to change.": [
+        "Delivery.swift"
+    ],
+    "An audience of {1}": [
+        "ProfileScreen.swift"
+    ],
+    "An honest review": [
+        "PhotoPage.swift"
+    ],
+    "And some invitations are kept for a status.": [
+        "Perks.swift"
+    ],
+    "Another address": [
+        "EditorParts.swift"
+    ],
+    "Answer": [
+        "BookingsScreen.swift"
+    ],
+    "Answer by {1}": [
+        "BookingScreen.swift"
+    ],
+    "Answer up to three questions and add what brands should know. Nobody sees this tab until there is something in it.": [
+        "AboutTab.swift"
+    ],
+    "Answer up to three questions and add what creators should know. Nobody sees this tab until there is something in it.": [
+        "AboutTab.swift"
+    ],
+    "Any": [
+        "ClubScreen.swift",
+        "EditorParts.swift"
+    ],
+    "Any language": [
+        "BookingQuestions.swift"
+    ],
+    "Any time": [
+        "Bookings.swift",
+        "HouseForms.swift"
+    ],
+    "Any time, {1} – {2}": [
+        "Bookings.swift"
+    ],
+    "Anything else": [
+        "EditAboutScreen.swift"
+    ],
+    "Apartment, floor (optional)": [
+        "GiftCard.swift"
+    ],
+    "App settings": [
+        "AppSettingsScreen.swift",
+        "MeScreen.swift"
+    ],
+    "Appearance": [
+        "AppSettingsScreen.swift"
+    ],
+    "Apple Maps": [
+        "PhotoPage.swift"
+    ],
+    "Apply to app icon": [
+        "AppSettingsScreen.swift"
+    ],
+    "Approve and complete": [
+        "BookingScreen.swift"
+    ],
+    "Apr": [
+        "Bookings.swift"
+    ],
+    "Arriving today": [
+        "DeskScreen.swift"
+    ],
+    "As a walk-in to": [
+        "ScanScreen.swift"
+    ],
+    "As soon as your brand is approved, you can publish invitations here. We’ll email you.": [
+        "BuilderScreen.swift"
+    ],
+    "As usual": [
+        "LocationsScreen.swift"
+    ],
+    "As {1}, you have special early access to this invitation.": [
+        "InvitationScreen.swift"
+    ],
+    "Ask again": [
+        "JoinScreen.swift",
+        "SuspendedScreen.swift"
+    ],
+    "Ask for a new code": [
+        "AuthScreens.swift"
+    ],
+    "Asked whether the visit took place": [
+        "Bookings.swift"
+    ],
+    "At a set time": [
+        "HouseForms.swift"
+    ],
+    "At least 8 characters.": [
+        "SetupScreen.swift"
+    ],
+    "At least {1}. We count your followers ourselves.": [
+        "JoinScreen.swift"
+    ],
+    "At our location": [
+        "LocationsScreen.swift"
+    ],
+    "Attach": [
+        "SupportScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Attached: {1}": [
+        "HeldAttachment.swift"
+    ],
+    "Attendance": [
+        "Invitations.swift"
+    ],
+    "Audience": [
+        "ClubScreen.swift",
+        "DeskScreen.swift",
+        "House.swift",
+        "ProfileTop.swift"
+    ],
+    "Aug": [
+        "Bookings.swift"
+    ],
+    "Auto": [
+        "Appearance.swift"
+    ],
+    "Back": [
+        "BrandsSheet.swift",
+        "BuilderScreen.swift",
+        "LocationsScreen.swift",
+        "SuspendedScreen.swift"
+    ],
+    "Back to log in": [
+        "AuthScreens.swift"
+    ],
+    "Being reviewed": [
+        "BrandsSheet.swift"
+    ],
+    "Between two hours": [
+        "HouseForms.swift"
+    ],
+    "Black": [
+        "Tokens.swift"
+    ],
+    "Block": [
+        "TrustViews.swift"
+    ],
+    "Block {1}": [
+        "TrustViews.swift"
+    ],
+    "Block {1}?": [
+        "TrustViews.swift"
+    ],
+    "Blocked": [
+        "PrivacyScreen.swift"
+    ],
+    "Blue": [
+        "Tokens.swift"
+    ],
+    "Book at once": [
+        "BuilderScreen.swift"
+    ],
+    "Book {1}": [
+        "InvitationScreen.swift"
+    ],
+    "Booked": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Booked at once": [
+        "EditorParts.swift"
+    ],
+    "Booked at once, without waiting for an answer.": [
+        "InvitationScreen.swift"
+    ],
+    "Booked for another day": [
+        "ScanScreen.swift"
+    ],
+    "Booking cancelled": [
+        "BookingScreen.swift"
+    ],
+    "Booking completed": [
+        "BookingScreen.swift"
+    ],
+    "Booking confirmed": [
+        "BookingScreen.swift"
+    ],
+    "Booking moved": [
+        "BookingScreen.swift"
+    ],
+    "Bookings": [
+        "BookingsScreen.swift",
+        "BrandRootView.swift",
+        "RootView.swift"
+    ],
+    "Bordeaux": [
+        "Tokens.swift"
+    ],
+    "Bring in a business": [
+        "PlanScreen.swift"
+    ],
+    "Browse invitations": [
+        "BookingsScreen.swift",
+        "HomeScreen.swift"
+    ],
+    "Business name": [
+        "AccountScreen.swift",
+        "BrandsSheet.swift",
+        "JoinScreen.swift"
+    ],
+    "By finishing you accept our [terms of service](legal://page/terms). Our [privacy policy](legal://page/privacy) explains what we do with your data.": [
+        "LegalScreen.swift"
+    ],
+    "By invitation": [
+        "Invitations.swift"
+    ],
+    "By request": [
+        "Invitations.swift"
+    ],
+    "By {1}": [
+        "BookingScreen.swift"
+    ],
+    "Calendar": [
+        "BookingScreen.swift"
+    ],
+    "Cancel": [
+        "BookingQuestions.swift",
+        "BookingScreen.swift",
+        "BuilderScreen.swift",
+        "ClubScreen.swift",
+        "Delivery.swift",
+        "EditAboutScreen.swift",
+        "GiftCard.swift",
+        "HouseInvitationScreen.swift",
+        "LanguagePicker.swift",
+        "MainApp.swift",
+        "PhoneField.swift",
+        "PhotoCropper.swift",
+        "PhotosCard.swift",
+        "PrivacyScreen.swift",
+        "TeamScreen.swift",
+        "ThreadScreen.swift",
+        "TrustViews.swift"
+    ],
+    "Cancel my card": [
+        "LeaveScreen.swift"
+    ],
+    "Cancel my membership": [
+        "LeaveScreen.swift"
+    ],
+    "Cancel this booking": [
+        "BookingScreen.swift"
+    ],
+    "Cancel this booking?": [
+        "BookingScreen.swift"
+    ],
+    "Cancelled": [
+        "Bookings.swift"
+    ],
+    "Card": [
+        "PlanScreen.swift"
+    ],
+    "Card deactivated": [
+        "SuspendedScreen.swift"
+    ],
+    "Card number": [
+        "AuthScreens.swift",
+        "CardNumberField.swift",
+        "CardSettingsScreen.swift",
+        "CardSheet.swift",
+        "MyCardScreen.swift",
+        "ScanScreen.swift"
+    ],
+    "Card settings": [
+        "CardSettingsScreen.swift",
+        "MeScreen.swift"
+    ],
+    "Change": [
+        "LocationsScreen.swift"
+    ],
+    "Change address": [
+        "GiftCard.swift"
+    ],
+    "Change brand": [
+        "BrandsSheet.swift"
+    ],
+    "Change details": [
+        "JoinScreen.swift"
+    ],
+    "Change password": [
+        "PrivacyScreen.swift"
+    ],
+    "Change photo": [
+        "PhotosCard.swift",
+        "ProfileScreen.swift"
+    ],
+    "Change the address": [
+        "LocationsScreen.swift"
+    ],
+    "Changes at once": [
+        "EditInvitationScreen.swift"
+    ],
+    "Changes requested": [
+        "Bookings.swift"
+    ],
+    "Check in": [
+        "ScanScreen.swift"
+    ],
+    "Check that this is the person in front of you.": [
+        "ScanScreen.swift"
+    ],
+    "Check the server": [
+        "ServerCheckScreen.swift"
+    ],
+    "Check your email": [
+        "AuthScreens.swift",
+        "LoginScreen.swift"
+    ],
+    "Checked in": [
+        "Bookings.swift"
+    ],
+    "Checked in at {1}": [
+        "BookingsScreen.swift"
+    ],
+    "Checking…": [
+        "AuthScreens.swift"
+    ],
+    "Choose All to see every conversation.": [
+        "InboxScreen.swift"
+    ],
+    "Choose a date": [
+        "InvitationScreen.swift"
+    ],
+    "Choose a new password for {1}. You will be logged in right away.": [
+        "AuthScreens.swift"
+    ],
+    "Choose a photo": [
+        "SetupScreen.swift"
+    ],
+    "Choose a question": [
+        "EditAboutScreen.swift"
+    ],
+    "Choose an invitation": [
+        "ClubScreen.swift"
+    ],
+    "Choose from the list below.": [
+        "HouseForms.swift"
+    ],
+    "Choose platforms": [
+        "EditorParts.swift"
+    ],
+    "Choose the last day to ask for it.": [
+        "InvitationDraft.swift"
+    ],
+    "Choose up to {1} questions and answer each in up to {2} characters. Everything here is optional.": [
+        "EditAboutScreen.swift"
+    ],
+    "Choose what they create, or say what to show.": [
+        "InvitationDraft.swift"
+    ],
+    "Choose what you hear about": [
+        "NotificationsScreen.swift"
+    ],
+    "Choose where.": [
+        "InvitationDraft.swift"
+    ],
+    "Chosen": [
+        "EditorParts.swift"
+    ],
+    "City": [
+        "AccountScreen.swift",
+        "CityField.swift",
+        "ClubScreen.swift",
+        "GiftCard.swift",
+        "LocationsScreen.swift"
+    ],
+    "City Elite": [
+        "ProfileScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "City Elites": [
+        "ClubScreen.swift"
+    ],
+    "Clear": [
+        "ClubScreen.swift"
+    ],
+    "Clearly, at the very beginning.": [
+        "Delivery.swift"
+    ],
+    "Close": [
+        "BrandsSheet.swift",
+        "Delivery.swift",
+        "EditInvitationScreen.swift",
+        "EditorParts.swift",
+        "LegalScreen.swift",
+        "LocationsScreen.swift",
+        "PhotoGallery.swift",
+        "ProfileScreen.swift",
+        "SupportScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Close as not delivered": [
+        "BookingQuestions.swift"
+    ],
+    "Close request": [
+        "SupportScreen.swift"
+    ],
+    "Close the map": [
+        "DiscoverScreen.swift"
+    ],
+    "Close this request?": [
+        "SupportScreen.swift"
+    ],
+    "Closed": [
+        "EditInvitationScreen.swift",
+        "Facts.swift",
+        "SupportScreen.swift",
+        "WeekFields.swift"
+    ],
+    "Closed as not delivered": [
+        "Bookings.swift"
+    ],
+    "Closed without an answer": [
+        "Bookings.swift"
+    ],
+    "Closed, nobody new can ask for this date. Bookings stay.": [
+        "BuilderScreen.swift"
+    ],
+    "Club": [
+        "ProfileScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "Collaborate": [
+        "ProfileScreen.swift"
+    ],
+    "Collaborations": [
+        "DeskScreen.swift",
+        "ProfileScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "Collaborations to come": [
+        "ProfileScreen.swift"
+    ],
+    "Collaborators": [
+        "ProfileScreen.swift"
+    ],
+    "Collected": [
+        "GiftCard.swift"
+    ],
+    "Comment (optional)": [
+        "BookingQuestions.swift"
+    ],
+    "Commitments due": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Complete booking": [
+        "BookingScreen.swift"
+    ],
+    "Complete this booking?": [
+        "BookingScreen.swift"
+    ],
+    "Completed": [
+        "Bookings.swift",
+        "HomeScreen.swift"
+    ],
+    "Completed automatically": [
+        "Bookings.swift"
+    ],
+    "Confirm": [
+        "AccountScreen.swift",
+        "BookingQuestions.swift"
+    ],
+    "Confirmed": [
+        "Bookings.swift"
+    ],
+    "Content due": [
+        "BookingQuestions.swift"
+    ],
+    "Content due by {1}": [
+        "BookingsScreen.swift"
+    ],
+    "Content niche": [
+        "DiscoverScreen.swift"
+    ],
+    "Content overdue": [
+        "Bookings.swift"
+    ],
+    "Continue": [
+        "BrandsSheet.swift",
+        "LoginScreen.swift",
+        "SetupScreen.swift",
+        "SuspendedScreen.swift"
+    ],
+    "Conversation": [
+        "BookingScreen.swift",
+        "BookingsScreen.swift"
+    ],
+    "Conversation, {1}": [
+        "BookingsScreen.swift"
+    ],
+    "Copied": [
+        "GiftCard.swift",
+        "PlanScreen.swift"
+    ],
+    "Copy": [
+        "GiftCard.swift",
+        "PlanScreen.swift",
+        "SupportScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Could not get your location.": [
+        "ThreadScreen.swift"
+    ],
+    "Could not load this conversation.": [
+        "Messages.swift",
+        "ThreadScreen.swift"
+    ],
+    "Could not load this request.": [
+        "SupportScreen.swift"
+    ],
+    "Counted from the day they come. We remind them.": [
+        "EditorParts.swift"
+    ],
+    "Country": [
+        "GiftCard.swift",
+        "JoinScreen.swift"
+    ],
+    "Country code": [
+        "PhoneField.swift"
+    ],
+    "Country code: {1}, +{2}": [
+        "PhoneField.swift"
+    ],
+    "Country or code": [
+        "PhoneField.swift"
+    ],
+    "Cover": [
+        "HouseForms.swift"
+    ],
+    "Create a password": [
+        "SetupScreen.swift"
+    ],
+    "Created by": [
+        "PastCollaborationScreen.swift"
+    ],
+    "Creators visit you at your address.": [
+        "LocationsScreen.swift"
+    ],
+    "Creator’s choice": [
+        "EditorParts.swift"
+    ],
+    "Current": [
+        "AccountScreen.swift"
+    ],
+    "Current password": [
+        "PrivacyScreen.swift"
+    ],
+    "Custom": [
+        "EditorParts.swift"
+    ],
+    "Custom terms": [
+        "Invitations.swift"
+    ],
+    "Dark": [
+        "Appearance.swift"
+    ],
+    "Date": [
+        "ClubScreen.swift",
+        "HouseForms.swift"
+    ],
+    "Date changed": [
+        "Bookings.swift"
+    ],
+    "Date kept": [
+        "BookingScreen.swift",
+        "Bookings.swift"
+    ],
+    "Date of birth": [
+        "JoinScreen.swift"
+    ],
+    "Date to be confirmed": [
+        "BookingScreen.swift",
+        "Bookings.swift",
+        "Invitations.swift"
+    ],
+    "Dates and places": [
+        "EditInvitationScreen.swift"
+    ],
+    "Days after the visit: {1}": [
+        "EditorParts.swift"
+    ],
+    "Dec": [
+        "Bookings.swift"
+    ],
+    "Decline": [
+        "BookingScreen.swift"
+    ],
+    "Declined": [
+        "BookingScreen.swift",
+        "Bookings.swift"
+    ],
+    "Deliver by {1}": [
+        "BookingsScreen.swift"
+    ],
+    "Deliver content": [
+        "BookingScreen.swift",
+        "BookingsScreen.swift",
+        "Delivery.swift"
+    ],
+    "Delivered": [
+        "Bookings.swift"
+    ],
+    "Delivered {1}": [
+        "BookingsScreen.swift"
+    ],
+    "Delivery": [
+        "Delivery.swift"
+    ],
+    "Delivery sent": [
+        "BookingScreen.swift"
+    ],
+    "Delivery submitted": [
+        "Bookings.swift"
+    ],
+    "Description": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Desert": [
+        "Tokens.swift"
+    ],
+    "Details": [
+        "AccountScreen.swift"
+    ],
+    "Did it take place?": [
+        "Bookings.swift"
+    ],
+    "Did you visit {1}?": [
+        "BookingQuestions.swift"
+    ],
+    "Did your collaboration with {1} take place?": [
+        "BookingQuestions.swift"
+    ],
+    "Did {1} come?": [
+        "BookingQuestions.swift"
+    ],
+    "Directions": [
+        "PhotoPage.swift"
+    ],
+    "Discard": [
+        "BuilderScreen.swift"
+    ],
+    "Discard this invitation?": [
+        "BuilderScreen.swift"
+    ],
+    "Discover": [
+        "DiscoverScreen.swift",
+        "RootView.swift"
+    ],
+    "Done": [
+        "ClubScreen.swift",
+        "SuspendedScreen.swift",
+        "TrustViews.swift"
+    ],
+    "Download my data": [
+        "PrivacyScreen.swift"
+    ],
+    "Drag to position, pinch to zoom.": [
+        "PhotoCropper.swift"
+    ],
+    "Earlier": [
+        "NotificationsScreen.swift"
+    ],
+    "Earliest": [
+        "DiscoverScreen.swift"
+    ],
+    "Early access": [
+        "Invitations.swift"
+    ],
+    "Edit": [
+        "HouseInvitationScreen.swift",
+        "ProfileScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Edit date": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Edit invitation": [
+        "EditInvitationScreen.swift"
+    ],
+    "Edit your About page": [
+        "AccountScreen.swift"
+    ],
+    "Editing message": [
+        "ThreadScreen.swift"
+    ],
+    "Electric": [
+        "Tokens.swift"
+    ],
+    "Eligible members": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift",
+        "HouseInvitationScreen.swift"
+    ],
+    "Eligible now": [
+        "HomeScreen.swift"
+    ],
+    "Email": [
+        "AccountScreen.swift",
+        "AuthScreens.swift",
+        "JoinScreen.swift",
+        "LoginScreen.swift",
+        "PushViews.swift",
+        "TeamScreen.swift"
+    ],
+    "Email me a code": [
+        "LoginScreen.swift"
+    ],
+    "Email me a code to confirm": [
+        "LeaveScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Emerald": [
+        "Tokens.swift"
+    ],
+    "Ended": [
+        "HouseInvitationScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "Ended invitations": [
+        "InvitationsScreen.swift"
+    ],
+    "Ends soon": [
+        "PlanScreen.swift"
+    ],
+    "Enjoy it!": [
+        "GiftCard.swift"
+    ],
+    "Enter the card number from your welcome email.": [
+        "AuthScreens.swift"
+    ],
+    "Enter your email and we will send you a code to choose a new password.": [
+        "AuthScreens.swift"
+    ],
+    "Enter your email to log in.": [
+        "LoginScreen.swift"
+    ],
+    "Enter your password": [
+        "LoginScreen.swift"
+    ],
+    "Every day {1} to {2}": [
+        "WeekFields.swift"
+    ],
+    "Everyone": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift",
+        "EditorParts.swift",
+        "House.swift"
+    ],
+    "Everything is copied. Choose new dates and publish.": [
+        "BuilderScreen.swift"
+    ],
+    "Everything, also the profile, the team, the locations and the plan.": [
+        "TeamScreen.swift"
+    ],
+    "Experience": [
+        "Invitations.swift"
+    ],
+    "Expired": [
+        "Bookings.swift"
+    ],
+    "Facebook": [
+        "AuthScreens.swift"
+    ],
+    "False or misleading": [
+        "Trust.swift"
+    ],
+    "Feb": [
+        "Bookings.swift"
+    ],
+    "Few. {1}": [
+        "EditorParts.swift"
+    ],
+    "File": [
+        "SupportScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Files can be up to 10 MB.": [
+        "HeldAttachment.swift"
+    ],
+    "Filters": [
+        "ClubScreen.swift"
+    ],
+    "Find an invitation and request a spot.": [
+        "BookingsScreen.swift",
+        "HomeScreen.swift"
+    ],
+    "Find member": [
+        "ScanScreen.swift"
+    ],
+    "Find your next collaboration": [
+        "DeskScreen.swift"
+    ],
+    "Finish": [
+        "CardSettingsScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Finish setting up my profile": [
+        "SuspendedScreen.swift"
+    ],
+    "First come, first served": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "First guests to come": [
+        "ProfileScreen.swift"
+    ],
+    "First location": [
+        "SetupScreen.swift"
+    ],
+    "First on the waitlist when a place opens up": [
+        "Perks.swift"
+    ],
+    "Fixed": [
+        "EditInvitationScreen.swift"
+    ],
+    "Flexible": [
+        "EditorParts.swift"
+    ],
+    "For example the open kitchen and 2 signature dishes.": [
+        "BuilderScreen.swift"
+    ],
+    "For example: {1}": [
+        "EditAboutScreen.swift"
+    ],
+    "For more invitations at the same time": [
+        "EditorParts.swift"
+    ],
+    "For this invitation only": [
+        "EditorParts.swift"
+    ],
+    "For urgent questions about a booking. Only our team sees it.": [
+        "SetupScreen.swift"
+    ],
+    "For you": [
+        "DiscoverScreen.swift",
+        "HomeScreen.swift"
+    ],
+    "Forgot password?": [
+        "LoginScreen.swift"
+    ],
+    "Frame your photo": [
+        "PhotoCropper.swift"
+    ],
+    "Free for now": [
+        "PlanScreen.swift"
+    ],
+    "Free until {1}. {2}": [
+        "Plan.swift"
+    ],
+    "Fresh, for you": [
+        "HomeScreen.swift"
+    ],
+    "Friday": [
+        "About.swift"
+    ],
+    "From": [
+        "HouseForms.swift"
+    ],
+    "From {1}": [
+        "BookingQuestions.swift",
+        "Invitations.swift"
+    ],
+    "Full": [
+        "InvitationScreen.swift",
+        "Invitations.swift"
+    ],
+    "Get support": [
+        "SetupScreen.swift",
+        "SuspendedScreen.swift"
+    ],
+    "Gift": [
+        "Invitations.swift"
+    ],
+    "Gift card": [
+        "Invitations.swift"
+    ],
+    "Gift on its way": [
+        "Bookings.swift"
+    ],
+    "Gifts on their way": [
+        "Bookings.swift"
+    ],
+    "Give it a name.": [
+        "InvitationDraft.swift"
+    ],
+    "Glacier": [
+        "Tokens.swift"
+    ],
+    "Glitter": [
+        "CardSettingsScreen.swift"
+    ],
+    "Gold": [
+        "Tokens.swift"
+    ],
+    "Good to know": [
+        "AboutTab.swift",
+        "EditAboutScreen.swift"
+    ],
+    "Google Maps": [
+        "PhotoPage.swift"
+    ],
+    "Graphite": [
+        "Tokens.swift"
+    ],
+    "Green": [
+        "Tokens.swift"
+    ],
+    "Grid": [
+        "DiscoverScreen.swift"
+    ],
+    "Guests": [
+        "BookingQuestions.swift",
+        "EditInvitationScreen.swift",
+        "InvitationScreen.swift"
+    ],
+    "Guests: {1}": [
+        "EditorParts.swift"
+    ],
+    "Hand the brand on": [
+        "TeamScreen.swift"
+    ],
+    "Handover": [
+        "BookingScreen.swift",
+        "InvitationScreen.swift"
+    ],
+    "Happening now": [
+        "Bookings.swift",
+        "DeskScreen.swift",
+        "HomeScreen.swift"
+    ],
+    "Harassment or hate": [
+        "Trust.swift"
+    ],
+    "Have a look around while you wait. You can publish and invite as soon as it’s approved. We’ll email you.": [
+        "DeskScreen.swift"
+    ],
+    "Hello, {1}": [
+        "HomeScreen.swift"
+    ],
+    "Hide password": [
+        "LoginScreen.swift"
+    ],
+    "Holo": [
+        "CardSettingsScreen.swift"
+    ],
+    "Home": [
+        "BrandRootView.swift",
+        "DeskScreen.swift",
+        "RootView.swift"
+    ],
+    "Home, bookings, scanning, the inbox, The Club and everything with invitations.": [
+        "TeamScreen.swift"
+    ],
+    "Hosted by": [
+        "PastCollaborationScreen.swift"
+    ],
+    "How can we help?": [
+        "SuspendedScreen.swift"
+    ],
+    "How far around it": [
+        "LocationsScreen.swift"
+    ],
+    "How it ended": [
+        "BookingsScreen.swift"
+    ],
+    "How it reaches them": [
+        "EditInvitationScreen.swift",
+        "EditorParts.swift"
+    ],
+    "How it’s going": [
+        "DeskScreen.swift"
+    ],
+    "How many each may bring": [
+        "EditorParts.swift"
+    ],
+    "How many there are: {1}": [
+        "BuilderScreen.swift"
+    ],
+    "How was it with {1}?{2}": [
+        "BookingQuestions.swift"
+    ],
+    "How we reach you": [
+        "SetupScreen.swift"
+    ],
+    "How would you like to log in?": [
+        "LoginScreen.swift"
+    ],
+    "How you work": [
+        "LocationsScreen.swift"
+    ],
+    "I don’t know it": [
+        "PrivacyScreen.swift"
+    ],
+    "I have it": [
+        "GiftCard.swift"
+    ],
+    "I represent a brand": [
+        "JoinScreen.swift"
+    ],
+    "I was there": [
+        "BookingQuestions.swift"
+    ],
+    "If that is wrong, tell us within 7 days. Our team looks into it and decides.": [
+        "BookingQuestions.swift"
+    ],
+    "If {1} has a membership, a 6-digit code is on its way. It works for 10 minutes.": [
+        "AuthScreens.swift"
+    ],
+    "In delivery": [
+        "Bookings.swift"
+    ],
+    "In review": [
+        "Bookings.swift"
+    ],
+    "In your own words": [
+        "EditAboutScreen.swift"
+    ],
+    "In your own words.": [
+        "EditAboutScreen.swift"
+    ],
+    "In {1} or {2}.": [
+        "Invitations.swift"
+    ],
+    "In {1}.": [
+        "Invitations.swift"
+    ],
+    "Inbox": [
+        "BrandRootView.swift",
+        "InboxScreen.swift",
+        "RootView.swift"
+    ],
+    "Included": [
+        "PlanScreen.swift"
+    ],
+    "Included in {1}": [
+        "EditorParts.swift"
+    ],
+    "Incoming": [
+        "Bookings.swift",
+        "BookingsScreen.swift"
+    ],
+    "Indigo": [
+        "Tokens.swift"
+    ],
+    "Insider": [
+        "ProfileScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "Instagram": [
+        "AuthScreens.swift"
+    ],
+    "Instant": [
+        "Invitations.swift"
+    ],
+    "Instant Book": [
+        "EditInvitationScreen.swift",
+        "HouseForms.swift"
+    ],
+    "Intro line": [
+        "AccountScreen.swift"
+    ],
+    "Introduce yourself": [
+        "AboutTab.swift"
+    ],
+    "Invitation sent": [
+        "ProfileScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Invitations": [
+        "BrandRootView.swift",
+        "InvitationsScreen.swift"
+    ],
+    "Invitations or bookings use this location. Where do they move?": [
+        "LocationsScreen.swift"
+    ],
+    "Invite": [
+        "HouseInvitationScreen.swift",
+        "ProfileScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Invite creators": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Invite them right away?": [
+        "BuilderScreen.swift"
+    ],
+    "Invite to your team": [
+        "TeamScreen.swift"
+    ],
+    "Invite {1}": [
+        "ClubScreen.swift",
+        "HouseInvitationScreen.swift"
+    ],
+    "Invited {1}": [
+        "TeamScreen.swift"
+    ],
+    "Invited · {1}": [
+        "TeamScreen.swift"
+    ],
+    "Issued and honoured by you.": [
+        "HouseForms.swift"
+    ],
+    "Issued and honoured by {1}.": [
+        "InvitationScreen.swift"
+    ],
+    "It didn’t happen": [
+        "BookingQuestions.swift"
+    ],
+    "It has arrived": [
+        "GiftCard.swift"
+    ],
+    "It has its own profile, team, bookings and plan. We look at it first, as with the one you have.": [
+        "BrandsSheet.swift"
+    ],
+    "It is less than 24 hours until the visit, so this counts as a late cancellation.": [
+        "BookingScreen.swift"
+    ],
+    "It is less than 24 hours until the visit, so this counts as a late cancellation. 3 of them within a year count as a no-show.": [
+        "BookingScreen.swift"
+    ],
+    "It means a lot that you’d like to be part of {app}, and we’re sorry that we can’t offer you a membership right now.": [
+        "SuspendedScreen.swift"
+    ],
+    "Its own hours": [
+        "LocationsScreen.swift"
+    ],
+    "It’s marked as an ad": [
+        "Delivery.swift"
+    ],
+    "It’s our fault, not yours, and we have been told. Trying again usually helps.": [
+        "SessionGate.swift"
+    ],
+    "It’s the only brand you work for, so your login is deleted too.": [
+        "LeaveScreen.swift"
+    ],
+    "I’m a creator": [
+        "JoinScreen.swift"
+    ],
+    "Jan": [
+        "Bookings.swift"
+    ],
+    "Join the waitlist": [
+        "InvitationScreen.swift"
+    ],
+    "Jul": [
+        "Bookings.swift"
+    ],
+    "Jun": [
+        "Bookings.swift"
+    ],
+    "Keep": [
+        "TeamScreen.swift"
+    ],
+    "Keep current date": [
+        "BookingScreen.swift"
+    ],
+    "Keep editing": [
+        "BuilderScreen.swift"
+    ],
+    "Keep it": [
+        "BookingScreen.swift"
+    ],
+    "Keep it open": [
+        "SupportScreen.swift"
+    ],
+    "Keep what we agreed": [
+        "BookingQuestions.swift"
+    ],
+    "Know at once when a request is answered, a booking changes or a message arrives.": [
+        "PushViews.swift"
+    ],
+    "Known as": [
+        "AccountScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Known as is optional: it is shown first, with your name below it on your profile. Your phone number is for urgent questions about a booking. Only our team sees it.": [
+        "AccountScreen.swift"
+    ],
+    "Language": [
+        "AppSettingsScreen.swift"
+    ],
+    "Language of the content": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Languages": [
+        "AccountScreen.swift",
+        "BookingQuestions.swift",
+        "EditAboutScreen.swift"
+    ],
+    "Languages you create in": [
+        "JoinScreen.swift"
+    ],
+    "Last day to ask for it": [
+        "BuilderScreen.swift"
+    ],
+    "Last here {1}": [
+        "TeamScreen.swift"
+    ],
+    "Last step": [
+        "SetupScreen.swift"
+    ],
+    "Last used {1}": [
+        "PrivacyScreen.swift"
+    ],
+    "Latest": [
+        "DiscoverScreen.swift"
+    ],
+    "Leave the team": [
+        "AccountScreen.swift",
+        "LeaveScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Leave {app}": [
+        "AccountScreen.swift",
+        "LeaveScreen.swift"
+    ],
+    "Legal": [
+        "PrivacyScreen.swift"
+    ],
+    "Let’s begin": [
+        "SuspendedScreen.swift"
+    ],
+    "Light": [
+        "Appearance.swift"
+    ],
+    "Lime": [
+        "Tokens.swift"
+    ],
+    "Link {1}": [
+        "Delivery.swift"
+    ],
+    "Links": [
+        "AboutTab.swift",
+        "Delivery.swift",
+        "EditAboutScreen.swift"
+    ],
+    "List": [
+        "DiscoverScreen.swift"
+    ],
+    "Live": [
+        "InvitationsScreen.swift"
+    ],
+    "Live invitations": [
+        "InvitationsScreen.swift"
+    ],
+    "Loading": [
+        "Loading.swift"
+    ],
+    "Loading older messages": [
+        "ThreadScreen.swift"
+    ],
+    "Location": [
+        "ClubScreen.swift",
+        "HeldAttachment.swift",
+        "InvitationScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Location access denied, so “Near you” uses your saved city.": [
+        "DiscoverScreen.swift"
+    ],
+    "Location unavailable, so “Near you” shows the latest first.": [
+        "DiscoverScreen.swift"
+    ],
+    "Locations": [
+        "EditInvitationScreen.swift",
+        "LocationsScreen.swift"
+    ],
+    "Log in": [
+        "JoinScreen.swift",
+        "LoginScreen.swift"
+    ],
+    "Log in again whenever you like: your membership and card come back at once.": [
+        "LeaveScreen.swift"
+    ],
+    "Log in again whenever you like: your membership and invitations come back at once.": [
+        "LeaveScreen.swift"
+    ],
+    "Log in with password": [
+        "LoginScreen.swift"
+    ],
+    "Log out": [
+        "MeScreen.swift",
+        "PrivacyScreen.swift",
+        "SessionGate.swift",
+        "SetupScreen.swift",
+        "SuspendedScreen.swift"
+    ],
+    "Log out and activate": [
+        "MainApp.swift"
+    ],
+    "Log out everywhere else": [
+        "PrivacyScreen.swift"
+    ],
+    "Log out {1}": [
+        "PrivacyScreen.swift"
+    ],
+    "Logged out": [
+        "PrivacyScreen.swift"
+    ],
+    "Logging in as {1}.": [
+        "LoginScreen.swift"
+    ],
+    "Logging in…": [
+        "LoginScreen.swift"
+    ],
+    "Login code": [
+        "CodeField.swift"
+    ],
+    "Look in The Club": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Main": [
+        "PhotosCard.swift"
+    ],
+    "Make main photo": [
+        "PhotosCard.swift"
+    ],
+    "Make owner": [
+        "TeamScreen.swift"
+    ],
+    "Make this the cover": [
+        "HouseForms.swift"
+    ],
+    "Make {1} the owner?": [
+        "TeamScreen.swift"
+    ],
+    "Manage locations": [
+        "MeScreen.swift"
+    ],
+    "Manage on the website": [
+        "PlanScreen.swift"
+    ],
+    "Manage team": [
+        "MeScreen.swift"
+    ],
+    "Manager": [
+        "TeamScreen.swift"
+    ],
+    "Managers look after everything, staff after invitations, bookings and conversations.": [
+        "TeamScreen.swift"
+    ],
+    "Managers look after everything, staff after invitations, bookings and conversations. Their locations decide which visits they hear about.": [
+        "TeamScreen.swift"
+    ],
+    "Map of your locations": [
+        "LocationsScreen.swift"
+    ],
+    "Mar": [
+        "Bookings.swift"
+    ],
+    "Mark as sent": [
+        "GiftCard.swift"
+    ],
+    "Marked as an ad, says {1}.": [
+        "Delivery.swift"
+    ],
+    "Marked as no-show": [
+        "Bookings.swift"
+    ],
+    "Marked as sent": [
+        "GiftCard.swift"
+    ],
+    "Matte": [
+        "CardSettingsScreen.swift"
+    ],
+    "May": [
+        "Bookings.swift"
+    ],
+    "Me": [
+        "BrandRootView.swift",
+        "RootView.swift"
+    ],
+    "Member": [
+        "ClubScreen.swift",
+        "ProfileScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "Member Support": [
+        "Support.swift"
+    ],
+    "Member since": [
+        "CardSettingsScreen.swift",
+        "CardSheet.swift",
+        "MyCardScreen.swift"
+    ],
+    "Member support": [
+        "Support.swift"
+    ],
+    "Members": [
+        "ClubScreen.swift"
+    ],
+    "Members are 18 or older. Only our team sees it.": [
+        "JoinScreen.swift"
+    ],
+    "Members are 18 or older. Only our team sees the date.": [
+        "SetupScreen.swift"
+    ],
+    "Members who don’t fit can send you a request": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Membership deactivated": [
+        "SuspendedScreen.swift"
+    ],
+    "Message": [
+        "ThreadScreen.swift"
+    ],
+    "Message sent": [
+        "SuspendedScreen.swift"
+    ],
+    "Monday": [
+        "About.swift"
+    ],
+    "More": [
+        "HouseInvitationScreen.swift",
+        "TrustViews.swift"
+    ],
+    "More about me": [
+        "AboutTab.swift",
+        "EditAboutScreen.swift"
+    ],
+    "More about us": [
+        "AboutTab.swift",
+        "EditAboutScreen.swift"
+    ],
+    "More looks for your card": [
+        "Perks.swift"
+    ],
+    "More time given": [
+        "BookingQuestions.swift",
+        "Bookings.swift"
+    ],
+    "Move and remove": [
+        "LocationsScreen.swift"
+    ],
+    "Move earlier": [
+        "PhotosCard.swift"
+    ],
+    "Move later": [
+        "PhotosCard.swift"
+    ],
+    "Moved to today": [
+        "Bookings.swift"
+    ],
+    "My Card": [
+        "HomeScreen.swift"
+    ],
+    "Name": [
+        "AccountScreen.swift",
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift",
+        "GiftCard.swift",
+        "SetupScreen.swift"
+    ],
+    "Name (optional)": [
+        "EditAboutScreen.swift"
+    ],
+    "Name Surname": [
+        "AccountScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Name or handle": [
+        "ClubScreen.swift"
+    ],
+    "Near you": [
+        "DiscoverScreen.swift"
+    ],
+    "Needs a location. Add one under Locations.": [
+        "BuilderScreen.swift"
+    ],
+    "New": [
+        "DeskScreen.swift",
+        "HomeScreen.swift",
+        "Invitations.swift",
+        "NotificationsScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "New address": [
+        "BookingQuestions.swift"
+    ],
+    "New date proposed": [
+        "BookingScreen.swift",
+        "Bookings.swift"
+    ],
+    "New email address": [
+        "AccountScreen.swift"
+    ],
+    "New invitation": [
+        "BuilderScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "New invitations appear as brands publish them.": [
+        "DiscoverScreen.swift"
+    ],
+    "New password": [
+        "AuthScreens.swift",
+        "PrivacyScreen.swift"
+    ],
+    "New request": [
+        "SupportScreen.swift"
+    ],
+    "New terms accepted": [
+        "BookingQuestions.swift",
+        "Bookings.swift"
+    ],
+    "New terms proposed": [
+        "Bookings.swift"
+    ],
+    "Newest": [
+        "House.swift"
+    ],
+    "Next arrival": [
+        "DeskScreen.swift"
+    ],
+    "Next arrivals": [
+        "DeskScreen.swift"
+    ],
+    "Next booking": [
+        "HomeScreen.swift"
+    ],
+    "Next step": [
+        "BookingsScreen.swift"
+    ],
+    "Next: look at it": [
+        "BuilderScreen.swift"
+    ],
+    "Next: what they receive": [
+        "BuilderScreen.swift"
+    ],
+    "Next: who, when and where": [
+        "BuilderScreen.swift"
+    ],
+    "Niche": [
+        "ClubScreen.swift"
+    ],
+    "Niches": [
+        "AccountScreen.swift",
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift",
+        "JoinScreen.swift"
+    ],
+    "Nickname": [
+        "AccountScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "No brand saved yet": [
+        "DiscoverScreen.swift"
+    ],
+    "No city by that name.": [
+        "CityField.swift"
+    ],
+    "No conversations here": [
+        "InboxScreen.swift"
+    ],
+    "No conversations yet": [
+        "InboxScreen.swift"
+    ],
+    "No dates ahead": [
+        "HouseInvitationScreen.swift"
+    ],
+    "No dates are open right now.": [
+        "InvitationScreen.swift"
+    ],
+    "No deadline": [
+        "Invitations.swift"
+    ],
+    "No ended invitations": [
+        "InvitationsScreen.swift"
+    ],
+    "No fixed date. If nothing has come after 30 days, we ask you what to do.": [
+        "EditorParts.swift"
+    ],
+    "No guests": [
+        "EditInvitationScreen.swift"
+    ],
+    "No incoming requests": [
+        "BookingsScreen.swift"
+    ],
+    "No invitations yet": [
+        "InvitationsScreen.swift"
+    ],
+    "No live invitations": [
+        "ClubScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "No locations": [
+        "ProfileTop.swift"
+    ],
+    "No matching address. Try the street and city.": [
+        "EditorParts.swift",
+        "SetupScreen.swift"
+    ],
+    "No members match": [
+        "ClubScreen.swift"
+    ],
+    "No messages yet": [
+        "InboxScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "No new requests this week": [
+        "DeskScreen.swift"
+    ],
+    "No open dates": [
+        "InvitationsScreen.swift"
+    ],
+    "No open invitations right now": [
+        "ProfileTop.swift"
+    ],
+    "No requests": [
+        "BookingsScreen.swift",
+        "DeskScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "No requests answered yet": [
+        "House.swift"
+    ],
+    "No sent requests": [
+        "BookingsScreen.swift"
+    ],
+    "No such city in our list. Try the nearest larger one.": [
+        "LocationsScreen.swift"
+    ],
+    "No, I wasn’t": [
+        "BookingQuestions.swift"
+    ],
+    "No, they didn’t": [
+        "BookingQuestions.swift"
+    ],
+    "No-show": [
+        "Bookings.swift"
+    ],
+    "Nobody has to agree": [
+        "EditInvitationScreen.swift"
+    ],
+    "Nobody has to travel": [
+        "PhotoPage.swift"
+    ],
+    "Nobody here": [
+        "ProfileScreen.swift"
+    ],
+    "Nobody is booked for today": [
+        "DeskScreen.swift"
+    ],
+    "Nobody is booked for today.": [
+        "DeskScreen.swift"
+    ],
+    "Nobody is booked yet.": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Nobody new fits right now.": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Nobody saved yet": [
+        "ClubScreen.swift"
+    ],
+    "Nobody scanned the card on the day.": [
+        "BookingQuestions.swift"
+    ],
+    "Nobody started it on the day.": [
+        "BookingQuestions.swift"
+    ],
+    "None": [
+        "BuilderScreen.swift",
+        "House.swift"
+    ],
+    "None booked": [
+        "InvitationsScreen.swift"
+    ],
+    "None like this": [
+        "BookingsScreen.swift"
+    ],
+    "None of them has an open invitation right now.": [
+        "DiscoverScreen.swift"
+    ],
+    "Not delivered": [
+        "Bookings.swift"
+    ],
+    "Not filled in": [
+        "EditInvitationScreen.swift"
+    ],
+    "Not in your plan": [
+        "ClubScreen.swift"
+    ],
+    "Not included": [
+        "PlanScreen.swift"
+    ],
+    "Not now": [
+        "JoinScreen.swift",
+        "PushViews.swift"
+    ],
+    "Not reachable": [
+        "ServerCheckScreen.swift"
+    ],
+    "Not set for this build": [
+        "ServerCheckScreen.swift"
+    ],
+    "Not yet": [
+        "BookingScreen.swift",
+        "ProfileScreen.swift"
+    ],
+    "Note": [
+        "Delivery.swift"
+    ],
+    "Nothing": [
+        "BookingQuestions.swift",
+        "PhotoPage.swift"
+    ],
+    "Nothing booked yet": [
+        "BookingsScreen.swift",
+        "HomeScreen.swift"
+    ],
+    "Nothing going on right now": [
+        "BookingsScreen.swift"
+    ],
+    "Nothing here yet": [
+        "BookingsScreen.swift",
+        "DiscoverScreen.swift"
+    ],
+    "Nothing is waiting for you.": [
+        "DeskScreen.swift"
+    ],
+    "Nothing to pay until {1}.": [
+        "Plan.swift"
+    ],
+    "Nothing to show yet.": [
+        "ProfileScreen.swift"
+    ],
+    "Nothing upcoming": [
+        "BookingsScreen.swift"
+    ],
+    "Nothing yet": [
+        "NotificationsScreen.swift"
+    ],
+    "Notifications": [
+        "AppSettingsScreen.swift",
+        "HomeActions.swift",
+        "NotificationsScreen.swift"
+    ],
+    "Notifications for this app are off in the iPhone’s Settings.": [
+        "PushViews.swift"
+    ],
+    "Notifications, {1} new": [
+        "HomeActions.swift"
+    ],
+    "Nov": [
+        "Bookings.swift"
+    ],
+    "Now": [
+        "BookingsScreen.swift"
+    ],
+    "Nudity or violence": [
+        "Trust.swift"
+    ],
+    "Number": [
+        "PhoneField.swift"
+    ],
+    "OK": [
+        "TrustViews.swift"
+    ],
+    "Oct": [
+        "Bookings.swift"
+    ],
+    "Off": [
+        "Checkbox.swift"
+    ],
+    "On": [
+        "Checkbox.swift"
+    ],
+    "On another date, once they have been": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "On its way since {1}": [
+        "GiftCard.swift"
+    ],
+    "On your way to {1}": [
+        "ProfileTop.swift"
+    ],
+    "Once a booking is confirmed, you can start a conversation from its page.": [
+        "InboxScreen.swift"
+    ],
+    "Once it’s theirs, they tell you where to send it.": [
+        "EditorParts.swift"
+    ],
+    "One chime for new messages, another for everything else.": [
+        "AppSettingsScreen.swift"
+    ],
+    "One sentence under your name.": [
+        "AccountScreen.swift"
+    ],
+    "Only those who have the gift see this.": [
+        "EditorParts.swift"
+    ],
+    "Only {1} and our team can read it.": [
+        "BookingQuestions.swift"
+    ],
+    "Only {1} sees your address, and it is deleted 30 days after your gift has arrived.": [
+        "GiftCard.swift"
+    ],
+    "Open": [
+        "Facts.swift",
+        "HouseInvitationScreen.swift"
+    ],
+    "Open My Card": [
+        "CardSettingsScreen.swift"
+    ],
+    "Open Settings": [
+        "ScanScreen.swift"
+    ],
+    "Open booking": [
+        "PastCollaborationScreen.swift",
+        "ScanScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Open card": [
+        "BookingScreen.swift",
+        "BookingsScreen.swift"
+    ],
+    "Open conversation": [
+        "BookingScreen.swift"
+    ],
+    "Open for requests": [
+        "BuilderScreen.swift",
+        "HouseInvitationScreen.swift"
+    ],
+    "Open invitations": [
+        "ProfileScreen.swift"
+    ],
+    "Open profile": [
+        "ScanScreen.swift"
+    ],
+    "Open the booking": [
+        "TrustViews.swift"
+    ],
+    "Open the iPhone’s Settings": [
+        "PushViews.swift"
+    ],
+    "Open the map": [
+        "DiscoverScreen.swift"
+    ],
+    "Open to": [
+        "InvitationScreen.swift"
+    ],
+    "Opening hours": [
+        "AboutTab.swift",
+        "EditAboutScreen.swift",
+        "LocationsScreen.swift"
+    ],
+    "Opening your account": [
+        "JoinScreen.swift"
+    ],
+    "Opens to you on {1}.": [
+        "InvitationScreen.swift"
+    ],
+    "Optional. Shown first, with your name below it on your profile.": [
+        "SetupScreen.swift"
+    ],
+    "Optional. They stand on your profile as links.": [
+        "AccountScreen.swift"
+    ],
+    "Or as a walk-in to": [
+        "ScanScreen.swift"
+    ],
+    "Or enter the card number": [
+        "ScanScreen.swift"
+    ],
+    "Orange": [
+        "Tokens.swift"
+    ],
+    "Order": [
+        "ClubScreen.swift"
+    ],
+    "Others may ask too": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Our [Privacy policy]({1}) explains what we do with your details.": [
+        "JoinScreen.swift"
+    ],
+    "Our team closed": [
+        "Support.swift"
+    ],
+    "Our team is looking into this": [
+        "BookingQuestions.swift"
+    ],
+    "Owner": [
+        "TeamScreen.swift"
+    ],
+    "Paid until {1}. From then on it’s {2}, paid monthly.": [
+        "Plan.swift"
+    ],
+    "Party of {1}": [
+        "ScanScreen.swift"
+    ],
+    "Password": [
+        "LeaveScreen.swift",
+        "LoginScreen.swift",
+        "PrivacyScreen.swift",
+        "SetupScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Password saved. Your other devices are logged out.": [
+        "PrivacyScreen.swift"
+    ],
+    "Past": [
+        "BookingsScreen.swift"
+    ],
+    "Past collaborations": [
+        "ProfileScreen.swift"
+    ],
+    "Pause membership": [
+        "LeaveScreen.swift"
+    ],
+    "Paused": [
+        "BrandsSheet.swift",
+        "HouseInvitationScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "Payment failed": [
+        "PlanScreen.swift"
+    ],
+    "Payments": [
+        "PlanScreen.swift"
+    ],
+    "Phone number": [
+        "AccountScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Photo": [
+        "HeldAttachment.swift",
+        "SupportScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Photo 1, the cover": [
+        "HouseForms.swift"
+    ],
+    "Photo framing": [
+        "PhotoCropper.swift"
+    ],
+    "Photo {1}": [
+        "HouseForms.swift",
+        "PhotosCard.swift",
+        "ProfilePhotos.swift"
+    ],
+    "Photo {1} of {2}": [
+        "PhotoGallery.swift"
+    ],
+    "Photos": [
+        "AccountScreen.swift",
+        "BuilderScreen.swift"
+    ],
+    "Picking it up": [
+        "GiftCard.swift"
+    ],
+    "Picture {1}": [
+        "Delivery.swift"
+    ],
+    "Pictures": [
+        "Delivery.swift"
+    ],
+    "Pink": [
+        "Tokens.swift"
+    ],
+    "Places: {1}": [
+        "HouseForms.swift"
+    ],
+    "Platform": [
+        "ClubScreen.swift"
+    ],
+    "Platinum": [
+        "Tokens.swift"
+    ],
+    "Please log in.": [
+        "APIClient.swift"
+    ],
+    "Postal code": [
+        "GiftCard.swift"
+    ],
+    "Preparing your file": [
+        "PrivacyScreen.swift"
+    ],
+    "Pretends to be someone else": [
+        "Trust.swift"
+    ],
+    "Previous delivery": [
+        "Delivery.swift"
+    ],
+    "Privacy & security": [
+        "MeScreen.swift",
+        "PrivacyScreen.swift"
+    ],
+    "Privacy policy": [
+        "JoinScreen.swift",
+        "Trust.swift"
+    ],
+    "Product": [
+        "Invitations.swift"
+    ],
+    "Profile photo": [
+        "ProfileScreen.swift"
+    ],
+    "Profile picture": [
+        "PhotoCropper.swift"
+    ],
+    "Propose another date": [
+        "BookingScreen.swift"
+    ],
+    "Proposed date passed": [
+        "Bookings.swift"
+    ],
+    "Publish an invitation so creators can request a spot.": [
+        "InvitationsScreen.swift"
+    ],
+    "Publish an invitation with an open date first.": [
+        "ClubScreen.swift"
+    ],
+    "Publish and invite {1}": [
+        "BuilderScreen.swift"
+    ],
+    "Publish invitation": [
+        "BuilderScreen.swift"
+    ],
+    "Publish it again with new dates": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Purple": [
+        "Tokens.swift"
+    ],
+    "Push": [
+        "PushViews.swift"
+    ],
+    "Push goes to every device you turned it on for.": [
+        "PushViews.swift"
+    ],
+    "Push on this iPhone": [
+        "PushViews.swift"
+    ],
+    "Put the card away": [
+        "MyCardScreen.swift"
+    ],
+    "Rate it until {1}": [
+        "BookingsScreen.swift"
+    ],
+    "Rate your collaboration": [
+        "BookingQuestions.swift",
+        "BookingsScreen.swift"
+    ],
+    "Rated": [
+        "Bookings.swift"
+    ],
+    "Rating": [
+        "DeskScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "Rating corrected": [
+        "Bookings.swift"
+    ],
+    "Rating {1}": [
+        "PhotoPage.swift"
+    ],
+    "Ratings revealed": [
+        "Bookings.swift"
+    ],
+    "Reach {1}": [
+        "CardSettingsScreen.swift"
+    ],
+    "Reach {1} to unlock {2} and the {3} shimmer.": [
+        "CardSettingsScreen.swift"
+    ],
+    "Reachable": [
+        "ServerCheckScreen.swift"
+    ],
+    "Receipt": [
+        "PlanScreen.swift"
+    ],
+    "Receive a code": [
+        "LoginScreen.swift"
+    ],
+    "Received a welcome email?": [
+        "JoinScreen.swift"
+    ],
+    "Red": [
+        "Tokens.swift"
+    ],
+    "Reframe": [
+        "PhotosCard.swift"
+    ],
+    "Reminder to answer": [
+        "Bookings.swift"
+    ],
+    "Reminder to deliver": [
+        "Bookings.swift"
+    ],
+    "Remote": [
+        "BookingScreen.swift",
+        "DiscoverScreen.swift",
+        "InvitationCard.swift",
+        "InvitationScreen.swift",
+        "LocationsScreen.swift",
+        "PhotoPage.swift"
+    ],
+    "Remote: creators in and around these cities see it first.": [
+        "EditorParts.swift"
+    ],
+    "Remove": [
+        "EditAboutScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Remove attachment": [
+        "HeldAttachment.swift"
+    ],
+    "Remove from the team": [
+        "TeamScreen.swift"
+    ],
+    "Remove link {1}": [
+        "Delivery.swift"
+    ],
+    "Remove photo": [
+        "PhotosCard.swift"
+    ],
+    "Remove picture {1}": [
+        "Delivery.swift"
+    ],
+    "Remove this city": [
+        "LocationsScreen.swift"
+    ],
+    "Remove this date": [
+        "BuilderScreen.swift"
+    ],
+    "Remove this location": [
+        "LocationsScreen.swift"
+    ],
+    "Remove this photo": [
+        "HouseForms.swift"
+    ],
+    "Remove this photo?": [
+        "PhotosCard.swift"
+    ],
+    "Remove {1}": [
+        "HouseForms.swift",
+        "LanguagePicker.swift"
+    ],
+    "Remove {1} from your saved brands": [
+        "ClubScreen.swift"
+    ],
+    "Remove {1} from your saved creators": [
+        "ClubScreen.swift"
+    ],
+    "Remove {1}?": [
+        "TeamScreen.swift"
+    ],
+    "Repeat invitation": [
+        "BuilderScreen.swift"
+    ],
+    "Repeat password": [
+        "AuthScreens.swift",
+        "PrivacyScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Replies": [
+        "DeskScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "Replies in their own time": [
+        "ProfileScreen.swift"
+    ],
+    "Report this conversation": [
+        "ThreadScreen.swift"
+    ],
+    "Report this invitation": [
+        "InvitationScreen.swift"
+    ],
+    "Report {1}": [
+        "ProfileScreen.swift"
+    ],
+    "Request a spot": [
+        "InvitationScreen.swift"
+    ],
+    "Request access": [
+        "JoinScreen.swift",
+        "LoginScreen.swift"
+    ],
+    "Request brand access": [
+        "JoinScreen.swift"
+    ],
+    "Request changes": [
+        "BookingScreen.swift"
+    ],
+    "Request membership": [
+        "JoinScreen.swift"
+    ],
+    "Request sent": [
+        "Bookings.swift"
+    ],
+    "Request this gift": [
+        "InvitationScreen.swift"
+    ],
+    "Request {1}": [
+        "InvitationScreen.swift"
+    ],
+    "Requested": [
+        "Bookings.swift"
+    ],
+    "Requests": [
+        "BookingsScreen.swift",
+        "DeskScreen.swift",
+        "HomeScreen.swift",
+        "HouseInvitationScreen.swift",
+        "InboxScreen.swift"
+    ],
+    "Requests, bookings and reminders show up here.": [
+        "NotificationsScreen.swift"
+    ],
+    "Reset password": [
+        "AuthScreens.swift"
+    ],
+    "Resubmit delivery": [
+        "BookingScreen.swift",
+        "BookingsScreen.swift",
+        "Delivery.swift"
+    ],
+    "Review": [
+        "Invitations.swift"
+    ],
+    "Rose gold": [
+        "Tokens.swift"
+    ],
+    "Sapphire": [
+        "Tokens.swift"
+    ],
+    "Saturday": [
+        "About.swift"
+    ],
+    "Save": [
+        "BuilderScreen.swift",
+        "EditAboutScreen.swift",
+        "EditInvitationScreen.swift",
+        "LocationsScreen.swift",
+        "SaveRow.swift",
+        "TeamScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Save and log in": [
+        "AuthScreens.swift"
+    ],
+    "Save password": [
+        "PrivacyScreen.swift"
+    ],
+    "Save {1}": [
+        "ClubScreen.swift"
+    ],
+    "Saved": [
+        "DiscoverScreen.swift",
+        "EditInvitationScreen.swift",
+        "House.swift",
+        "SaveRow.swift"
+    ],
+    "Saved brands": [
+        "DiscoverScreen.swift"
+    ],
+    "Saving": [
+        "SaveRow.swift"
+    ],
+    "Say hello, and why you would be a good fit.": [
+        "InvitationScreen.swift"
+    ],
+    "Say what they receive.": [
+        "InvitationDraft.swift"
+    ],
+    "Scam or spam": [
+        "Trust.swift"
+    ],
+    "Scan": [
+        "DeskScreen.swift"
+    ],
+    "Scan a card": [
+        "BookingsScreen.swift",
+        "DeskScreen.swift",
+        "InvitationsScreen.swift",
+        "ScanScreen.swift"
+    ],
+    "Scan another": [
+        "ScanScreen.swift"
+    ],
+    "Scanned by": [
+        "BookingScreen.swift"
+    ],
+    "Screenshots too, for example of a Story. Up to {1}.": [
+        "Delivery.swift"
+    ],
+    "Search": [
+        "LanguagePicker.swift"
+    ],
+    "Search an address": [
+        "EditorParts.swift",
+        "SetupScreen.swift"
+    ],
+    "Search for your city": [
+        "CityField.swift"
+    ],
+    "See all": [
+        "DeskScreen.swift",
+        "HomeScreen.swift",
+        "HouseInvitationScreen.swift"
+    ],
+    "Seen by": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Selective with requests": [
+        "House.swift"
+    ],
+    "Send": [
+        "Delivery.swift",
+        "SupportScreen.swift",
+        "SuspendedScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Send a new code": [
+        "AuthScreens.swift",
+        "JoinScreen.swift",
+        "LoginScreen.swift"
+    ],
+    "Send a new code in 0:{1}": [
+        "AuthScreens.swift",
+        "LoginScreen.swift"
+    ],
+    "Send address": [
+        "GiftCard.swift"
+    ],
+    "Send again": [
+        "TeamScreen.swift"
+    ],
+    "Send back": [
+        "BookingScreen.swift"
+    ],
+    "Send code": [
+        "AccountScreen.swift",
+        "AuthScreens.swift",
+        "PrivacyScreen.swift"
+    ],
+    "Send invitation": [
+        "ClubScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Send it to": [
+        "GiftCard.swift"
+    ],
+    "Send rating": [
+        "BookingQuestions.swift"
+    ],
+    "Send report": [
+        "TrustViews.swift"
+    ],
+    "Send request": [
+        "JoinScreen.swift"
+    ],
+    "Send to our team": [
+        "BookingQuestions.swift"
+    ],
+    "Send your link to a business you’d like to see here. Once it has paid for a plan for the first time, you both get {1}.": [
+        "PlanScreen.swift"
+    ],
+    "Sending…": [
+        "SupportScreen.swift"
+    ],
+    "Sent": [
+        "Bookings.swift",
+        "BookingsScreen.swift"
+    ],
+    "Sent back for changes": [
+        "BookingScreen.swift"
+    ],
+    "Sent. We’ll look into it.": [
+        "BookingScreen.swift"
+    ],
+    "Sep": [
+        "Bookings.swift"
+    ],
+    "Server": [
+        "ServerCheckScreen.swift"
+    ],
+    "Server check": [
+        "MeScreen.swift",
+        "ServerCheckScreen.swift"
+    ],
+    "Server time": [
+        "ServerCheckScreen.swift"
+    ],
+    "Set a password": [
+        "PrivacyScreen.swift"
+    ],
+    "Settle these first": [
+        "LeaveScreen.swift"
+    ],
+    "Share link": [
+        "PlanScreen.swift"
+    ],
+    "Share profile": [
+        "TrustViews.swift"
+    ],
+    "Shared location · Open in maps": [
+        "ThreadScreen.swift"
+    ],
+    "Sheen": [
+        "CardSettingsScreen.swift"
+    ],
+    "Shimmer": [
+        "CardSettingsScreen.swift"
+    ],
+    "Show": [
+        "ClubScreen.swift",
+        "DiscoverScreen.swift"
+    ],
+    "Show every niche": [
+        "FoldChips.swift"
+    ],
+    "Show fewer niches": [
+        "FoldChips.swift"
+    ],
+    "Show invitations as": [
+        "DiscoverScreen.swift"
+    ],
+    "Show more": [
+        "BookingsScreen.swift"
+    ],
+    "Show password": [
+        "LoginScreen.swift"
+    ],
+    "Showing invitations near you": [
+        "DiscoverScreen.swift"
+    ],
+    "Showing invitations near {1}": [
+        "DiscoverScreen.swift"
+    ],
+    "Showing the earliest invitations": [
+        "DiscoverScreen.swift"
+    ],
+    "Showing the latest invitations": [
+        "DiscoverScreen.swift"
+    ],
+    "Shown first in the Club and in a brand’s requests": [
+        "Perks.swift"
+    ],
+    "Shown now": [
+        "BrandsSheet.swift"
+    ],
+    "Since it went live": [
+        "EditInvitationScreen.swift"
+    ],
+    "Social media profiles": [
+        "AccountScreen.swift",
+        "JoinScreen.swift"
+    ],
+    "Somebody waits for your answer": [
+        "EditInvitationScreen.swift"
+    ],
+    "Someone is booked or waiting, so the day and time stay. Propose another date from the booking instead.": [
+        "BuilderScreen.swift"
+    ],
+    "Something broke": [
+        "SessionGate.swift"
+    ],
+    "Something else": [
+        "Trust.swift"
+    ],
+    "Something illegal": [
+        "Trust.swift"
+    ],
+    "Something is missing": [
+        "BookingScreen.swift"
+    ],
+    "Something isn’t working on our side. This page tries again by itself.": [
+        "SessionGate.swift"
+    ],
+    "Something went wrong. Please try again.": [
+        "APIClient.swift",
+        "Plan.swift",
+        "Session.swift"
+    ],
+    "Sort by": [
+        "DiscoverScreen.swift"
+    ],
+    "Sound": [
+        "AppSettingsScreen.swift"
+    ],
+    "Staff": [
+        "TeamScreen.swift"
+    ],
+    "Start": [
+        "BookingScreen.swift"
+    ],
+    "Started. Enjoy it!": [
+        "BookingScreen.swift"
+    ],
+    "Starts with the version from the App Store.": [
+        "PushViews.swift"
+    ],
+    "Status": [
+        "House.swift",
+        "ServerCheckScreen.swift"
+    ],
+    "Step {1} of {2}": [
+        "EditorParts.swift",
+        "SetupScreen.swift"
+    ],
+    "Still getting acquainted": [
+        "ProfileScreen.swift"
+    ],
+    "Street and number": [
+        "GiftCard.swift"
+    ],
+    "Street and number, then pick it from the list.": [
+        "LocationsScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Submit request": [
+        "JoinScreen.swift"
+    ],
+    "Sunday": [
+        "About.swift"
+    ],
+    "Support": [
+        "Support.swift"
+    ],
+    "Take a photo": [
+        "ThreadScreen.swift"
+    ],
+    "Tap the heart on a brand’s profile to keep it here. Only you see this list.": [
+        "DiscoverScreen.swift"
+    ],
+    "Tap the heart on a creator to keep them here. Only your team sees this list.": [
+        "ClubScreen.swift"
+    ],
+    "Tap what you need.": [
+        "BuilderScreen.swift"
+    ],
+    "Teal": [
+        "Tokens.swift"
+    ],
+    "Team": [
+        "TeamScreen.swift"
+    ],
+    "Tell us about your business. We look at every brand before its first invitation goes out.": [
+        "JoinScreen.swift"
+    ],
+    "Tell us about yourself. We look at every request.": [
+        "JoinScreen.swift"
+    ],
+    "Tell us more": [
+        "TrustViews.swift"
+    ],
+    "Tell us what happened at {1}. Our team looks into it, and you both hear from us.": [
+        "BookingQuestions.swift"
+    ],
+    "Tell {1} what to change. The booking goes back to them to resubmit.": [
+        "BookingScreen.swift"
+    ],
+    "Tell {1} what you agreed on is missing, for example a link. The opinion itself stays theirs.": [
+        "BookingScreen.swift"
+    ],
+    "Terms changed": [
+        "Bookings.swift"
+    ],
+    "Terms of service": [
+        "Trust.swift"
+    ],
+    "Thank you": [
+        "TrustViews.swift"
+    ],
+    "Thank you for asking": [
+        "SuspendedScreen.swift"
+    ],
+    "Thank you for asking to join. We look at every request ourselves, and will write to {1} as soon as we have an answer.": [
+        "SessionGate.swift"
+    ],
+    "Thanks for rating": [
+        "BookingScreen.swift"
+    ],
+    "Thanks. {1} sees it once both of you have rated{2}.": [
+        "BookingQuestions.swift"
+    ],
+    "That booking could not be found.": [
+        "Bookings.swift"
+    ],
+    "That card number is not right. Check the digits.": [
+        "ScanScreen.swift"
+    ],
+    "That invitation could not be found.": [
+        "Invitations.swift"
+    ],
+    "That is not a Member card. Ask the creator to open My Card.": [
+        "ScanScreen.swift"
+    ],
+    "That photo could not be used. Try another one.": [
+        "PhotoCropper.swift"
+    ],
+    "The 8 digits on the creator’s card.": [
+        "ScanScreen.swift"
+    ],
+    "The Club": [
+        "ClubScreen.swift",
+        "DeskScreen.swift"
+    ],
+    "The agreed terms stay": [
+        "BookingQuestions.swift"
+    ],
+    "The app opens by itself once you’re connected.": [
+        "SessionGate.swift"
+    ],
+    "The brand is choosing guests personally for this one. You’re welcome to send a request.": [
+        "InvitationScreen.swift"
+    ],
+    "The camera is not available. Enter the card number instead.": [
+        "ScanScreen.swift"
+    ],
+    "The code or link": [
+        "EditorParts.swift"
+    ],
+    "The code or link they see": [
+        "GiftCard.swift"
+    ],
+    "The conversation opens once you start it or accept the request.": [
+        "Messages.swift"
+    ],
+    "The conversation opens when the brand starts it or accepts your request.": [
+        "Messages.swift"
+    ],
+    "The creator objects": [
+        "Bookings.swift"
+    ],
+    "The creator says they were there. You both hear from us.": [
+        "BookingQuestions.swift"
+    ],
+    "The light follows your phone as you tilt it.": [
+        "CardSettingsScreen.swift"
+    ],
+    "The light follows your phone as you tilt it. {1} unlocks at {2}.": [
+        "CardSettingsScreen.swift"
+    ],
+    "The link has expired": [
+        "TeamScreen.swift"
+    ],
+    "The next payment is on {1}.": [
+        "Plan.swift"
+    ],
+    "The other side accepts or declines. Until then your booking stays as it is.": [
+        "BookingScreen.swift"
+    ],
+    "The passwords do not match.": [
+        "AuthScreens.swift",
+        "PrivacyScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "The profile of {1} is looked after by its managers.": [
+        "AccountScreen.swift"
+    ],
+    "The server answered with an error.": [
+        "ServerCheckScreen.swift"
+    ],
+    "The server could not be reached. Check your connection and try again.": [
+        "APIClient.swift"
+    ],
+    "The start is confirmed": [
+        "Bookings.swift"
+    ],
+    "The time for the content is over. Give more time, or close the booking as not delivered.": [
+        "BookingQuestions.swift"
+    ],
+    "The value, where it can be used and until when.": [
+        "HouseForms.swift"
+    ],
+    "Their open invitations": [
+        "DiscoverScreen.swift"
+    ],
+    "They answer by {1}": [
+        "BookingScreen.swift"
+    ],
+    "They come whenever they like between these two. Filled in from your opening hours.": [
+        "HouseForms.swift"
+    ],
+    "They come, and share their honest opinion": [
+        "InvitationDraft.swift"
+    ],
+    "They come, nothing to post": [
+        "InvitationDraft.swift"
+    ],
+    "They create": [
+        "EditInvitationScreen.swift",
+        "PhotoPage.swift"
+    ],
+    "They get an email with a link and log in with their own email address.": [
+        "TeamScreen.swift"
+    ],
+    "They get the first date with a place, and may propose another.": [
+        "HouseInvitationScreen.swift"
+    ],
+    "They get your invitation as soon as it’s live.": [
+        "BuilderScreen.swift"
+    ],
+    "They hear about visits at these locations, and see everything else too.": [
+        "TeamScreen.swift"
+    ],
+    "They may come again": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "They no longer get into {1}. What they did stays in your bookings and conversations.": [
+        "TeamScreen.swift"
+    ],
+    "They only come along": [
+        "PhotoPage.swift"
+    ],
+    "They receive": [
+        "BookingScreen.swift",
+        "EditInvitationScreen.swift",
+        "PhotoPage.swift"
+    ],
+    "This build": [
+        "MeScreen.swift"
+    ],
+    "This build has no server.": [
+        "Join.swift",
+        "Session.swift"
+    ],
+    "This conversation is closed.": [
+        "Messages.swift"
+    ],
+    "This date is full. We tell you as soon as a place opens up.": [
+        "InvitationScreen.swift"
+    ],
+    "This device": [
+        "PrivacyScreen.swift"
+    ],
+    "This is advertising": [
+        "BookingScreen.swift"
+    ],
+    "This is no longer available.": [
+        "Support.swift"
+    ],
+    "This is what you told us the last time. Change whatever is different now.": [
+        "JoinScreen.swift"
+    ],
+    "This one is by personal invitation from the brand. There’s more waiting for you in Discover.": [
+        "InvitationScreen.swift"
+    ],
+    "This preview build has no server, so nothing can be sent.": [
+        "Messages.swift",
+        "Support.swift"
+    ],
+    "This preview build has no server, so nothing can change.": [
+        "Account.swift",
+        "Bookings.swift",
+        "Invitations.swift"
+    ],
+    "This preview build has no server.": [
+        "House.swift",
+        "Plan.swift",
+        "Session.swift",
+        "Team.swift"
+    ],
+    "This profile doesn’t exist any more.": [
+        "ProfileScreen.swift"
+    ],
+    "Those booked are asked": [
+        "EditInvitationScreen.swift"
+    ],
+    "Those booked keep what you agreed on until they accept. New requests get this at once.": [
+        "EditInvitationScreen.swift"
+    ],
+    "Thursday": [
+        "About.swift"
+    ],
+    "Time": [
+        "HouseForms.swift"
+    ],
+    "To add another location": [
+        "EditorParts.swift"
+    ],
+    "To approve": [
+        "DeskScreen.swift"
+    ],
+    "To bring your team along": [
+        "EditorParts.swift"
+    ],
+    "To browse every creator in The Club": [
+        "EditorParts.swift"
+    ],
+    "To invite more creators yourself": [
+        "EditorParts.swift"
+    ],
+    "To let creators book at once": [
+        "EditorParts.swift"
+    ],
+    "To see the creators who fit your invitation": [
+        "EditorParts.swift"
+    ],
+    "Today": [
+        "Bookings.swift"
+    ],
+    "Today with you": [
+        "ScanScreen.swift"
+    ],
+    "Tomorrow": [
+        "Bookings.swift"
+    ],
+    "Too many attempts. Wait a minute and try again.": [
+        "APIClient.swift"
+    ],
+    "Top invitation": [
+        "DeskScreen.swift"
+    ],
+    "Top invitations": [
+        "DeskScreen.swift"
+    ],
+    "Try a wider audience, another city or fewer filters.": [
+        "ClubScreen.swift"
+    ],
+    "Try again": [
+        "MyCardScreen.swift",
+        "SessionGate.swift"
+    ],
+    "Try another niche.": [
+        "DiscoverScreen.swift"
+    ],
+    "Trying again": [
+        "SessionGate.swift"
+    ],
+    "Tuesday": [
+        "About.swift"
+    ],
+    "Turn on": [
+        "PushViews.swift"
+    ],
+    "Turn on notifications": [
+        "PushViews.swift"
+    ],
+    "Type": [
+        "EditInvitationScreen.swift"
+    ],
+    "Unblock": [
+        "PrivacyScreen.swift"
+    ],
+    "Unblock {1}": [
+        "PrivacyScreen.swift"
+    ],
+    "Under review": [
+        "SessionGate.swift"
+    ],
+    "Unread": [
+        "InboxScreen.swift"
+    ],
+    "Unsend": [
+        "ThreadScreen.swift"
+    ],
+    "Until": [
+        "HouseForms.swift"
+    ],
+    "Until when": [
+        "EditInvitationScreen.swift"
+    ],
+    "Until when, and how many": [
+        "BuilderScreen.swift"
+    ],
+    "Until {1}": [
+        "InvitationScreen.swift"
+    ],
+    "Until {1}. Only the two of you see this page.": [
+        "BookingScreen.swift"
+    ],
+    "Until {1}. Then {2}.": [
+        "Plan.swift"
+    ],
+    "Until {1}. {2}": [
+        "Plan.swift"
+    ],
+    "Up to {1} languages you create in. Brands look for them.": [
+        "AccountScreen.swift"
+    ],
+    "Up to {1} that fit your brand. They stand on your profile.": [
+        "AccountScreen.swift"
+    ],
+    "Up to {1} things you create about. Invitations are matched on them.": [
+        "AccountScreen.swift"
+    ],
+    "Up to {1}, or none for every niche.": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift"
+    ],
+    "Up to {1}. Hold a small one and drag it to change the order. The first is your main photo, shown across the app.": [
+        "AccountScreen.swift"
+    ],
+    "Up to {1}. The first you pick is your main one. Invitations are matched on them.": [
+        "JoinScreen.swift"
+    ],
+    "Up to {1}. Your main photo comes first on your profile and is the one shown across the app.": [
+        "AccountScreen.swift"
+    ],
+    "Up to {max} languages you create in. Brands look for them.": [
+        "EditAboutScreen.swift"
+    ],
+    "Upcoming": [
+        "BookingsScreen.swift",
+        "DeskScreen.swift",
+        "HomeScreen.swift",
+        "InboxScreen.swift"
+    ],
+    "Update needed": [
+        "SetupScreen.swift"
+    ],
+    "Update the app to finish setting up, or carry on in your browser.": [
+        "SetupScreen.swift"
+    ],
+    "Uploading": [
+        "Delivery.swift",
+        "HouseForms.swift",
+        "PhotosCard.swift",
+        "SetupScreen.swift"
+    ],
+    "Use a different email": [
+        "AuthScreens.swift",
+        "LoginScreen.swift"
+    ],
+    "Use my location": [
+        "DiscoverScreen.swift"
+    ],
+    "Use this address": [
+        "LocationsScreen.swift"
+    ],
+    "Use this photo": [
+        "PhotoCropper.swift"
+    ],
+    "Used so far": [
+        "PlanScreen.swift"
+    ],
+    "Username": [
+        "SetupScreen.swift"
+    ],
+    "Usually replies the same day": [
+        "ProfileScreen.swift"
+    ],
+    "Usually replies within a few days": [
+        "ProfileScreen.swift"
+    ],
+    "Usually replies within the hour": [
+        "ProfileScreen.swift"
+    ],
+    "Version": [
+        "MeScreen.swift"
+    ],
+    "Version of {1}": [
+        "LegalScreen.swift"
+    ],
+    "View booking": [
+        "InvitationScreen.swift"
+    ],
+    "View delivery": [
+        "BookingsScreen.swift"
+    ],
+    "View my profile": [
+        "MeScreen.swift"
+    ],
+    "View or change your photo": [
+        "ProfilePhotos.swift"
+    ],
+    "View photo": [
+        "ProfileScreen.swift"
+    ],
+    "View {1}'s photo": [
+        "ProfilePhotos.swift"
+    ],
+    "Visit recorded": [
+        "BookingQuestions.swift"
+    ],
+    "Waiting for you": [
+        "NotificationsScreen.swift"
+    ],
+    "Waiting for {1}": [
+        "ScanScreen.swift"
+    ],
+    "Waitlisted": [
+        "Bookings.swift"
+    ],
+    "Walk-in": [
+        "ScanScreen.swift"
+    ],
+    "Waze": [
+        "PhotoPage.swift"
+    ],
+    "We answer by email, at {1}.": [
+        "SuspendedScreen.swift"
+    ],
+    "We answer here, and let you know at {1}.": [
+        "SupportScreen.swift"
+    ],
+    "We answer here.": [
+        "SupportScreen.swift"
+    ],
+    "We count your followers on each platform ourselves. Your audience decides which invitations you’re eligible for.": [
+        "AccountScreen.swift"
+    ],
+    "We sent a 6-digit code to {1}.": [
+        "PrivacyScreen.swift"
+    ],
+    "We sent a 6-digit code to {1}. Enter it to go on.": [
+        "JoinScreen.swift"
+    ],
+    "We sent a 6-digit code to {1}. It works for 10 minutes.": [
+        "LoginScreen.swift"
+    ],
+    "We sent a code to {1}.": [
+        "AccountScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "We sent a code to {1}. Enter it to cancel your card.": [
+        "LeaveScreen.swift"
+    ],
+    "We sent a code to {1}. Enter it to cancel your membership.": [
+        "LeaveScreen.swift"
+    ],
+    "Web address": [
+        "EditAboutScreen.swift"
+    ],
+    "Wednesday": [
+        "About.swift"
+    ],
+    "Welcome": [
+        "LoginScreen.swift"
+    ],
+    "Welcome back": [
+        "SuspendedScreen.swift"
+    ],
+    "Welcome, {1}": [
+        "SuspendedScreen.swift"
+    ],
+    "Welcomes many requests": [
+        "House.swift"
+    ],
+    "Welcomes most requests": [
+        "House.swift"
+    ],
+    "We’ll be right back": [
+        "SessionGate.swift"
+    ],
+    "We’ll email you at {1} once we’ve looked at it.": [
+        "TrustViews.swift"
+    ],
+    "We’re looking at your brand": [
+        "DeskScreen.swift"
+    ],
+    "We’re so happy to have you at {app}. Your brand is approved, and creators can’t wait to hear from you.": [
+        "SuspendedScreen.swift"
+    ],
+    "We’re so happy to have you at {app}. Your brand is approved. All that’s left is to finish your profile.": [
+        "SuspendedScreen.swift"
+    ],
+    "We’re so happy to have you at {app}. Your membership is approved and your card is waiting for you.": [
+        "SuspendedScreen.swift"
+    ],
+    "We’re so happy to have you at {app}. Your membership is approved and your card is waiting for you. All that’s left is to finish your profile.": [
+        "SuspendedScreen.swift"
+    ],
+    "We’re still looking at your brand. You can publish and invite once it’s approved.": [
+        "ClubScreen.swift"
+    ],
+    "What a status brings": [
+        "Perks.swift"
+    ],
+    "What do you offer?": [
+        "BuilderScreen.swift"
+    ],
+    "What happened?": [
+        "BookingQuestions.swift",
+        "SupportScreen.swift"
+    ],
+    "What is it about?": [
+        "SupportScreen.swift"
+    ],
+    "What is missing?": [
+        "BookingScreen.swift"
+    ],
+    "What it includes": [
+        "PlanScreen.swift"
+    ],
+    "What should change?": [
+        "BookingScreen.swift"
+    ],
+    "What they create": [
+        "BuilderScreen.swift"
+    ],
+    "What they enjoy with you, and for how many.": [
+        "HouseForms.swift"
+    ],
+    "What they receive": [
+        "BuilderScreen.swift"
+    ],
+    "What to know": [
+        "EditAboutScreen.swift"
+    ],
+    "What to see": [
+        "ProfileScreen.swift"
+    ],
+    "What to show": [
+        "BookingQuestions.swift",
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift",
+        "PhotoPage.swift"
+    ],
+    "What to show needs at least {1} characters.": [
+        "InvitationDraft.swift"
+    ],
+    "What we tell you about": [
+        "PushViews.swift"
+    ],
+    "What you agreed on": [
+        "Delivery.swift"
+    ],
+    "What you and the creator agree on.": [
+        "HouseForms.swift"
+    ],
+    "What you asked for": [
+        "BookingScreen.swift"
+    ],
+    "What you offer is on {1}’s phone now. Once they agree, they are checked in.": [
+        "ScanScreen.swift"
+    ],
+    "What you receive": [
+        "BookingScreen.swift",
+        "InvitationScreen.swift"
+    ],
+    "What you’re called, and where you create.": [
+        "SetupScreen.swift"
+    ],
+    "What’s wrong?": [
+        "TrustViews.swift"
+    ],
+    "When": [
+        "BookingScreen.swift",
+        "HouseInvitationScreen.swift",
+        "InvitationScreen.swift"
+    ],
+    "When and how to collect it": [
+        "EditorParts.swift"
+    ],
+    "When and where": [
+        "BuilderScreen.swift"
+    ],
+    "Where": [
+        "BuilderScreen.swift",
+        "InvitationScreen.swift",
+        "PhotoPage.swift"
+    ],
+    "Where creators visit you. You can add more later.": [
+        "SetupScreen.swift"
+    ],
+    "Where it can be picked up": [
+        "EditorParts.swift"
+    ],
+    "Where should {1} send it?": [
+        "GiftCard.swift"
+    ],
+    "Where they work": [
+        "TeamScreen.swift"
+    ],
+    "Where you live. Discover uses it when location is off.": [
+        "AccountScreen.swift"
+    ],
+    "Where you work": [
+        "TeamScreen.swift"
+    ],
+    "Where you’re logged in": [
+        "PrivacyScreen.swift"
+    ],
+    "Which conversations": [
+        "InboxScreen.swift"
+    ],
+    "Which languages do you create in?": [
+        "HomeScreen.swift"
+    ],
+    "Which products, and how they get them.": [
+        "HouseForms.swift"
+    ],
+    "Who we reach": [
+        "AccountScreen.swift"
+    ],
+    "Who we reach if something is urgent. Only our team sees this.": [
+        "SetupScreen.swift"
+    ],
+    "Whose requests": [
+        "BookingsScreen.swift"
+    ],
+    "Who’s coming": [
+        "HouseInvitationScreen.swift"
+    ],
+    "Why are you leaving? (optional)": [
+        "LeaveScreen.swift"
+    ],
+    "Withdraw": [
+        "BookingScreen.swift",
+        "TeamScreen.swift"
+    ],
+    "Withdraw request": [
+        "BookingScreen.swift"
+    ],
+    "Withdraw this request?": [
+        "BookingScreen.swift"
+    ],
+    "Withdrawn": [
+        "BookingScreen.swift"
+    ],
+    "Within {1} days": [
+        "Invitations.swift"
+    ],
+    "Without asking you first": [
+        "BuilderScreen.swift",
+        "EditInvitationScreen.swift",
+        "HouseForms.swift"
+    ],
+    "Write a message": [
+        "SupportScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "Write to {1} first": [
+        "BookingScreen.swift"
+    ],
+    "Write us a message. We answer by email, at {1}.": [
+        "SuspendedScreen.swift"
+    ],
+    "Write your About page": [
+        "AboutTab.swift"
+    ],
+    "Yellow": [
+        "Tokens.swift"
+    ],
+    "Yes, I was there": [
+        "BookingQuestions.swift"
+    ],
+    "Yes, cancel": [
+        "BookingScreen.swift"
+    ],
+    "Yes, it did": [
+        "BookingQuestions.swift"
+    ],
+    "Yes, they came": [
+        "BookingQuestions.swift"
+    ],
+    "Yes, withdraw": [
+        "BookingScreen.swift"
+    ],
+    "You": [
+        "AccountScreen.swift"
+    ],
+    "You approve the content first": [
+        "InvitationDraft.swift"
+    ],
+    "You are signed out and receive nothing from us while paused.": [
+        "LeaveScreen.swift"
+    ],
+    "You asked for changes": [
+        "BookingScreen.swift"
+    ],
+    "You can confirm it, or tell us if it didn’t happen.": [
+        "BookingQuestions.swift"
+    ],
+    "You can invite {1} to any of them, whatever the invitation asks for.": [
+        "ClubScreen.swift"
+    ],
+    "You can log in with it, or have a code sent to your email instead.": [
+        "SetupScreen.swift"
+    ],
+    "You can log in with your password or a code.": [
+        "PrivacyScreen.swift"
+    ],
+    "You can pause once these bookings are over or cancelled. Requests nobody has answered yet are withdrawn.": [
+        "LeaveScreen.swift"
+    ],
+    "You can still read it, but nobody can write in it again, and it cannot be reopened.": [
+        "SupportScreen.swift"
+    ],
+    "You cannot do that.": [
+        "APIClient.swift"
+    ],
+    "You can’t send messages here right now.": [
+        "Messages.swift"
+    ],
+    "You can’t use {app} for now. If you have a question, write to us.": [
+        "SuspendedScreen.swift"
+    ],
+    "You changed the terms. {1} hasn’t answered yet and keeps the old ones until then.": [
+        "BookingQuestions.swift"
+    ],
+    "You closed": [
+        "Support.swift"
+    ],
+    "You create": [
+        "BookingQuestions.swift",
+        "PhotoPage.swift"
+    ],
+    "You get something for this content, so by law it’s an ad. Write “Ad” or “Advertisement” at the very beginning, in the language of the post, and switch on the platform’s own label for paid partnerships.": [
+        "BookingScreen.swift"
+    ],
+    "You have an upcoming booking with {1}. Cancel it first.": [
+        "TrustViews.swift"
+    ],
+    "You have been here before. You can ask for another date.": [
+        "InvitationScreen.swift"
+    ],
+    "You have declined {1} for this invitation before.": [
+        "BookingScreen.swift"
+    ],
+    "You have no place that creators visit. Choose the cities you work in and how far around them, so creators nearby see your invitations first.": [
+        "LocationsScreen.swift"
+    ],
+    "You have the maximum of {1} locations. Remove one to add another.": [
+        "LocationsScreen.swift"
+    ],
+    "You haven’t blocked anyone.": [
+        "PrivacyScreen.swift"
+    ],
+    "You haven’t set your usual opening hours yet. They are under Your profile, About.": [
+        "LocationsScreen.swift"
+    ],
+    "You hear about visits at these locations, and see everything else too.": [
+        "TeamScreen.swift"
+    ],
+    "You log in with a code we email you. You can also set a password.": [
+        "PrivacyScreen.swift"
+    ],
+    "You might also like": [
+        "Perks.swift"
+    ],
+    "You need at least one location": [
+        "LocationsScreen.swift"
+    ],
+    "You no longer get into {1}. What you did stays in its bookings and conversations.": [
+        "LeaveScreen.swift"
+    ],
+    "You only come along": [
+        "PhotoPage.swift"
+    ],
+    "You pay nothing, for as long as you like.": [
+        "Plan.swift"
+    ],
+    "You plus 1": [
+        "InvitationScreen.swift"
+    ],
+    "You plus up to {1}": [
+        "InvitationScreen.swift"
+    ],
+    "You proposed {1}. Waiting for an answer.": [
+        "BookingScreen.swift"
+    ],
+    "You receive": [
+        "PhotoPage.swift"
+    ],
+    "You won’t see each other any more, and neither of you can send the other requests, invitations or messages. {1} isn’t told. You can undo it in Settings, under Privacy & security.": [
+        "TrustViews.swift"
+    ],
+    "You: {1}": [
+        "InboxScreen.swift"
+    ],
+    "Your address": [
+        "GiftCard.swift"
+    ],
+    "Your answer": [
+        "EditAboutScreen.swift"
+    ],
+    "Your birthday": [
+        "SetupScreen.swift"
+    ],
+    "Your booking keeps what you agreed on until you accept.": [
+        "BookingQuestions.swift"
+    ],
+    "Your bookings appear here as they move along.": [
+        "BookingsScreen.swift"
+    ],
+    "Your brand": [
+        "SetupScreen.swift"
+    ],
+    "Your brands": [
+        "BrandsSheet.swift",
+        "MeScreen.swift"
+    ],
+    "Your card is active again, and brands can find you in the Club.": [
+        "SuspendedScreen.swift"
+    ],
+    "Your card number is in it.": [
+        "JoinScreen.swift"
+    ],
+    "Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible.": [
+        "LeaveScreen.swift"
+    ],
+    "Your cities": [
+        "LocationsScreen.swift"
+    ],
+    "Your code or link": [
+        "GiftCard.swift"
+    ],
+    "Your content is overdue. {1} may give you more time or close the booking.": [
+        "BookingQuestions.swift"
+    ],
+    "Your data": [
+        "PrivacyScreen.swift"
+    ],
+    "Your first address replaces your cities.": [
+        "LocationsScreen.swift"
+    ],
+    "Your first city replaces your locations.": [
+        "LocationsScreen.swift"
+    ],
+    "Your invitation": [
+        "InvitationScreen.swift"
+    ],
+    "Your invitations move along. Creators who are booked are asked first, and keep the old address until they agree.": [
+        "LocationsScreen.swift"
+    ],
+    "Your last payment didn’t go through. We try again over the next days.": [
+        "Plan.swift"
+    ],
+    "Your link: {1}. You can’t change it later.": [
+        "SetupScreen.swift"
+    ],
+    "Your locations": [
+        "LocationsScreen.swift"
+    ],
+    "Your main photo": [
+        "PhotosCard.swift"
+    ],
+    "Your membership is active again, and creators can see your invitations.": [
+        "SuspendedScreen.swift"
+    ],
+    "Your name": [
+        "AccountScreen.swift",
+        "JoinScreen.swift",
+        "SetupScreen.swift"
+    ],
+    "Your number": [
+        "SetupScreen.swift"
+    ],
+    "Your photos": [
+        "SetupScreen.swift"
+    ],
+    "Your pictures": [
+        "SetupScreen.swift"
+    ],
+    "Your plan": [
+        "MeScreen.swift",
+        "PlanScreen.swift"
+    ],
+    "Your plan, your card and your receipts are looked after on our website. It opens with you logged in, and leads back here.": [
+        "PlanScreen.swift"
+    ],
+    "Your profile": [
+        "AccountScreen.swift",
+        "HomeActions.swift",
+        "MeScreen.swift"
+    ],
+    "Your profile, bookings, messages and ratings in one file.": [
+        "PrivacyScreen.swift"
+    ],
+    "Your profile, invitations, bookings and messages are closed for good. Open bookings are cancelled and the creators are told.": [
+        "LeaveScreen.swift"
+    ],
+    "Your rating": [
+        "BookingQuestions.swift"
+    ],
+    "Your ratings": [
+        "BookingQuestions.swift"
+    ],
+    "Your request": [
+        "InvitationScreen.swift"
+    ],
+    "Your requests": [
+        "SupportScreen.swift"
+    ],
+    "Your social media profiles": [
+        "SetupScreen.swift"
+    ],
+    "Your status": [
+        "CardSettingsScreen.swift"
+    ],
+    "Your team sees it, next to what you do.": [
+        "AccountScreen.swift"
+    ],
+    "Your team · {1}": [
+        "TeamScreen.swift"
+    ],
+    "Your upcoming bookings": [
+        "HomeScreen.swift"
+    ],
+    "Your usual opening hours": [
+        "LocationsScreen.swift"
+    ],
+    "Yours to give, no strings": [
+        "InvitationDraft.swift"
+    ],
+    "You’re back online": [
+        "Connection.swift"
+    ],
+    "You’re in": [
+        "SuspendedScreen.swift"
+    ],
+    "You’re logged in as {1}. To activate the card from your email, you have to log out first.": [
+        "MainApp.swift"
+    ],
+    "You’re offline": [
+        "Connection.swift",
+        "SessionGate.swift"
+    ],
+    "You’re warmly welcome to ask again from {1}.": [
+        "SuspendedScreen.swift"
+    ],
+    "You’re warmly welcome to ask again.": [
+        "SuspendedScreen.swift"
+    ],
+    "You’re without a plan right now. Everything you have stays; new invitations and bookings need a plan.": [
+        "Plan.swift"
+    ],
+    "Zoom {1} percent": [
+        "PhotoCropper.swift"
+    ],
+    "a free month": [
+        "PlanScreen.swift"
+    ],
+    "{1} (you)": [
+        "TeamScreen.swift"
+    ],
+    "{1} City Elites": [
+        "ClubScreen.swift"
+    ],
+    "{1} agrees to the terms on their own phone.": [
+        "ScanScreen.swift"
+    ],
+    "{1} asked for changes": [
+        "BookingScreen.swift"
+    ],
+    "{1} booked": [
+        "InvitationsScreen.swift"
+    ],
+    "{1} can then pause, cancel or hand on {2}, and you can’t any more. You stay in the team as a manager and may have to log in again.": [
+        "TeamScreen.swift"
+    ],
+    "{1} cancelled late the last time.": [
+        "BookingScreen.swift"
+    ],
+    "{1} changed the terms": [
+        "BookingQuestions.swift"
+    ],
+    "{1} collaborations": [
+        "ProfileScreen.swift"
+    ],
+    "{1} creators are booked": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} creators are booked on this date": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} creators will be asked": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} dates": [
+        "BuilderScreen.swift",
+        "Invitations.swift"
+    ],
+    "{1} dates from {2}": [
+        "House.swift",
+        "Invitations.swift"
+    ],
+    "{1} dates, {2}": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} days": [
+        "BookingQuestions.swift",
+        "EditorParts.swift"
+    ],
+    "{1} didn’t come the last time.": [
+        "BookingScreen.swift"
+    ],
+    "{1} didn’t rate.": [
+        "BookingQuestions.swift"
+    ],
+    "{1} each": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} for {2}": [
+        "BookingScreen.swift"
+    ],
+    "{1} free months": [
+        "PlanScreen.swift"
+    ],
+    "{1} handle": [
+        "SocialField.swift"
+    ],
+    "{1} has already been to you on this invitation, and asks for another date.": [
+        "BookingScreen.swift"
+    ],
+    "{1} has joined through you.": [
+        "PlanScreen.swift"
+    ],
+    "{1} has no booking with you today.": [
+        "ScanScreen.swift"
+    ],
+    "{1} has started": [
+        "BookingQuestions.swift"
+    ],
+    "{1} has your address and sends it soon.": [
+        "GiftCard.swift"
+    ],
+    "{1} hasn’t delivered": [
+        "BookingQuestions.swift"
+    ],
+    "{1} hasn’t delivered anything yet. Completing it now means you’re happy as it is.": [
+        "BookingScreen.swift"
+    ],
+    "{1} hasn’t told you where to send it yet. We’ve asked them.": [
+        "GiftCard.swift"
+    ],
+    "{1} have joined through you.": [
+        "PlanScreen.swift"
+    ],
+    "{1} invited you.": [
+        "InvitationScreen.swift"
+    ],
+    "{1} is checked in": [
+        "ScanScreen.swift"
+    ],
+    "{1} is closed on {2}.": [
+        "HouseHours.swift"
+    ],
+    "{1} is closed that day.": [
+        "HouseHours.swift"
+    ],
+    "{1} is free. You can’t change it later.": [
+        "SetupScreen.swift"
+    ],
+    "{1} is no longer blocked": [
+        "PrivacyScreen.swift"
+    ],
+    "{1} is open {2} – {3} on {4}.": [
+        "HouseHours.swift"
+    ],
+    "{1} is open {2} – {3} that day.": [
+        "HouseHours.swift"
+    ],
+    "{1} isn’t booked for today. You can still check them in.": [
+        "ScanScreen.swift"
+    ],
+    "{1} km": [
+        "InvitationCard.swift",
+        "LocationsScreen.swift"
+    ],
+    "{1} km around": [
+        "LocationsScreen.swift"
+    ],
+    "{1} left": [
+        "InvitationScreen.swift",
+        "Invitations.swift"
+    ],
+    "{1} locations": [
+        "InvitationScreen.swift",
+        "ProfileTop.swift"
+    ],
+    "{1} members": [
+        "ClubScreen.swift"
+    ],
+    "{1} members fit": [
+        "EditorParts.swift"
+    ],
+    "{1} more days": [
+        "BookingQuestions.swift"
+    ],
+    "{1} new": [
+        "MeScreen.swift",
+        "SupportScreen.swift"
+    ],
+    "{1} new requests this week": [
+        "DeskScreen.swift"
+    ],
+    "{1} of 5 stars": [
+        "Stars.swift"
+    ],
+    "{1} of {2}": [
+        "PlanScreen.swift"
+    ],
+    "{1} of {2} taken": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} of {2}. The first is the cover; members swipe through the rest.": [
+        "HouseForms.swift"
+    ],
+    "{1} open invitations": [
+        "ProfileTop.swift"
+    ],
+    "{1} places": [
+        "BuilderScreen.swift"
+    ],
+    "{1} proposed {2}.": [
+        "BookingScreen.swift"
+    ],
+    "{1} requests": [
+        "DeskScreen.swift",
+        "InvitationsScreen.swift"
+    ],
+    "{1} requests waiting": [
+        "DeskScreen.swift"
+    ],
+    "{1} says something is missing": [
+        "BookingScreen.swift"
+    ],
+    "{1} says you didn’t come": [
+        "BookingQuestions.swift"
+    ],
+    "{1} tells you when it has arrived.": [
+        "GiftCard.swift"
+    ],
+    "{1} this request on {2}. Start a new request for anything else.": [
+        "Support.swift"
+    ],
+    "{1} to {2}": [
+        "ScanScreen.swift"
+    ],
+    "{1} unread": [
+        "InboxScreen.swift"
+    ],
+    "{1} waiting": [
+        "EditInvitationScreen.swift"
+    ],
+    "{1} would rather not": [
+        "ScanScreen.swift"
+    ],
+    "{1} · Instant": [
+        "InvitationScreen.swift"
+    ],
+    "{1}'s photo": [
+        "PhotoGallery.swift"
+    ],
+    "{1}, closes at": [
+        "WeekFields.swift"
+    ],
+    "{1}, opens at": [
+        "WeekFields.swift"
+    ],
+    "{1}, {2} of {3}": [
+        "ProfilePhotos.swift"
+    ],
+    "{1}. The date moves to today": [
+        "ScanScreen.swift"
+    ],
+    "{1}: new invitations {2} hours before everyone else": [
+        "Perks.swift"
+    ],
+    "{1}: who chooses the platform": [
+        "EditorParts.swift"
+    ],
+    "{1}: {2} followers": [
+        "ProfileTop.swift"
+    ],
+    "{1}’s locations": [
+        "ProfileScreen.swift"
+    ],
+    "{1}’s open invitations": [
+        "PastCollaborationScreen.swift"
+    ],
+    "{app} is a private club. Tell us where you create and we will review your request by hand.": [
+        "JoinScreen.swift"
+    ],
+    "· Edited": [
+        "ThreadScreen.swift"
+    ],
+    "· Seen": [
+        "SupportScreen.swift",
+        "ThreadScreen.swift"
+    ],
+    "…": [
+        "Words.swift"
+    ]
+}

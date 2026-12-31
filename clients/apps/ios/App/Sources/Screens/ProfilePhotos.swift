@@ -68,8 +68,8 @@ struct PhotoSwipe: View {
     }
 
     private func label(_ i: Int) -> String {
-        let whose = isMine ? "View or change your photo" : "View \(name)'s photo"
-        return count > 1 ? "\(whose), \(i + 1) of \(count)" : whose
+        let whose = isMine ? tr("View or change your photo") : tr("View \(name)'s photo")
+        return count > 1 ? tr("\(whose), \(i + 1) of \(count)") : whose
     }
 }
 
@@ -99,7 +99,7 @@ struct PhotoStrip: View {
                         .padding(.horizontal, -11)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Photo \(i + 1)")
+                .accessibilityLabel(tr("Photo \(i + 1)"))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }

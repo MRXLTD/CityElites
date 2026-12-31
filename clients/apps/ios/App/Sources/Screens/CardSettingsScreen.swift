@@ -15,7 +15,7 @@ struct CardSettingsScreen: View {
     @State private var shimmer = "matte"
     @State private var failure: String?
 
-    private static let shimmerNames = ["matte": "Matte", "sheen": "Sheen", "holo": "Holo", "glitter": "Glitter"]
+    private static var shimmerNames: [String: String] { ["matte": tr("Matte"), "sheen": tr("Sheen"), "holo": tr("Holo"), "glitter": tr("Glitter")] }
 
     private var status: String { card?.tier ?? "member" }
     private var rank: Int { Tokens.cardStatuses.firstIndex(of: status) ?? 0 }
@@ -25,7 +25,7 @@ struct CardSettingsScreen: View {
     /// The statuses over the finishes: which is theirs, and which are still to reach.
     private var groups: [CardFinishPicker.Group] {
         Tokens.cardStatuses.enumerated().map { index, s in
-            .init(status: s, title: name(s), note: index == rank ? "Your status" : index > rank ? "Reach \(name(s))" : "", open: index <= rank)
+            .init(status: s, title: name(s), note: index == rank ? tr("Your status") : index > rank ? tr("Reach \(name(s))") : "", open: index <= rank)
         }
     }
 
@@ -35,12 +35,12 @@ struct CardSettingsScreen: View {
                 part { preview }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    CardFinishPicker("Finish", selection: $finish, groups: groups)
+                    CardFinishPicker(tr("Finish"), selection: $finish, groups: groups)
                         // The strip runs from edge to edge.
                         .padding(.horizontal, -20)
                     if status == "member", let next = nextStatus {
-                        let finishes = Tokens.cardFinishes.filter { $0.status == next }.map(\.label)
-                        Text("Reach \(name(next)) to unlock \(finishes.formatted(.list(type: .and))) and the \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") shimmer.")
+                        let finishes = Tokens.cardFinishes.filter { $0.status == next }.map { tr(name: $0.label) }
+                        Text(tr("Reach \(name(next)) to unlock \(finishes.formatted(.list(type: .and))) and the \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") shimmer."))
                             .font(.footnote)
                             .foregroundStyle(theme.fgMuted)
                     }
@@ -48,17 +48,17 @@ struct CardSettingsScreen: View {
 
                 if status != "member" {
                     VStack(alignment: .leading, spacing: 12) {
-                        part { label("Shimmer") }
+                        part { label(tr("Shimmer")) }
                         // Every shimmer is shown; those above the status are dimmed and cannot be picked.
                         SegmentedPicker(selection: $shimmer, options: Tokens.cardShimmers.map {
                             .init($0, Self.shimmerNames[$0] ?? $0, enabled: openShimmers.contains($0))
                         })
-                        .accessibilityLabel("Shimmer")
+                        .accessibilityLabel(tr("Shimmer"))
                         Group {
                             if let next = nextStatus {
-                                Text("The light follows your phone as you tilt it. \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") unlocks at \(name(next)).")
+                                Text(tr("The light follows your phone as you tilt it. \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") unlocks at \(name(next))."))
                             } else {
-                                Text("The light follows your phone as you tilt it.")
+                                Text(tr("The light follows your phone as you tilt it."))
                             }
                         }
                         .font(.footnote)
@@ -69,7 +69,7 @@ struct CardSettingsScreen: View {
                 Button {
                     showsCard = true
                 } label: {
-                    Label("Open My Card", systemImage: "person.text.rectangle")
+                    Label(tr("Open My Card"), systemImage: "person.text.rectangle")
                 }
                 .buttonStyle(.primary)
 
@@ -80,7 +80,7 @@ struct CardSettingsScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Card settings")
+        .navigationTitle(tr("Card settings"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .onChange(of: finish) { old, _ in Task { await save(revert: { finish = old }) } }
@@ -110,7 +110,7 @@ struct CardSettingsScreen: View {
             name: c.name,
             handle: c.handle,
             tier: c.tierLabel,
-            facts: [.init("Card number", c.numberInBlocks), .init("Member since", c.memberSinceLabel)],
+            facts: [.init(tr("Card number"), c.numberInBlocks), .init(tr("Member since"), c.memberSinceLabel)],
             code: c.url,
             finish: finish,
             shimmer: shimmer,

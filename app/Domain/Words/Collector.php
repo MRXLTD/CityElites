@@ -131,6 +131,12 @@ final class Collector
             }
         }
 
+        // The names of the accents and of the card's finishes, which the app has from the tokens.
+        preg_match_all('/(?:AccentTokens|CardFinishTokens)\(name: "\w+", label: "([^"]+)"/', File::get(base_path('clients/apps/ios/Packages/DesignSystem/Sources/DesignSystem/Generated/Tokens.swift')), $names);
+        foreach ($names[1] as $name) {
+            $found[$name]['Tokens.swift'] = 'Tokens.swift';
+        }
+
         return self::sorted(array_map(function (array $files) {
             sort($files);
 

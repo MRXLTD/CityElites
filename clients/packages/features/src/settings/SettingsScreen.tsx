@@ -1,4 +1,4 @@
-import { t } from '@collabhub/i18n';
+import { t, type MessageKey } from '@collabhub/i18n';
 import { AccentPicker, Card, Column, Columns, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
 import { LanguageChips, hasLanguages } from '../language';
 import { useMe } from '../session';
@@ -81,7 +81,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
         <Section title={t('settings.accent')}>
           <Card tone="list" padding="none">
             <div className="p-4">
-              <AccentPicker label={t('settings.accent')} onPick={(name) => save.mutate({ accent_color: name }, look)} />
+              <AccentPicker label={t('settings.accent')} nameOf={(name) => t(`accents.${name}` as MessageKey)} onPick={(name) => save.mutate({ accent_color: name }, look)} />
             </div>
           </Card>
         </Section>

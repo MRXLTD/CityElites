@@ -24,17 +24,17 @@ struct ServerCheckScreen: View {
             VStack(alignment: .leading, spacing: 20) {
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Server")
+                        Text(tr("Server"))
                             .controlLabel(size: 11)
                             .foregroundStyle(theme.fgMuted)
-                        Text(AppConfig.apiBaseURL?.absoluteString ?? "Not set for this build")
+                        Text(AppConfig.apiBaseURL?.absoluteString ?? tr("Not set for this build"))
                             .font(.body.monospaced())
                             .foregroundStyle(theme.fg)
                             .textSelection(.enabled)
                     }
                 }
 
-                Button("Check the server") {
+                Button(tr("Check the server")) {
                     Task { await check() }
                 }
                 .buttonStyle(.primary)
@@ -46,7 +46,7 @@ struct ServerCheckScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Server check")
+        .navigationTitle(tr("Server check"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -65,17 +65,17 @@ struct ServerCheckScreen: View {
         case .ok(let health):
             Card {
                 VStack(alignment: .leading, spacing: 8) {
-                    Pill("Reachable", tone: .positive)
-                    LabeledContent("Status", value: health.status)
-                    LabeledContent("API version", value: health.version)
-                    LabeledContent("Server time", value: health.time)
+                    Pill(tr("Reachable"), tone: .positive)
+                    LabeledContent(tr("Status"), value: health.status)
+                    LabeledContent(tr("API version"), value: health.version)
+                    LabeledContent(tr("Server time"), value: health.time)
                 }
                 .foregroundStyle(theme.fg)
             }
         case .failed(let message):
             Card {
                 VStack(alignment: .leading, spacing: 8) {
-                    Pill("Not reachable", tone: .negative)
+                    Pill(tr("Not reachable"), tone: .negative)
                     Text(message)
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
@@ -92,7 +92,7 @@ struct ServerCheckScreen: View {
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                state = .failed("The server answered with an error.")
+                state = .failed(tr("The server answered with an error."))
                 return
             }
             state = .ok(try JSONDecoder().decode(Health.self, from: data))

@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// An invitation as it is being written or changed (the web's builder and edit page).
@@ -80,17 +81,17 @@ struct InvitationDraft: Equatable {
         let told: Int = Self.trimmed(brief).count
         switch step {
         case 1:
-            if photos.isEmpty { return "Add at least 1 photo." }
-            return Self.trimmed(title).count < Self.titleMin ? "Give it a name." : nil
+            if photos.isEmpty { return tr("Add at least 1 photo.") }
+            return Self.trimmed(title).count < Self.titleMin ? tr("Give it a name.") : nil
         case 2:
-            if !promisesSomething { return "Say what they receive." }
-            if creates, pieces.isEmpty, told < min { return "Choose what they create, or say what to show." }
-            if creates, told > 0, told < min { return "What to show needs at least \(min) characters." }
-            return isGift && giftBy == "code" && Self.trimmed(giftDetails).isEmpty ? "Add the code or link." : nil
+            if !promisesSomething { return tr("Say what they receive.") }
+            if creates, pieces.isEmpty, told < min { return tr("Choose what they create, or say what to show.") }
+            if creates, told > 0, told < min { return tr("What to show needs at least \(min) characters.") }
+            return isGift && giftBy == "code" && Self.trimmed(giftDetails).isEmpty ? tr("Add the code or link.") : nil
         case 3:
-            if slots.isEmpty { return isGift ? "Choose the last day to ask for it." : "Add at least 1 date." }
+            if slots.isEmpty { return isGift ? tr("Choose the last day to ask for it.") : tr("Add at least 1 date.") }
             let nowhere: Bool = own == nil && (!(places.all || !places.ids.isEmpty) || o.locations.isEmpty || (isGift && o.remote))
-            return isSomewhere && nowhere ? "Choose where." : nil
+            return isSomewhere && nowhere ? tr("Choose where.") : nil
         default:
             return nil
         }
@@ -135,10 +136,10 @@ enum KindText {
 
     static func hint(_ type: String) -> String {
         switch type {
-        case "review": return "They come, and share their honest opinion"
-        case "advertisement": return "You approve the content first"
-        case "attendance": return "They come, nothing to post"
-        default: return "Yours to give, no strings"
+        case "review": return tr("They come, and share their honest opinion")
+        case "advertisement": return tr("You approve the content first")
+        case "attendance": return tr("They come, nothing to post")
+        default: return tr("Yours to give, no strings")
         }
     }
 }

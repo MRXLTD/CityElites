@@ -16,7 +16,7 @@ struct CardNumberField: UIViewRepresentable {
         field.delegate = context.coordinator
         field.keyboardType = .numberPad
         field.placeholder = "0000 0000"
-        field.accessibilityLabel = "Card number"
+        field.accessibilityLabel = tr("Card number")
         field.adjustsFontForContentSizeCategory = true
         field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedDigitSystemFont(ofSize: 17, weight: .regular))
         field.setContentHuggingPriority(.required, for: .vertical)

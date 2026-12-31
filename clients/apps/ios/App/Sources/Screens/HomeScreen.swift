@@ -74,8 +74,8 @@ struct HomeScreen: View {
             HStack(spacing: 14) {
                 Image(systemName: "globe").font(.title3).foregroundStyle(theme.accent).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Which languages do you create in?").font(.headline).foregroundStyle(theme.fg)
-                    Text("Add them to your profile, so the right invitations find you.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                    Text(tr("Which languages do you create in?")).font(.headline).foregroundStyle(theme.fg)
+                    Text(tr("Add them to your profile, so the right invitations find you.")).font(.subheadline).foregroundStyle(theme.fgMuted)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -93,17 +93,17 @@ struct HomeScreen: View {
     @ViewBuilder
     private var hero: some View {
         if coming.count > 1 {
-            TileRow("Your upcoming bookings", items: coming) { booking($0, .swipe) }
+            TileRow(tr("Your upcoming bookings"), items: coming) { booking($0, .swipe) }
         } else if let next = coming.first {
             booking(next)
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
-                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: PhotoTag(lead.isNew ? "New" : "For you", tone: lead.isNew ? StatusTone.brand : nil), seed: lead.id, images: lead.imageURLs)
+                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: PhotoTag(lead.isNew ? tr("New") : tr("For you"), tone: lead.isNew ? StatusTone.brand : nil), seed: lead.id, images: lead.imageURLs)
             }
             .buttonStyle(.plain)
         } else if loaded {
             Card {
-                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", { open(nil) }))
+                EmptyList(systemImage: "calendar", title: tr("Nothing booked yet"), message: tr("Find an invitation and request a spot."), action: (tr("Browse invitations"), { open(nil) }))
             }
         } else {
             LoadingTiles.Large()
@@ -115,7 +115,7 @@ struct HomeScreen: View {
         let isFirst: Bool = b.id == coming.first?.id
         let isNow: Bool = b.stage == "happening"
         let day: String? = b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) }
-        let tag: String = isNow ? "Happening now" : isFirst ? "Next booking" : day ?? "Next booking"
+        let tag: String = isNow ? tr("Happening now") : isFirst ? tr("Next booking") : day ?? tr("Next booking")
         let when: String = isFirst && !isNow || b.slot == nil ? b.when : b.time
         let cover: [URL] = Array(b.offer.imageURLs.prefix(1))
         return NavigationLink(value: AppRoute.booking(b.code)) {
@@ -131,13 +131,13 @@ struct HomeScreen: View {
     private var cardRow: some View {
         HStack(alignment: .top, spacing: TileHeight.gap) {
             Button { showsCard = true } label: {
-                CardTile("My Card", status: card?.tierLabel ?? "", number: card?.numberInBlocks ?? "", finish: finish, shimmer: shimmer, seed: session.shown?.username ?? Sample.handle, elite: card?.isElite == true)
+                CardTile(tr("My Card"), status: card?.tierLabel ?? "", number: card?.numberInBlocks ?? "", finish: finish, shimmer: shimmer, seed: session.shown?.username ?? Sample.handle, elite: card?.isElite == true)
             }
             .buttonStyle(.plain)
             .accessibilityValue(Tokens.cardFinishes.first { $0.name == finish }?.label ?? "")
             VStack(spacing: TileHeight.gap) {
-                number(invitations?.count, "Eligible now", accent: true) { open(nil) }
-                number(counts?.requests, "Requests", "paperplane") { open(.requests) }
+                number(invitations?.count, tr("Eligible now"), accent: true) { open(nil) }
+                number(counts?.requests, tr("Requests"), "paperplane") { open(.requests) }
             }
         }
     }
@@ -147,8 +147,8 @@ struct HomeScreen: View {
         HStack(spacing: TileHeight.gap) { upcoming; done }
     }
 
-    private var upcoming: some View { number(counts?.upcoming, "Upcoming", "calendar") { open(.upcoming) } }
-    private var done: some View { number(completed, "Completed", "checkmark") { open(.past) } }
+    private var upcoming: some View { number(counts?.upcoming, tr("Upcoming"), "calendar") { open(.upcoming) } }
+    private var done: some View { number(completed, tr("Completed"), "checkmark") { open(.past) } }
 
     private func number(_ value: Int?, _ label: String, _ systemImage: String? = nil, accent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -160,9 +160,9 @@ struct HomeScreen: View {
     private var fresh: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                SectionTitle("Fresh, for you")
+                SectionTitle(tr("Fresh, for you"))
                 Spacer()
-                Button("See all") { open(nil) }
+                Button(tr("See all")) { open(nil) }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
             }
@@ -177,7 +177,7 @@ struct HomeScreen: View {
     /// "Hello, Leo"
     private var greeting: String {
         let name = session.shown?.displayName ?? Sample.member
-        return "Hello, \(name.split(separator: " ").first.map(String.init) ?? name)"
+        return tr("Hello, \(name.split(separator: " ").first.map(String.init) ?? name)")
     }
 
     private func load() async {

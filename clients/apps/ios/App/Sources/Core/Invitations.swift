@@ -187,32 +187,32 @@ struct Invitation: Decodable, Sendable, Identifiable {
     func dates(short: Bool) -> String? {
         guard let first = ahead.first, let day = nextDay else { return nil }
         if short { return day }
-        if ahead.count > 1 { return "\(ahead.count) dates from \(day)" }
+        if ahead.count > 1 { return tr("\(ahead.count) dates from \(day)") }
         return first.anyTime ? day : first.label
     }
 
     /// The question "When?" of its page: a gift says until when there is one.
     var when: (value: String, detail: String?) {
-        guard let first = ahead.first else { return ("Date to be confirmed", nil) }
-        return ahead.count > 1 ? ("\(ahead.count) dates", "From \(first.day)") : (first.day, first.time)
+        guard let first = ahead.first else { return (tr("Date to be confirmed"), nil) }
+        return ahead.count > 1 ? (tr("\(ahead.count) dates"), tr("From \(first.day)")) : (first.day, first.time)
     }
 
     /// "2 left", only when they are about to be gone.
     var placesLine: String? {
         let left = slots.reduce(0) { $0 + $1.remaining }
         guard !slots.isEmpty, left <= 3 else { return nil }
-        return left > 0 ? "\(left) left" : "Full"
+        return left > 0 ? tr("\(left) left") : tr("Full")
     }
 
     /// One word on its photo: what matters most about it.
     var photoTag: PhotoTag? {
         // Not a match, but the brand takes requests all the same.
         if let eligibility, !eligibility.eligible {
-            return eligibility.mayRequest ? PhotoTag("By request", tone: .warning) : PhotoTag("By invitation", tone: .neutral)
+            return eligibility.mayRequest ? PhotoTag(tr("By request"), tone: .warning) : PhotoTag(tr("By invitation"), tone: .neutral)
         }
-        if early == true { return PhotoTag("Early access", tone: .accent) }
-        if isInstant { return PhotoTag("Instant", systemImage: "clock", tone: .positive) }
-        return isNew ? PhotoTag("New", tone: .brand) : nil
+        if early == true { return PhotoTag(tr("Early access"), tone: .accent) }
+        if isInstant { return PhotoTag(tr("Instant"), systemImage: "clock", tone: .positive) }
+        return isNew ? PhotoTag(tr("New"), tone: .brand) : nil
     }
 }
 
@@ -229,10 +229,10 @@ enum InvitationText {
     /// "Review", "Advertisement", "Attendance" (en.ts `collabType.*`).
     static func type(_ type: String?) -> String? {
         switch type {
-        case "review": return "Review"
-        case "advertisement": return "Advertisement"
-        case "attendance": return "Attendance"
-        case "gift": return "Gift"
+        case "review": return tr("Review")
+        case "advertisement": return tr("Advertisement")
+        case "attendance": return tr("Attendance")
+        case "gift": return tr("Gift")
         default: return nil
         }
     }
@@ -250,22 +250,22 @@ enum InvitationText {
 
     /// How long there is for the content after the visit.
     static func deadline(_ days: Int?) -> String {
-        guard let days, days > 0 else { return "No deadline" }
-        return "Within \(days) days"
+        guard let days, days > 0 else { return tr("No deadline") }
+        return tr("Within \(days) days")
     }
 
     /// "In English or Latvian."
     static func languages(_ names: [String]) -> String? {
         guard let last = names.last else { return nil }
-        return names.count > 1 ? "In \(names.dropLast().joined(separator: ", ")) or \(last)." : "In \(last)."
+        return names.count > 1 ? tr("In \(names.dropLast().joined(separator: ", ")) or \(last).") : tr("In \(last).")
     }
 
     static func reward(_ type: String) -> String {
         switch type {
-        case "experience": return "Experience"
-        case "product": return "Product"
-        case "gift_card": return "Gift card"
-        case "custom": return "Custom terms"
+        case "experience": return tr("Experience")
+        case "product": return tr("Product")
+        case "gift_card": return tr("Gift card")
+        case "custom": return tr("Custom terms")
         default: return type.capitalized
         }
     }
@@ -301,7 +301,7 @@ enum InvitationsAPI {
     static func show(_ code: String, session: Session) async throws -> Invitation {
         guard let api = session.api, session.me != nil else {
             guard let item = Sample.allInvitations.first(where: { $0.code == code }) else {
-                throw APIError(status: 404, code: "not_found", message: "That invitation could not be found.")
+                throw APIError(status: 404, code: "not_found", message: tr("That invitation could not be found."))
             }
             return item
         }
@@ -317,7 +317,7 @@ enum InvitationsAPI {
 
     static func request(_ code: String, body: RequestBody, session: Session) async throws -> Booking {
         guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can change.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server, so nothing can change."))
         }
         return try await api.post("invitations/\(code)/requests", body)
     }

@@ -47,7 +47,7 @@ struct BuilderScreen: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(source == nil ? "New invitation" : "Repeat invitation")
+            .navigationTitle(source == nil ? tr("New invitation") : tr("Repeat invitation"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { leave } }
             .sheet(item: $date) { one in part { dateSheet(one) } }
@@ -62,12 +62,12 @@ struct BuilderScreen: View {
     @ViewBuilder
     private var leave: some View {
         if step > 1 {
-            Button("Back") { step -= 1 }
+            Button(tr("Back")) { step -= 1 }
         } else {
-            Button("Cancel") { if touched { asksLeave = true } else { dismiss() } }
-                .confirmationDialog("Discard this invitation?", isPresented: $asksLeave, titleVisibility: .visible) {
-                    Button("Discard", role: .destructive) { dismiss() }
-                    Button("Keep editing", role: .cancel) {}
+            Button(tr("Cancel")) { if touched { asksLeave = true } else { dismiss() } }
+                .confirmationDialog(tr("Discard this invitation?"), isPresented: $asksLeave, titleVisibility: .visible) {
+                    Button(tr("Discard"), role: .destructive) { dismiss() }
+                    Button(tr("Keep editing"), role: .cancel) {}
                 }
         }
     }
@@ -75,7 +75,7 @@ struct BuilderScreen: View {
     /// Why nothing can be published now: our team hasn't approved the brand yet, or
     /// its plan has no room for another live invitation. Said before anything is filled in.
     private func notYet(_ o: HouseOptions) -> String? {
-        if session.me?.brandWaiting == true { return "As soon as your brand is approved, you can publish invitations here. We’ll email you." }
+        if session.me?.brandWaiting == true { return tr("As soon as your brand is approved, you can publish invitations here. We’ll email you.") }
         return o.plan.full
     }
 
@@ -83,7 +83,7 @@ struct BuilderScreen: View {
         VStack(alignment: .leading, spacing: 28) {
             StepBars(step: step, of: Self.steps)
             if source != nil, step == 1 {
-                Text("Everything is copied. Choose new dates and publish.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(tr("Everything is copied. Choose new dates and publish.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             }
             if let stop = notYet(o) { Notice(stop, tone: .warning) }
             switch step {
@@ -103,14 +103,14 @@ struct BuilderScreen: View {
 
     private func offer(_ o: HouseOptions) -> some View {
         VStack(alignment: .leading, spacing: 28) {
-            FormGroup("What do you offer?") {
+            FormGroup(tr("What do you offer?")) {
                 LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
                     ForEach(KindText.all, id: \.self) { type in kind(type, remote: o.remote) }
                 }
             }
-            FormGroup("Photos") { GalleryEditor(photos: draft.photos) { draft.photos = $0 } }
+            FormGroup(tr("Photos")) { GalleryEditor(photos: draft.photos) { draft.photos = $0 } }
             part { NameField(title: $draft.title) }
-            LongField("Description", text: $draft.description, limit: o.limits.descriptionMax, counts: true)
+            LongField(tr("Description"), text: $draft.description, limit: o.limits.descriptionMax, counts: true)
         }
     }
 
@@ -122,7 +122,7 @@ struct BuilderScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: InvitationText.typeIcon(type)).font(.system(size: 20)).padding(.bottom, 6)
                 Text(KindText.label(type)).displayFont(18, relativeTo: .headline)
-                Text(shut ? "Needs a location. Add one under Locations." : KindText.hint(type))
+                Text(shut ? tr("Needs a location. Add one under Locations.") : KindText.hint(type))
                     .font(.footnote).opacity(0.8)
                 Spacer(minLength: 0)
             }
@@ -142,12 +142,12 @@ struct BuilderScreen: View {
 
     private func exchange(_ o: HouseOptions) -> some View {
         VStack(alignment: .leading, spacing: 28) {
-            FormGroup("What they receive") { RewardsEditor(rewards: $draft.rewards) }
+            FormGroup(tr("What they receive")) { RewardsEditor(rewards: $draft.rewards) }
             if draft.creates {
-                FormGroup("What they create", hint: draft.pieces.isEmpty ? "Tap what you need." : nil) { ContentEditor(kinds: o.content, pieces: $draft.pieces) }
-                LongField("What to show", hint: "For example the open kitchen and 2 signature dishes.", text: $draft.brief, limit: o.limits.descriptionMax, min: o.limits.descriptionMin, counts: true)
-                FormGroup("Language of the content") { ContentLanguages(languages: o.languages, chosen: $draft.languages) }
-                FormGroup("Commitments due") { DeadlinePicker(limits: o.deliverDays, days: $draft.days) }
+                FormGroup(tr("What they create"), hint: draft.pieces.isEmpty ? tr("Tap what you need.") : nil) { ContentEditor(kinds: o.content, pieces: $draft.pieces) }
+                LongField(tr("What to show"), hint: tr("For example the open kitchen and 2 signature dishes."), text: $draft.brief, limit: o.limits.descriptionMax, min: o.limits.descriptionMin, counts: true)
+                FormGroup(tr("Language of the content")) { ContentLanguages(languages: o.languages, chosen: $draft.languages) }
+                FormGroup(tr("Commitments due")) { DeadlinePicker(limits: o.deliverDays, days: $draft.days) }
             }
             if draft.isGift { GiftHow(ways: o.giftBy, by: $draft.giftBy, details: $draft.giftDetails) }
         }
@@ -164,16 +164,16 @@ struct BuilderScreen: View {
         VStack(alignment: .leading, spacing: 28) {
             if draft.isGift { part { giftUntil } } else { part { dates(o) } }
             if draft.isSomewhere {
-                FormGroup("Where") {
+                FormGroup(tr("Where")) {
                     WherePicker(options: o, pickup: draft.isGift, dates: draft.isGift ? [] : draft.slots.map(\.chosen), chosen: $draft.places, own: $draft.own)
                 }
             }
             if !draft.isGift { GuestsRow(guests: $draft.guests) }
-            FormGroup("Eligible members") {
-                StatusPills("Everyone", statuses: o.statuses, status: $draft.minStatus)
+            FormGroup(tr("Eligible members")) {
+                StatusPills(tr("Everyone"), statuses: o.statuses, status: $draft.minStatus)
                 ReachCard(reach: reach)
             }
-            FormGroup("Niches", hint: "Up to \(o.limits.maxNiches), or none for every niche.") {
+            FormGroup(tr("Niches"), hint: tr("Up to \(o.limits.maxNiches), or none for every niche.")) {
                 NichePicker(niches: o.niches.map { .init(id: $0.id, name: $0.name) }, max: o.limits.maxNiches, chosen: $draft.niches)
             }
             part { switches(o) }
@@ -184,27 +184,27 @@ struct BuilderScreen: View {
     private func switches(_ o: HouseOptions) -> some View {
         VStack(spacing: 12) {
             if draft.isGift {
-                SwitchCard("First come, first served", hint: "Without asking you first", isOn: $draft.atOnce)
+                SwitchCard(tr("First come, first served"), hint: tr("Without asking you first"), isOn: $draft.atOnce)
             } else if o.plan.instantBook || draft.atOnce {
-                SwitchCard("Book at once", hint: "Without asking you first", isOn: $draft.atOnce) {
+                SwitchCard(tr("Book at once"), hint: tr("Without asking you first"), isOn: $draft.atOnce) {
                     InstantFor(statuses: o.statuses, status: $draft.atOnceFor)
                 }
             } else if let plan = o.upgrade("instant_book") {
                 UpgradeCard(feature: "instant_book", plan: plan, shape: .row)
             }
-            SwitchCard("Others may ask too", hint: "Members who don’t fit can send you a request", isOn: $draft.others)
-            if !draft.isGift { SwitchCard("They may come again", hint: "On another date, once they have been", isOn: $draft.repeats) }
+            SwitchCard(tr("Others may ask too"), hint: tr("Members who don’t fit can send you a request"), isOn: $draft.others)
+            if !draft.isGift { SwitchCard(tr("They may come again"), hint: tr("On another date, once they have been"), isOn: $draft.repeats) }
         }
     }
 
     private var giftUntil: some View {
-        FormGroup("Until when, and how many") {
+        FormGroup(tr("Until when, and how many")) {
             if let first = draft.slots.first {
                 Card(padding: 0) {
                     VStack(spacing: 0) {
-                        DayRow("Last day to ask for it", day: Binding(get: { first.date }, set: { draft.slots[0].date = $0 }), from: Date()).padding(.vertical, 8)
+                        DayRow(tr("Last day to ask for it"), day: Binding(get: { first.date }, set: { draft.slots[0].date = $0 }), from: Date()).padding(.vertical, 8)
                         Divider().overlay(theme.border)
-                        Stepper("How many there are: \(first.capacity)", value: Binding(get: { first.capacity }, set: { draft.slots[0].capacity = $0 }), in: 1 ... 200).padding(.vertical, 8)
+                        Stepper(tr("How many there are: \(first.capacity)"), value: Binding(get: { first.capacity }, set: { draft.slots[0].capacity = $0 }), in: 1 ... 200).padding(.vertical, 8)
                     }
                     .foregroundStyle(theme.fg)
                     .padding(.horizontal, 16)
@@ -222,14 +222,14 @@ struct BuilderScreen: View {
     }
 
     private func dates(_ o: HouseOptions) -> some View {
-        FormGroup("When and where") {
+        FormGroup(tr("When and where")) {
             VStack(spacing: 0) {
                 ForEach(draft.slots) { slot in
                     Button { date = slot } label: { SlotLine(title: slot.label, note: SlotLine.places(slot.capacity)) }.buttonStyle(.plain)
                     Divider().overlay(theme.border)
                 }
                 Button { date = .fresh(chosenPlaces(o), draft.own == nil ? o.hours : nil) } label: {
-                    Label("Add a date", systemImage: "plus")
+                    Label(tr("Add a date"), systemImage: "plus")
                         .foregroundStyle(theme.accent)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                         .contentShape(Rectangle())
@@ -245,7 +245,7 @@ struct BuilderScreen: View {
     private func dateSheet(_ one: SlotDraft) -> some View {
         if let options {
             let isNew: Bool = !draft.slots.contains { $0.id == one.id }
-            DateForm(title: isNew ? "Add a date" : "Edit date", button: isNew ? "Add a date" : "Save", draft: one,
+            DateForm(title: isNew ? tr("Add a date") : tr("Edit date"), button: isNew ? tr("Add a date") : tr("Save"), draft: one,
                      places: chosenPlaces(options), week: draft.own == nil ? options.hours : nil, asksInstant: false, tellsHours: false,
                      remove: isNew ? nil : { draft.slots.removeAll { $0.id == one.id } }) { new in
                 draft.slots = (draft.slots.filter { $0.id != new.id } + [new]).sorted { $0.date < $1.date }
@@ -257,7 +257,7 @@ struct BuilderScreen: View {
 
     private func look(_ o: HouseOptions) -> some View {
         let way: String? = draft.isGift ? o.giftBy.first { $0.by == draft.giftBy }?.label : nil
-        let when: String = way ?? (draft.slots.count == 1 ? draft.slots[0].label : "\(draft.slots.count) dates")
+        let when: String = way ?? (draft.slots.count == 1 ? draft.slots[0].label : tr("\(draft.slots.count) dates"))
         let gives: String = RewardsEditor.types.filter { draft.rewards[$0] != nil }.map(InvitationText.reward).joined(separator: " + ")
         return VStack(alignment: .leading, spacing: 20) {
             PhotoCard(.large, title: draft.title, facts: [.init(when, systemImage: way == nil ? "calendar" : "gift"), .init(gives, systemImage: "sparkles")],
@@ -275,15 +275,15 @@ struct BuilderScreen: View {
         let all: Bool = invited.count == min(people.count, PeopleToInvite.most)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                SectionTitle("Invite them right away?")
+                SectionTitle(tr("Invite them right away?"))
                 Spacer(minLength: 8)
-                Button(all ? "None" : "All") { invited = all ? [] : people.prefix(PeopleToInvite.most).map(\.username) }
+                Button(all ? tr("None") : tr("All")) { invited = all ? [] : people.prefix(PeopleToInvite.most).map(\.username) }
                     .font(.subheadline)
                     .foregroundStyle(theme.fgMuted)
                     .frame(minHeight: 44)
             }
             PeopleToInvite(people: people, chosen: $invited)
-            Text("They get your invitation as soon as it’s live.").font(.footnote).foregroundStyle(theme.fgMuted)
+            Text(tr("They get your invitation as soon as it’s live.")).font(.footnote).foregroundStyle(theme.fgMuted)
         }
     }
 
@@ -291,10 +291,10 @@ struct BuilderScreen: View {
 
     private var next: String {
         switch step {
-        case 1: return "Next: what they receive"
-        case 2: return "Next: who, when and where"
-        case 3: return "Next: look at it"
-        default: return invited.isEmpty ? "Publish invitation" : "Publish and invite \(invited.count)"
+        case 1: return tr("Next: what they receive")
+        case 2: return tr("Next: who, when and where")
+        case 3: return tr("Next: look at it")
+        default: return invited.isEmpty ? tr("Publish invitation") : tr("Publish and invite \(invited.count)")
         }
     }
 
@@ -365,9 +365,9 @@ struct NameField: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            FilledField("Name") {
+            FilledField(tr("Name")) {
                 TextField("", text: $title)
-                    .accessibilityLabel("Name")
+                    .accessibilityLabel(tr("Name"))
                     .onChange(of: title) { if title.count > InvitationDraft.titleMax { title = String(title.prefix(InvitationDraft.titleMax)) } }
             }
             CountLine(text: title, min: InvitationDraft.titleMin, max: InvitationDraft.titleMax)
@@ -381,7 +381,7 @@ struct SlotLine: View {
     let title: String
     let note: String
 
-    static func places(_ count: Int) -> String { count == 1 ? "1 place" : "\(count) places" }
+    static func places(_ count: Int) -> String { count == 1 ? tr("1 place") : tr("\(count) places") }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -427,13 +427,13 @@ struct DateForm: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if isFixed { Notice("Someone is booked or waiting, so the day and time stay. Propose another date from the booking instead.", tone: .neutral) }
+                    if isFixed { Notice(tr("Someone is booked or waiting, so the day and time stay. Propose another date from the booking instead."), tone: .neutral) }
                     part {
                         SlotFields(draft: $draft, places: places, week: week, dateFixed: isFixed, minPlaces: minPlaces, asksInstant: asksInstant, statuses: statuses)
                     }
                     if !notices.isEmpty { Notice(notices.joined(separator: "\n"), tone: .warning) }
                     if let closed, let setClosed {
-                        SwitchCard("Open for requests", hint: "Closed, nobody new can ask for this date. Bookings stay.", isOn: Binding(get: { !closed }, set: { on in
+                        SwitchCard(tr("Open for requests"), hint: tr("Closed, nobody new can ask for this date. Bookings stay."), isOn: Binding(get: { !closed }, set: { on in
                             Task { await run { try await setClosed(!on) } }
                         }))
                     }
@@ -444,7 +444,7 @@ struct DateForm: View {
                     .buttonStyle(.primary)
                     .disabled(!draft.isReady)
                     if let remove {
-                        Button { Task { await run(remove) } } label: { QuietLabel("Remove this date") }.buttonStyle(.plain).frame(maxWidth: .infinity)
+                        Button { Task { await run(remove) } } label: { QuietLabel(tr("Remove this date")) }.buttonStyle(.plain).frame(maxWidth: .infinity)
                     }
                 }
                 .disabled(working)
@@ -454,7 +454,7 @@ struct DateForm: View {
             .background(theme.bg)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
         .presentationDetents([.large])
     }

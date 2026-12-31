@@ -1675,6 +1675,33 @@ export const en = {
     action: 'Turn on',
     close: 'Not now',
   },
+  /** The accent colours, by their names in the tokens. */
+  accents: {
+    lime: 'Lime',
+    blue: 'Blue',
+    purple: 'Purple',
+    pink: 'Pink',
+    red: 'Red',
+    orange: 'Orange',
+    yellow: 'Yellow',
+    green: 'Green',
+    teal: 'Teal',
+    indigo: 'Indigo',
+    gray: 'Graphite',
+  },
+  /** The member card’s finishes, likewise. */
+  finishes: {
+    standard: 'Electric',
+    rose: 'Rose gold',
+    desert: 'Desert',
+    glacier: 'Glacier',
+    emerald: 'Emerald',
+    bordeaux: 'Bordeaux',
+    sapphire: 'Sapphire',
+    black: 'Black',
+    gold: 'Gold',
+    platinum: 'Platinum',
+  },
   settings: {
     title: 'App settings',
     eyebrow: 'Appearance and notifications',

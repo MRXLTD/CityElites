@@ -57,6 +57,16 @@ struct Me: Codable, Sendable, Equatable {
     var askAgainAt: String? = nil
     /// A creator who has not said yet which languages they create in.
     var languagesMissing: Bool? = nil
+    /// The language they read, and those there are, English first; one alone is no choice.
+    var language: String? = nil
+    var languages: [Language]? = nil
+
+    struct Language: Codable, Sendable, Equatable, Identifiable {
+        let code: String
+        let name: String
+        var id: String { code }
+    }
+
     /// Discover's invitations: `list` (large cards) or `grid` (two tall ones in a row).
     var discoverView: String? = nil
 
@@ -162,6 +172,7 @@ struct PreferencesPatch: Encodable, Sendable {
     var cardShimmer: String?
     var notificationSoundEnabled: Bool?
     var discoverView: String?
+    var language: String?
     var notifications: [Notice]?
 
     /// One kind of notice; a channel left out stays as it is.

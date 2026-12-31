@@ -157,7 +157,7 @@ struct VerifiedRating: View {
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rating \(value)")
+        .accessibilityLabel(tr("Rating \(value)"))
     }
 }
 
@@ -179,7 +179,7 @@ struct TextBlock: View {
     }
 
     /// "What to show": the brand's words, and the languages it may be in.
-    static func brief(_ brief: String?, _ languages: [Invitation.Language]?, title: String = "What to show") -> TextBlock? {
+    static func brief(_ brief: String?, _ languages: [Invitation.Language]?, title: String = tr("What to show")) -> TextBlock? {
         let spoken: String? = InvitationText.languages((languages ?? []).map(\.name))
         guard brief?.isEmpty == false || spoken != nil else { return nil }
         return TextBlock(title: title, text: brief ?? "", more: spoken)
@@ -199,23 +199,23 @@ enum AgreedFacts {
     }
 
     static func receive(_ rewards: [Invitation.Reward], brand: Bool) -> Fact {
-        Fact(brand ? "They receive" : "You receive", systemImage: "gift",
+        Fact(brand ? tr("They receive") : tr("You receive"), systemImage: "gift",
              value: rewards.map { InvitationText.reward($0.type) }.joined(separator: " + "),
              detail: fits(rewards) ? rewards.first?.details : nil)
     }
 
     /// "1 Reel, 3 Stories", "Within 14 days"; `due` once there is a date.
     static func create(type: String?, summary: String?, days: Int?, brand: Bool, due: String? = nil) -> Fact {
-        let label: String = brand ? "They create" : "You create"
-        if type == "attendance" { return Fact(label, systemImage: "camera", value: "Nothing", detail: brand ? "They only come along" : "You only come along") }
-        if type == "gift" { return Fact(label, systemImage: "camera", value: "Nothing", detail: "A gift, no strings") }
-        return Fact(label, systemImage: "camera", value: summary ?? (type == "advertisement" ? "An advertisement" : "An honest review"), detail: due ?? InvitationText.deadline(days))
+        let label: String = brand ? tr("They create") : tr("You create")
+        if type == "attendance" { return Fact(label, systemImage: "camera", value: tr("Nothing"), detail: brand ? tr("They only come along") : tr("You only come along")) }
+        if type == "gift" { return Fact(label, systemImage: "camera", value: tr("Nothing"), detail: tr("A gift, no strings")) }
+        return Fact(label, systemImage: "camera", value: summary ?? (type == "advertisement" ? tr("An advertisement") : tr("An honest review")), detail: due ?? InvitationText.deadline(days))
     }
 
-    static var remote: Fact { Fact("Where", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: "Remote", detail: "Nobody has to travel") }
+    static var remote: Fact { Fact(tr("Where"), systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: tr("Remote"), detail: tr("Nobody has to travel")) }
 
     static func place(_ label: String, lat: Double?, lng: Double?, address: String) -> Fact {
-        Fact("Where", systemImage: "mappin.and.ellipse", value: label, action: AnyView(Directions(lat: lat, lng: lng, address: address)))
+        Fact(tr("Where"), systemImage: "mappin.and.ellipse", value: label, action: AnyView(Directions(lat: lat, lng: lng, address: address)))
     }
 }
 
@@ -229,12 +229,12 @@ struct Directions: View {
 
     var body: some View {
         if let lat, let lng {
-            Button { asks = true } label: { Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond").labelStyle(.titleAndIcon) }
+            Button { asks = true } label: { Label(tr("Directions"), systemImage: "arrow.triangle.turn.up.right.diamond").labelStyle(.titleAndIcon) }
                 .buttonStyle(.secondaryCompact)
-                .confirmationDialog("Directions", isPresented: $asks, titleVisibility: .visible) {
-                    Button("Apple Maps") { go("https://maps.apple.com/?daddr=\(lat),\(lng)") }
-                    Button("Google Maps") { go("https://www.google.com/maps/dir/?api=1&destination=\(lat),\(lng)") }
-                    Button("Waze") { go("https://waze.com/ul?ll=\(lat),\(lng)&navigate=yes") }
+                .confirmationDialog(tr("Directions"), isPresented: $asks, titleVisibility: .visible) {
+                    Button(tr("Apple Maps")) { go("https://maps.apple.com/?daddr=\(lat),\(lng)") }
+                    Button(tr("Google Maps")) { go("https://www.google.com/maps/dir/?api=1&destination=\(lat),\(lng)") }
+                    Button(tr("Waze")) { go("https://waze.com/ul?ll=\(lat),\(lng)&navigate=yes") }
                 } message: { Text(address) }
         }
     }

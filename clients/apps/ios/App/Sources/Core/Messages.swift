@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 import Observation
 import UIKit
@@ -138,10 +139,10 @@ struct UnreadSummary: Decodable, Sendable {
 enum InboxText {
     static func lock(_ reason: String?) -> String {
         switch reason {
-        case "not_started": return "The conversation opens when the brand starts it or accepts your request."
-        case "not_started_brand": return "The conversation opens once you start it or accept the request."
-        case "closed": return "This conversation is closed."
-        default: return "You can’t send messages here right now."
+        case "not_started": return tr("The conversation opens when the brand starts it or accepts your request.")
+        case "not_started_brand": return tr("The conversation opens once you start it or accept the request.")
+        case "closed": return tr("This conversation is closed.")
+        default: return tr("You can’t send messages here right now.")
         }
     }
 
@@ -211,7 +212,7 @@ enum InboxAPI {
     struct PlaceBody: Encodable, Sendable { let lat: Double; let lng: Double; var body: String? = nil }
 
     private static var previewOnly: APIError {
-        APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can be sent.")
+        APIError(status: 0, code: "preview", message: tr("This preview build has no server, so nothing can be sent."))
     }
 
     static func list(session: Session) async throws -> [InboxRow] {
@@ -234,7 +235,7 @@ enum InboxAPI {
     static func thread(_ code: String, after: Int, since: String?, version: String?, session: Session) async throws -> ThreadState? {
         guard let api = session.api, session.me != nil else {
             guard let thread = Sample.thread(code) else {
-                throw APIError(status: 404, code: "not_found", message: "Could not load this conversation.")
+                throw APIError(status: 404, code: "not_found", message: tr("Could not load this conversation."))
             }
             return thread
         }

@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// A refused or failed request. `code` is the API's error code
@@ -152,6 +153,8 @@ struct APIClient: Sendable {
         if let token = tokens.read() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
+        // Until somebody is logged in, and for an account that never chose.
+        request.setValue(Languages.chosen, forHTTPHeaderField: Languages.header)
         if let brand = ShownBrand.code {
             request.setValue(brand, forHTTPHeaderField: "X-Brand")
         }
@@ -176,9 +179,10 @@ struct APIClient: Sendable {
             throw CancellationError()
         } catch {
             Connection.silence()
-            throw APIError.offline("The server could not be reached. Check your connection and try again.")
+            throw APIError.offline(tr("The server could not be reached. Check your connection and try again."))
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if let stamp = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: Languages.stampHeader) { Languages.heard(stamp, self) }
         if (200..<300).contains(status) {
             Connection.answered()
             return Answer(data: data, status: status, name: response.suggestedFilename)
@@ -199,7 +203,7 @@ struct APIClient: Sendable {
             return try Self.decoder.decode(T.self, from: result.data.isEmpty ? Data("{}".utf8) : result.data)
         } catch {
             ErrorReports.shared.unreadable(path.split(separator: "?").first.map(String.init), error)
-            throw APIError(status: result.status, code: "bad_response", message: "Something went wrong. Please try again.")
+            throw APIError(status: result.status, code: "bad_response", message: tr("Something went wrong. Please try again."))
         }
     }
 
@@ -258,10 +262,10 @@ struct APIClient: Sendable {
 
     private static func fallbackMessage(_ status: Int) -> String {
         switch status {
-        case 401: return "Please log in."
-        case 403: return "You cannot do that."
-        case 429: return "Too many attempts. Wait a minute and try again."
-        default: return "Something went wrong. Please try again."
+        case 401: return tr("Please log in.")
+        case 403: return tr("You cannot do that.")
+        case 429: return tr("Too many attempts. Wait a minute and try again.")
+        default: return tr("Something went wrong. Please try again.")
         }
     }
 }

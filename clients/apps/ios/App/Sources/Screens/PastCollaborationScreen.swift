@@ -59,16 +59,16 @@ struct PastCollaborationScreen: View {
 
     @ViewBuilder
     private func content(_ c: PastCollaboration) -> some View {
-        side("Hosted by", c.brand, [c.brand.status, c.brand.city ?? ""])
-        side("Created by", c.creator, [c.creator.status, c.creator.audience.map { StandingText.audience($0) } ?? ""])
+        side(tr("Hosted by"), c.brand, [c.brand.status, c.brand.city ?? ""])
+        side(tr("Created by"), c.creator, [c.creator.status, c.creator.audience.map { StandingText.audience($0) } ?? ""])
         if c.mine {
-            NavigationLink(value: AppRoute.booking(c.code)) { Text("Open booking") }.buttonStyle(.primary)
+            NavigationLink(value: AppRoute.booking(c.code)) { Text(tr("Open booking")) }.buttonStyle(.primary)
         } else if c.openInvitations > 0 {
-            NavigationLink(value: AppRoute.profile(c.brand.username)) { Text("\(c.brand.name)’s open invitations") }.buttonStyle(.primary)
+            NavigationLink(value: AppRoute.profile(c.brand.username)) { Text(tr("\(c.brand.name)’s open invitations")) }.buttonStyle(.primary)
         }
         if c.description?.isEmpty == false || !c.niches.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("About")
+                SectionTitle(tr("About"))
                 if let words = c.description, !words.isEmpty { Text(words).foregroundStyle(theme.fgMuted) }
                 if !c.niches.isEmpty { Text(c.niches.joined(separator: " · ")).controlLabel(size: 11).foregroundStyle(theme.fgMuted) }
             }

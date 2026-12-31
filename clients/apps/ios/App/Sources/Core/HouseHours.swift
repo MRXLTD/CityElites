@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// When a place is open, held against the dates of an invitation (user decision
@@ -37,7 +38,7 @@ enum HouseHours {
     /// Beside one date.
     static func notices(_ places: [Place], _ brand: Week?, _ chosen: Chosen) -> [String] {
         others(places, brand, chosen).map { place, open in
-            open.map { "\(place) is open \($0.from) – \($0.until) that day." } ?? "\(place) is closed that day."
+            open.map { tr("\(place) is open \($0.from) – \($0.until) that day.") } ?? tr("\(place) is closed that day.")
         }
     }
 
@@ -56,7 +57,7 @@ enum HouseHours {
         }
         return lines.map { line in
             let days: String = line.days.joined(separator: ", ")
-            return line.open.map { "\(line.place) is open \($0.from) – \($0.until) on \(days)." } ?? "\(line.place) is closed on \(days)."
+            return line.open.map { tr("\(line.place) is open \($0.from) – \($0.until) on \(days).") } ?? tr("\(line.place) is closed on \(days).")
         }
     }
 

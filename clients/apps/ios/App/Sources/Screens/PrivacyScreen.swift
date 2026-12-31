@@ -33,13 +33,13 @@ struct PrivacyScreen: View {
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
-        .navigationTitle("Privacy & security")
+        .navigationTitle(tr("Privacy & security"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
         .sheet(isPresented: $setsPassword) {
             PasswordSheet(hasPassword: hasPassword) {
-                done["password"] = "Password saved. Your other devices are logged out."
+                done["password"] = tr("Password saved. Your other devices are logged out.")
                 Task { await load() }
             }
         }
@@ -54,15 +54,15 @@ struct PrivacyScreen: View {
     private var passwordSection: some View {
         Section {
             Button { setsPassword = true } label: {
-                row(hasPassword ? "Change password" : "Set a password", "lock")
+                row(hasPassword ? tr("Change password") : tr("Set a password"), "lock")
             }
             .disabled(account == nil)
             .listRowBackground(theme.surface)
             message("password")
         } header: {
-            header("Password")
+            header(tr("Password"))
         } footer: {
-            Text(hasPassword ? "You can log in with your password or a code." : "You log in with a code we email you. You can also set a password.")
+            Text(hasPassword ? tr("You can log in with your password or a code.") : tr("You log in with a code we email you. You can also set a password."))
         }
     }
 
@@ -71,7 +71,7 @@ struct PrivacyScreen: View {
             if let signIns {
                 ForEach(signIns) { signIn in signInRow(signIn) }
                 if signIns.contains(where: { !$0.current }) {
-                    Button("Log out everywhere else") { Task { await logOut(nil) } }
+                    Button(tr("Log out everywhere else")) { Task { await logOut(nil) } }
                         .foregroundStyle(theme.accent)
                         .disabled(busy != nil)
                         .listRowBackground(theme.surface)
@@ -81,7 +81,7 @@ struct PrivacyScreen: View {
             }
             message("devices")
         } header: {
-            header("Where you’re logged in")
+            header(tr("Where you’re logged in"))
         }
     }
 
@@ -98,27 +98,27 @@ struct PrivacyScreen: View {
             }
             Spacer(minLength: 8)
             if !signIn.current {
-                Button("Log out") { Task { await logOut(signIn.id) } }
+                Button(tr("Log out")) { Task { await logOut(signIn.id) } }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
                     .buttonStyle(.borderless)
                     .disabled(busy != nil)
-                    .accessibilityLabel("Log out \(signIn.name)")
+                    .accessibilityLabel(tr("Log out \(signIn.name)"))
             }
         }
         .listRowBackground(theme.surface)
     }
 
     private func used(_ signIn: SignIn) -> String? {
-        if signIn.current { return "This device" }
-        return signIn.lastActiveAt.map { "Last used \(BookingText.ago($0))" }
+        if signIn.current { return tr("This device") }
+        return signIn.lastActiveAt.map { tr("Last used \(BookingText.ago($0))") }
     }
 
     private var blockedSection: some View {
         Section {
             if let blocked {
                 if blocked.isEmpty {
-                    Text("You haven’t blocked anyone.").foregroundStyle(theme.fgMuted).listRowBackground(theme.surface)
+                    Text(tr("You haven’t blocked anyone.")).foregroundStyle(theme.fgMuted).listRowBackground(theme.surface)
                 }
                 ForEach(blocked) { member in blockedRow(member) }
             } else if errors["blocked"] == nil {
@@ -126,7 +126,7 @@ struct PrivacyScreen: View {
             }
             message("blocked")
         } header: {
-            header("Blocked")
+            header(tr("Blocked"))
         }
     }
 
@@ -138,12 +138,12 @@ struct PrivacyScreen: View {
                 Text("@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
             }
             Spacer(minLength: 8)
-            Button("Unblock") { Task { await unblock(member) } }
+            Button(tr("Unblock")) { Task { await unblock(member) } }
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)
                 .buttonStyle(.borderless)
                 .disabled(busy != nil)
-                .accessibilityLabel("Unblock \(member.name)")
+                .accessibilityLabel(tr("Unblock \(member.name)"))
         }
         .listRowBackground(theme.surface)
     }
@@ -151,15 +151,15 @@ struct PrivacyScreen: View {
     private var dataSection: some View {
         Section {
             Button { Task { await download() } } label: {
-                row(busy == "data" ? "Preparing your file" : "Download my data", "arrow.down.circle", waits: busy == "data")
+                row(busy == "data" ? tr("Preparing your file") : tr("Download my data"), "arrow.down.circle", waits: busy == "data")
             }
             .disabled(busy != nil)
             .listRowBackground(theme.surface)
             message("data")
         } header: {
-            header("Your data")
+            header(tr("Your data"))
         } footer: {
-            Text("Your profile, bookings, messages and ratings in one file.")
+            Text(tr("Your profile, bookings, messages and ratings in one file."))
         }
     }
 
@@ -172,7 +172,7 @@ struct PrivacyScreen: View {
                 .listRowBackground(theme.surface)
             }
         } header: {
-            header("Legal")
+            header(tr("Legal"))
         }
     }
 
@@ -218,13 +218,13 @@ struct PrivacyScreen: View {
     private func logOut(_ id: String?) async {
         busy = "devices"
         defer { busy = nil }
-        await run("devices", says: "Logged out") { signIns = try await TrustAPI.logOut(id, session) }
+        await run("devices", says: tr("Logged out")) { signIns = try await TrustAPI.logOut(id, session) }
     }
 
     private func unblock(_ member: BlockedMember) async {
         busy = "blocked"
         defer { busy = nil }
-        await run("blocked", says: "\(member.name) is no longer blocked") { blocked = try await TrustAPI.unblock(member.username, session) }
+        await run("blocked", says: tr("\(member.name) is no longer blocked")) { blocked = try await TrustAPI.unblock(member.username, session) }
     }
 
     private func download() async {
@@ -310,9 +310,9 @@ private struct PasswordSheet: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(hasPassword ? "Change password" : "Set a password")
+            .navigationTitle(hasPassword ? tr("Change password") : tr("Set a password"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
         .presentationDetents([.large])
     }
@@ -320,10 +320,10 @@ private struct PasswordSheet: View {
     /// Without a password the code goes out first.
     @ViewBuilder
     private var ask: some View {
-        Text("You log in with a code we email you. You can also set a password.").foregroundStyle(theme.fgMuted)
+        Text(tr("You log in with a code we email you. You can also set a password.")).foregroundStyle(theme.fgMuted)
         if let failure { FormMessage(failure) }
         Button { Task { await sendCode() } } label: {
-            if busy { ProgressView().tint(theme.actionFg) } else { Text("Send code") }
+            if busy { ProgressView().tint(theme.actionFg) } else { Text(tr("Send code")) }
         }
         .buttonStyle(.primary)
         .disabled(busy)
@@ -332,8 +332,8 @@ private struct PasswordSheet: View {
     @ViewBuilder
     private var form: some View {
         if byCode {
-            Text("We sent a 6-digit code to \(email).").foregroundStyle(theme.fgMuted)
-            FilledField("6-digit code") {
+            Text(tr("We sent a 6-digit code to \(email).")).foregroundStyle(theme.fgMuted)
+            FilledField(tr("6-digit code")) {
                 TextField("", text: $code)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
@@ -344,10 +344,10 @@ private struct PasswordSheet: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 4) {
-                FilledField("Current password") {
+                FilledField(tr("Current password")) {
                     SecureField("", text: $current).textContentType(.password).submitLabel(.next)
                 }
-                Button("I don’t know it") { Task { await sendCode() } }
+                Button(tr("I don’t know it")) { Task { await sendCode() } }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
                     .buttonStyle(.plain)
@@ -356,16 +356,16 @@ private struct PasswordSheet: View {
                     .disabled(busy)
             }
         }
-        FilledField("New password") {
+        FilledField(tr("New password")) {
             SecureField("", text: $password).textContentType(.newPassword).submitLabel(.next)
         }
-        FilledField("Repeat password") {
+        FilledField(tr("Repeat password")) {
             SecureField("", text: $confirm).textContentType(.newPassword).submitLabel(.done)
         }
-        if mismatch { FormMessage("The passwords do not match.") }
+        if mismatch { FormMessage(tr("The passwords do not match.")) }
         if let failure { FormMessage(failure) }
         Button { Task { await save() } } label: {
-            if busy { ProgressView().tint(theme.actionFg) } else { Text("Save password") }
+            if busy { ProgressView().tint(theme.actionFg) } else { Text(tr("Save password")) }
         }
         .buttonStyle(.primary)
         .disabled(!ready || busy)

@@ -9,9 +9,9 @@ public enum AppearanceMode: String, CaseIterable, Identifiable, Sendable {
 
     public var label: String {
         switch self {
-        case .auto: return "Auto"
-        case .light: return "Light"
-        case .dark: return "Dark"
+        case .auto: return tr("Auto")
+        case .light: return tr("Light")
+        case .dark: return tr("Dark")
         }
     }
 }

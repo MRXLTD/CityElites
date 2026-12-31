@@ -32,7 +32,7 @@ private struct ShutPage<First: View>: View {
             VStack(spacing: 12) {
                 first
                 logOut
-                Button("Get support") { step = .write }
+                Button(tr("Get support")) { step = .write }
                     .buttonStyle(.secondary)
                 ChangeBrand()
                     .font(.footnote)
@@ -44,7 +44,7 @@ private struct ShutPage<First: View>: View {
 
     @ViewBuilder
     private var logOut: some View {
-        let button = Button("Log out") { Task { await session.logOut() } }.disabled(session.isWorking)
+        let button = Button(tr("Log out")) { Task { await session.logOut() } }.disabled(session.isWorking)
         if leads { button.buttonStyle(.secondary) } else { button.buttonStyle(.primary) }
     }
 }
@@ -54,8 +54,8 @@ struct SuspendedScreen: View {
     let me: Me
 
     var body: some View {
-        ShutPage(me: me, title: me.isBrand ? "Membership deactivated" : "Card deactivated",
-                 lead: "You can’t use \(AppConfig.displayName) for now. If you have a question, write to us.") { EmptyView() }
+        ShutPage(me: me, title: me.isBrand ? tr("Membership deactivated") : tr("Card deactivated"),
+                 lead: tr("You can’t use {app} for now. If you have a question, write to us.")) { EmptyView() }
     }
 }
 
@@ -70,16 +70,16 @@ struct DeclinedScreen: View {
     @State private var failure: String?
 
     private var lead: String {
-        let from: String = me.askAgainAt.map { "You’re warmly welcome to ask again from \(BookingText.day($0))." } ?? "You’re warmly welcome to ask again."
-        return ["It means a lot that you’d like to be part of \(AppConfig.displayName), and we’re sorry that we can’t offer you a membership right now.", me.declined ?? "", from]
+        let from: String = me.askAgainAt.map { tr("You’re warmly welcome to ask again from \(BookingText.day($0)).") } ?? tr("You’re warmly welcome to ask again.")
+        return [tr("It means a lot that you’d like to be part of {app}, and we’re sorry that we can’t offer you a membership right now."), me.declined ?? "", from]
             .filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     var body: some View {
-        ShutPage(me: me, title: "Thank you for asking", lead: lead, leads: me.askAgainAt == nil) {
+        ShutPage(me: me, title: tr("Thank you for asking"), lead: lead, leads: me.askAgainAt == nil) {
             if let failure { FormMessage(failure) }
             if me.askAgainAt == nil {
-                Button("Ask again") { if me.isBrand { Task { await askAsBrand() } } else { asking = true } }
+                Button(tr("Ask again")) { if me.isBrand { Task { await askAsBrand() } } else { asking = true } }
                     .buttonStyle(.primary)
                     .disabled(working)
             }
@@ -133,9 +133,9 @@ struct WriteToUs: View {
 
     private var write: some View {
         VStack(alignment: .leading, spacing: 28) {
-            LoginHeading(title: "Get support", lead: "Write us a message. We answer by email, at \(email).")
+            LoginHeading(title: tr("Get support"), lead: tr("Write us a message. We answer by email, at \(email)."))
             VStack(spacing: 20) {
-                FilledField("How can we help?", multiline: true) {
+                FilledField(tr("How can we help?"), multiline: true) {
                     TextField("", text: $message, axis: .vertical)
                         .lineLimit(4 ... 8)
                         .padding(.vertical, 14)
@@ -147,11 +147,11 @@ struct WriteToUs: View {
             }
             VStack(spacing: 12) {
                 Button(action: send) {
-                    if sending { ProgressView().tint(theme.actionFg) } else { Text("Send") }
+                    if sending { ProgressView().tint(theme.actionFg) } else { Text(tr("Send")) }
                 }
                 .buttonStyle(.primary)
                 .disabled(sending || text.count < 10)
-                Button("Back") { step = .page }
+                Button(tr("Back")) { step = .page }
                     .buttonStyle(.secondary)
                     .disabled(sending)
             }
@@ -161,8 +161,8 @@ struct WriteToUs: View {
 
     private var sent: some View {
         VStack(alignment: .leading, spacing: 28) {
-            LoginHeading(title: "Message sent", lead: "We answer by email, at \(email).")
-            Button("Done") { step = .page }
+            LoginHeading(title: tr("Message sent"), lead: tr("We answer by email, at \(email)."))
+            Button(tr("Done")) { step = .page }
                 .buttonStyle(.secondary)
         }
     }
@@ -193,11 +193,11 @@ struct WelcomeBackScreen: View {
 
     var body: some View {
         Greeting(
-            title: "Welcome back",
+            title: tr("Welcome back"),
             lead: me.isBrand
-                ? "Your membership is active again, and creators can see your invitations."
-                : "Your card is active again, and brands can find you in the Club.",
-            action: "Continue",
+                ? tr("Your membership is active again, and creators can see your invitations.")
+                : tr("Your card is active again, and brands can find you in the Club."),
+            action: tr("Continue"),
             plain: true
         )
     }
@@ -211,18 +211,17 @@ struct WelcomeScreen: View {
     private var left: Bool { me.setup?.isEmpty == false }
 
     private var lead: String {
-        let hello = "We’re so happy to have you at \(AppConfig.displayName)."
         if me.isBrand {
-            return left ? "\(hello) Your brand is approved. All that’s left is to finish your profile."
-                : "\(hello) Your brand is approved, and creators can’t wait to hear from you."
+            return left ? tr("We’re so happy to have you at {app}. Your brand is approved. All that’s left is to finish your profile.")
+                : tr("We’re so happy to have you at {app}. Your brand is approved, and creators can’t wait to hear from you.")
         }
-        let card = "\(hello) Your membership is approved and your card is waiting for you."
-        return left ? "\(card) All that’s left is to finish your profile." : card
+        return left ? tr("We’re so happy to have you at {app}. Your membership is approved and your card is waiting for you. All that’s left is to finish your profile.")
+            : tr("We’re so happy to have you at {app}. Your membership is approved and your card is waiting for you.")
     }
 
     var body: some View {
         let name: String = me.isBrand ? me.displayName : me.name.split(separator: " ").first.map(String.init) ?? me.displayName
-        Greeting(title: "Welcome, \(name)", lead: lead, action: left ? "Finish setting up my profile" : "Let’s begin", eyebrow: "You’re in")
+        Greeting(title: tr("Welcome, \(name)"), lead: lead, action: left ? tr("Finish setting up my profile") : tr("Let’s begin"), eyebrow: tr("You’re in"))
     }
 }
 

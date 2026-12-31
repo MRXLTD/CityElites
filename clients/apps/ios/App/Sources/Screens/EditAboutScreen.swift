@@ -29,7 +29,7 @@ struct EditAboutScreen: View {
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
-        .navigationTitle("About")
+        .navigationTitle(tr("About"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .sheet(item: $editing) { edit in
@@ -48,11 +48,11 @@ struct EditAboutScreen: View {
             ForEach(a.answers) { x in
                 row(label: x.question, value: x.answer) { editing = .question(x.key) }
             }
-            if a.answers.count < a.maxAnswers { add("Choose a question") { editing = .chooseQuestion } }
+            if a.answers.count < a.maxAnswers { add(tr("Choose a question")) { editing = .chooseQuestion } }
         } header: {
-            header("In your own words")
+            header(tr("In your own words"))
         } footer: {
-            Text("Choose up to \(a.maxAnswers) questions and answer each in up to \(a.maxAnswer) characters. Everything here is optional.")
+            Text(tr("Choose up to \(a.maxAnswers) questions and answer each in up to \(a.maxAnswer) characters. Everything here is optional."))
         }
     }
 
@@ -60,24 +60,24 @@ struct EditAboutScreen: View {
         Section {
             if let hours = a.hours {
                 let open = hours.filter { $0.opens != nil }.map { AboutLook.day($0.day) }.joined(separator: ", ")
-                row(label: "Opening hours", value: open, symbol: "hours") { editing = .hours }
+                row(label: tr("Opening hours"), value: open, symbol: "hours") { editing = .hours }
             }
             ForEach(a.details) { d in
                 row(label: d.label, value: d.value, symbol: d.key) { editing = .detail(d.key) }
             }
             if !a.links.isEmpty {
                 let names = a.links.map { $0.name ?? $0.url.replacingOccurrences(of: "https://", with: "") }.joined(separator: ", ")
-                row(label: "Links", value: names, symbol: "links") { editing = .links }
+                row(label: tr("Links"), value: names, symbol: "links") { editing = .links }
             }
-            add("Add a detail") { editing = .chooseDetail }
+            add(tr("Add a detail")) { editing = .chooseDetail }
         } header: {
-            header("Good to know")
+            header(tr("Good to know"))
         }
     }
 
     private func more(_ a: AboutData) -> some View {
         Section {
-            CountedField(label: "Anything else", text: $words, max: a.maxMore, lines: 4 ... 10, isLine: false)
+            CountedField(label: tr("Anything else"), text: $words, max: a.maxMore, lines: 4 ... 10, isLine: false)
                 .listRowBackground(theme.surface)
             SaveRow(block: "more", saves: saves, changed: words.trimmingCharacters(in: .whitespacesAndNewlines) != a.more ?? "") {
                 let new = try await AboutAPI.save(AboutPatch(more: words.trimmingCharacters(in: .whitespacesAndNewlines)), session)
@@ -85,9 +85,9 @@ struct EditAboutScreen: View {
                 words = new.more ?? ""
             }
         } header: {
-            header(a.hasHours ? "More about us" : "More about me")
+            header(a.hasHours ? tr("More about us") : tr("More about me"))
         } footer: {
-            Text("In your own words.")
+            Text(tr("In your own words."))
         }
     }
 
@@ -154,7 +154,7 @@ private struct AboutSheet: View {
     var body: some View {
         NavigationStack(path: $path) {
             page(first)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
                 .navigationDestination(for: AboutEdit.self) { page($0) }
         }
         .tint(theme.accent)
@@ -163,8 +163,8 @@ private struct AboutSheet: View {
 
     private func page(_ edit: AboutEdit) -> AnyView {
         switch edit {
-        case .chooseQuestion: return AnyView(questions.navigationTitle("Choose a question").navigationBarTitleDisplayMode(.inline))
-        case .chooseDetail: return AnyView(details.navigationTitle("Add a detail").navigationBarTitleDisplayMode(.inline))
+        case .chooseQuestion: return AnyView(questions.navigationTitle(tr("Choose a question")).navigationBarTitleDisplayMode(.inline))
+        case .chooseDetail: return AnyView(details.navigationTitle(tr("Add a detail")).navigationBarTitleDisplayMode(.inline))
         case .question(let key): return AnyView(AboutTextForm(about: about, key: key, isQuestion: true, done: done))
         case .detail("languages") where about.languageChoices?.isEmpty == false: return AnyView(AboutLanguagesForm(about: about, done: done))
         case .detail(let key): return AnyView(AboutTextForm(about: about, key: key, isQuestion: false, done: done))
@@ -198,11 +198,11 @@ private struct AboutSheet: View {
 
     private var details: some View {
         List {
-            if about.hasHours, about.hours == nil { choice("hours", "Opening hours", .hours) }
+            if about.hasHours, about.hours == nil { choice("hours", tr("Opening hours"), .hours) }
             ForEach(about.choices.filter { c in !about.details.contains { $0.key == c.key } }) { c in
                 choice(c.key, c.label, .detail(c.key))
             }
-            if about.links.isEmpty { choice("links", "Links", .links) }
+            if about.links.isEmpty { choice("links", tr("Links"), .links) }
         }
         .scrollContentBackground(.hidden)
         .background(theme.bg)
@@ -241,12 +241,12 @@ private struct AboutForm<Content: View>: View {
                 content()
                 if let failure { FormMessage(failure) }
                 Button { Task { await send(patch()) } } label: {
-                    if busy { ProgressView().tint(theme.actionFg) } else { Text("Save") }
+                    if busy { ProgressView().tint(theme.actionFg) } else { Text(tr("Save")) }
                 }
                 .buttonStyle(.primary)
                 .disabled(!ready || busy)
                 if let removal {
-                    Button("Remove") { Task { await send(removal) } }
+                    Button(tr("Remove")) { Task { await send(removal) } }
                         .font(.subheadline)
                         .foregroundStyle(theme.negative)
                         .buttonStyle(.plain)
@@ -309,7 +309,7 @@ private struct AboutTextForm: View {
     var body: some View {
         AboutForm(title: title, ready: !trimmed.isEmpty, removal: before == nil ? nil : patch(""), patch: { patch(trimmed) }, done: done) {
             VStack(alignment: .leading, spacing: 8) {
-                FilledField(isQuestion ? "Your answer" : "What to know", multiline: true) {
+                FilledField(isQuestion ? tr("Your answer") : tr("What to know"), multiline: true) {
                     TextField("", text: $text, axis: .vertical)
                         .lineLimit(isQuestion ? 4 ... 8 : 2 ... 6)
                         .padding(.vertical, 14)
@@ -320,7 +320,7 @@ private struct AboutTextForm: View {
                         }
                 }
                 HStack(alignment: .top) {
-                    if !isQuestion, let choice { Text("For example: \(choice.example)") }
+                    if !isQuestion, let choice { Text(tr("For example: \(choice.example)")) }
                     Spacer(minLength: 8)
                     Text("\(text.count) / \(max)").monospacedDigit()
                 }
@@ -358,7 +358,7 @@ private struct AboutHoursForm: View {
     }
 
     var body: some View {
-        AboutForm(title: "Opening hours", ready: WeekFields.isReady(week), removal: about.hours == nil ? nil : AboutPatch(clearsHours: true), patch: { AboutPatch(hours: week) }, done: done) {
+        AboutForm(title: tr("Opening hours"), ready: WeekFields.isReady(week), removal: about.hours == nil ? nil : AboutPatch(clearsHours: true), patch: { AboutPatch(hours: week) }, done: done) {
             WeekFields(week: $week)
         }
     }
@@ -379,8 +379,8 @@ private struct AboutLanguagesForm: View {
 
     var body: some View {
         let has: Bool = about.details.contains { $0.key == "languages" }
-        AboutForm(title: "Languages", ready: !chosen.isEmpty, removal: has ? AboutPatch(languages: []) : nil, patch: { AboutPatch(languages: chosen) }, done: done) {
-            Text("Up to {max} languages you create in. Brands look for them.").font(.subheadline).foregroundStyle(theme.fgMuted)
+        AboutForm(title: tr("Languages"), ready: !chosen.isEmpty, removal: has ? AboutPatch(languages: []) : nil, patch: { AboutPatch(languages: chosen) }, done: done) {
+            Text(tr("Up to {max} languages you create in. Brands look for them.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             LanguagePicker(languages: about.languageChoices ?? [], max: about.maxLanguages ?? 8, chosen: $chosen)
         }
     }
@@ -413,21 +413,21 @@ private struct AboutLinksForm: View {
     }
 
     var body: some View {
-        AboutForm(title: "Links", ready: !filled.isEmpty, removal: about.links.isEmpty ? nil : AboutPatch(links: []), patch: { AboutPatch(links: filled) }, done: done) {
+        AboutForm(title: tr("Links"), ready: !filled.isEmpty, removal: about.links.isEmpty ? nil : AboutPatch(links: []), patch: { AboutPatch(links: filled) }, done: done) {
             ForEach($links) { $row in
                 VStack(spacing: 12) {
-                    FilledField("Web address") {
+                    FilledField(tr("Web address")) {
                         TextField("", text: $row.url)
                             .keyboardType(.URL)
                             .textContentType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
-                    FilledField("Name (optional)") { TextField("", text: $row.name) }
+                    FilledField(tr("Name (optional)")) { TextField("", text: $row.name) }
                 }
             }
             if links.count < about.maxLinks {
-                Button { links.append(Row()) } label: { Label("Add a link", systemImage: "plus") }
+                Button { links.append(Row()) } label: { Label(tr("Add a link"), systemImage: "plus") }
                     .buttonStyle(.secondaryCompact)
             }
         }

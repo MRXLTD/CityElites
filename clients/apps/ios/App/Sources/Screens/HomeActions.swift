@@ -13,7 +13,7 @@ struct HomeActions: View {
         let name: String = session.shown?.displayName ?? Sample.member
         let news: Int = badge?.updates ?? 0
         HStack(spacing: 10) {
-            GlassIconButton(news > 0 ? "Notifications, \(news) new" : "Notifications", systemImage: "bell", count: news) { path.append(.notifications) }
+            GlassIconButton(news > 0 ? tr("Notifications, \(news) new") : tr("Notifications"), systemImage: "bell", count: news) { path.append(.notifications) }
             Button {
                 path.append(.profile(session.shown?.username ?? Sample.handle))
             } label: {
@@ -21,7 +21,7 @@ struct HomeActions: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Your profile")
+            .accessibilityLabel(tr("Your profile"))
         }
     }
 }

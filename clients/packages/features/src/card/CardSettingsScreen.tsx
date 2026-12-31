@@ -1,4 +1,4 @@
-import { t } from '@collabhub/i18n';
+import { t, type MessageKey } from '@collabhub/i18n';
 import { cardFinishes, cardShimmers, cardStatuses, shimmerStatus, statusAllows, type CardShimmer, type CardStatus } from '@collabhub/tokens';
 import { Button, Card, CardFinishPicker, Column, Columns, Icon, PageHeader, SegmentedControl, Skeleton, useToast, useWide, type CardFinishGroup } from '@collabhub/ui';
 import { useSavePreferences } from '../settings/queries';
@@ -15,6 +15,8 @@ const shimmerLabel: Record<CardShimmer, string> = {
 const shimmerName = (s: CardShimmer) => t(shimmerLabel[s] as 'settings.shimmerMatte');
 const statusName = (s: CardStatus) => t(`tier.${s}`);
 const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? ''));
+
+const finishName = (name: string) => t(`finishes.${name}` as MessageKey);
 
 /**
  * Card Settings (from Me): the member card's finish and shimmer, with a live
@@ -54,12 +56,12 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
         {wide ? perks : null}
         <Column place="across">
         <section className="flex flex-col gap-2">
-          <CardFinishPicker label={t('settings.cardFinish')} value={finish} status={status} groups={groups} onChange={(name) => save.mutate({ card_finish: name }, saved)} />
+          <CardFinishPicker label={t('settings.cardFinish')} value={finish} status={status} groups={groups} nameOf={finishName} onChange={(name) => save.mutate({ card_finish: name }, saved)} />
           {status === 'member' && next ? (
             <p className="px-4 text-sm text-fg-muted">
               {t('settings.memberNext', {
                 status: statusName(next),
-                finishes: listed(cardFinishes.filter((f) => f.status === next).map((f) => f.label)),
+                finishes: listed(cardFinishes.filter((f) => f.status === next).map((f) => finishName(f.name))),
                 shimmer: nextShimmer ? shimmerName(nextShimmer) : '',
               })}
             </p>

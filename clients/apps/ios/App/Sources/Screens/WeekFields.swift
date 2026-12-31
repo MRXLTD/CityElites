@@ -25,7 +25,7 @@ struct WeekFields: View {
                 }
             }
             if let first, let opens = first.opens, let closes = first.closes {
-                Button("Every day \(opens) to \(closes)") {
+                Button(tr("Every day \(opens) to \(closes)")) {
                     week = week.map { AboutData.Day(day: $0.day, opens: opens, closes: closes) }
                 }
                 .buttonStyle(.secondaryCompact)
@@ -43,10 +43,10 @@ struct WeekFields: View {
             Text(String(name.prefix(3))).padding(.leading, 6).accessibilityHidden(true)
             Spacer(minLength: 4)
             if isOpen {
-                time("\(name), opens at", Binding(get: { week[i].opens }, set: { week[i].opens = $0 }))
-                time("\(name), closes at", Binding(get: { week[i].closes }, set: { week[i].closes = $0 }))
+                time(tr("\(name), opens at"), Binding(get: { week[i].opens }, set: { week[i].opens = $0 }))
+                time(tr("\(name), closes at"), Binding(get: { week[i].closes }, set: { week[i].closes = $0 }))
             } else {
-                Text("Closed").foregroundStyle(theme.fgMuted)
+                Text(tr("Closed")).foregroundStyle(theme.fgMuted)
             }
         }
         .frame(minHeight: 56)

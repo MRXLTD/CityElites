@@ -15,10 +15,10 @@ struct DiscoverScreen: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .eligible: return "For you"
-            case .all: return "All"
-            case .saved: return "Saved"
-            case .remote: return "Remote"
+            case .eligible: return tr("For you")
+            case .all: return tr("All")
+            case .saved: return tr("Saved")
+            case .remote: return tr("Remote")
             }
         }
     }
@@ -29,9 +29,9 @@ struct DiscoverScreen: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .near: return "Near you"
-            case .newest: return "Latest"
-            case .oldest: return "Earliest"
+            case .near: return tr("Near you")
+            case .newest: return tr("Latest")
+            case .oldest: return tr("Earliest")
             }
         }
     }
@@ -144,7 +144,7 @@ struct DiscoverScreen: View {
     }
 
     private var title: some View {
-        Text("Discover")
+        Text(tr("Discover"))
             .displayFont(34, relativeTo: .largeTitle)
             .foregroundStyle(theme.fg)
             .lineLimit(1)
@@ -159,7 +159,7 @@ struct DiscoverScreen: View {
         return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12, focus: focus)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
-                GlassIconButton("Use my location", systemImage: isLocating ? "location.fill" : "location") {
+                GlassIconButton(tr("Use my location"), systemImage: isLocating ? "location.fill" : "location") {
                     withAnimation(Self.glide) { sort = .near }
                     Task { await showWhereIAm() }
                 }
@@ -180,7 +180,7 @@ struct DiscoverScreen: View {
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
-            .accessibilityLabel(mapOpen ? "Close the map" : "Open the map")
+            .accessibilityLabel(mapOpen ? tr("Close the map") : tr("Open the map"))
             .padding(.top, -overlap + 2)
             .padding(.bottom, -18)
             VStack(alignment: .leading, spacing: 6) {
@@ -194,7 +194,7 @@ struct DiscoverScreen: View {
                 HStack(spacing: 12) {
                     title.accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
-                    ViewSwitch("Show invitations as", selection: view, options: Self.views)
+                    ViewSwitch(tr("Show invitations as"), selection: view, options: Self.views)
                 }
             }
             if let note = locationBanner {
@@ -208,11 +208,11 @@ struct DiscoverScreen: View {
 
             // The pills keep room around them for the finger, so the rows need little.
             VStack(alignment: .leading, spacing: 0) {
-                FilterChips("Show", selection: $show.animation(Self.glide), options: choices.map { (value: $0, label: $0.label) }) {
-                    ChipMenu("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
+                FilterChips(tr("Show"), selection: $show.animation(Self.glide), options: choices.map { (value: $0, label: $0.label) }) {
+                    ChipMenu(tr("Sort by"), selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
                 }
                 if !niches.isEmpty {
-                    FoldChips(label: "Content niche", selection: $niche.animation(Self.glide), options: [(value: "", label: "All niches")] + niches.map { (value: $0, label: $0) })
+                    FoldChips(label: tr("Content niche"), selection: $niche.animation(Self.glide), options: [(value: "", label: tr("All niches"))] + niches.map { (value: $0, label: $0) })
                         .padding(.horizontal, 20)
                 }
             }
@@ -227,8 +227,8 @@ struct DiscoverScreen: View {
                 if shown.isEmpty, show != .saved {
                     EmptyList(
                         systemImage: "sparkles",
-                        title: "Nothing here yet",
-                        message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche."
+                        title: tr("Nothing here yet"),
+                        message: items.isEmpty ? tr("New invitations appear as brands publish them.") : tr("Try another niche.")
                     )
                 }
                 // The same cards in both views, so they glide to their new places.
@@ -244,10 +244,10 @@ struct DiscoverScreen: View {
         .padding(.bottom, 32)
     }
 
-    private static let views: [ViewSwitch<Bool>.Option] = [
-        .init(false, "List", systemImage: "rectangle.grid.1x2"),
-        .init(true, "Grid", systemImage: "square.grid.2x2"),
-    ]
+    private static var views: [ViewSwitch<Bool>.Option] { [
+        .init(false, tr("List"), systemImage: "rectangle.grid.1x2"),
+        .init(true, tr("Grid"), systemImage: "square.grid.2x2"),
+    ] }
 
     private var isGrid: Bool { pickedGrid ?? (session.me?.discoverView == "grid") }
 
@@ -268,14 +268,14 @@ struct DiscoverScreen: View {
     private var saved: some View {
         if let brands = SavedBrands.shared.list {
             if brands.isEmpty {
-                EmptyList(systemImage: "heart", title: "No brand saved yet", message: "Tap the heart on a brand’s profile to keep it here. Only you see this list.")
+                EmptyList(systemImage: "heart", title: tr("No brand saved yet"), message: tr("Tap the heart on a brand’s profile to keep it here. Only you see this list."))
             } else {
                 VStack(alignment: .leading, spacing: 14) {
-                    SectionTitle("Saved brands")
+                    SectionTitle(tr("Saved brands"))
                     TwoColumns(items: brands, spacing: 12) { brand in savedCard(brand) }
-                    SectionTitle("Their open invitations").padding(.top, 12)
+                    SectionTitle(tr("Their open invitations")).padding(.top, 12)
                     if items != nil, shown.isEmpty {
-                        Text("None of them has an open invitation right now.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                        Text(tr("None of them has an open invitation right now.")).font(.subheadline).foregroundStyle(theme.fgMuted)
                     }
                 }
                 .padding(.top, 8)
@@ -338,13 +338,13 @@ struct DiscoverScreen: View {
     /// sort, so the list never jumps (user decisions 2026-12-19 and
     /// 2026-12-24); nil only while the phone is still being located.
     private var locationLine: String? {
-        if sort == .newest { return "Showing the latest invitations" }
-        if sort == .oldest { return "Showing the earliest invitations" }
+        if sort == .newest { return tr("Showing the latest invitations") }
+        if sort == .oldest { return tr("Showing the earliest invitations") }
         guard let origin else { return nil }
         switch origin {
-        case .device: return "Showing invitations near you"
-        case .city(let city, _, _): return "Showing invitations near \(city)"
-        case .none: return "Showing the latest invitations"
+        case .device: return tr("Showing invitations near you")
+        case .city(let city, _, _): return tr("Showing invitations near \(city)")
+        case .none: return tr("Showing the latest invitations")
         }
     }
 
@@ -353,8 +353,8 @@ struct DiscoverScreen: View {
     private var locationBanner: String? {
         guard let origin else { return nil }
         switch origin {
-        case .city(_, _, denied: true): return "Location access denied, so “Near you” uses your saved city."
-        case .none: return "Location unavailable, so “Near you” shows the latest first."
+        case .city(_, _, denied: true): return tr("Location access denied, so “Near you” uses your saved city.")
+        case .none: return tr("Location unavailable, so “Near you” shows the latest first.")
         default: return nil
         }
     }

@@ -11,16 +11,16 @@ struct EditInvitationScreen: View {
 
         var title: String {
             switch self {
-            case .name: return "Name"
-            case .description: return "Description"
-            case .eligible: return "Eligible members"
-            case .dates: return "Dates and places"
-            case .places: return "Locations"
-            case .gift: return "How it reaches them"
-            case .receive: return "They receive"
-            case .create: return "They create"
-            case .guests: return "Guests"
-            case .due: return "Commitments due"
+            case .name: return tr("Name")
+            case .description: return tr("Description")
+            case .eligible: return tr("Eligible members")
+            case .dates: return tr("Dates and places")
+            case .places: return tr("Locations")
+            case .gift: return tr("How it reaches them")
+            case .receive: return tr("They receive")
+            case .create: return tr("They create")
+            case .guests: return tr("Guests")
+            case .due: return tr("Commitments due")
             }
         }
     }
@@ -53,7 +53,7 @@ struct EditInvitationScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Edit invitation")
+        .navigationTitle(tr("Edit invitation"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .sheet(item: $open) { what in part { sheet(what) } }
@@ -73,39 +73,39 @@ struct EditInvitationScreen: View {
     // MARK: - The three groups
 
     private func atOnce(_ i: HouseInvitation) -> some View {
-        let who: String = [i.minStatusLabel ?? "Everyone", i.reach.map { ReachCard.fits($0.eligible) }].compactMap { $0 }.joined(separator: " · ")
+        let who: String = [i.minStatusLabel ?? tr("Everyone"), i.reach.map { ReachCard.fits($0.eligible) }].compactMap { $0 }.joined(separator: " · ")
         let ahead: [HouseInvitation.Slot] = i.ahead
         let dates: String
         if ahead.count == 1 {
             dates = "\(ahead[0].label) · \(SlotLine.places(ahead[0].capacity))"
         } else {
-            dates = "\(ahead.count) dates, \(SlotLine.places(ahead.reduce(0) { $0 + $1.capacity }))"
+            dates = tr("\(ahead.count) dates, \(SlotLine.places(ahead.reduce(0) { $0 + $1.capacity }))")
         }
-        return group("Changes at once", theme.positive, "Nobody has to agree") {
+        return group(tr("Changes at once"), theme.positive, tr("Nobody has to agree")) {
             row(.name, i.title)
             row(.description, i.description)
             row(.eligible, who)
-            row(.dates, dates, title: i.isGift ? "Until when" : nil)
+            row(.dates, dates, title: i.isGift ? tr("Until when") : nil)
             if i.isGift { row(.gift, i.gift?.label) }
-            if !i.isGift || i.gift?.by == "pickup" { row(.places, i.locationMode == "all" ? "All locations" : i.locations.map(\.name).joined(separator: ", ")) }
+            if !i.isGift || i.gift?.by == "pickup" { row(.places, i.locationMode == "all" ? tr("All locations") : i.locations.map(\.name).joined(separator: ", ")) }
         }
     }
 
     private func asked(_ i: HouseInvitation) -> some View {
         let count: Int = i.counts.asked ?? 0
-        return group("Those booked are asked", theme.warning, count == 1 ? "1 creator is booked" : "\(count) creators are booked") {
+        return group(tr("Those booked are asked"), theme.warning, count == 1 ? tr("1 creator is booked") : tr("\(count) creators are booked")) {
             row(.receive, i.rewards.map { InvitationText.reward($0.type) }.joined(separator: " + "))
             if i.creates { row(.create, i.contentSummary ?? i.brief) }
-            if !i.isGift { row(.guests, i.guestsAllowed == 0 ? "No guests" : "\(i.guestsAllowed) each") }
+            if !i.isGift { row(.guests, i.guestsAllowed == 0 ? tr("No guests") : tr("\(i.guestsAllowed) each")) }
             if i.creates { row(.due, InvitationText.deadline(i.deliverDays)) }
         }
     }
 
     private func fixed(_ i: HouseInvitation) -> some View {
-        group("Fixed", theme.fgMuted, "Since it went live") {
-            locked("Type", KindText.label(i.collaborationType ?? ""))
+        group(tr("Fixed"), theme.fgMuted, tr("Since it went live")) {
+            locked(tr("Type"), KindText.label(i.collaborationType ?? ""))
             ForEach(i.ahead.filter(\.isTaken)) { s in
-                locked(s.label, s.held == 0 ? "Somebody waits for your answer" : s.held == 1 ? "1 creator is booked on this date" : "\(s.held) creators are booked on this date")
+                locked(s.label, s.held == 0 ? tr("Somebody waits for your answer") : s.held == 1 ? tr("1 creator is booked on this date") : tr("\(s.held) creators are booked on this date"))
             }
         }
     }
@@ -124,7 +124,7 @@ struct EditInvitationScreen: View {
     }
 
     private func row(_ what: What, _ value: String?, title: String? = nil) -> some View {
-        Button { open = what } label: { line(title ?? what.title, value?.isEmpty == false ? value ?? "" : "Not filled in", icon: "chevron.right") }.buttonStyle(.plain)
+        Button { open = what } label: { line(title ?? what.title, value?.isEmpty == false ? value ?? "" : tr("Not filled in"), icon: "chevron.right") }.buttonStyle(.plain)
     }
 
     private func locked(_ title: String, _ value: String) -> some View { line(title, value, icon: "lock").opacity(0.7) }
@@ -214,7 +214,7 @@ private struct EditOne: View {
                     if asks, let count = invitation.counts.asked, count > 0 { part { warned(count) } }
                     if let failure { FormMessage(failure) }
                     Button { Task { await save() } } label: {
-                        if working { ProgressView().tint(theme.actionFg) } else { Text(draft == saved && wasSaved ? "Saved" : "Save") }
+                        if working { ProgressView().tint(theme.actionFg) } else { Text(draft == saved && wasSaved ? tr("Saved") : tr("Save")) }
                     }
                     .buttonStyle(.primary)
                     .disabled(working || draft == saved || !ready)
@@ -226,7 +226,7 @@ private struct EditOne: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(what.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
         }
         .presentationDetents([.large])
     }
@@ -252,19 +252,19 @@ private struct EditOne: View {
         let limits: HouseOptions.Limits = options.limits
         switch what {
         case .name: NameField(title: $draft.title)
-        case .description: LongField("Description", text: $draft.description, limit: limits.descriptionMax, counts: true)
+        case .description: LongField(tr("Description"), text: $draft.description, limit: limits.descriptionMax, counts: true)
         case .receive: RewardsEditor(rewards: $draft.rewards)
         case .create: part { creating(limits) }
         case .guests:
             GuestsRow(guests: $draft.guests)
-            SwitchCard("They may come again", hint: "On another date, once they have been", isOn: $draft.repeats)
+            SwitchCard(tr("They may come again"), hint: tr("On another date, once they have been"), isOn: $draft.repeats)
         case .due: DeadlinePicker(limits: options.deliverDays, days: $draft.days)
         case .eligible: part { eligible(limits) }
         case .places:
             WherePicker(options: options, pickup: draft.isGift, dates: draft.isGift ? [] : invitation.ahead.map { SlotDraft($0).chosen }, chosen: $draft.places, own: $draft.own)
         case .gift:
             GiftHow(ways: options.giftBy.filter { $0.by == draft.giftBy }, by: $draft.giftBy, details: $draft.giftDetails)
-            SwitchCard("First come, first served", hint: "Without asking you first", isOn: $draft.atOnce)
+            SwitchCard(tr("First come, first served"), hint: tr("Without asking you first"), isOn: $draft.atOnce)
         case .dates: EmptyView()
         }
     }
@@ -275,19 +275,19 @@ private struct EditOne: View {
             if !draft.pieces.isEmpty {
                 Text(options.words(draft.pieces)).font(.footnote).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
             }
-            LongField("What to show", text: $draft.brief, limit: limits.descriptionMax, min: limits.descriptionMin, counts: true)
-            FormGroup("Language of the content") { ContentLanguages(languages: options.languages, chosen: $draft.languages) }
+            LongField(tr("What to show"), text: $draft.brief, limit: limits.descriptionMax, min: limits.descriptionMin, counts: true)
+            FormGroup(tr("Language of the content")) { ContentLanguages(languages: options.languages, chosen: $draft.languages) }
         }
     }
 
     private func eligible(_ limits: HouseOptions.Limits) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            StatusPills("Everyone", statuses: options.statuses, status: $draft.minStatus)
+            StatusPills(tr("Everyone"), statuses: options.statuses, status: $draft.minStatus)
             ReachCard(reach: reach)
-            FormGroup("Niches", hint: "Up to \(limits.maxNiches), or none for every niche.") {
+            FormGroup(tr("Niches"), hint: tr("Up to \(limits.maxNiches), or none for every niche.")) {
                 NichePicker(niches: options.niches.map { .init(id: $0.id, name: $0.name) }, max: limits.maxNiches, chosen: $draft.niches)
             }
-            SwitchCard("Others may ask too", hint: "Members who don’t fit can send you a request", isOn: $draft.others)
+            SwitchCard(tr("Others may ask too"), hint: tr("Members who don’t fit can send you a request"), isOn: $draft.others)
         }
         .task(id: draft.reach) {
             try? await Task.sleep(for: .milliseconds(reach == nil ? 0 : 350))
@@ -298,8 +298,8 @@ private struct EditOne: View {
 
     private func warned(_ count: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(count == 1 ? "1 creator will be asked" : "\(count) creators will be asked").displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
-            Text("Those booked keep what you agreed on until they accept. New requests get this at once.").font(.footnote).foregroundStyle(theme.fgMuted)
+            Text(count == 1 ? tr("1 creator will be asked") : tr("\(count) creators will be asked")).displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
+            Text(tr("Those booked keep what you agreed on until they accept. New requests get this at once.")).font(.footnote).foregroundStyle(theme.fgMuted)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -384,15 +384,15 @@ private struct EditDates: View {
                     RaisedRows(items: invitation.ahead, inset: 16) { s in
                         Button { slot = s } label: { SlotLine(title: s.label, note: note(s)).padding(.horizontal, 16) }.buttonStyle(.plain)
                     }
-                    if !invitation.isGift { Button { adds = true } label: { Label("Add a date", systemImage: "plus") }.buttonStyle(.secondary) }
+                    if !invitation.isGift { Button { adds = true } label: { Label(tr("Add a date"), systemImage: "plus") }.buttonStyle(.secondary) }
                 }
                 .padding(20)
             }
             .topGlass()
             .background(theme.bg)
-            .navigationTitle(invitation.isGift ? "Until when" : "Dates and places")
+            .navigationTitle(invitation.isGift ? tr("Until when") : tr("Dates and places"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
             .sheet(item: $slot) { s in part { edit(s) } }
             .sheet(isPresented: $adds) { part { add } }
         }
@@ -400,15 +400,15 @@ private struct EditDates: View {
     }
 
     private func note(_ s: HouseInvitation.Slot) -> String {
-        var parts = ["\(s.held) of \(s.capacity) taken"]
-        if s.pending > 0 { parts.append("\(s.pending) waiting") }
-        if s.instantBook, !invitation.isGift { parts.append("Instant Book") }
-        if s.isClosed { parts.append("Closed") }
+        var parts = [tr("\(s.held) of \(s.capacity) taken")]
+        if s.pending > 0 { parts.append(tr("\(s.pending) waiting")) }
+        if s.instantBook, !invitation.isGift { parts.append(tr("Instant Book")) }
+        if s.isClosed { parts.append(tr("Closed")) }
         return parts.joined(separator: " · ")
     }
 
     private var add: some View {
-        DateForm(title: "Add a date", button: "Add a date", draft: .fresh(places, week), places: places, week: week, statuses: options.statuses) { new in
+        DateForm(title: tr("Add a date"), button: tr("Add a date"), draft: .fresh(places, week), places: places, week: week, statuses: options.statuses) { new in
             took(try await HouseAPI.addSlot(invitation.code, new.body(party: invitation.guestsAllowed + 1), session))
         }
     }
@@ -416,7 +416,7 @@ private struct EditDates: View {
     private func edit(_ s: HouseInvitation.Slot) -> some View {
         let isLast: Bool = invitation.slots.count < 2
         return DateForm(
-            title: "Edit date", button: "Save", draft: SlotDraft(s), places: places, week: week, isFixed: s.isTaken, minPlaces: s.held,
+            title: tr("Edit date"), button: tr("Save"), draft: SlotDraft(s), places: places, week: week, isFixed: s.isTaken, minPlaces: s.held,
             asksInstant: !invitation.isGift, statuses: options.statuses,
             closed: s.isClosed, setClosed: { closed in
                 try await HouseAPI.close(s.id, closed, session)

@@ -76,9 +76,9 @@ struct InvitationCard: View {
     private var eyebrow: String {
         let far: String
         if invitation.remote == true {
-            far = "Remote"
+            far = tr("Remote")
         } else if let km {
-            far = km < 10 ? String(format: "%.1f km", km) : "\(Int(km.rounded())) km"
+            far = km < 10 ? tr("\(String(format: "%.1f", km)) km") : tr("\(Int(km.rounded())) km")
         } else {
             return invitation.brand.name
         }

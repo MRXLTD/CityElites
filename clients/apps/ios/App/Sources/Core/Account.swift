@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// `GET /account`: everything Account settings edit.
@@ -261,7 +262,7 @@ enum AccountAPI {
 
     static func server(_ session: Session) throws -> APIClient {
         guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can change.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server, so nothing can change."))
         }
         return api
     }

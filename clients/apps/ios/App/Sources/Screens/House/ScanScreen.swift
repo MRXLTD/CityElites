@@ -43,7 +43,7 @@ struct ScanScreen: View {
         .topGlass()
         .background(theme.bg)
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle(guest != nil && done == nil ? "Walk-in" : found == nil ? "Scan a card" : "Check in")
+        .navigationTitle(guest != nil && done == nil ? tr("Walk-in") : found == nil ? tr("Scan a card") : tr("Check in"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await start() }
         .task(id: guest?.code) { await follow() }
@@ -61,10 +61,10 @@ struct ScanScreen: View {
             } else {
                 VStack(spacing: 14) {
                     Image(systemName: "camera").font(.system(size: 32, weight: .light)).foregroundStyle(theme.fgMuted)
-                    Text(CardCamera.isAvailable ? "Allow the camera to scan, or enter the card number." : "The camera is not available. Enter the card number instead.")
+                    Text(CardCamera.isAvailable ? tr("Allow the camera to scan, or enter the card number.") : tr("The camera is not available. Enter the card number instead."))
                         .font(.subheadline).foregroundStyle(theme.fgMuted).multilineTextAlignment(.center)
                     if CardCamera.isAvailable, access == .denied {
-                        Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+                        Button(tr("Open Settings")) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
                             .buttonStyle(.secondaryCompact)
                     }
                 }
@@ -75,17 +75,17 @@ struct ScanScreen: View {
         .aspectRatio(1, contentMode: .fit)
         .clipShape(TokenShape(theme.radius.lg))
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-        if notCard { FormMessage("That is not a Member card. Ask the creator to open My Card.") }
+        if notCard { FormMessage(tr("That is not a Member card. Ask the creator to open My Card.")) }
         if let failure { FormMessage(failure) }
 
-        FormGroup("Or enter the card number", hint: "The 8 digits on the creator’s card.") {
-            FilledField("Card number") {
+        FormGroup(tr("Or enter the card number"), hint: tr("The 8 digits on the creator’s card.")) {
+            FilledField(tr("Card number")) {
                 CardNumberField(number: $number)
             }
             if number.filter(\.isNumber).count == 8, !MemberCardCode.isNumber(number) {
-                FormMessage("That card number is not right. Check the digits.")
+                FormMessage(tr("That card number is not right. Check the digits."))
             }
-            Button("Find member") {
+            Button(tr("Find member")) {
                 typed = true
                 Task { await find(number.filter(\.isNumber)) }
             }
@@ -99,7 +99,7 @@ struct ScanScreen: View {
     @ViewBuilder
     private func confirm(_ card: ScannedCard) -> some View {
         part { person(card.member.name, card.member.imageUrl, "@\(card.member.username)", badge: card.member.badge, elite: card.member.badge?.isTop == true) }
-        Text("Check that this is the person in front of you.")
+        Text(tr("Check that this is the person in front of you."))
             .font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
         if let failure { FormMessage(failure) }
         let others: [Booking] = card.others ?? []
@@ -107,19 +107,19 @@ struct ScanScreen: View {
         if card.bookings.isEmpty {
             // Nothing for today: their booking of another day, or in as a walk-in.
             if others.isEmpty, walkIns.isEmpty {
-                Notice("\(first(card)) has no booking with you today.", tone: .neutral)
+                Notice(tr("\(first(card)) has no booking with you today."), tone: .neutral)
             } else {
-                Notice("\(first(card)) isn’t booked for today. You can still check them in.", tone: .warning)
+                Notice(tr("\(first(card)) isn’t booked for today. You can still check them in."), tone: .warning)
             }
         } else {
-            SectionTitle("Today with you")
+            SectionTitle(tr("Today with you"))
             ForEach(card.bookings) { booking in
                 Card {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(booking.offer.title).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
-                        Text([booking.when, booking.partySize > 1 ? "Party of \(booking.partySize)" : nil].compactMap { $0 }.joined(separator: " · "))
+                        Text([booking.when, booking.partySize > 1 ? tr("Party of \(booking.partySize)") : nil].compactMap { $0 }.joined(separator: " · "))
                             .font(.subheadline).foregroundStyle(theme.fgMuted)
-                        Button("Check in") { Task { await checkIn(booking, card.member.code) } }
+                        Button(tr("Check in")) { Task { await checkIn(booking, card.member.code) } }
                             .buttonStyle(.primary)
                             .disabled(working)
                     }
@@ -129,25 +129,25 @@ struct ScanScreen: View {
         if !others.isEmpty { part { anotherDay(others, card.member.code) } }
         if !walkIns.isEmpty { part { walkIn(walkIns, card, only: card.bookings.isEmpty && others.isEmpty) } }
         VStack(spacing: 12) {
-            Button("Scan another") { again() }.buttonStyle(.secondary)
-            NavigationLink(value: AppRoute.profile(card.member.username)) { Text("Open profile") }.buttonStyle(.secondary)
+            Button(tr("Scan another")) { again() }.buttonStyle(.secondary)
+            NavigationLink(value: AppRoute.profile(card.member.username)) { Text(tr("Open profile")) }.buttonStyle(.secondary)
         }
     }
 
     private func first(_ card: ScannedCard) -> String { card.member.name.split(separator: " ").first.map(String.init) ?? card.member.name }
 
     private func anotherDay(_ bookings: [Booking], _ card: String) -> some View {
-        FormGroup("Booked for another day") {
+        FormGroup(tr("Booked for another day")) {
             RaisedRows(items: bookings, inset: 16) { booking in
-                line(booking.offer.title, "\(booking.when). The date moves to today", "Check in", main: true) { Task { await checkIn(booking, card, today: true) } }
+                line(booking.offer.title, tr("\(booking.when). The date moves to today"), tr("Check in"), main: true) { Task { await checkIn(booking, card, today: true) } }
             }
         }
     }
 
     private func walkIn(_ invitations: [ScannedCard.WalkIn], _ card: ScannedCard, only: Bool) -> some View {
-        FormGroup(only ? "As a walk-in to" : "Or as a walk-in to", hint: "\(first(card)) agrees to the terms on their own phone.") {
+        FormGroup(only ? tr("As a walk-in to") : tr("Or as a walk-in to"), hint: tr("\(first(card)) agrees to the terms on their own phone.")) {
             RaisedRows(items: invitations, inset: 16) { one in
-                line(one.title, one.contentSummary, "Walk-in", main: false) { Task { await letIn(one, card.member.code) } }
+                line(one.title, one.contentSummary, tr("Walk-in"), main: false) { Task { await letIn(one, card.member.code) } }
             }
         }
     }
@@ -163,7 +163,7 @@ struct ScanScreen: View {
             if main {
                 Button(button, action: act).buttonStyle(.primaryCompact).accessibilityLabel("\(button), \(title)")
             } else {
-                Button(button, action: act).buttonStyle(.secondaryCompact).accessibilityLabel("\(button) to \(title)")
+                Button(button, action: act).buttonStyle(.secondaryCompact).accessibilityLabel(tr("\(button) to \(title)"))
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -177,23 +177,23 @@ struct ScanScreen: View {
         let name: String = found.map(first) ?? booking.creatorName
         let refused: Bool = booking.status != "requested"
         part {
-            person(refused ? "\(name) would rather not" : "Waiting for \(name)", booking.creator.imageUrl,
-                   refused ? booking.offer.title : "What you offer is on \(name)’s phone now. Once they agree, they are checked in.", badge: nil, elite: booking.creator.isElite)
+            person(refused ? tr("\(name) would rather not") : tr("Waiting for \(name)"), booking.creator.imageUrl,
+                   refused ? booking.offer.title : tr("What you offer is on \(name)’s phone now. Once they agree, they are checked in."), badge: nil, elite: booking.creator.isElite)
         }
         if refused {
-            Button("Scan another") { again() }.buttonStyle(.primary)
+            Button(tr("Scan another")) { again() }.buttonStyle(.primary)
         } else {
-            Button("Scan another") { again() }.buttonStyle(.secondary)
+            Button(tr("Scan another")) { again() }.buttonStyle(.secondary)
         }
     }
 
     @ViewBuilder
     private func checkedIn(_ booking: Booking) -> some View {
-        part { person("\(booking.creatorName) is checked in", booking.creator.imageUrl, booking.offer.title, badge: nil, elite: booking.creator.isElite) }
+        part { person(tr("\(booking.creatorName) is checked in"), booking.creator.imageUrl, booking.offer.title, badge: nil, elite: booking.creator.isElite) }
         Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(theme.noticeInk).frame(maxWidth: .infinity)
             .accessibilityHidden(true)
-        Button("Scan another") { again() }.buttonStyle(.primary)
-        NavigationLink(value: AppRoute.booking(booking.code)) { Text("Open booking") }.buttonStyle(.secondary)
+        Button(tr("Scan another")) { again() }.buttonStyle(.primary)
+        NavigationLink(value: AppRoute.booking(booking.code)) { Text(tr("Open booking")) }.buttonStyle(.secondary)
     }
 
     private func person(_ title: String, _ image: String?, _ line: String, badge: MemberCardData.Badge?, elite: Bool) -> some View {

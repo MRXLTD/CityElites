@@ -31,7 +31,7 @@ public struct CodeField: View {
                 .foregroundStyle(.clear)
                 .tint(.clear)
                 .disabled(disabled)
-                .accessibilityLabel("Login code")
+                .accessibilityLabel(tr("Login code"))
                 .onChange(of: code) { _, value in
                     let digits = String(value.filter(\.isNumber).prefix(length))
                     if digits != value {

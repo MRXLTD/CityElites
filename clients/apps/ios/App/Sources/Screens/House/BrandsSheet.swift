@@ -27,11 +27,11 @@ struct BrandsSheet: View {
             .topGlass()
             .background(theme.bg)
             .foregroundStyle(theme.fg)
-            .navigationTitle(adds ? "Add another brand" : "Your brands")
+            .navigationTitle(adds ? tr("Add another brand") : tr("Your brands"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(adds ? "Back" : "Close") {
+                    Button(adds ? tr("Back") : tr("Close")) {
                         failure = nil
                         if adds { adds = false } else { dismiss() }
                     }
@@ -53,7 +53,7 @@ struct BrandsSheet: View {
         .background(theme.surface, in: TokenShape(theme.radius.lg))
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
         .disabled(working)
-        Button { adds = true } label: { Label("Add another brand", systemImage: "plus") }
+        Button { adds = true } label: { Label(tr("Add another brand"), systemImage: "plus") }
             .buttonStyle(.secondary)
             .disabled(working)
     }
@@ -66,10 +66,10 @@ struct BrandsSheet: View {
                 Avatar(name: brand.name, imageURL: brand.imageUrl.url, size: 44)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(brand.name).lineLimit(1)
-                    if brand.current { Text("Shown now").font(.footnote).foregroundStyle(theme.fgMuted) }
+                    if brand.current { Text(tr("Shown now")).font(.footnote).foregroundStyle(theme.fgMuted) }
                 }
                 Spacer(minLength: 8)
-                if brand.paused { StatusPill("Paused", tone: .warning) } else if brand.waiting { StatusPill("Being reviewed", tone: .warning) }
+                if brand.paused { StatusPill(tr("Paused"), tone: .warning) } else if brand.waiting { StatusPill(tr("Being reviewed"), tone: .warning) }
                 if brand.current {
                     Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(theme.accent)
                 } else {
@@ -86,17 +86,17 @@ struct BrandsSheet: View {
 
     @ViewBuilder
     private var form: some View {
-        Text("It has its own profile, team, bookings and plan. We look at it first, as with the one you have.")
+        Text(tr("It has its own profile, team, bookings and plan. We look at it first, as with the one you have."))
             .foregroundStyle(theme.fgMuted)
-        FilledField("Business name") {
+        FilledField(tr("Business name")) {
             TextField("", text: $name)
                 .textContentType(.organizationName)
                 .focused($naming)
-                .accessibilityLabel("Business name")
+                .accessibilityLabel(tr("Business name"))
         }
         .onAppear { naming = true }
         Button { change { try await session.open(brand: typed) } } label: {
-            if working { ProgressView().tint(theme.actionFg) } else { Text("Continue") }
+            if working { ProgressView().tint(theme.actionFg) } else { Text(tr("Continue")) }
         }
         .buttonStyle(.primary)
         .disabled(working || typed.count < 2)
@@ -130,7 +130,7 @@ struct ChangeBrand: View {
 
     var body: some View {
         if (session.shown?.brands?.count ?? 0) > 1 {
-            Button("Change brand") { opens = true }
+            Button(tr("Change brand")) { opens = true }
                 .frame(minHeight: 44)
                 .sheet(isPresented: $opens) { BrandsSheet() }
         }

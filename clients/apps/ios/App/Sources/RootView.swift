@@ -38,21 +38,21 @@ struct RootView: View {
             page(.home, HomeScreen(showsCard: $showsCard, open: { scope in
                 if let scope { bookingsScope = scope; selection.wrappedValue = .bookings } else { selection.wrappedValue = .discover }
             }))
-                .tabItem { Label("Home", systemImage: "house") }
+                .tabItem { Label(tr("Home"), systemImage: "house") }
                 .tag(AppTab.home)
             page(.bookings, BookingsScreen(showsCard: $showsCard, scope: $bookingsScope, browse: { selection.wrappedValue = .discover }))
-                .tabItem { Label("Bookings", systemImage: "calendar") }
+                .tabItem { Label(tr("Bookings"), systemImage: "calendar") }
                 .badge(badge.bookings)
                 .tag(AppTab.bookings)
             page(.discover, DiscoverScreen(showsCard: $showsCard))
-                .tabItem { Label("Discover", systemImage: "safari") }
+                .tabItem { Label(tr("Discover"), systemImage: "safari") }
                 .tag(AppTab.discover)
             page(.inbox, InboxScreen(showsCard: $showsCard, badge: badge))
-                .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
+                .tabItem { Label(tr("Inbox"), systemImage: "bubble.left.and.bubble.right") }
                 .badge(badge.messages)
                 .tag(AppTab.inbox)
             page(.me, MeScreen(showsCard: $showsCard))
-                .tabItem { Label("Me", systemImage: "person") }
+                .tabItem { Label(tr("Me"), systemImage: "person") }
                 // Our team has answered (user decision 2026-12-30): a dot, the number is beside Member support.
                 .badge(badge.support > 0 ? Text(" ") : nil)
                 .tag(AppTab.me)

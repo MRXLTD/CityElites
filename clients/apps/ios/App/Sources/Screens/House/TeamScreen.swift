@@ -33,12 +33,12 @@ struct TeamScreen: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Team")
+        .navigationTitle(tr("Team"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { invites = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Invite")
+                    .accessibilityLabel(tr("Invite"))
                     .disabled(team == nil)
             }
         }
@@ -47,8 +47,8 @@ struct TeamScreen: View {
         .sheet(isPresented: $invites) { TeamInviteSheet(places: places) { team = $0 } }
         .sheet(item: $member) { member in TeamMemberSheet(member: member, places: places) { team = $0 } }
         .confirmationDialog(invited?.email ?? "", isPresented: asksInvited, titleVisibility: .visible, presenting: invited) { invite in
-            Button("Send again") { Task { await run { try await TeamAPI.sendAgain(invite.id, session) } } }
-            Button("Withdraw", role: .destructive) { Task { await run { try await TeamAPI.withdraw(invite.id, session) } } }
+            Button(tr("Send again")) { Task { await run { try await TeamAPI.sendAgain(invite.id, session) } } }
+            Button(tr("Withdraw"), role: .destructive) { Task { await run { try await TeamAPI.withdraw(invite.id, session) } } }
         } message: { Text(sent($0)) }
         .sensoryFeedback(.success, trigger: team?.invites.count) { old, new in old != nil && new != nil }
     }
@@ -65,7 +65,7 @@ struct TeamScreen: View {
                         Avatar(name: one.name, size: 44)
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 8) {
-                                Text(one.you ? "\(one.name) (you)" : one.name).lineLimit(1)
+                                Text(one.you ? tr("\(one.name) (you)") : one.name).lineLimit(1)
                                 Pill(Access.label(one.access), tone: one.main ? .accent : .neutral)
                             }
                             small(one.email)
@@ -80,11 +80,11 @@ struct TeamScreen: View {
             }
             .listRowBackground(theme.surface)
         } header: {
-            Text("Your team · \(members.count)")
+            Text(tr("Your team · \(members.count)"))
         } footer: {
             Text(several
-                ? "Managers look after everything, staff after invitations, bookings and conversations. Their locations decide which visits they hear about."
-                : "Managers look after everything, staff after invitations, bookings and conversations.")
+                ? tr("Managers look after everything, staff after invitations, bookings and conversations. Their locations decide which visits they hear about.")
+                : tr("Managers look after everything, staff after invitations, bookings and conversations."))
         }
     }
 
@@ -109,7 +109,7 @@ struct TeamScreen: View {
             }
             .listRowBackground(theme.surface)
         } header: {
-            Text("Invited · \(invites.count)")
+            Text(tr("Invited · \(invites.count)"))
         }
     }
 
@@ -121,10 +121,10 @@ struct TeamScreen: View {
         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
     }
 
-    private func place(all: Bool, _ places: [String]) -> String { all ? "All locations" : places.joined(separator: ", ") }
+    private func place(all: Bool, _ places: [String]) -> String { all ? tr("All locations") : places.joined(separator: ", ") }
 
     private func sent(_ invite: TeamList.Invite) -> String {
-        invite.expired ? "The link has expired" : "Invited \(BookingText.ago(invite.sentAt))"
+        invite.expired ? tr("The link has expired") : tr("Invited \(BookingText.ago(invite.sentAt))")
     }
 
     private func load() async {
@@ -154,16 +154,16 @@ private enum Access {
 
     static func label(_ access: String) -> String {
         switch access {
-        case "owner": return "Owner"
-        case "manager": return "Manager"
-        default: return "Staff"
+        case "owner": return tr("Owner")
+        case "manager": return tr("Manager")
+        default: return tr("Staff")
         }
     }
 
     static func hint(_ access: String) -> String {
         access == "manager"
-            ? "Everything, also the profile, the team, the locations and the plan."
-            : "Home, bookings, scanning, the inbox, The Club and everything with invitations."
+            ? tr("Everything, also the profile, the team, the locations and the plan.")
+            : tr("Home, bookings, scanning, the inbox, The Club and everything with invitations.")
     }
 }
 
@@ -173,7 +173,7 @@ private struct AccessPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Access").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            Text(tr("Access")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             HStack(spacing: 8) {
                 ForEach(Access.choices, id: \.self) { one in ChoicePill(Access.label(one), on: access == one) { access = one } }
             }
@@ -192,9 +192,9 @@ private struct WhereTheyWork: View {
     var body: some View {
         if places.count > 1 {
             VStack(alignment: .leading, spacing: 12) {
-                Text(isMe ? "Where you work" : "Where they work").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(isMe ? tr("Where you work") : tr("Where they work")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                 PlacePicker(locations: places, chosen: $chosen)
-                Text("\(isMe ? "You" : "They") hear about visits at these locations, and see everything else too.")
+                Text((isMe ? tr("You hear about visits at these locations, and see everything else too.") : tr("They hear about visits at these locations, and see everything else too.")))
                     .font(.footnote)
                     .foregroundStyle(theme.fgMuted)
             }
@@ -221,20 +221,20 @@ private struct TeamInviteSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("They get an email with a link and log in with their own email address.")
+                    Text(tr("They get an email with a link and log in with their own email address."))
                         .foregroundStyle(theme.fgMuted)
-                    FilledField("Email") {
+                    FilledField(tr("Email")) {
                         TextField("", text: $email)
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .accessibilityLabel("Email")
+                            .accessibilityLabel(tr("Email"))
                     }
                     AccessPicker(access: $access)
                     WhereTheyWork(places: places, chosen: $chosen)
                     if let failure { FormMessage(failure) }
                     Button { Task { await send() } } label: {
-                        if sending { ProgressView().tint(theme.actionFg) } else { Text("Send invitation") }
+                        if sending { ProgressView().tint(theme.actionFg) } else { Text(tr("Send invitation")) }
                     }
                     .buttonStyle(.primary)
                     .disabled(sending || !address.contains("@"))
@@ -244,9 +244,9 @@ private struct TeamInviteSheet: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Invite to your team")
+            .navigationTitle(tr("Invite to your team"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -300,7 +300,7 @@ private struct TeamMemberSheet: View {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(member.email)
-                        if let last = member.lastActiveAt { Text("Last here \(BookingText.ago(last))").font(.footnote) }
+                        if let last = member.lastActiveAt { Text(tr("Last here \(BookingText.ago(last))")).font(.footnote) }
                     }
                     .foregroundStyle(theme.fgMuted)
                     if canChange { AccessPicker(access: $access) }
@@ -315,25 +315,25 @@ private struct TeamMemberSheet: View {
             .navigationDestination(isPresented: $handing) { HandOver(member: member) { dismiss() } }
             .navigationTitle(member.name)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
-        .confirmationDialog("Remove \(member.name)?", isPresented: $asks, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { Task { await run { try await TeamAPI.remove(member.id, session) } } }
-            Button("Keep", role: .cancel) {}
+        .confirmationDialog(tr("Remove \(member.name)?"), isPresented: $asks, titleVisibility: .visible) {
+            Button(tr("Remove"), role: .destructive) { Task { await run { try await TeamAPI.remove(member.id, session) } } }
+            Button(tr("Keep"), role: .cancel) {}
         } message: {
-            Text("They no longer get into \(brand). What they did stays in your bookings and conversations.")
+            Text(tr("They no longer get into \(brand). What they did stays in your bookings and conversations."))
         }
     }
 
     private var buttons: some View {
         VStack(spacing: 12) {
             if canChange || places.count > 1 {
-                Button("Save") { Task { await run { try await TeamAPI.assign(member.id, access: canChange ? access : nil, chosen, session) } } }
+                Button(tr("Save")) { Task { await run { try await TeamAPI.assign(member.id, access: canChange ? access : nil, chosen, session) } } }
                     .buttonStyle(.primary)
             }
             if !member.main {
-                Button(member.you ? "Leave the team" : "Remove from the team") {
+                Button(member.you ? tr("Leave the team") : tr("Remove from the team")) {
                     if member.you {
                         dismiss()
                         openRoute(.leave)
@@ -344,7 +344,7 @@ private struct TeamMemberSheet: View {
                 .buttonStyle(.secondary)
             }
             if session.me?.main == true, !member.main {
-                Button { handing = true } label: { QuietLabel("Make owner") }.buttonStyle(.plain)
+                Button { handing = true } label: { QuietLabel(tr("Make owner")) }.buttonStyle(.plain)
             }
         }
         .disabled(working)
@@ -381,7 +381,7 @@ private struct HandOver: View {
     var body: some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("\(member.name) can then pause, cancel or hand on \(session.shown?.displayName ?? ""), and you can’t any more. You stay in the team as a manager and may have to log in again.")
+                Text(tr("\(member.name) can then pause, cancel or hand on \(session.shown?.displayName ?? ""), and you can’t any more. You stay in the team as a manager and may have to log in again."))
                     .foregroundStyle(theme.fgMuted)
                 if hasPassword == true { part { byPassword } } else if hasPassword == false { part { byCode } }
                 if let failure { FormMessage(failure) }
@@ -391,27 +391,27 @@ private struct HandOver: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Make \(member.name) the owner?")
+        .navigationTitle(tr("Make \(member.name) the owner?"))
         .navigationBarTitleDisplayMode(.inline)
         .task { hasPassword = (try? await AccountAPI.load(session))?.hasPassword ?? true }
     }
 
     private var byPassword: some View {
         VStack(spacing: 20) {
-            FilledField("Password") {
-                SecureField("", text: $password).textContentType(.password).autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityLabel("Password")
+            FilledField(tr("Password")) {
+                SecureField("", text: $password).textContentType(.password).autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityLabel(tr("Password"))
             }
-            Button("Hand the brand on") { Task { await hand(password: password, code: nil) } }.buttonStyle(.primary).disabled(password.isEmpty)
+            Button(tr("Hand the brand on")) { Task { await hand(password: password, code: nil) } }.buttonStyle(.primary).disabled(password.isEmpty)
         }
     }
 
     @ViewBuilder
     private var byCode: some View {
         if codeSent {
-            Text("We sent a code to \(session.me?.email ?? "your email").").foregroundStyle(theme.fgMuted)
+            Text(tr("We sent a code to \(session.me?.email ?? tr("your email")).")).foregroundStyle(theme.fgMuted)
             CodeField(code: $code, shakes: shakes, disabled: working) { typed in Task { await hand(password: nil, code: typed) } }
         } else {
-            Button("Email me a code to confirm") { Task { await send() } }.buttonStyle(.primary)
+            Button(tr("Email me a code to confirm")) { Task { await send() } }.buttonStyle(.primary)
         }
     }
 

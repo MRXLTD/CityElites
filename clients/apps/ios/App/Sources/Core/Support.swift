@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// One of the member's conversations with our team (`GET /support/tickets`).
@@ -59,15 +60,15 @@ struct SupportThread: Decodable, Sendable {
 /// The web's words (en.ts `support.*`).
 enum SupportText {
     /// Creators write to Member support, brands to Support (user decision 2026-12-25).
-    static func team(_ me: Me?) -> String { me?.isBrand == true ? "Support" : "Member support" }
+    static func team(_ me: Me?) -> String { me?.isBrand == true ? tr("Support") : tr("Member support") }
 
     /// Who answers, for creators and brands alike (user decision 2026-12-26).
-    static let name = "Member Support"
+    static var name: String { tr("Member Support") }
 
     static func closed(by: String?, at: String?) -> String {
         let day = at.map { BookingText.day($0) } ?? ""
-        let who = by == "support" ? "Our team closed" : "You closed"
-        return "\(who) this request on \(day). Start a new request for anything else."
+        let who = by == "support" ? tr("Our team closed") : tr("You closed")
+        return tr("\(who) this request on \(day). Start a new request for anything else.")
     }
 }
 
@@ -75,7 +76,7 @@ enum SupportText {
 @MainActor
 enum SupportAPI {
     private static var previewOnly: APIError {
-        APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can be sent.")
+        APIError(status: 0, code: "preview", message: tr("This preview build has no server, so nothing can be sent."))
     }
 
     static func list(_ session: Session) async throws -> SupportTicketList {
@@ -86,7 +87,7 @@ enum SupportAPI {
     static func thread(_ code: String, after: Int, session: Session) async throws -> SupportThread {
         guard let api = session.api, session.me != nil else {
             guard let thread = Sample.supportThread(code) else {
-                throw APIError(status: 404, code: "not_found", message: "This is no longer available.")
+                throw APIError(status: 404, code: "not_found", message: tr("This is no longer available."))
             }
             return thread
         }

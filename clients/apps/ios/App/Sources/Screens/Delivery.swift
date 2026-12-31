@@ -9,7 +9,7 @@ private struct Agreed: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("What you agreed on").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            Text(tr("What you agreed on")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             Text(brief).font(.subheadline).foregroundStyle(theme.fg)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -29,7 +29,7 @@ struct DeliveryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text((booking.changes?.open == true ? "Previous delivery" : "Delivery") + (delivery.rounds > 1 ? " · round \(delivery.rounds)" : ""))
+            Text((booking.changes?.open == true ? tr("Previous delivery") : tr("Delivery")) + (delivery.rounds > 1 ? tr(" · round \(delivery.rounds)") : ""))
                 .controlLabel(size: 11)
                 .foregroundStyle(theme.fgMuted)
             Card { work }
@@ -41,7 +41,7 @@ struct DeliveryCard: View {
     }
 
     private func name(of picture: Booking.Picture) -> String {
-        "Picture \((pictures.firstIndex { $0.id == picture.id } ?? 0) + 1)"
+        tr("Picture \((pictures.firstIndex { $0.id == picture.id } ?? 0) + 1)")
     }
 
     private var work: some View {
@@ -72,15 +72,15 @@ struct DeliveryCard: View {
             if booking.isBrandSide, delivery.adLabelled == true {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark").foregroundStyle(theme.accent).accessibilityHidden(true)
-                    Text("Marked as an ad, says \(booking.creatorName).")
+                    Text(tr("Marked as an ad, says \(booking.creatorName)."))
                 }
                 .font(.subheadline)
                 .foregroundStyle(theme.fgMuted)
             }
             if booking.isBrandSide, booking.status == "delivered" {
                 Text(booking.contentApproval == true
-                    ? "An advertisement needs your sign-off. Approve it, or send it back with what to change."
-                    : "A review is the creator’s own opinion. It completes by itself after 3 days, unless something you agreed on is missing.")
+                    ? tr("An advertisement needs your sign-off. Approve it, or send it back with what to change.")
+                    : tr("A review is the creator’s own opinion. It completes by itself after 3 days, unless something you agreed on is missing."))
                     .font(.footnote)
                     .foregroundStyle(theme.fgMuted)
             }
@@ -131,7 +131,7 @@ private struct DeliveredPicture: View {
                 Image(systemName: "xmark").font(.headline).foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .padding(12)
-            .accessibilityLabel("Close")
+            .accessibilityLabel(tr("Close"))
         }
         .environment(\.colorScheme, .dark)
     }
@@ -188,11 +188,11 @@ struct DeliverySheet: View {
                     if let brief = booking.offer.brief, !brief.isEmpty { Agreed(brief: brief) }
                     linkRows
                     pictureGrid
-                    LongField("Note", text: $note, limit: 1000)
+                    LongField(tr("Note"), text: $note, limit: 1000)
                     mark
                     if let failure { FormMessage(failure) }
                     Button { Task { await submit() } } label: {
-                        if sending { ProgressView().tint(theme.actionFg) } else { Text("Send") }
+                        if sending { ProgressView().tint(theme.actionFg) } else { Text(tr("Send")) }
                     }
                     .buttonStyle(.primary)
                     .disabled(sending || uploading > 0 || !isMarked || isEmpty)
@@ -202,37 +202,37 @@ struct DeliverySheet: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(booking.changes?.open == true ? "Resubmit delivery" : "Deliver content")
+            .navigationTitle(booking.changes?.open == true ? tr("Resubmit delivery") : tr("Deliver content"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
         .presentationDetents([.large])
     }
 
     private var linkRows: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Links").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            Text(tr("Links")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             ForEach(Array(links.enumerated()), id: \.element.id) { index, row in
                 HStack(spacing: 4) {
-                    FilledField("Link \(index + 1)") {
+                    FilledField(tr("Link \(index + 1)")) {
                         TextField("https://", text: text(of: row))
                             .keyboardType(.URL)
                             .textContentType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .accessibilityLabel("Link \(index + 1)")
+                            .accessibilityLabel(tr("Link \(index + 1)"))
                     }
                     if links.count > 1 {
                         Button { links.removeAll { $0.id == row.id } } label: {
                             Image(systemName: "xmark").foregroundStyle(theme.fgMuted).frame(width: 44, height: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Remove link \(index + 1)")
+                        .accessibilityLabel(tr("Remove link \(index + 1)"))
                     }
                 }
             }
             if links.count < Self.max {
-                Button { links.append(Row()) } label: { Label("Add a link", systemImage: "plus") }.buttonStyle(.secondaryCompact)
+                Button { links.append(Row()) } label: { Label(tr("Add a link"), systemImage: "plus") }.buttonStyle(.secondaryCompact)
             }
         }
     }
@@ -247,14 +247,14 @@ struct DeliverySheet: View {
     private var pictureGrid: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Pictures").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                Text("Screenshots too, for example of a Story. Up to \(most).").font(.footnote).foregroundStyle(theme.fgMuted)
+                Text(tr("Pictures")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(tr("Screenshots too, for example of a Story. Up to \(most).")).font(.footnote).foregroundStyle(theme.fgMuted)
             }
             if !pictures.isEmpty {
                 LazyVGrid(columns: Self.columns, spacing: 8) {
                     ForEach(Array(pictures.enumerated()), id: \.element.id) { index, picture in
                         PictureSquare(url: picture.url)
-                            .accessibilityLabel("Picture \(index + 1)")
+                            .accessibilityLabel(tr("Picture \(index + 1)"))
                             .overlay(alignment: .topTrailing) { cross(picture, index + 1) }
                     }
                 }
@@ -280,12 +280,12 @@ struct DeliverySheet: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Remove picture \(number)")
+        .accessibilityLabel(tr("Remove picture \(number)"))
     }
 
     @ViewBuilder
     private var adding: some View {
-        let label = Label(uploading > 0 ? "Uploading" : "Add pictures", systemImage: "photo.on.rectangle")
+        let label = Label(uploading > 0 ? tr("Uploading") : tr("Add pictures"), systemImage: "photo.on.rectangle")
         if let sample = LaunchOptions.samplePhoto {
             // The CI journey: the system's photo picker cannot be driven reliably.
             Button { Task { await upload([sample]) } } label: { label }.buttonStyle(.secondaryCompact).disabled(uploading > 0)
@@ -299,8 +299,8 @@ struct DeliverySheet: View {
     private var mark: some View {
         Card {
             VStack(alignment: .leading, spacing: 2) {
-                Checkbox("It’s marked as an ad", isOn: $isMarked)
-                Text("Clearly, at the very beginning.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.leading, 36)
+                Checkbox(tr("It’s marked as an ad"), isOn: $isMarked)
+                Text(tr("Clearly, at the very beginning.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.leading, 36)
             }
         }
     }

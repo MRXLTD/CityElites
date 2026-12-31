@@ -23,10 +23,10 @@ private struct LeaveTeam: View {
     var body: some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("You no longer get into \(brand). What you did stays in its bookings and conversations.")
-                if isLast { Text("It’s the only brand you work for, so your login is deleted too.") }
+                Text(tr("You no longer get into \(brand). What you did stays in its bookings and conversations."))
+                if isLast { Text(tr("It’s the only brand you work for, so your login is deleted too.")) }
                 if let failure { FormMessage(failure) }
-                Button("Leave the team") { Task { await leave() } }
+                Button(tr("Leave the team")) { Task { await leave() } }
                     .buttonStyle(.primary)
                     .disabled(busy)
                     .padding(.top, 6)
@@ -39,7 +39,7 @@ private struct LeaveTeam: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Leave the team")
+        .navigationTitle(tr("Leave the team"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -85,7 +85,7 @@ private struct LeaveMembership: View {
                     Collapsible(open: !cancelling) { pauseBlock }
                     Collapsible(open: cancelling) {
                         Button { withAnimation(.snappy(duration: 0.35)) { cancelling = false } } label: {
-                            Text("Pause membership").frame(maxWidth: .infinity)
+                            Text(tr("Pause membership")).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.primary)
                     }
@@ -105,7 +105,7 @@ private struct LeaveMembership: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Leave \(AppConfig.displayName)")
+        .navigationTitle(tr("Leave {app}"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if let account = try? await AccountAPI.load(session) { hasPassword = account.hasPassword ?? true }
@@ -118,20 +118,20 @@ private struct LeaveMembership: View {
 
     /// Brands have no card, so theirs says membership.
     private var isBrand: Bool { session.me?.isBrand == true }
-    private var cancelLabel: String { isBrand ? "Cancel my membership" : "Cancel my card" }
+    private var cancelLabel: String { isBrand ? tr("Cancel my membership") : tr("Cancel my card") }
 
     private var pauseBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Pause membership").displayFont(22)
+            Text(tr("Pause membership")).displayFont(22)
             VStack(alignment: .leading, spacing: 8) {
-                bullet("You are signed out and receive nothing from us while paused.")
-                bullet("Log in again whenever you like: your membership and \(isBrand ? "invitations" : "card") come back at once.")
-                bullet("After a year without logging in, your \(isBrand ? "membership" : "card") is cancelled. We email you a week before.")
+                bullet(tr("You are signed out and receive nothing from us while paused."))
+                bullet((isBrand ? tr("Log in again whenever you like: your membership and invitations come back at once.") : tr("Log in again whenever you like: your membership and card come back at once.")))
+                bullet((isBrand ? tr("After a year without logging in, your membership is cancelled. We email you a week before.") : tr("After a year without logging in, your card is cancelled. We email you a week before.")))
             }
             if let open, !open.isEmpty { settle(open) }
             if !cancelling, let failure { FormMessage(failure) }
             Button { Task { await pause() } } label: {
-                Text("Pause membership").frame(maxWidth: .infinity)
+                Text(tr("Pause membership")).frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
             .disabled(busy || open?.isEmpty == false)
@@ -143,8 +143,8 @@ private struct LeaveMembership: View {
 
     private func settle(_ open: [OpenBooking]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Settle these first").displayFont(17, relativeTo: .headline)
-            Text("You can pause once these bookings are over or cancelled. Requests nobody has answered yet are withdrawn.")
+            Text(tr("Settle these first")).displayFont(17, relativeTo: .headline)
+            Text(tr("You can pause once these bookings are over or cancelled. Requests nobody has answered yet are withdrawn."))
                 .font(.subheadline)
                 .foregroundStyle(theme.fgMuted)
             ForEach(open) { booking in
@@ -169,16 +169,16 @@ private struct LeaveMembership: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(cancelLabel).displayFont(22)
             Text(isBrand
-                ? "Your profile, invitations, bookings and messages are closed for good. Open bookings are cancelled and the creators are told."
-                : "Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible.")
+                ? tr("Your profile, invitations, bookings and messages are closed for good. Open bookings are cancelled and the creators are told.")
+                : tr("Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible."))
                 .foregroundStyle(theme.fgMuted)
-            FilledField("Why are you leaving? (optional)", multiline: true) {
+            FilledField(tr("Why are you leaving? (optional)"), multiline: true) {
                 TextField("", text: $reason, axis: .vertical)
                     .lineLimit(3...8)
                     .padding(.vertical, 14)
             }
             if hasPassword {
-                FilledField("Password") {
+                FilledField(tr("Password")) {
                     SecureField("", text: $password)
                         .textContentType(.password)
                         .autocorrectionDisabled()
@@ -191,14 +191,14 @@ private struct LeaveMembership: View {
                 .buttonStyle(.secondary)
                 .disabled(busy || password.isEmpty)
             } else if codeSent {
-                Text("We sent a code to \(session.me?.email ?? "your email"). Enter it to cancel your \(isBrand ? "membership" : "card").")
+                Text((isBrand ? tr("We sent a code to \(session.me?.email ?? tr("your email")). Enter it to cancel your membership.") : tr("We sent a code to \(session.me?.email ?? tr("your email")). Enter it to cancel your card.")))
                     .foregroundStyle(theme.fgMuted)
                 CodeField(code: $code, shakes: shakes, disabled: busy) { typed in Task { await cancel(code: typed) } }
                 if let failure { FormMessage(failure) }
             } else {
                 if let failure { FormMessage(failure) }
                 Button { Task { await sendCode() } } label: {
-                    Text("Email me a code to confirm").frame(maxWidth: .infinity)
+                    Text(tr("Email me a code to confirm")).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
                 .disabled(busy)

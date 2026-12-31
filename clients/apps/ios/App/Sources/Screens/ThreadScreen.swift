@@ -51,11 +51,11 @@ struct ThreadScreen: View {
                     } else if thread == nil {
                         LoadingBubbles()
                     } else if items.isEmpty {
-                        Text("No messages yet").font(.subheadline).foregroundStyle(theme.fgMuted).padding(.top, 60)
+                        Text(tr("No messages yet")).font(.subheadline).foregroundStyle(theme.fgMuted).padding(.top, 60)
                     }
                     if hasOlder, let first = messages.first?.id {
                         LoadingBubbles(2)
-                            .accessibilityLabel("Loading older messages")
+                            .accessibilityLabel(tr("Loading older messages"))
                             // A new one for every page: it appears again as long as there is more.
                             .id("older-\(first)")
                             .task { await loadOlder(before: first, reader) }
@@ -107,10 +107,10 @@ struct ThreadScreen: View {
                 NavigationLink(value: AppRoute.booking(code)) {
                     Image(systemName: "calendar")
                 }
-                .accessibilityLabel("Open booking")
+                .accessibilityLabel(tr("Open booking"))
             }
         }
-        .moreActions(on: other, report: "Report this conversation", about: .conversation(code: code)) { dismiss() }
+        .moreActions(on: other, report: tr("Report this conversation"), about: .conversation(code: code)) { dismiss() }
         .task { await live() }
         .onAppear { Push.openThread.withLock { [code] open in open = code } }
         .onDisappear { Push.openThread.withLock { [code] open in if open == code { open = nil } } }
@@ -131,10 +131,10 @@ struct ThreadScreen: View {
             if case .success(let url) = result { Task { await hold { try .read(url) } } }
         }
         // The message is handed to Save: the alert has let go of `editing` by the time it runs.
-        .alert("Editing message", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { m in
-            TextField("Message", text: $editText)
-            Button("Save") { Task { await saveEdit(m) } }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Editing message"), isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { m in
+            TextField(tr("Message"), text: $editText)
+            Button(tr("Save")) { Task { await saveEdit(m) } }
+            Button(tr("Cancel"), role: .cancel) {}
         }
         .quickLookPreview($preview)
     }
@@ -208,7 +208,7 @@ struct ThreadScreen: View {
                         Button {
                             if let url = URL(string: "https://maps.apple.com/?ll=\(place.lat),\(place.lng)&q=Shared%20location") { openURL(url) }
                         } label: {
-                            Label("Shared location · Open in maps", systemImage: "mappin.and.ellipse")
+                            Label(tr("Shared location · Open in maps"), systemImage: "mappin.and.ellipse")
                                 .font(.subheadline)
                         }
                         .buttonStyle(.plain)
@@ -227,8 +227,8 @@ struct ThreadScreen: View {
             }
             HStack(spacing: 4) {
                 Text(InboxText.time(m.createdAt))
-                if m.edited { Text("· Edited") }
-                if m.id == lastMineSeen { Text("· Seen") }
+                if m.edited { Text(tr("· Edited")) }
+                if m.id == lastMineSeen { Text(tr("· Seen")) }
             }
             .font(.caption2)
             .foregroundStyle(theme.fgSubtle)
@@ -240,12 +240,12 @@ struct ThreadScreen: View {
     private func menu(_ m: ThreadMessage) -> some View {
         if m.mine && m.changeable {
             if m.body != nil {
-                Button { editText = m.body ?? ""; editing = m } label: { Label("Edit", systemImage: "pencil") }
+                Button { editText = m.body ?? ""; editing = m } label: { Label(tr("Edit"), systemImage: "pencil") }
             }
-            Button(role: .destructive) { Task { await unsend(m) } } label: { DestructiveLabel("Unsend", systemImage: "arrow.uturn.backward") }
+            Button(role: .destructive) { Task { await unsend(m) } } label: { DestructiveLabel(tr("Unsend"), systemImage: "arrow.uturn.backward") }
         }
         if let body = m.body {
-            Button { UIPasteboard.general.string = body } label: { Label("Copy", systemImage: "doc.on.doc") }
+            Button { UIPasteboard.general.string = body } label: { Label(tr("Copy"), systemImage: "doc.on.doc") }
         }
     }
 
@@ -260,7 +260,7 @@ struct ThreadScreen: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .clipped()
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(i.byBrand && e.type != "confirmed" ? "Invitation sent" : BookingText.event(e.type))
+                    Text(i.byBrand && e.type != "confirmed" ? tr("Invitation sent") : BookingText.event(e.type))
                         .controlLabel(size: 11)
                         .foregroundStyle(theme.accent)
                     Text(i.title)
@@ -330,11 +330,11 @@ struct ThreadScreen: View {
                     HStack(alignment: .bottom, spacing: 4) {
                         Menu {
                             if CameraPicker.isThere {
-                                Button { takesPhoto = true } label: { Label("Take a photo", systemImage: "camera") }
+                                Button { takesPhoto = true } label: { Label(tr("Take a photo"), systemImage: "camera") }
                             }
-                            Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
-                            Button { picksFile = true } label: { Label("File", systemImage: "doc") }
-                            Button { Task { await holdPlace() } } label: { Label("Location", systemImage: "location") }
+                            Button { picksPhoto = true } label: { Label(tr("Photo"), systemImage: "photo") }
+                            Button { picksFile = true } label: { Label(tr("File"), systemImage: "doc") }
+                            Button { Task { await holdPlace() } } label: { Label(tr("Location"), systemImage: "location") }
                         } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .semibold))
@@ -343,10 +343,10 @@ struct ThreadScreen: View {
                                 .background(theme.action, in: Circle())
                                 .frame(width: 44, height: 44)
                         }
-                        .accessibilityLabel("Attach")
+                        .accessibilityLabel(tr("Attach"))
                         .disabled(sending)
 
-                        TextField("Write a message", text: $draft, axis: .vertical)
+                        TextField(tr("Write a message"), text: $draft, axis: .vertical)
                             .lineLimit(1...6)
                             .sendsOnReturn { guard !sending, !empty else { return }; Task { await send() } }
                             .padding(.vertical, 12)
@@ -363,7 +363,7 @@ struct ThreadScreen: View {
                                 .opacity(empty && !sending ? 0.4 : 1)
                                 .frame(width: 44, height: 44)
                         }
-                        .accessibilityLabel("Send")
+                        .accessibilityLabel(tr("Send"))
                         .disabled(sending || empty)
                     }
                     }
@@ -420,7 +420,7 @@ struct ThreadScreen: View {
             return false
         } catch {
             session.handle(error)
-            if thread == nil { failure = (error as? APIError)?.message ?? "Could not load this conversation." }
+            if thread == nil { failure = (error as? APIError)?.message ?? tr("Could not load this conversation.") }
             return false
         }
     }
@@ -513,7 +513,7 @@ struct ThreadScreen: View {
                 let here = try await locator.current()
                 return .place(.init(lat: here.coordinate.latitude, lng: here.coordinate.longitude))
             } catch is LocationFetcher.Failure {
-                throw APIError(status: 0, code: "location", message: "Could not get your location.")
+                throw APIError(status: 0, code: "location", message: tr("Could not get your location."))
             }
         }
     }
@@ -578,7 +578,7 @@ struct AttachmentPhoto: View {
                 image = UIImage(data: data)
             }
         }
-        .accessibilityLabel("Photo")
+        .accessibilityLabel(tr("Photo"))
     }
 
     /// As large as fits a conversation, in its own proportions; a very long or high one is cut a little.

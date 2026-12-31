@@ -18,7 +18,7 @@ struct LanguagePicker: View {
                 Button { opens = true } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus").font(.system(size: 12, weight: .bold)).foregroundStyle(theme.accent)
-                        Text("Add a language").controlLabel(size: 11).foregroundStyle(theme.fg)
+                        Text(tr("Add a language")).controlLabel(size: 11).foregroundStyle(theme.fg)
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 36)
@@ -26,7 +26,7 @@ struct LanguagePicker: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Add a language")
+                .accessibilityLabel(tr("Add a language"))
             }
         }
         .sheet(isPresented: $opens) {
@@ -44,7 +44,7 @@ struct LanguagePicker: View {
                 Image(systemName: "xmark").font(.caption2.weight(.bold)).frame(width: 22, height: 22).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Remove \(language.name)")
+            .accessibilityLabel(tr("Remove \(language.name)"))
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
@@ -74,10 +74,10 @@ private struct LanguageList: View {
             }
             .scrollContentBackground(.hidden)
             .background(theme.bg)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
-            .navigationTitle("Add a language")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("Search"))
+            .navigationTitle(tr("Add a language"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }

@@ -8,7 +8,7 @@ struct PlacePicker: View {
 
     var body: some View {
         FlowLayout(spacing: 8) {
-            ChoicePill("All locations", on: chosen.all) { chosen = ChosenPlaces() }
+            ChoicePill(tr("All locations"), on: chosen.all) { chosen = ChosenPlaces() }
             ForEach(locations) { place in
                 ChoicePill(place.name, on: chosen.has(place.id)) { chosen.toggle(place.id, own: locations.map(\.id)) }
             }

@@ -26,6 +26,7 @@ export function CardFinishPicker({
   value,
   status,
   groups,
+  nameOf,
   onChange,
 }: {
   label: string;
@@ -33,6 +34,8 @@ export function CardFinishPicker({
   /** The member's status. */
   status: string;
   groups: Record<CardStatus, CardFinishGroup>;
+  /** What a finish is called. */
+  nameOf: (finish: string) => string;
   onChange: (name: string) => void;
 }) {
   const strip = useRef<HTMLDivElement>(null);
@@ -113,7 +116,7 @@ export function CardFinishPicker({
                         aria-checked={on}
                         aria-disabled={!open}
                         disabled={!open}
-                        aria-label={open ? f.label : `${f.label}, ${groups[s].note}`}
+                        aria-label={open ? nameOf(f.name) : `${nameOf(f.name)}, ${groups[s].note}`}
                         onClick={() => open && onChange(f.name)}
                         className="tap group flex flex-col items-center gap-2 rounded-md outline-focus focus-visible:outline-2 disabled:cursor-not-allowed"
                       >
@@ -128,7 +131,7 @@ export function CardFinishPicker({
                         >
                           <span style={{ backgroundImage: cardFinishBackground(f) }} className={cx('absolute inset-0 rounded-md', !open && 'ch-greyed')} />
                         </span>
-                        <span className={cx('text-xs whitespace-nowrap', on ? 'text-fg' : open ? 'text-fg-muted' : 'text-fg-subtle')}>{f.label}</span>
+                        <span className={cx('text-xs whitespace-nowrap', on ? 'text-fg' : open ? 'text-fg-muted' : 'text-fg-subtle')}>{nameOf(f.name)}</span>
                       </button>
                     );
                   })}

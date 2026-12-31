@@ -41,7 +41,7 @@ struct MyCardScreen: View {
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
-        .accessibilityAction(named: "Put the card away") { dismiss() }
+        .accessibilityAction(named: tr("Put the card away")) { dismiss() }
     }
 
     @ViewBuilder
@@ -52,7 +52,7 @@ struct MyCardScreen: View {
                 name: card.name,
                 handle: card.handle,
                 tier: card.tierLabel,
-                facts: [.init("Card number", card.numberInBlocks), .init("Member since", card.memberSinceLabel)],
+                facts: [.init(tr("Card number"), card.numberInBlocks), .init(tr("Member since"), card.memberSinceLabel)],
                 code: card.url,
                 finish: card.finish,
                 shimmer: card.shimmer,
@@ -68,7 +68,7 @@ struct MyCardScreen: View {
                 Button {
                     Task { await load() }
                 } label: {
-                    Text("Try again")
+                    Text(tr("Try again"))
                         .controlLabel(size: 13)
                         .foregroundStyle(.white)
                         .frame(width: 200, height: 48)

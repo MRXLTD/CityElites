@@ -133,7 +133,7 @@ public struct CardFinishPicker: View {
                     .frame(width: tile, height: tile / MemberCard.ratio)
                     // The picked one stands out in size as well.
                     .scaleEffect(on ? 0.94 : 0.86)
-                Text(item.label)
+                Text(tr(name: item.label))
                     .font(.caption.weight(on ? .semibold : .regular))
                     .foregroundStyle(on ? theme.fg : open ? theme.fgMuted : theme.fgSubtle)
                     .lineLimit(1)
@@ -145,7 +145,7 @@ public struct CardFinishPicker: View {
         }
         .buttonStyle(FinishButton())
         .disabled(!open)
-        .accessibilityLabel(open ? item.label : "\(item.label), \(group?.note ?? "")")
+        .accessibilityLabel(open ? tr(name: item.label) : "\(tr(name: item.label)), \(group?.note ?? "")")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

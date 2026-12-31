@@ -14,7 +14,7 @@ struct LegalScreen: View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let text {
-                    Text("Version of \(text.day)")
+                    Text(tr("Version of \(text.day)"))
                         .controlLabel(size: 11)
                         .foregroundStyle(theme.accent)
                     ForEach(Array(text.blocks.enumerated()), id: \.offset) { _, block in part(block) }
@@ -91,13 +91,13 @@ struct LegalNote: View {
             .sheet(item: $page) { page in
                 NavigationStack {
                     LegalScreen(page: page)
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { self.page = nil } } }
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { self.page = nil } } }
                 }
             }
     }
 
     private var words: AttributedString {
-        let sentence = "By finishing you accept our [terms of service](legal://page/terms). Our [privacy policy](legal://page/privacy) explains what we do with your data."
+        let sentence = tr("By finishing you accept our [terms of service](legal://page/terms). Our [privacy policy](legal://page/privacy) explains what we do with your data.")
         guard var text = try? AttributedString(markdown: sentence) else { return AttributedString(sentence) }
         let links = text.runs.filter { $0.link != nil }.map(\.range)
         for range in links {

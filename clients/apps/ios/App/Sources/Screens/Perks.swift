@@ -7,23 +7,23 @@ struct StatusPerks: View {
     let early: [MemberCardData.Early]
 
     private var lines: [String] {
-        early.map { "\($0.label): new invitations \($0.hours) hours before everyone else" } + [
-            "First on the waitlist when a place opens up",
-            "Shown first in the Club and in a brand’s requests",
-            "More looks for your card",
+        early.map { tr("\($0.label): new invitations \($0.hours) hours before everyone else") } + [
+            tr("First on the waitlist when a place opens up"),
+            tr("Shown first in the Club and in a brand’s requests"),
+            tr("More looks for your card"),
         ]
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitle("What a status brings")
+            SectionTitle(tr("What a status brings"))
             ForEach(lines, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(theme.accent).accessibilityHidden(true)
                     Text(line).font(.subheadline).foregroundStyle(theme.fg)
                 }
             }
-            Text("And some invitations are kept for a status.").font(.footnote).foregroundStyle(theme.fgMuted)
+            Text(tr("And some invitations are kept for a status.")).font(.footnote).foregroundStyle(theme.fgMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -40,7 +40,7 @@ struct Similar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !others.isEmpty {
-                SectionTitle("You might also like")
+                SectionTitle(tr("You might also like"))
                 TwoColumns(items: others, spacing: 16) { InvitationLink(invitation: $0) }
             }
         }

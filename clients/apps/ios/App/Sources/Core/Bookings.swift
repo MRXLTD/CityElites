@@ -258,7 +258,7 @@ struct Booking: Decodable, Sendable, Identifiable {
     var showsCard: Bool { can("pass") }
 
     var when: String {
-        slot?.label ?? gift?.label ?? "Date to be confirmed"
+        slot?.label ?? gift?.label ?? tr("Date to be confirmed")
     }
 
     /// Under the heading of its day: the time alone.
@@ -312,20 +312,20 @@ struct BookingGroup: Identifiable {
 
     private static func day(_ key: String) -> (title: String, note: String?) {
         let now = Date()
-        if key == BookingText.numbers(now) { return ("Today", key) }
+        if key == BookingText.numbers(now) { return (tr("Today"), key) }
         let next = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
-        if key == BookingText.numbers(next) { return ("Tomorrow", key) }
-        return (key.isEmpty ? "Date to be confirmed" : key, nil)
+        if key == BookingText.numbers(next) { return (tr("Tomorrow"), key) }
+        return (key.isEmpty ? tr("Date to be confirmed") : key, nil)
     }
 
     private static func heading(_ key: String, scope: String) -> String {
         switch (scope, key) {
-        case ("now", "happening"): return "Happening now"
-        case ("now", "arrival"): return "Did it take place?"
-        case ("now", "gift"): return "Gifts on their way"
-        case ("now", "delivery"): return "In delivery"
-        case ("requests", "incoming"): return "Incoming"
-        case ("requests", "sent"): return "Sent"
+        case ("now", "happening"): return tr("Happening now")
+        case ("now", "arrival"): return tr("Did it take place?")
+        case ("now", "gift"): return tr("Gifts on their way")
+        case ("now", "delivery"): return tr("In delivery")
+        case ("requests", "incoming"): return tr("Incoming")
+        case ("requests", "sent"): return tr("Sent")
         default: return BookingText.status(key)
         }
     }
@@ -421,18 +421,18 @@ enum BookingText {
 
     static func status(_ status: String) -> String {
         switch status {
-        case "requested": return "Requested"
-        case "waitlisted": return "Waitlisted"
-        case "confirmed": return "Confirmed"
-        case "checked_in": return "Checked in"
-        case "delivered": return "Delivered"
-        case "completed": return "Completed"
-        case "declined": return "Declined"
-        case "expired": return "Expired"
-        case "cancelled": return "Cancelled"
-        case "no_show": return "No-show"
-        case "not_delivered": return "Not delivered"
-        case "disputed": return "In review"
+        case "requested": return tr("Requested")
+        case "waitlisted": return tr("Waitlisted")
+        case "confirmed": return tr("Confirmed")
+        case "checked_in": return tr("Checked in")
+        case "delivered": return tr("Delivered")
+        case "completed": return tr("Completed")
+        case "declined": return tr("Declined")
+        case "expired": return tr("Expired")
+        case "cancelled": return tr("Cancelled")
+        case "no_show": return tr("No-show")
+        case "not_delivered": return tr("Not delivered")
+        case "disputed": return tr("In review")
         default: return status.capitalized
         }
     }
@@ -450,42 +450,42 @@ enum BookingText {
 
     static func event(_ type: String) -> String {
         switch type {
-        case "requested": return "Request sent"
-        case "waitlisted": return "Added to the waitlist"
-        case "confirmed": return "Confirmed"
-        case "promoted": return "A place opened up"
-        case "declined": return "Declined"
-        case "cancelled": return "Cancelled"
-        case "checked_in": return "Checked in"
-        case "no_show": return "Marked as no-show"
-        case "expired": return "Expired"
-        case "delivered": return "Delivery submitted"
-        case "start_confirmed": return "The start is confirmed"
-        case "gift_address": return "Address sent"
-        case "gift_sent": return "Gift on its way"
-        case "moved_to_today": return "Moved to today"
-        case "changes_requested": return "Changes requested"
-        case "completed": return "Completed"
-        case "auto_released": return "Completed automatically"
-        case "reschedule_requested": return "New date proposed"
-        case "rescheduled": return "Date changed"
-        case "reschedule_declined": return "Date kept"
-        case "reschedule_lapsed": return "Proposed date passed"
-        case "ratings_revealed": return "Ratings revealed"
-        case "rated": return "Rated"
-        case "rating_changed": return "Rating corrected"
-        case "arrival_asked": return "Asked whether the visit took place"
-        case "unresolved": return "Closed without an answer"
-        case "disputed": return "The creator objects"
-        case "answer_reminder": return "Reminder to answer"
-        case "terms_updated": return "Terms changed"
-        case "terms_proposed": return "New terms proposed"
-        case "terms_accepted": return "New terms accepted"
-        case "terms_kept": return "Agreed terms kept"
-        case "delivery_reminder": return "Reminder to deliver"
-        case "delivery_overdue": return "Content overdue"
-        case "delivery_extended": return "More time given"
-        case "not_delivered": return "Closed as not delivered"
+        case "requested": return tr("Request sent")
+        case "waitlisted": return tr("Added to the waitlist")
+        case "confirmed": return tr("Confirmed")
+        case "promoted": return tr("A place opened up")
+        case "declined": return tr("Declined")
+        case "cancelled": return tr("Cancelled")
+        case "checked_in": return tr("Checked in")
+        case "no_show": return tr("Marked as no-show")
+        case "expired": return tr("Expired")
+        case "delivered": return tr("Delivery submitted")
+        case "start_confirmed": return tr("The start is confirmed")
+        case "gift_address": return tr("Address sent")
+        case "gift_sent": return tr("Gift on its way")
+        case "moved_to_today": return tr("Moved to today")
+        case "changes_requested": return tr("Changes requested")
+        case "completed": return tr("Completed")
+        case "auto_released": return tr("Completed automatically")
+        case "reschedule_requested": return tr("New date proposed")
+        case "rescheduled": return tr("Date changed")
+        case "reschedule_declined": return tr("Date kept")
+        case "reschedule_lapsed": return tr("Proposed date passed")
+        case "ratings_revealed": return tr("Ratings revealed")
+        case "rated": return tr("Rated")
+        case "rating_changed": return tr("Rating corrected")
+        case "arrival_asked": return tr("Asked whether the visit took place")
+        case "unresolved": return tr("Closed without an answer")
+        case "disputed": return tr("The creator objects")
+        case "answer_reminder": return tr("Reminder to answer")
+        case "terms_updated": return tr("Terms changed")
+        case "terms_proposed": return tr("New terms proposed")
+        case "terms_accepted": return tr("New terms accepted")
+        case "terms_kept": return tr("Agreed terms kept")
+        case "delivery_reminder": return tr("Reminder to deliver")
+        case "delivery_overdue": return tr("Content overdue")
+        case "delivery_extended": return tr("More time given")
+        case "not_delivered": return tr("Closed as not delivered")
         default: return type.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
@@ -502,8 +502,8 @@ enum BookingText {
 
     /// "Any time", "Any time, 12:00 – 18:00"
     static func anyTime(_ from: String?, _ until: String?) -> String {
-        guard let from, let until else { return "Any time" }
-        return "Any time, \(from) – \(until)"
+        guard let from, let until else { return tr("Any time") }
+        return tr("Any time, \(from) – \(until)")
     }
 
     /// "19:30"
@@ -531,7 +531,7 @@ enum BookingText {
     /// "Aug 2026": since when somebody is a member, on their card.
     static func since(_ iso: String) -> String {
         guard let date = parse(iso) else { return "" }
-        let names: [String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let names: [String] = [tr("Jan"), tr("Feb"), tr("Mar"), tr("Apr"), tr("May"), tr("Jun"), tr("Jul"), tr("Aug"), tr("Sep"), tr("Oct"), tr("Nov"), tr("Dec")]
         let parts = Calendar(identifier: .gregorian).dateComponents([.month, .year], from: date)
         let index: Int = min(max((parts.month ?? 1) - 1, 0), 11)
         return "\(names[index]) \(parts.year ?? 0)"
@@ -576,7 +576,7 @@ enum BookingsAPI {
     static func show(_ code: String, session: Session) async throws -> Booking {
         guard let api = session.api, session.me != nil else {
             guard let booking = Sample.allBookings.first(where: { $0.code == code }) else {
-                throw APIError(status: 404, code: "not_found", message: "That booking could not be found.")
+                throw APIError(status: 404, code: "not_found", message: tr("That booking could not be found."))
             }
             return booking
         }
@@ -613,6 +613,6 @@ enum BookingsAPI {
     }
 
     private static var previewOnly: APIError {
-        APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can change.")
+        APIError(status: 0, code: "preview", message: tr("This preview build has no server, so nothing can change."))
     }
 }

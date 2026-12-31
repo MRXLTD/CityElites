@@ -94,14 +94,21 @@ struct AsksAgain: ViewModifier {
 /// Under review, until our team has answered; the app opens from here by itself.
 struct PendingScreen: View {
     @Environment(Session.self) private var session
+    @Environment(\.theme) private var theme
     let email: String
 
     var body: some View {
-        DoorPage(title: "Under review", lead: "Thank you for asking to join. We look at every request ourselves, and will write to \(email) as soon as we have an answer.") {
-            Button("Log out") { Task { await session.logOut() } }
-                .buttonStyle(.primary)
-                .disabled(session.isWorking)
+        // On the login's film, so it is dark whatever the member chose (user decision 2026-12-31).
+        LoginPage(step: 0) {
+            VStack(alignment: .leading, spacing: 28) {
+                LoginHeading(title: tr("Under review"), lead: tr("Thank you for asking to join. We look at every request ourselves, and will write to \(email) as soon as we have an answer."))
+                Button(tr("Log out")) { Task { await session.logOut() } }
+                    .buttonStyle(.primary)
+                    .disabled(session.isWorking)
+            }
         }
+        .environment(\.theme, theme.dark)
+        .environment(\.colorScheme, .dark)
         .modifier(AsksAgain())
     }
 }
@@ -114,23 +121,23 @@ struct OfflineScreen: View {
 
     private var title: String {
         switch trouble {
-        case .offline: return "You’re offline"
-        case .away: return "We’ll be right back"
-        case .broken: return "Something broke"
+        case .offline: return tr("You’re offline")
+        case .away: return tr("We’ll be right back")
+        case .broken: return tr("Something broke")
         }
     }
 
     private var lead: String {
         switch trouble {
-        case .offline: return "The app opens by itself once you’re connected."
-        case .away: return "Something isn’t working on our side. This page tries again by itself."
-        case .broken: return "It’s our fault, not yours, and we have been told. Trying again usually helps."
+        case .offline: return tr("The app opens by itself once you’re connected.")
+        case .away: return tr("Something isn’t working on our side. This page tries again by itself.")
+        case .broken: return tr("It’s our fault, not yours, and we have been told. Trying again usually helps.")
         }
     }
 
     var body: some View {
         DoorPage(title: title, lead: lead) {
-            Button(trying ? "Trying again" : "Try again") {
+            Button(trying ? tr("Trying again") : tr("Try again")) {
                 trying = true
                 Task {
                     await session.restore()
@@ -139,7 +146,7 @@ struct OfflineScreen: View {
             }
             .buttonStyle(.primary)
             .disabled(trying)
-            Button("Log out") { Task { await session.logOut() } }
+            Button(tr("Log out")) { Task { await session.logOut() } }
                 .buttonStyle(.secondary)
         }
         // By itself too, less and less often (user decision 2026-12-25).

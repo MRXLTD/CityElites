@@ -17,10 +17,10 @@ struct BookingsScreen: View {
 
         var label: String {
             switch self {
-            case .now: return "Now"
-            case .upcoming: return "Upcoming"
-            case .requests: return "Requests"
-            case .past: return "Past"
+            case .now: return tr("Now")
+            case .upcoming: return tr("Upcoming")
+            case .requests: return tr("Requests")
+            case .past: return tr("Past")
             }
         }
     }
@@ -53,12 +53,12 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Bookings", title: tab.wrappedValue.label, selection: tab, options: Self.tabs.map { (value: $0, label: $0.label) }, counts: waiting, alerts: [.requests]) {
+            TabPages(tr("Bookings"), title: tab.wrappedValue.label, selection: tab, options: Self.tabs.map { (value: $0, label: $0.label) }, counts: waiting, alerts: [.requests]) {
                 HStack(spacing: 10) {
                     if forBrand {
-                        GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
+                        GlassIconButton(tr("Scan a card"), systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
                     }
-                    GlassIconButton("Past", systemImage: "clock.arrow.circlepath") { path.append(.pastBookings) }
+                    GlassIconButton(tr("Past"), systemImage: "clock.arrow.circlepath") { path.append(.pastBookings) }
                 }
             } page: { page in
                 list(page)
@@ -89,7 +89,7 @@ struct BookingsScreen: View {
                     if items.isEmpty { empty(page) }
                     BookingList(items: items, scope: page.rawValue, forBrand: forBrand, card: { showsCard = true })
                     if hasMore.contains(page) {
-                        Button("Show more") { Task { await more(page) } }
+                        Button(tr("Show more")) { Task { await more(page) } }
                             .buttonStyle(.secondary)
                             .disabled(isLoadingMore)
                             .padding(.top, 12)
@@ -108,7 +108,7 @@ struct BookingsScreen: View {
 
     /// All of them under Incoming and Sent, or one kind alone (user decision 2026-12-30).
     private var choice: some View {
-        FilterChips("Whose requests", selection: $whose, options: [(value: Whose.all, label: "All"), (value: .incoming, label: "Incoming"), (value: .sent, label: "Sent")])
+        FilterChips(tr("Whose requests"), selection: $whose, options: [(value: Whose.all, label: tr("All")), (value: .incoming, label: tr("Incoming")), (value: .sent, label: tr("Sent"))])
             .padding(.horizontal, -20)
     }
 
@@ -122,13 +122,13 @@ struct BookingsScreen: View {
     private func empty(_ page: Scope) -> some View {
         switch page {
         case .upcoming where !forBrand:
-            EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", browse))
+            EmptyList(systemImage: "calendar", title: tr("Nothing booked yet"), message: tr("Find an invitation and request a spot."), action: (tr("Browse invitations"), browse))
         case .now:
-            EmptyList(systemImage: "calendar", title: "Nothing going on right now", message: "A booking appears here on its day and stays until it’s completed and rated.")
+            EmptyList(systemImage: "calendar", title: tr("Nothing going on right now"), message: tr("A booking appears here on its day and stays until it’s completed and rated."))
         case .requests:
-            EmptyList(systemImage: "calendar", title: whose == .all ? "No requests" : whose == .sent ? "No sent requests" : "No incoming requests", message: "Your bookings appear here as they move along.")
+            EmptyList(systemImage: "calendar", title: whose == .all ? tr("No requests") : whose == .sent ? tr("No sent requests") : tr("No incoming requests"), message: tr("Your bookings appear here as they move along."))
         default:
-            EmptyList(systemImage: "calendar", title: "Nothing upcoming", message: "Your bookings appear here as they move along.")
+            EmptyList(systemImage: "calendar", title: tr("Nothing upcoming"), message: tr("Your bookings appear here as they move along."))
         }
     }
 
@@ -252,9 +252,9 @@ struct BookingList: View {
                     }
                 }
                 if talks {
-                    NavigationLink(value: AppRoute.thread(c.code)) { Text("Conversation").frame(maxWidth: .infinity) }
+                    NavigationLink(value: AppRoute.thread(c.code)) { Text(tr("Conversation")).frame(maxWidth: .infinity) }
                         .buttonStyle(.secondaryCompact)
-                        .accessibilityLabel("Conversation, \(c.isBrandSide ? c.creatorName : c.offer.title)")
+                        .accessibilityLabel(tr("Conversation, \(c.isBrandSide ? c.creatorName : c.offer.title)"))
                 }
             }
         }
@@ -283,15 +283,15 @@ struct NextStep {
 
     init?(_ c: Booking) {
         if c.can("deliver") {
-            (kind, words) = (.show(.deliver), c.changes?.open == true ? "Resubmit delivery" : "Deliver content")
+            (kind, words) = (.show(.deliver), c.changes?.open == true ? tr("Resubmit delivery") : tr("Deliver content"))
         } else if c.can("pass") {
-            (kind, words) = (.card, "Open card")
+            (kind, words) = (.card, tr("Open card"))
         } else if c.isBrandSide, c.status == "delivered" {
-            (kind, words) = (.show(.delivery), "View delivery")
+            (kind, words) = (.show(.delivery), tr("View delivery"))
         } else if c.can("rate") {
-            (kind, words, isMain) = (.show(.rate), "Rate your collaboration", false)
+            (kind, words, isMain) = (.show(.rate), tr("Rate your collaboration"), false)
         } else if ["arrived", "object", "give_address", "gift_sent", "received", "close_undelivered"].contains(where: c.can) {
-            (kind, words) = (.open, c.stage == "arrival" ? "Answer" : "Next step")
+            (kind, words) = (.open, c.stage == "arrival" ? tr("Answer") : tr("Next step"))
         } else {
             return nil
         }
@@ -330,13 +330,13 @@ struct BookingCard: View {
         switch c.stage {
         case "gift": return c.gift.map { .init($0.label, systemImage: "gift") }
         case "happening":
-            if let at = c.checkedInAt.flatMap(BookingText.parse) { return .init("Checked in at \(BookingText.time(at))", systemImage: "clock") }
+            if let at = c.checkedInAt.flatMap(BookingText.parse) { return .init(tr("Checked in at \(BookingText.time(at))"), systemImage: "clock") }
             return c.slot == nil ? nil : .init(c.time, systemImage: "clock")
         case "delivery":
-            if let at = c.deliveredAt { return .init("Delivered \(BookingText.day(at))", systemImage: "paperplane") }
+            if let at = c.deliveredAt { return .init(tr("Delivered \(BookingText.day(at))"), systemImage: "paperplane") }
             guard c.deliverFlexible != true, let by = c.deliverBy else { return nil }
-            return .init(c.isBrandSide ? "Content due by \(BookingText.day(by))" : "Deliver by \(BookingText.day(by))", systemImage: "paperplane")
-        case "completed": return c.rating.closesAt.map { .init("Rate it until \(BookingText.day($0))", systemImage: "checkmark.seal") }
+            return .init(c.isBrandSide ? tr("Content due by \(BookingText.day(by))") : tr("Deliver by \(BookingText.day(by))"), systemImage: "paperplane")
+        case "completed": return c.rating.closesAt.map { .init(tr("Rate it until \(BookingText.day($0))"), systemImage: "checkmark.seal") }
         default: return nil
         }
     }
@@ -358,14 +358,14 @@ struct PastScreen: View {
     var body: some View {
         PageScrollView {
             VStack(spacing: 14) {
-                FilterChips("How it ended", selection: $kind, options: [(value: "", label: "All")] + Self.kinds.map { (value: $0, label: BookingText.status($0)) })
+                FilterChips(tr("How it ended"), selection: $kind, options: [(value: "", label: tr("All"))] + Self.kinds.map { (value: $0, label: BookingText.status($0)) })
                     .padding(.horizontal, -20)
                 if let failure { FormMessage(failure) }
                 if let items {
-                    if items.isEmpty { EmptyList(systemImage: "clock.arrow.circlepath", title: kind.isEmpty ? "Nothing here yet" : "None like this", message: kind.isEmpty ? "Your bookings appear here as they move along." : "") }
+                    if items.isEmpty { EmptyList(systemImage: "clock.arrow.circlepath", title: kind.isEmpty ? tr("Nothing here yet") : tr("None like this"), message: kind.isEmpty ? tr("Your bookings appear here as they move along.") : "") }
                     BookingList(items: items, scope: "past", forBrand: session.me?.isBrand == true)
                     if items.count < total {
-                        Button("Show more") { Task { await more() } }.buttonStyle(.secondary).disabled(isLoadingMore).padding(.top, 12)
+                        Button(tr("Show more")) { Task { await more() } }.buttonStyle(.secondary).disabled(isLoadingMore).padding(.top, 12)
                     }
                 } else if failure == nil {
                     LoadingCards()
@@ -377,7 +377,7 @@ struct PastScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Past")
+        .navigationTitle(tr("Past"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task(id: kind) { await load() }

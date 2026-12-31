@@ -31,21 +31,21 @@ struct BrandRootView: View {
     var body: some View {
         TabView(selection: selection) {
             page(.desk, DeskScreen(open: openList))
-            .tabItem { Label("Home", systemImage: "house") }
+            .tabItem { Label(tr("Home"), systemImage: "house") }
             .tag(HouseTab.desk)
             page(.invitations, InvitationsScreen())
-                .tabItem { Label("Invitations", systemImage: "envelope.open") }
+                .tabItem { Label(tr("Invitations"), systemImage: "envelope.open") }
                 .tag(HouseTab.invitations)
             page(.requests, BookingsScreen(showsCard: .constant(false), scope: $scope, forBrand: true))
-                .tabItem { Label("Bookings", systemImage: "calendar") }
+                .tabItem { Label(tr("Bookings"), systemImage: "calendar") }
                 .badge(badge.bookings)
                 .tag(HouseTab.requests)
             page(.inbox, InboxScreen(showsCard: .constant(false), badge: badge))
-                .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
+                .tabItem { Label(tr("Inbox"), systemImage: "bubble.left.and.bubble.right") }
                 .badge(badge.messages)
                 .tag(HouseTab.inbox)
             page(.me, MeScreen(showsCard: .constant(false), elsewhere: badge.elsewhere))
-                .tabItem { Label("Me", systemImage: "person") }
+                .tabItem { Label(tr("Me"), systemImage: "person") }
                 // Our team has answered, or something is new in another of their brands.
                 .badge(badge.support + badge.elsewhere > 0 ? Text(" ") : nil)
                 .tag(HouseTab.me)

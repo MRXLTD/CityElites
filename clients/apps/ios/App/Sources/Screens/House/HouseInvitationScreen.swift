@@ -26,7 +26,7 @@ struct HouseInvitationScreen: View {
             .background(theme.bg)
             .toolbar {
                 if invitation != nil {
-                    ToolbarItem(placement: .topBarTrailing) { Button("Edit") { openRoute(.editInvitation(code)) } }
+                    ToolbarItem(placement: .topBarTrailing) { Button(tr("Edit")) { openRoute(.editInvitation(code)) } }
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
             }
@@ -44,12 +44,12 @@ struct HouseInvitationScreen: View {
 
     private var more: some View {
         Menu {
-            Button("Edit", systemImage: "pencil") { openRoute(.editInvitation(code)) }
-            Button("Publish it again with new dates", systemImage: "doc.on.doc") { repeating = true }
+            Button(tr("Edit"), systemImage: "pencil") { openRoute(.editInvitation(code)) }
+            Button(tr("Publish it again with new dates"), systemImage: "doc.on.doc") { repeating = true }
         } label: {
             Image(systemName: "ellipsis")
         }
-        .accessibilityLabel("More")
+        .accessibilityLabel(tr("More"))
     }
 
     @ViewBuilder
@@ -68,29 +68,29 @@ struct HouseInvitationScreen: View {
     }
 
     private func tag(_ i: HouseInvitation) -> StatusPill {
-        if !i.isOn { return StatusPill("Paused", tone: .warning) }
-        return i.isLive == false ? StatusPill("Ended", tone: .neutral) : StatusPill("Open", tone: .positive)
+        if !i.isOn { return StatusPill(tr("Paused"), tone: .warning) }
+        return i.isLive == false ? StatusPill(tr("Ended"), tone: .neutral) : StatusPill(tr("Open"), tone: .positive)
     }
 
     @ViewBuilder
     private func content(_ i: HouseInvitation) -> some View {
         if let failure { FormMessage(failure) }
-        FactTiles([Fact("When", systemImage: "calendar", value: i.dates ?? "No dates ahead")])
+        FactTiles([Fact(tr("When"), systemImage: "calendar", value: i.dates ?? tr("No dates ahead"))])
         part { numbers(i) }
-        SwitchCard("Open for requests", isOn: Binding(get: { i.isOn }, set: { on in Task { await set(on) } })).disabled(working)
+        SwitchCard(tr("Open for requests"), isOn: Binding(get: { i.isOn }, set: { on in Task { await set(on) } })).disabled(working)
         if i.isLive != false, i.isOn {
-            Button { inviting = true } label: { Label("Invite creators", systemImage: "plus") }.buttonStyle(.secondary)
+            Button { inviting = true } label: { Label(tr("Invite creators"), systemImage: "plus") }.buttonStyle(.secondary)
         }
         part { whoComes }
-        Button { repeating = true } label: { QuietLabel("Publish it again with new dates") }.buttonStyle(.plain).frame(maxWidth: .infinity)
+        Button { repeating = true } label: { QuietLabel(tr("Publish it again with new dates")) }.buttonStyle(.plain).frame(maxWidth: .infinity)
     }
 
     private func numbers(_ i: HouseInvitation) -> some View {
         LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
-            Button { openList(.requests) } label: { NumberTile(HouseText.figure(i.counts.requests), "Requests", systemImage: "bubble.left.and.bubble.right") }
-            Button { openList(.upcoming) } label: { NumberTile(HouseText.figure(i.counts.booked ?? i.counts.upcoming), "Booked", systemImage: "calendar") }
-            NumberTile(HouseText.figure(i.reach?.seen ?? 0), "Seen by", systemImage: "eye")
-            Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), "Eligible members", systemImage: "person.2") }
+            Button { openList(.requests) } label: { NumberTile(HouseText.figure(i.counts.requests), tr("Requests"), systemImage: "bubble.left.and.bubble.right") }
+            Button { openList(.upcoming) } label: { NumberTile(HouseText.figure(i.counts.booked ?? i.counts.upcoming), tr("Booked"), systemImage: "calendar") }
+            NumberTile(HouseText.figure(i.reach?.seen ?? 0), tr("Seen by"), systemImage: "eye")
+            Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), tr("Eligible members"), systemImage: "person.2") }
         }
         .buttonStyle(.plain)
     }
@@ -98,12 +98,12 @@ struct HouseInvitationScreen: View {
     private var whoComes: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                SectionTitle("Who’s coming")
+                SectionTitle(tr("Who’s coming"))
                 Spacer(minLength: 8)
-                if coming.count > Self.most { Button("See all") { openList(.upcoming) }.font(.subheadline).foregroundStyle(theme.fgMuted).frame(minHeight: 44) }
+                if coming.count > Self.most { Button(tr("See all")) { openList(.upcoming) }.font(.subheadline).foregroundStyle(theme.fgMuted).frame(minHeight: 44) }
             }
             if coming.isEmpty {
-                Text("Nobody is booked yet.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(tr("Nobody is booked yet.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             } else {
                 RaisedRows(items: Array(coming.prefix(Self.most)), inset: 72) { booking in
                     NavigationLink(value: AppRoute.booking(booking.code)) { row(booking) }.buttonStyle(.plain)
@@ -166,12 +166,12 @@ private struct InviteCreators: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("They get the first date with a place, and may propose another.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                    Text(tr("They get the first date with a place, and may propose another.")).font(.subheadline).foregroundStyle(theme.fgMuted)
                     part { list }
                     if let failure { FormMessage(failure) }
                     if people?.isEmpty == false {
                         Button { Task { await send() } } label: {
-                            if working { ProgressView().tint(theme.actionFg) } else { Text(chosen.isEmpty ? "Invite" : "Invite \(chosen.count)") }
+                            if working { ProgressView().tint(theme.actionFg) } else { Text(chosen.isEmpty ? tr("Invite") : tr("Invite \(chosen.count)")) }
                         }
                         .buttonStyle(.primary)
                         .disabled(chosen.isEmpty || working)
@@ -179,15 +179,15 @@ private struct InviteCreators: View {
                     Button {
                         dismiss()
                         openRoute(.club)
-                    } label: { QuietLabel("Look in The Club") }.buttonStyle(.plain).frame(maxWidth: .infinity)
+                    } label: { QuietLabel(tr("Look in The Club")) }.buttonStyle(.plain).frame(maxWidth: .infinity)
                 }
                 .padding(20)
             }
             .topGlass()
             .background(theme.bg)
-            .navigationTitle("Invite creators")
+            .navigationTitle(tr("Invite creators"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
             .task { await load() }
         }
         .presentationDetents([.large])
@@ -199,7 +199,7 @@ private struct InviteCreators: View {
             UpgradeCard(feature: feature, plan: plan, shape: .row)
         } else if let people {
             if people.isEmpty {
-                Text("Nobody new fits right now.").foregroundStyle(theme.fgMuted)
+                Text(tr("Nobody new fits right now.")).foregroundStyle(theme.fgMuted)
             } else {
                 PeopleToInvite(people: people, chosen: $chosen)
             }

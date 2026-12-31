@@ -77,9 +77,9 @@ struct ActivateCardScreen: View {
     private var digits: String { number.filter(\.isNumber) }
 
     var body: some View {
-        AuthPage(title: "Activate your card", subtitle: "Enter the card number from your welcome email.") {
+        AuthPage(title: tr("Activate your card"), subtitle: tr("Enter the card number from your welcome email.")) {
             VStack(spacing: 20) {
-                FilledField("Card number") {
+                FilledField(tr("Card number")) {
                     CardNumberField(number: $number, opensKeyboard: session.activation == nil)
                 }
                 if let error = session.loginError {
@@ -88,12 +88,12 @@ struct ActivateCardScreen: View {
                 Button {
                     Task { await session.activate(cardNumber: digits) }
                 } label: {
-                    if session.isWorking { ProgressView().tint(theme.actionFg) } else { Text("Activate") }
+                    if session.isWorking { ProgressView().tint(theme.actionFg) } else { Text(tr("Activate")) }
                 }
                 .buttonStyle(.primary)
                 .disabled(session.isWorking || digits.count != 8)
 
-                Button("Back to log in") { dismiss() }
+                Button(tr("Back to log in")) { dismiss() }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
             }
@@ -160,22 +160,22 @@ struct ForgotPasswordScreen: View {
 
     private var title: String {
         switch step {
-        case .email: return "Reset password"
-        case .code: return "Check your email"
-        case .password: return "New password"
+        case .email: return tr("Reset password")
+        case .code: return tr("Check your email")
+        case .password: return tr("New password")
         }
     }
 
     private var subtitle: String {
         switch step {
-        case .email: return "Enter your email and we will send you a code to choose a new password."
-        case .code: return "If \(address) has a membership, a 6-digit code is on its way. It works for 10 minutes."
-        case .password: return "Choose a new password for \(address). You will be logged in right away."
+        case .email: return tr("Enter your email and we will send you a code to choose a new password.")
+        case .code: return tr("If \(address) has a membership, a 6-digit code is on its way. It works for 10 minutes.")
+        case .password: return tr("Choose a new password for \(address). You will be logged in right away.")
         }
     }
 
     @ViewBuilder private var emailStep: some View {
-        FilledField("Email") {
+        FilledField(tr("Email")) {
             TextField("", text: $email)
                 .textContentType(.username)
                 .keyboardType(.emailAddress)
@@ -185,41 +185,41 @@ struct ForgotPasswordScreen: View {
                 .onSubmit(send)
         }
         message
-        primary("Send code", enabled: address.contains("@"), action: send)
-        link("Back to log in") { dismiss() }
+        primary(tr("Send code"), enabled: address.contains("@"), action: send)
+        link(tr("Back to log in")) { dismiss() }
     }
 
     @ViewBuilder private var codeStep: some View {
         CodeField(code: $code, shakes: shakes, disabled: session.isWorking, onComplete: check)
         message
         if session.isWorking {
-            Text("Checking…").font(.subheadline).foregroundStyle(theme.accent)
+            Text(tr("Checking…")).font(.subheadline).foregroundStyle(theme.accent)
         } else if wait > 0 {
-            Text("Send a new code in 0:\(String(format: "%02d", wait))").font(.subheadline).foregroundStyle(theme.fgMuted)
+            Text(tr("Send a new code in 0:\(String(format: "%02d", wait))")).font(.subheadline).foregroundStyle(theme.fgMuted)
         } else {
-            link("Send a new code", action: send)
+            link(tr("Send a new code"), action: send)
         }
-        link("Use a different email", action: startOver)
+        link(tr("Use a different email"), action: startOver)
     }
 
     @ViewBuilder private var passwordStep: some View {
-        FilledField("New password") {
+        FilledField(tr("New password")) {
             SecureField("", text: $password)
                 .textContentType(.newPassword)
                 .submitLabel(.next)
         }
-        FilledField("Repeat password") {
+        FilledField(tr("Repeat password")) {
             SecureField("", text: $confirm)
                 .textContentType(.newPassword)
                 .submitLabel(.go)
                 .onSubmit(save)
         }
         if mismatch {
-            FormMessage("The passwords do not match.")
+            FormMessage(tr("The passwords do not match."))
         }
         message
-        primary("Save and log in", enabled: !password.isEmpty && password == confirm, action: save)
-        link("Ask for a new code", action: startOver)
+        primary(tr("Save and log in"), enabled: !password.isEmpty && password == confirm, action: save)
+        link(tr("Ask for a new code"), action: startOver)
     }
 
     @ViewBuilder private var message: some View {
@@ -285,10 +285,10 @@ enum Platform {
 
     static func name(_ key: String) -> String {
         switch key {
-        case "instagram": return "Instagram"
+        case "instagram": return tr("Instagram")
         case "tiktok": return "TikTok"
         case "youtube": return "YouTube"
-        case "facebook": return "Facebook"
+        case "facebook": return tr("Facebook")
         case "x": return "X"
         default: return key.capitalized
         }

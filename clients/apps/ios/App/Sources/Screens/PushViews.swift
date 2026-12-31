@@ -73,13 +73,13 @@ struct PushCard: View {
                             .background(theme.accentSoft, in: Circle())
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Turn on notifications").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
-                            Text("Know at once when a request is answered, a booking changes or a message arrives.")
+                            Text(tr("Turn on notifications")).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+                            Text(tr("Know at once when a request is answered, a booking changes or a message arrives."))
                                 .font(.subheadline)
                                 .foregroundStyle(theme.fgMuted)
                         }
                     }
-                    Button("Turn on") {
+                    Button(tr("Turn on")) {
                         isAsking = true
                         Task {
                             await push.turn(on: true)
@@ -88,7 +88,7 @@ struct PushCard: View {
                     }
                     .buttonStyle(.primary)
                     .disabled(isAsking)
-                    Button("Not now") { isClosed = true }
+                    Button(tr("Not now")) { isClosed = true }
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
                         .frame(maxWidth: .infinity, minHeight: 34)
@@ -107,14 +107,14 @@ struct PushSwitch: View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: Binding(get: { push.status == .on }, set: { on in Task { await push.turn(on: on) } })) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Push on this iPhone")
+                    Text(tr("Push on this iPhone"))
                     Text(hint).font(.footnote).foregroundStyle(theme.fgMuted)
                 }
             }
             .tint(theme.switchOn)
             .disabled(![.on, .off, .unasked].contains(push.status))
             if push.status == .denied {
-                Button("Open the iPhone’s Settings") {
+                Button(tr("Open the iPhone’s Settings")) {
                     guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
                     UIApplication.shared.open(url)
                 }
@@ -125,9 +125,9 @@ struct PushSwitch: View {
 
     private var hint: String {
         switch push.status {
-        case .notYet, .refused: "Starts with the version from the App Store."
-        case .denied: "Notifications for this app are off in the iPhone’s Settings."
-        default: "Alerts for messages, requests and bookings, even when the app is closed."
+        case .notYet, .refused: tr("Starts with the version from the App Store.")
+        case .denied: tr("Notifications for this app are off in the iPhone’s Settings.")
+        default: tr("Alerts for messages, requests and bookings, even when the app is closed.")
         }
     }
 }
@@ -143,14 +143,16 @@ struct NoticeChoices: View {
     @State private var failure: String?
 
     private enum Channel: String, CaseIterable {
-        case email = "Email", push = "Push"
+        case email, push
+
+        var label: String { self == .email ? tr("Email") : tr("Push") }
     }
 
     private let column: CGFloat = 44
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsBlock("What we tell you about") {
+            SettingsBlock(tr("What we tell you about")) {
                 VStack(spacing: 0) {
                     ForEach(kinds) { kind in
                         row(kind)
@@ -162,14 +164,14 @@ struct NoticeChoices: View {
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 6) {
                     ForEach(Channel.allCases, id: \.self) { channel in
-                        Text(channel.rawValue).controlLabel(size: 10).foregroundStyle(theme.fgMuted).fixedSize().frame(width: column)
+                        Text(channel.label).controlLabel(size: 10).foregroundStyle(theme.fgMuted).fixedSize().frame(width: column)
                     }
                 }
                 .padding(.trailing, 16)
                 .accessibilityHidden(true)
             }
             if let failure { FormMessage(failure) }
-            Text("Push goes to every device you turned it on for.")
+            Text(tr("Push goes to every device you turned it on for."))
                 .font(.footnote)
                 .foregroundStyle(theme.fgMuted)
                 .padding(.horizontal, 16)
@@ -184,7 +186,7 @@ struct NoticeChoices: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Channel.allCases, id: \.self) { channel in
-                Checkbox("\(kind.label): \(channel.rawValue)", isOn: isOn(kind, channel), showsLabel: false).frame(width: column)
+                Checkbox("\(kind.label): \(channel.label)", isOn: isOn(kind, channel), showsLabel: false).frame(width: column)
             }
         }
         .padding(.vertical, 12)

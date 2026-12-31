@@ -46,7 +46,7 @@ struct NichePicker: View {
         VStack(alignment: .leading, spacing: 14) {
             FlowLayout(spacing: 8) {
                 if chosen.isEmpty {
-                    Text("Choose from the list below.")
+                    Text(tr("Choose from the list below."))
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
                         .padding(.vertical, 6)
@@ -63,7 +63,7 @@ struct NichePicker: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Remove \(niche.name)")
+                            .accessibilityLabel(tr("Remove \(niche.name)"))
                         }
                         .padding(.leading, 12)
                         .padding(.trailing, 6)
@@ -124,17 +124,17 @@ struct RewardsEditor: View {
 
     private static func hint(_ type: String) -> String {
         switch type {
-        case "experience": return "What they enjoy with you, and for how many."
-        case "product": return "Which products, and how they get them."
-        case "gift_card": return "The value, where it can be used and until when."
-        default: return "What you and the creator agree on."
+        case "experience": return tr("What they enjoy with you, and for how many.")
+        case "product": return tr("Which products, and how they get them.")
+        case "gift_card": return tr("The value, where it can be used and until when.")
+        default: return tr("What you and the creator agree on.")
         }
     }
 
     private static func note(_ type: String) -> String? {
         switch type {
-        case "custom": return "Agreed directly between you and the creator. \(AppConfig.displayName) is not part of any payment."
-        case "gift_card": return "Issued and honoured by you."
+        case "custom": return tr("Agreed directly between you and the creator. {app} is not part of any payment.")
+        case "gift_card": return tr("Issued and honoured by you.")
         default: return nil
         }
     }
@@ -222,7 +222,7 @@ struct GalleryEditor: View {
                 ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
                     Menu {
                         if index > 0 {
-                            Button("Make this the cover", systemImage: "star") {
+                            Button(tr("Make this the cover"), systemImage: "star") {
                                 change([photo] + photos.filter { $0.id != photo.id })
                             }
                         }
@@ -230,17 +230,17 @@ struct GalleryEditor: View {
                             Button(role: .destructive) {
                                 change(photos.filter { $0.id != photo.id })
                             } label: {
-                                DestructiveLabel("Remove this photo", systemImage: "trash")
+                                DestructiveLabel(tr("Remove this photo"), systemImage: "trash")
                             }
                         }
                     } label: {
                         thumb(photo, isCover: index == 0)
                     }
-                    .accessibilityLabel(index == 0 ? "Photo 1, the cover" : "Photo \(index + 1)")
+                    .accessibilityLabel(index == 0 ? tr("Photo 1, the cover") : tr("Photo \(index + 1)"))
                 }
                 if photos.count < Self.limit { add }
             }
-            Text("\(photos.count) of \(Self.limit). The first is the cover; members swipe through the rest.")
+            Text(tr("\(photos.count) of \(Self.limit). The first is the cover; members swipe through the rest."))
                 .font(.footnote)
                 .foregroundStyle(theme.fgMuted)
             if let failure { FormMessage(failure) }
@@ -261,7 +261,7 @@ struct GalleryEditor: View {
             if let url = URL(string: photo.url) { RemotePhoto(url: url) } else { PhotoPlaceholder(seed: 0) }
         }
         .aspectRatio(16 / 9, contentMode: .fit)
-        .overlay(alignment: .topLeading) { if isCover { PhotoTag("Cover").padding(6) } }
+        .overlay(alignment: .topLeading) { if isCover { PhotoTag(tr("Cover")).padding(6) } }
         .overlay(alignment: .topTrailing) {
             if photos.count > 1 {
                 Image(systemName: "ellipsis")
@@ -280,7 +280,7 @@ struct GalleryEditor: View {
     private var add: some View {
         let label = VStack(spacing: 6) {
             if uploading { ProgressView() } else { Image(systemName: "plus").font(.title3) }
-            Text(uploading ? "Uploading" : photos.isEmpty ? "Add a cover" : "Add a photo").controlLabel(size: 10)
+            Text(uploading ? tr("Uploading") : photos.isEmpty ? tr("Add a cover") : tr("Add a photo")).controlLabel(size: 10)
         }
         .foregroundStyle(theme.fg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -502,24 +502,24 @@ struct SlotFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !dateFixed {
-                TabSlider("Time", selection: $draft.anyTime, options: [(value: true, label: "Any time"), (value: false, label: "At a set time")])
+                TabSlider(tr("Time"), selection: $draft.anyTime, options: [(value: true, label: tr("Any time")), (value: false, label: tr("At a set time"))])
             }
             Card(padding: 0) {
                 VStack(spacing: 0) {
-                    DayRow("Date", day: $draft.date, from: Calendar.current.startOfDay(for: Date())).disabled(dateFixed).padding(.vertical, 8)
+                    DayRow(tr("Date"), day: $draft.date, from: Calendar.current.startOfDay(for: Date())).disabled(dateFixed).padding(.vertical, 8)
                     line
-                    if draft.anyTime { hours } else { TimeRow("Time", time: $draft.date).disabled(dateFixed).padding(.vertical, 8) }
+                    if draft.anyTime { hours } else { TimeRow(tr("Time"), time: $draft.date).disabled(dateFixed).padding(.vertical, 8) }
                     line
-                    Stepper("Places: \(draft.capacity)", value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
+                    Stepper(tr("Places: \(draft.capacity)"), value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 4)
             }
             if draft.anyTime, !dateFixed {
-                Text("They come whenever they like between these two. Filled in from your opening hours.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 4)
+                Text(tr("They come whenever they like between these two. Filled in from your opening hours.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 4)
             }
             if asksInstant {
-                SwitchCard("Instant Book", hint: "Without asking you first", isOn: $draft.instantBook) {
+                SwitchCard(tr("Instant Book"), hint: tr("Without asking you first"), isOn: $draft.instantBook) {
                     InstantFor(statuses: statuses, status: $draft.instantStatus)
                 }
             }
@@ -537,18 +537,18 @@ struct SlotFields: View {
     @ViewBuilder
     private var hours: some View {
         if draft.from != nil || draft.until != nil {
-            TimeRow("From", time: clock(\.from, "12:00")).disabled(dateFixed).padding(.vertical, 8)
+            TimeRow(tr("From"), time: clock(\.from, "12:00")).disabled(dateFixed).padding(.vertical, 8)
             line
-            TimeRow("Until", time: clock(\.until, "22:00")).disabled(dateFixed).padding(.vertical, 8)
+            TimeRow(tr("Until"), time: clock(\.until, "22:00")).disabled(dateFixed).padding(.vertical, 8)
         } else if dateFixed {
-            HStack { Text("Time"); Spacer(); Text("Any time").foregroundStyle(theme.fgMuted) }.frame(minHeight: 34).padding(.vertical, 8)
+            HStack { Text(tr("Time")); Spacer(); Text(tr("Any time")).foregroundStyle(theme.fgMuted) }.frame(minHeight: 34).padding(.vertical, 8)
         } else {
             Button {
                 ownHours = true
                 draft.from = "12:00"
                 draft.until = "22:00"
             } label: {
-                Label("Between two hours", systemImage: "plus").foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 34, alignment: .leading).contentShape(Rectangle())
+                Label(tr("Between two hours"), systemImage: "plus").foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 34, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.vertical, 8)

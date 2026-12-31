@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// `GET /account/sign-ins`: a browser or a phone the member is logged in on, this one first.
@@ -42,13 +43,13 @@ enum ReportReason: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .fake: return "Pretends to be someone else"
-        case .scam: return "Scam or spam"
-        case .abuse: return "Harassment or hate"
-        case .explicit: return "Nudity or violence"
-        case .misleading: return "False or misleading"
-        case .illegal: return "Something illegal"
-        case .other: return "Something else"
+        case .fake: return tr("Pretends to be someone else")
+        case .scam: return tr("Scam or spam")
+        case .abuse: return tr("Harassment or hate")
+        case .explicit: return tr("Nudity or violence")
+        case .misleading: return tr("False or misleading")
+        case .illegal: return tr("Something illegal")
+        case .other: return tr("Something else")
         }
     }
 }
@@ -58,7 +59,7 @@ enum LegalPage: String, CaseIterable, Identifiable, Sendable {
     case terms, privacy
 
     var id: String { rawValue }
-    var title: String { self == .terms ? "Terms of service" : "Privacy policy" }
+    var title: String { self == .terms ? tr("Terms of service") : tr("Privacy policy") }
 }
 
 /// `GET /pages/{page}` (Admin → Texts).

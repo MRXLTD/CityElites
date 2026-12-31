@@ -61,9 +61,9 @@ struct PhotosCard: View {
         .environment(\.theme, theme)
         .environment(\.colorScheme, .dark)
         .framesProfilePhoto($picked) { framed in Task { await send(framed) } }
-        .confirmationDialog("Remove this photo?", isPresented: $removes, titleVisibility: .visible) {
-            Button("Remove photo", role: .destructive) { Task { await remove() } }
-            Button("Cancel", role: .cancel) {}
+        .confirmationDialog(tr("Remove this photo?"), isPresented: $removes, titleVisibility: .visible) {
+            Button(tr("Remove photo"), role: .destructive) { Task { await remove() } }
+            Button(tr("Cancel"), role: .cancel) {}
         }
     }
 
@@ -86,13 +86,13 @@ struct PhotosCard: View {
                 .frame(width: 136, height: 136)
                 .clipShape(TokenShape(theme.radius.lg))
                 .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-                .overlay(alignment: .bottomLeading) { if photo.main { PhotoTag("Main", tone: .accent).padding(8) } }
-                .accessibilityLabel(photo.main ? "Your main photo" : "Photo \((photos.firstIndex { $0.id == photo.id } ?? 0) + 1)")
+                .overlay(alignment: .bottomLeading) { if photo.main { PhotoTag(tr("Main"), tone: .accent).padding(8) } }
+                .accessibilityLabel(photo.main ? tr("Your main photo") : tr("Photo \((photos.firstIndex { $0.id == photo.id } ?? 0) + 1)"))
             VStack(spacing: 10) {
                 PhotoChooser(picked: aimed(at: photo.id), failure: $failure) {
-                    Text(working ? "Uploading" : "Change photo").lineLimit(1).frame(maxWidth: .infinity)
+                    Text(working ? tr("Uploading") : tr("Change photo")).lineLimit(1).frame(maxWidth: .infinity)
                 }
-                Button { Task { await reframe(photo) } } label: { Text("Reframe").frame(maxWidth: .infinity) }
+                Button { Task { await reframe(photo) } } label: { Text(tr("Reframe")).frame(maxWidth: .infinity) }
             }
             .buttonStyle(.secondaryCompact)
             .disabled(working)
@@ -111,7 +111,7 @@ struct PhotosCard: View {
                         .contentShape(Rectangle())
                 }
                 .disabled(working)
-                .accessibilityLabel("Add a photo")
+                .accessibilityLabel(tr("Add a photo"))
             }
             // The rest of five places, so that every photo keeps its size.
             ForEach(0 ..< max(0, limit - photos.count - 1), id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
@@ -132,11 +132,11 @@ struct PhotosCard: View {
                 // The photo everybody sees wears the crown here too (user decision 2026-12-30).
                 .overlay(alignment: .topTrailing) { if p.main, account.user.elite == true { EliteBubble(width: 20).offset(x: 5, y: -5) } }
         }
-        .accessibilityLabel("Photo \(index + 1)")
+        .accessibilityLabel(tr("Photo \(index + 1)"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityActions {
-            if index > 0 { Button("Move earlier") { put(index, at: index - 1) } }
-            if index < photos.count - 1 { Button("Move later") { put(index, at: index + 1) } }
+            if index > 0 { Button(tr("Move earlier")) { put(index, at: index - 1) } }
+            if index < photos.count - 1 { Button(tr("Move later")) { put(index, at: index + 1) } }
         }
         .overlay {
             HoldToDrag(tap: { chosen = p.id }, lift: { lift(index) }, move: { drag(by: $0) }, drop: { drop() })
@@ -201,10 +201,10 @@ struct PhotosCard: View {
 
     private func choices(_ photo: AccountData.Photo) -> some View {
         HStack(spacing: 10) {
-            Button("Make main photo") { Task { await run { try await AccountAPI.mainPhoto(photo.id, session) } } }
+            Button(tr("Make main photo")) { Task { await run { try await AccountAPI.mainPhoto(photo.id, session) } } }
                 .buttonStyle(.primaryCompact)
                 .disabled(photo.main)
-            Button("Remove photo") { removes = true }
+            Button(tr("Remove photo")) { removes = true }
                 .buttonStyle(.secondaryCompact)
         }
         .disabled(working)
@@ -214,7 +214,7 @@ struct PhotosCard: View {
         HStack(spacing: 16) {
             Avatar(name: account.user.displayName, imageURL: nil, size: 72, elite: account.user.elite == true)
             PhotoChooser(picked: aimed(at: nil), failure: $failure) {
-                Label(working ? "Uploading" : "Add a photo", systemImage: "plus")
+                Label(working ? tr("Uploading") : tr("Add a photo"), systemImage: "plus")
             }
             .buttonStyle(.secondaryCompact)
             .disabled(working)

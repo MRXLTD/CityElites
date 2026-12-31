@@ -43,7 +43,7 @@ struct LoginScreen: View {
                     switch route {
                     case .forgot: ForgotPasswordScreen()
                     case .activate: ActivateCardScreen()
-                    case .access: AccessScreen(open: { path.append($0) }, toLogin: { path = [] })
+                    case .access: AccessScreen(open: open, toLogin: { path = [] })
                     case .creator: JoinScreen(isBrand: false) { path = [] }
                     case .brand: JoinScreen(isBrand: true) { path = [] }
                     }
@@ -61,6 +61,9 @@ struct LoginScreen: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // iOS gives a page its keyboard back when somebody returns to it, but the form then stays
+        // under it (user report 2026-12-31): the login always comes back whole.
+        .onChange(of: path) { if path.isEmpty { closeKeyboard() } }
         // The welcome email's button: on to the card.
         .onAppear { if session.activation != nil { path = [.activate] } }
         .onChange(of: session.activation) { if session.activation != nil, path != [.activate] { path = [.activate] } }
@@ -71,13 +74,24 @@ struct LoginScreen: View {
         }
     }
 
+    private func open(_ route: AuthRoute) {
+        closeKeyboard()
+        path.append(route)
+    }
+
+    private func closeKeyboard() {
+        focus = nil
+        // The hidden field for a saved password too, which `focus` doesn't know.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     // MARK: Steps
 
     private var emailStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("Welcome", "Enter your email to log in.")
+            heading(tr("Welcome"), tr("Enter your email to log in."))
             VStack(spacing: 20) {
-                FilledField("Email") {
+                FilledField(tr("Email")) {
                     TextField("", text: $email)
                         .textContentType(.username)
                         .keyboardType(.emailAddress)
@@ -93,12 +107,12 @@ struct LoginScreen: View {
                 }
             }
             VStack(spacing: 16) {
-                primary("Continue", enabled: validEmail, action: chooseHow)
+                primary(tr("Continue"), enabled: validEmail, action: chooseHow)
                 // Links, not buttons (user decision 2026-12-18): beside Forgot password.
                 HStack {
-                    Button("Forgot password?") { path.append(.forgot) }
+                    Button(tr("Forgot password?")) { open(.forgot) }
                     Spacer()
-                    Button("Request access") { path.append(.access) }
+                    Button(tr("Request access")) { open(.access) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)
@@ -127,17 +141,17 @@ struct LoginScreen: View {
     /// for (user decision 2026-12-18).
     private var chooseStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("How would you like to log in?", "Logging in as \(email).")
+            heading(tr("How would you like to log in?"), tr("Logging in as \(email)."))
             if let error = session.loginError {
                 FormMessage(error)
             }
             VStack(spacing: 12) {
-                primary("Receive a code", enabled: true, action: sendCode)
-                Button("Log in with password") { go(.password) }
+                primary(tr("Receive a code"), enabled: true, action: sendCode)
+                Button(tr("Log in with password")) { go(.password) }
                     .buttonStyle(.secondary)
                     .disabled(session.isWorking)
             }
-            Button("Use a different email") { go(.email) }
+            Button(tr("Use a different email")) { go(.email) }
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)
                 .frame(maxWidth: .infinity)
@@ -146,7 +160,7 @@ struct LoginScreen: View {
 
     private var codeStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("Check your email", "We sent a 6-digit code to \(email). It works for 10 minutes.")
+            heading(tr("Check your email"), tr("We sent a 6-digit code to \(email). It works for 10 minutes."))
             VStack(spacing: 16) {
                 CodeField(code: $code, shakes: shakes, disabled: session.isWorking, onComplete: verify)
                 if let error = session.loginError {
@@ -154,20 +168,20 @@ struct LoginScreen: View {
                 }
                 Group {
                     if session.isWorking {
-                        Text("Logging in…").foregroundStyle(theme.accent)
+                        Text(tr("Logging in…")).foregroundStyle(theme.accent)
                     } else if wait > 0 {
-                        Text("Send a new code in 0:\(String(format: "%02d", wait))").foregroundStyle(theme.fgMuted)
+                        Text(tr("Send a new code in 0:\(String(format: "%02d", wait))")).foregroundStyle(theme.fgMuted)
                     } else {
-                        Button("Send a new code", action: sendCode).foregroundStyle(theme.accent)
+                        Button(tr("Send a new code"), action: sendCode).foregroundStyle(theme.accent)
                     }
                 }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity)
             }
             VStack(spacing: 16) {
-                Button("Log in with password") { go(.password) }
+                Button(tr("Log in with password")) { go(.password) }
                     .buttonStyle(.secondary)
-                Button("Use a different email") { go(.email) }
+                Button(tr("Use a different email")) { go(.email) }
                     .font(.subheadline)
                     .foregroundStyle(theme.accent)
             }
@@ -176,9 +190,9 @@ struct LoginScreen: View {
 
     private var passwordStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("Enter your password", "Logging in as \(email).")
+            heading(tr("Enter your password"), tr("Logging in as \(email)."))
             VStack(spacing: 20) {
-                FilledField("Password") {
+                FilledField(tr("Password")) {
                     // No autocorrect, capitals or smart punctuation: iOS must
                     // send the password exactly as typed (a ' must not become ’).
                     HStack(spacing: 8) {
@@ -207,7 +221,7 @@ struct LoginScreen: View {
                                 .foregroundStyle(theme.fgMuted)
                                 .frame(width: 44, height: 44)
                         }
-                        .accessibilityLabel(showsPassword ? "Hide password" : "Show password")
+                        .accessibilityLabel(showsPassword ? tr("Hide password") : tr("Show password"))
                     }
                 }
                 if let error = session.loginError {
@@ -215,11 +229,11 @@ struct LoginScreen: View {
                 }
             }
             VStack(spacing: 16) {
-                primary("Log in", enabled: !password.isEmpty, action: submitPassword)
+                primary(tr("Log in"), enabled: !password.isEmpty, action: submitPassword)
                 HStack {
-                    Button("Email me a code") { wait > 0 ? go(.code) : sendCode() }
+                    Button(tr("Email me a code")) { wait > 0 ? go(.code) : sendCode() }
                     Spacer()
-                    Button("Forgot password?") { path.append(.forgot) }
+                    Button(tr("Forgot password?")) { open(.forgot) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)

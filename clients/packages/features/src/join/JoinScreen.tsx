@@ -214,8 +214,8 @@ function BrandForm({ from, onIn }: { from?: string; onIn: () => void }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex flex-col gap-6">
       <BrandStart from={from} />
-      <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required minLength={2} autoComplete="organization" />
       <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={f.name} onChange={set('name')} required minLength={2} autoComplete="name" />
+      <TextField label={t('join.businessName')} icon="star" value={f.business_name} onChange={set('business_name')} required minLength={2} autoComplete="organization" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
       <CityField country={country} city={city} onChange={(c, x) => { setCountry(c); setCity(x); }} />
       {register.isError ? <Banner>{errorMessage(register.error)}</Banner> : null}

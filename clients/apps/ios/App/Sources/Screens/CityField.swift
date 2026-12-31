@@ -20,7 +20,7 @@ struct CityField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: boxed ? 10 : 6) {
             if boxed {
-                FilledField("City") { field }
+                FilledField(tr("City")) { field }
             } else {
                 field.frame(minHeight: 32)
             }
@@ -32,12 +32,12 @@ struct CityField: View {
 
     /// Shows the city there is; a tap begins a new search, with the old one as its hint.
     private var field: some View {
-        TextField("City", text: $query, prompt: Text(city?.label ?? "Search for your city").foregroundStyle(city == nil || focused ? theme.fgSubtle : theme.fg))
+        TextField(tr("City"), text: $query, prompt: Text(city?.label ?? tr("Search for your city")).foregroundStyle(city == nil || focused ? theme.fgSubtle : theme.fg))
             .textInputAutocapitalization(.words)
             .autocorrectionDisabled()
             .submitLabel(.done)
             .focused($focused)
-            .accessibilityLabel("City")
+            .accessibilityLabel(tr("City"))
             .accessibilityValue(query.isEmpty ? city?.label ?? "" : query)
     }
 
@@ -45,7 +45,7 @@ struct CityField: View {
     private var results: some View {
         if let found {
             if found.isEmpty {
-                Text("No city by that name.").font(.subheadline).foregroundStyle(theme.fgMuted).padding(.vertical, 8)
+                Text(tr("No city by that name.")).font(.subheadline).foregroundStyle(theme.fgMuted).padding(.vertical, 8)
             } else {
                 VStack(spacing: 0) {
                     ForEach(found.prefix(6)) { result in

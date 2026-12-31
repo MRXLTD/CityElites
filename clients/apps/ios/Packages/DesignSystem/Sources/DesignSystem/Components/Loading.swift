@@ -17,7 +17,7 @@ public struct Loading<Shapes: View>: View {
         shapes
             .overlay { light.mask { shapes }.allowsHitTesting(false) }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Loading")
+            .accessibilityLabel(tr("Loading"))
     }
 
     /// One light for all of them, by the clock, so two groups on a page shine together.

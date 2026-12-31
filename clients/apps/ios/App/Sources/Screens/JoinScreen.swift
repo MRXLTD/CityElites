@@ -8,15 +8,15 @@ struct AccessScreen: View {
     let toLogin: () -> Void
 
     var body: some View {
-        AuthPage(title: "Request access", subtitle: "") {
+        AuthPage(title: tr("Request access"), subtitle: "") {
             VStack(alignment: .leading, spacing: 28) {
-                words("Received a welcome email?", "Your card number is in it.")
-                Button("Activate your card") { open(.activate) }.buttonStyle(.primary)
+                words(tr("Received a welcome email?"), tr("Your card number is in it."))
+                Button(tr("Activate your card")) { open(.activate) }.buttonStyle(.primary)
                 Divider().overlay(theme.border)
-                words("Request membership", "Tell us about yourself. We look at every request.")
+                words(tr("Request membership"), tr("Tell us about yourself. We look at every request."))
                 VStack(spacing: 12) {
-                    Button("I’m a creator") { open(.creator) }.buttonStyle(.secondary)
-                    Button("I represent a brand") { open(.brand) }.buttonStyle(.secondary)
+                    Button(tr("I’m a creator")) { open(.creator) }.buttonStyle(.secondary)
+                    Button(tr("I represent a brand")) { open(.brand) }.buttonStyle(.secondary)
                 }
                 AlreadyMember(toLogin: toLogin)
             }
@@ -37,8 +37,8 @@ private struct AlreadyMember: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("Already a member?").foregroundStyle(theme.fgMuted)
-            Button("Log in", action: toLogin).foregroundStyle(theme.accent)
+            Text(tr("Already a member?")).foregroundStyle(theme.fgMuted)
+            Button(tr("Log in"), action: toLogin).foregroundStyle(theme.accent)
         }
         .font(.subheadline)
         .frame(minHeight: 44)
@@ -73,7 +73,7 @@ struct JoinScreen: View {
     }
 
     var body: some View {
-        AuthPage(title: isBrand ? "Request brand access" : "Become a member", subtitle: subtitle) {
+        AuthPage(title: isBrand ? tr("Request brand access") : tr("Request membership"), subtitle: subtitle) {
             VStack(alignment: .leading, spacing: 28) {
                 if let sentTo {
                     part { codeStep(sentTo) }
@@ -97,14 +97,14 @@ struct JoinScreen: View {
     private var subtitle: String {
         if sentTo != nil { return "" }
         return isBrand
-            ? "Tell us about your business. We look at every brand before its first invitation goes out."
-            : "\(AppConfig.displayName) is a private club. Tell us where you create and we will review your request by hand."
+            ? tr("Tell us about your business. We look at every brand before its first invitation goes out.")
+            : tr("{app} is a private club. Tell us where you create and we will review your request by hand.")
     }
 
     @ViewBuilder
     private func creatorForm(_ options: JoinOptions) -> some View {
         CreatorFields(options: options, draft: $creator, asksEmail: true)
-        foot("Send request", ready: creator.isReady(options)) {
+        foot(tr("Send request"), ready: creator.isReady(options)) {
             try await JoinAPI.ask(creator.request(email: creator.email), session)
             sentTo = trim(creator.email)
         }
@@ -113,12 +113,12 @@ struct JoinScreen: View {
     @ViewBuilder
     private func brandForm(_ options: JoinOptions) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            JoinText("Business name", $brand.business, content: .organizationName)
-            JoinText("Your name", $brand.name, content: .name)
-            JoinText("Email", $brand.email, content: .emailAddress)
+            JoinText(tr("Your name"), $brand.name, content: .name)
+            JoinText(tr("Business name"), $brand.business, content: .organizationName)
+            JoinText(tr("Email"), $brand.email, content: .emailAddress)
             CountryAndCity(countries: options.countries, country: $brand.country, city: $brand.city)
         }
-        foot("Submit request", ready: brand.isReady) {
+        foot(tr("Submit request"), ready: brand.isReady) {
             guard let city = brand.city else { return }
             try await JoinAPI.ask(BrandRequest(businessName: trim(brand.business), name: trim(brand.name), email: trim(brand.email), cityId: city.id), session)
             sentTo = trim(brand.email)
@@ -140,7 +140,7 @@ struct JoinScreen: View {
 
     @ViewBuilder
     private func codeStep(_ email: String) -> some View {
-        Text("We sent a 6-digit code to \(email). Enter it to go on.").foregroundStyle(theme.fgMuted)
+        Text(tr("We sent a 6-digit code to \(email). Enter it to go on.")).foregroundStyle(theme.fgMuted)
         CodeField(code: $code, shakes: shakes, disabled: session.isWorking) { typed in
             Task {
                 if await !session.confirmJoin(email: email, code: typed) {
@@ -151,12 +151,12 @@ struct JoinScreen: View {
         }
         if let error = session.loginError ?? failure { FormMessage(error) }
         if session.isWorking {
-            Text("Opening your account").font(.subheadline).foregroundStyle(theme.accent).frame(maxWidth: .infinity)
+            Text(tr("Opening your account")).font(.subheadline).foregroundStyle(theme.accent).frame(maxWidth: .infinity)
         } else {
-            Button("Send a new code") { Task { await run(again) } }
+            Button(tr("Send a new code")) { Task { await run(again) } }
                 .font(.subheadline).foregroundStyle(theme.accent).frame(maxWidth: .infinity, minHeight: 44).disabled(working)
         }
-        Button("Change details") {
+        Button(tr("Change details")) {
             session.loginError = nil
             sentTo = nil
         }
@@ -195,12 +195,12 @@ struct AskAgainSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("This is what you told us the last time. Change whatever is different now.").foregroundStyle(theme.fgMuted)
+                    Text(tr("This is what you told us the last time. Change whatever is different now.")).foregroundStyle(theme.fgMuted)
                     if let options {
                         part { CreatorFields(options: options, draft: $draft, asksEmail: false) }
                         if let failure { FormMessage(failure) }
                         Button { Task { await send() } } label: {
-                            if working { ProgressView().tint(theme.actionFg) } else { Text("Send request") }
+                            if working { ProgressView().tint(theme.actionFg) } else { Text(tr("Send request")) }
                         }
                         .buttonStyle(.primary)
                         .disabled(working || !draft.isReady(options, email: false))
@@ -215,9 +215,9 @@ struct AskAgainSheet: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Ask again")
+            .navigationTitle(tr("Ask again"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Not now")) { dismiss() } } }
         }
         .task { await load() }
     }
@@ -310,18 +310,18 @@ private struct CreatorFields: View {
 
     private var about: some View {
         VStack(alignment: .leading, spacing: 20) {
-            JoinText("Your name", $draft.name, content: .name)
-            if asksEmail { JoinText("Email", $draft.email, content: .emailAddress) }
+            JoinText(tr("Your name"), $draft.name, content: .name)
+            if asksEmail { JoinText(tr("Email"), $draft.email, content: .emailAddress) }
             CountryAndCity(countries: options.countries, country: $draft.country, city: $draft.city)
             VStack(alignment: .leading, spacing: 8) {
                 BirthdayField(day: $draft.born)
-                Text("Members are 18 or older. Only our team sees it.").font(.footnote).foregroundStyle(theme.fgMuted)
+                Text(tr("Members are 18 or older. Only our team sees it.")).font(.footnote).foregroundStyle(theme.fgMuted)
             }
         }
     }
 
     private var accounts: some View {
-        FormGroup("Social media profiles", hint: "At least \(options.minPlatforms). We count your followers ourselves.") {
+        FormGroup(tr("Social media profiles"), hint: tr("At least \(options.minPlatforms). We count your followers ourselves.")) {
             VStack(spacing: 0) {
                 ForEach(options.platforms, id: \.self) { key in
                     if key != options.platforms.first { Divider().overlay(theme.border) }
@@ -336,10 +336,10 @@ private struct CreatorFields: View {
 
     private var matters: some View {
         VStack(alignment: .leading, spacing: 24) {
-            FormGroup("Languages you create in") {
+            FormGroup(tr("Languages you create in")) {
                 LanguagePicker(languages: options.languages, max: options.maxLanguages, chosen: $draft.languages)
             }
-            FormGroup("Niches", hint: "Up to \(options.maxNiches). The first you pick is your main one. Invitations are matched on them.") {
+            FormGroup(tr("Niches"), hint: tr("Up to \(options.maxNiches). The first you pick is your main one. Invitations are matched on them.")) {
                 NichePicker(niches: options.niches.map { .init(id: $0.id, name: $0.name) }, max: options.maxNiches, chosen: $draft.niches)
             }
         }
@@ -357,7 +357,7 @@ private struct CountryAndCity: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Country").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(tr("Country")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                 FlowLayout(spacing: 8) {
                     ForEach(countries) { one in
                         ChoicePill(one.name, on: country == one.code) {
@@ -407,12 +407,12 @@ struct BirthdayField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Date of birth").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(tr("Date of birth")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                 Spacer(minLength: 8)
                 if let day { Text(BookingText.numbers(day)).font(.subheadline).monospacedDigit().foregroundStyle(theme.fg) }
             }
             Card(padding: 8) {
-                DatePicker("Date of birth", selection: Binding(get: { day ?? Self.start }, set: { day = $0 }), in: Self.first ... Date(), displayedComponents: .date)
+                DatePicker(tr("Date of birth"), selection: Binding(get: { day ?? Self.start }, set: { day = $0 }), in: Self.first ... Date(), displayedComponents: .date)
                     .datePickerStyle(.wheel)
                     .labelsHidden()
                     .environment(\.locale, Locale(identifier: "en_GB"))
@@ -440,7 +440,7 @@ private struct PrivacyNote: View {
 
     var body: some View {
         if let url = AppConfig.page("privacy") {
-            (Text("Our ") + Text("[Privacy policy](\(url.absoluteString))") + Text(" explains what we do with your details."))
+            Text((try? AttributedString(markdown: tr("Our [Privacy policy](\(url.absoluteString)) explains what we do with your details."))) ?? AttributedString(tr("Privacy policy")))
                 .font(.footnote)
                 .foregroundStyle(theme.fgMuted)
                 .tint(theme.accent)

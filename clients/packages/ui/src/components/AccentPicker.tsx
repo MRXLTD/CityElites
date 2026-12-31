@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { useTheme } from './ThemeProvider';
 
 /** The accent swatches from App Settings. Calls back so the choice can be saved. */
-export function AccentPicker({ label, onPick }: { label: string; onPick?: (name: string) => void }) {
+export function AccentPicker({ label, nameOf, onPick }: { label: string; /** What a colour is called. */ nameOf?: (name: string) => string; onPick?: (name: string) => void }) {
   const { accents, accent, setAccent } = useTheme();
   return (
     <div role="radiogroup" aria-label={label} className="grid grid-cols-6 gap-3 sm:grid-cols-11">
@@ -15,7 +15,7 @@ export function AccentPicker({ label, onPick }: { label: string; onPick?: (name:
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={a.label}
+            aria-label={nameOf?.(a.name) ?? a.label}
             onClick={() => {
               setAccent(a.name);
               onPick?.(a.name);

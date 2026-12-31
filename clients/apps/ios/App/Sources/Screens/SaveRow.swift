@@ -46,13 +46,13 @@ struct SaveRow: View {
         }
         if changed {
             row {
-                Button(saves.busy == block ? "Saving" : "Save") { Task { await saves.run(block, session, save) } }
+                Button(saves.busy == block ? tr("Saving") : tr("Save")) { Task { await saves.run(block, session, save) } }
                     .buttonStyle(.primaryCompact)
                     .disabled(!ready || saves.busy != nil)
             }
         } else if saves.saved.contains(block) {
             row {
-                Button("Saved") {}.buttonStyle(.secondaryCompact).disabled(true).opacity(0.6)
+                Button(tr("Saved")) {}.buttonStyle(.secondaryCompact).disabled(true).opacity(0.6)
             }
         }
     }

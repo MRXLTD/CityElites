@@ -8,7 +8,14 @@ import SwiftUI
 struct InboxScreen: View {
     enum Filter: String, CaseIterable {
         case all, unread, upcoming, requests
-        var label: String { rawValue.capitalized }
+        var label: String {
+            switch self {
+            case .all: return tr("All")
+            case .unread: return tr("Unread")
+            case .upcoming: return tr("Upcoming")
+            case .requests: return tr("Requests")
+            }
+        }
     }
 
     @Environment(\.theme) private var theme
@@ -23,7 +30,7 @@ struct InboxScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Which conversations", title: "Inbox", selection: $filter, options: Filter.allCases.map { (value: $0, label: $0.label) }) {
+            TabPages(tr("Which conversations"), title: tr("Inbox"), selection: $filter, options: Filter.allCases.map { (value: $0, label: $0.label) }) {
                 EmptyView()
             } page: { open in
                 page(open)
@@ -80,10 +87,10 @@ struct InboxScreen: View {
     @ViewBuilder
     private var nothing: some View {
         if open.isEmpty {
-            EmptyList(systemImage: "bubble.left.and.bubble.right", title: "No conversations yet",
-                      message: "Once a booking is confirmed, you can start a conversation from its page.")
+            EmptyList(systemImage: "bubble.left.and.bubble.right", title: tr("No conversations yet"),
+                      message: tr("Once a booking is confirmed, you can start a conversation from its page."))
         } else {
-            EmptyList(systemImage: "bubble.left.and.bubble.right", title: "No conversations here", message: "Choose All to see every conversation.")
+            EmptyList(systemImage: "bubble.left.and.bubble.right", title: tr("No conversations here"), message: tr("Choose All to see every conversation."))
         }
     }
 
@@ -124,7 +131,7 @@ struct ConversationCard: View {
                         .foregroundStyle(row.unread > 0 ? theme.fg : theme.fgMuted)
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    RedCount(row.unread, label: "\(row.unread) unread")
+                    RedCount(row.unread, label: tr("\(row.unread) unread"))
                 }
                 .frame(minHeight: 20)
             }
@@ -136,8 +143,8 @@ struct ConversationCard: View {
     }
 
     private var last: String {
-        guard let message = row.lastMessage else { return "No messages yet" }
-        return row.lastMine == true ? "You: \(message)" : message
+        guard let message = row.lastMessage else { return tr("No messages yet") }
+        return row.lastMine == true ? tr("You: \(message)") : message
     }
 
     private var photo: some View {

@@ -42,7 +42,7 @@ struct PhotoGallery: View {
             Button(action: close) {
                 Image(systemName: "xmark").font(.headline).foregroundStyle(.white).frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Close")
+            .accessibilityLabel(tr("Close"))
             .padding(8)
         }
         .environment(\.colorScheme, .dark)
@@ -56,7 +56,7 @@ struct PhotoGallery: View {
             .frame(maxWidth: 640)
             .padding(16)
             .accessibilityElement()
-            .accessibilityLabel(photos.count > 1 ? "Photo \(i + 1) of \(photos.count)" : "\(name)'s photo")
+            .accessibilityLabel(photos.count > 1 ? tr("Photo \(i + 1) of \(photos.count)") : tr("\(name)'s photo"))
             .accessibilityAddTraits(.isImage)
     }
 

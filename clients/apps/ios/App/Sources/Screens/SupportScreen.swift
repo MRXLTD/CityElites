@@ -53,7 +53,7 @@ struct SupportScreen: View {
 
     private func yours(_ earlier: [SupportTicketRow]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Your requests")
+            SectionTitle(tr("Your requests"))
             RaisedRows(items: earlier, inset: 16) { ticket in
                 NavigationLink(value: AppRoute.supportTicket(ticket.code)) { row(ticket) }.buttonStyle(.plain)
             }
@@ -69,13 +69,13 @@ struct SupportScreen: View {
                     if ticket.open {
                         Text(InboxText.when(ticket.lastAt)).font(.footnote).foregroundStyle(theme.fgMuted)
                     } else {
-                        StatusPill("Closed", tone: .neutral)
+                        StatusPill(tr("Closed"), tone: .neutral)
                     }
                 }
                 Text(ticket.lastMessage ?? ticket.subject).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(1)
             }
             if ticket.unread > 0 {
-                RedCount(ticket.unread, label: "\(ticket.unread) new")
+                RedCount(ticket.unread, label: tr("\(ticket.unread) new"))
             } else {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle).accessibilityHidden(true)
             }
@@ -88,12 +88,12 @@ struct SupportScreen: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                if list?.data.isEmpty == false { SectionTitle("New request") }
-                Text(session.me?.email.isEmpty == false ? "We answer here, and let you know at \(session.me?.email ?? "")." : "We answer here.")
+                if list?.data.isEmpty == false { SectionTitle(tr("New request")) }
+                Text(session.me?.email.isEmpty == false ? tr("We answer here, and let you know at \(session.me?.email ?? "").") : tr("We answer here."))
                     .foregroundStyle(theme.fgMuted)
             }
             if let topics = list?.topics, !topics.isEmpty { choice(topics) }
-            FilledField("What happened?", multiline: true) {
+            FilledField(tr("What happened?"), multiline: true) {
                 TextField("", text: $message, axis: .vertical)
                     .lineLimit(6...14)
                     .padding(.vertical, 14)
@@ -104,16 +104,16 @@ struct SupportScreen: View {
                     .background(theme.surface, in: TokenShape(theme.radius.lg))
             } else {
                 Menu {
-                    Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
-                    Button { picksFile = true } label: { Label("File", systemImage: "doc") }
+                    Button { picksPhoto = true } label: { Label(tr("Photo"), systemImage: "photo") }
+                    Button { picksFile = true } label: { Label(tr("File"), systemImage: "doc") }
                 } label: {
-                    Text("Add a screenshot or file")
+                    Text(tr("Add a screenshot or file"))
                 }
                 .buttonStyle(.secondary)
             }
             if let failure { FormMessage(failure) }
             Button { Task { await send() } } label: {
-                Text(sending ? "Sending…" : "Send").frame(maxWidth: .infinity)
+                Text(sending ? tr("Sending…") : tr("Send")).frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
             .disabled(sending || topic == nil || trimmed.count < 10)
@@ -122,7 +122,7 @@ struct SupportScreen: View {
 
     private func choice(_ topics: [SupportTicketList.Topic]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("What is it about?").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            Text(tr("What is it about?")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             FlowLayout(spacing: 8) {
                 ForEach(topics) { one in
                     let on: Bool = topic == one.key
@@ -236,15 +236,15 @@ struct SupportThreadScreen: View {
             }
             if thread?.open == true {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close") { confirmsClose = true }
+                    Button(tr("Close")) { confirmsClose = true }
                 }
             }
         }
-        .confirmationDialog("Close this request?", isPresented: $confirmsClose, titleVisibility: .visible) {
-            Button("Close request", role: .destructive) { Task { await close() } }
-            Button("Keep it open", role: .cancel) {}
+        .confirmationDialog(tr("Close this request?"), isPresented: $confirmsClose, titleVisibility: .visible) {
+            Button(tr("Close request"), role: .destructive) { Task { await close() } }
+            Button(tr("Keep it open"), role: .cancel) {}
         } message: {
-            Text("You can still read it, but nobody can write in it again, and it cannot be reopened.")
+            Text(tr("You can still read it, but nobody can write in it again, and it cannot be reopened."))
         }
         .task { await live() }
         .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
@@ -291,7 +291,7 @@ struct SupportThreadScreen: View {
                 .background(m.mine ? theme.action : theme.surfaceRaised, in: TokenShape(theme.radius.lg))
                 .contextMenu {
                     if let body = m.body {
-                        Button { UIPasteboard.general.string = body } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        Button { UIPasteboard.general.string = body } label: { Label(tr("Copy"), systemImage: "doc.on.doc") }
                     }
                 }
                 if !m.mine { Spacer(minLength: 48) }
@@ -299,7 +299,7 @@ struct SupportThreadScreen: View {
             }
             HStack(spacing: 4) {
                 Text(InboxText.time(m.createdAt))
-                if m.id == lastMineSeen { Text("· Seen") }
+                if m.id == lastMineSeen { Text(tr("· Seen")) }
             }
             .font(.caption2)
             .foregroundStyle(theme.fgSubtle)
@@ -318,8 +318,8 @@ struct SupportThreadScreen: View {
                     if let held { HeldRow(held: held) { self.held = nil } }
                     HStack(alignment: .bottom, spacing: 4) {
                         Menu {
-                            Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
-                            Button { picksFile = true } label: { Label("File", systemImage: "doc") }
+                            Button { picksPhoto = true } label: { Label(tr("Photo"), systemImage: "photo") }
+                            Button { picksFile = true } label: { Label(tr("File"), systemImage: "doc") }
                         } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .semibold))
@@ -328,10 +328,10 @@ struct SupportThreadScreen: View {
                                 .background(theme.action, in: Circle())
                                 .frame(width: 44, height: 44)
                         }
-                        .accessibilityLabel("Attach")
+                        .accessibilityLabel(tr("Attach"))
                         .disabled(sending)
 
-                        TextField("Write a message", text: $draft, axis: .vertical)
+                        TextField(tr("Write a message"), text: $draft, axis: .vertical)
                             .lineLimit(1...6)
                             .sendsOnReturn { guard !sending, !empty else { return }; Task { await send() } }
                             .padding(.vertical, 12)
@@ -346,7 +346,7 @@ struct SupportThreadScreen: View {
                                 .opacity(empty && !sending ? 0.4 : 1)
                                 .frame(width: 44, height: 44)
                         }
-                        .accessibilityLabel("Send")
+                        .accessibilityLabel(tr("Send"))
                         .disabled(sending || empty)
                     }
                     }
@@ -390,7 +390,7 @@ struct SupportThreadScreen: View {
         } catch is CancellationError {
         } catch {
             session.handle(error)
-            if thread == nil { failure = (error as? APIError)?.message ?? "Could not load this request." }
+            if thread == nil { failure = (error as? APIError)?.message ?? tr("Could not load this request.") }
         }
     }
 

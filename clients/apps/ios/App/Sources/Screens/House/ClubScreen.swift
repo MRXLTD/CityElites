@@ -22,7 +22,7 @@ struct ClubScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let failure { FormMessage(failure) }
                 if let leftOut {
-                    EmptyList(systemImage: "lock", title: "Not in your plan", message: leftOut)
+                    EmptyList(systemImage: "lock", title: tr("Not in your plan"), message: leftOut)
                 } else if let members {
                     if members.isEmpty, elites.isEmpty { nobody }
                     if !elites.isEmpty { part { shelf } }
@@ -37,9 +37,9 @@ struct ClubScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("The Club")
+        .navigationTitle(tr("The Club"))
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $filters.q, prompt: "Name or handle")
+        .searchable(text: $filters.q, prompt: tr("Name or handle"))
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .toolbar {
@@ -47,7 +47,7 @@ struct ClubScreen: View {
                 Button { filtering = true } label: {
                     Image(systemName: filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 }
-                .accessibilityLabel("Filters")
+                .accessibilityLabel(tr("Filters"))
             }
         }
         .sheet(isPresented: $filtering) { ClubFilterSheet(filters: $filters, options: options) }
@@ -63,7 +63,7 @@ struct ClubScreen: View {
     /// City Elites in a row of their own, larger, before everybody else (user decision 2026-12-26).
     private var shelf: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("City Elites", elites.count, one: "City Elite", many: "City Elites", crown: true)
+            heading(tr("City Elites"), elites.count, spoken: HouseText.count(elites.count, tr("1 City Elite"), { tr("\($0) City Elites") }, none: tr("City Elites")), crown: true)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(elites) { m in card(m, wide: true).frame(width: 208) }
@@ -79,7 +79,7 @@ struct ClubScreen: View {
     /// A grid of people, never a list (user decision 2026-12-23).
     private func everybody(_ members: [ClubPage.Member]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("Members", meta?.total ?? members.count, one: "member", many: "members")
+            heading(tr("Members"), meta?.total ?? members.count, spoken: HouseText.count(meta?.total ?? members.count, tr("1 member"), { tr("\($0) members") }, none: tr("Members")))
             LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
                 ForEach(members) { m in
                     card(m).onAppear { if m.id == members.last?.id { Task { await more() } } }
@@ -96,14 +96,14 @@ struct ClubScreen: View {
             }
     }
 
-    private func heading(_ title: String, _ count: Int, one: String, many: String, crown: Bool = false) -> some View {
+    private func heading(_ title: String, _ count: Int, spoken: String, crown: Bool = false) -> some View {
         HStack(spacing: 8) {
             if crown { LogoMark(crown: theme.brand, bar: theme.brand).frame(height: 16) }
             Text(title).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
             Text(String(count)).font(.subheadline).foregroundStyle(theme.fgMuted)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(HouseText.count(count, one, many))
+        .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -111,9 +111,9 @@ struct ClubScreen: View {
     private var nobody: some View {
         switch filters.show {
         case .saved where !narrowed:
-            EmptyList(systemImage: "heart", title: "Nobody saved yet", message: "Tap the heart on a creator to keep them here. Only your team sees this list.")
+            EmptyList(systemImage: "heart", title: tr("Nobody saved yet"), message: tr("Tap the heart on a creator to keep them here. Only your team sees this list."))
         default:
-            EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
+            EmptyList(systemImage: "person.2", title: tr("No members match"), message: tr("Try a wider audience, another city or fewer filters."))
         }
     }
 
@@ -179,7 +179,7 @@ struct ClubCard: View {
     init(member: ClubPage.Member, wide: Bool = false) {
         name = member.name
         photoURL = (wide ? member.photoUrl ?? member.imageUrl : member.imageUrl).url
-        status = StandingText.statuses[member.standing.status] ?? "Member"
+        status = StandingText.statuses[member.standing.status] ?? tr("Member")
         elite = member.isElite
         city = member.city
         audience = member.audience
@@ -278,7 +278,7 @@ struct SaveButton: View {
         // Changed elsewhere, on the profile for example.
         .onChange(of: saved) { isOn = saved }
         .sensoryFeedback(.selection, trigger: isOn)
-        .accessibilityLabel(isOn ? "Remove \(name) from your saved \(brand ? "brands" : "creators")" : "Save \(name)")
+        .accessibilityLabel(isOn ? (brand ? tr("Remove \(name) from your saved brands") : tr("Remove \(name) from your saved creators")) : tr("Save \(name)"))
     }
 
     @ViewBuilder
@@ -318,28 +318,28 @@ private struct ClubFilterSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 26) {
-                    FormGroup("Show") {
-                        TabSlider("Show", selection: $filters.show, options: ClubFilters.Show.allCases.map { (value: $0, label: $0.label) })
+                    FormGroup(tr("Show")) {
+                        TabSlider(tr("Show"), selection: $filters.show, options: ClubFilters.Show.allCases.map { (value: $0, label: $0.label) })
                     }
-                    FormGroup("Audience") {
-                        TabSlider("Audience", selection: $filters.minAudience, options: [(0, "Any"), (10_000, "10K+"), (50_000, "50K+"), (100_000, "100K+")].map { (value: $0.0, label: $0.1) })
+                    FormGroup(tr("Audience")) {
+                        TabSlider(tr("Audience"), selection: $filters.minAudience, options: [(0, tr("Any")), (10_000, "10K+"), (50_000, "50K+"), (100_000, "100K+")].map { (value: $0.0, label: $0.1) })
                     }
-                    FormGroup("Order") {
-                        TabSlider("Order", selection: $filters.sort, options: ClubFilters.Sort.allCases.map { (value: $0, label: $0.label) })
+                    FormGroup(tr("Order")) {
+                        TabSlider(tr("Order"), selection: $filters.sort, options: ClubFilters.Sort.allCases.map { (value: $0, label: $0.label) })
                     }
-                    FilledField("City") { TextField("", text: $filters.city).autocorrectionDisabled().accessibilityLabel("City") }
+                    FilledField(tr("City")) { TextField("", text: $filters.city).autocorrectionDisabled().accessibilityLabel(tr("City")) }
                     if let options {
-                        FormGroup("Platform") {
+                        FormGroup(tr("Platform")) {
                             FlowLayout(spacing: 8) {
-                                ChoicePill("All platforms", on: filters.platform == nil) { filters.platform = nil }
+                                ChoicePill(tr("All platforms"), on: filters.platform == nil) { filters.platform = nil }
                                 ForEach(options.platforms, id: \.self) { p in
                                     ChoicePill(Platform.name(p), on: filters.platform == p) { filters.platform = p }
                                 }
                             }
                         }
-                        FormGroup("Niche") {
+                        FormGroup(tr("Niche")) {
                             FlowLayout(spacing: 8) {
-                                ChoicePill("All niches", on: filters.niche == nil) { filters.niche = nil }
+                                ChoicePill(tr("All niches"), on: filters.niche == nil) { filters.niche = nil }
                                 ForEach(options.niches) { n in
                                     ChoicePill(n.name, on: filters.niche == n.id) { filters.niche = n.id }
                                 }
@@ -351,17 +351,17 @@ private struct ClubFilterSheet: View {
             }
             .topGlass()
             .background(theme.bg)
-            .navigationTitle("Filters")
+            .navigationTitle(tr("Filters"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Clear") {
+                    Button(tr("Clear")) {
                         let q = filters.q
                         filters = ClubFilters()
                         filters.q = q
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Done")) { dismiss() } }
             }
         }
         .presentationDetents([.large])
@@ -392,9 +392,9 @@ struct InviteSheet: View {
                 VStack(alignment: .leading, spacing: 26) {
                     if let invitations {
                         if invitations.isEmpty {
-                            EmptyList(systemImage: "envelope.open", title: "No live invitations", message: session.me?.brandWaiting == true
-                                ? "We’re still looking at your brand. You can publish and invite once it’s approved."
-                                : "Publish an invitation with an open date first.")
+                            EmptyList(systemImage: "envelope.open", title: tr("No live invitations"), message: session.me?.brandWaiting == true
+                                ? tr("We’re still looking at your brand. You can publish and invite once it’s approved.")
+                                : tr("Publish an invitation with an open date first."))
                         } else {
                             form(invitations)
                         }
@@ -408,9 +408,9 @@ struct InviteSheet: View {
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Invite \(name)")
+            .navigationTitle(tr("Invite \(name)"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
             .task { await load() }
         }
         .presentationDetents([.large])
@@ -418,7 +418,7 @@ struct InviteSheet: View {
 
     @ViewBuilder
     private func form(_ list: [HouseInvitation]) -> some View {
-        FormGroup("Choose an invitation", hint: "You can invite \(name) to any of them, whatever the invitation asks for.") {
+        FormGroup(tr("Choose an invitation"), hint: tr("You can invite \(name) to any of them, whatever the invitation asks for.")) {
             VStack(spacing: 10) {
                 ForEach(list) { i in
                     let on = chosen?.id == i.id
@@ -442,20 +442,20 @@ struct InviteSheet: View {
             }
         }
         if let chosen {
-            FormGroup("Date") {
+            FormGroup(tr("Date")) {
                 FlowLayout(spacing: 8) {
                     ForEach(Self.open(chosen)) { s in ChoicePill(s.label, on: slot == s.id) { slot = s.id } }
                 }
             }
             if chosen.locations.count > 1 {
-                FormGroup("Location") {
+                FormGroup(tr("Location")) {
                     FlowLayout(spacing: 8) {
                         ForEach(chosen.locations) { l in ChoicePill(l.name, on: place == l.id) { place = l.id } }
                     }
                 }
             }
-            LongField("A note (optional)", text: $note, limit: 500)
-            Button("Send invitation") { Task { await send(chosen) } }
+            LongField(tr("A note (optional)"), text: $note, limit: 500)
+            Button(tr("Send invitation")) { Task { await send(chosen) } }
                 .buttonStyle(.primary)
                 .disabled(working || slot == nil || (chosen.locations.count > 1 && place == nil))
         }

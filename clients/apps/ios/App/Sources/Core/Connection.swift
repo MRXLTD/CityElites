@@ -84,7 +84,7 @@ private struct OfflineWord: ViewModifier {
             }
             .animation(.snappy, value: word)
             .onChange(of: Connection.shared.isLost) { _, lost in
-                word = lost ? "You’re offline" : "You’re back online"
+                word = lost ? tr("You’re offline") : tr("You’re back online")
                 UIAccessibility.post(notification: .announcement, argument: word)
             }
             .task(id: word) {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A tick: a square that fills with the accent (the web's `Checkbox`). With
+/// A tick: a square that fills with the system's green, like a switch (user decision 2026-12-30; the web's `Checkbox` keeps the accent). With
 /// `title` it is a whole row; without, the label is only spoken.
 public struct Checkbox: View {
     @Environment(\.theme) private var theme
@@ -28,19 +28,19 @@ public struct Checkbox: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(isOn ? tr("On") : tr("Off"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: isOn)
     }
 
     private var mark: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(isOn ? theme.action : Color.clear)
+            .fill(isOn ? theme.switchOn : Color.clear)
             .strokeBorder(isOn ? Color.clear : theme.fgMuted, lineWidth: 1.5)
             .frame(width: 24, height: 24)
             .overlay {
                 if isOn {
-                    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(theme.actionFg)
+                    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
                 }
             }
     }

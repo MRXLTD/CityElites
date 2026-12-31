@@ -136,7 +136,7 @@ struct NotificationsScreen: View {
                 if let list {
                     let waiting = list.waiting ?? []
                     if waiting.isEmpty, list.data.isEmpty {
-                        EmptyList(systemImage: "bell", title: "Nothing yet", message: "Requests, bookings and reminders show up here.")
+                        EmptyList(systemImage: "bell", title: tr("Nothing yet"), message: tr("Requests, bookings and reminders show up here."))
                     }
                     if !waiting.isEmpty { part { waits(waiting) } }
                     if !list.data.isEmpty { part { earlier(list.data, alone: waiting.isEmpty) } }
@@ -150,12 +150,12 @@ struct NotificationsScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("Notifications")
+        .navigationTitle(tr("Notifications"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { openRoute(.appSettings) } label: { Image(systemName: "gearshape") }
-                    .accessibilityLabel("Choose what you hear about")
+                    .accessibilityLabel(tr("Choose what you hear about"))
             }
         }
         .refreshable { await load() }
@@ -165,7 +165,7 @@ struct NotificationsScreen: View {
 
     private func waits(_ waiting: [ActivityList.Waiting]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Waiting for you")
+            SectionTitle(tr("Waiting for you"))
             RaisedRows(items: waiting) { item in
                 ActivityLine(title: item.title, detail: item.detail, isNew: fresh.contains(item.code)) {
                     Avatar(name: item.name, imageURL: item.imageUrl.url, size: 48, elite: item.elite == true)
@@ -184,7 +184,7 @@ struct NotificationsScreen: View {
 
     private func earlier(_ items: [ActivityList.Item], alone: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !alone { SectionTitle("Earlier") }
+            if !alone { SectionTitle(tr("Earlier")) }
             RaisedRows(items: items) { item in
                 if let route = ActivityAPI.route(item.url, brand: session.shown?.isBrand == true) {
                     NavigationLink(value: route) { row(item) }.buttonStyle(.plain)
@@ -286,7 +286,7 @@ private struct ActivityLine<Sign: View, Below: View>: View {
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if isNew { Circle().fill(theme.badge).frame(width: 10, height: 10).padding(.top, 6).accessibilityLabel("New") }
+                    if isNew { Circle().fill(theme.badge).frame(width: 10, height: 10).padding(.top, 6).accessibilityLabel(tr("New")) }
                 }
                 if !detail.isEmpty {
                     Text(detail).font(.subheadline).foregroundStyle(theme.fgMuted).multilineTextAlignment(.leading).lineLimit(2)

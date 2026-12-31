@@ -55,11 +55,11 @@ struct PhoneField: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Country code: \(country.name), +\(country.dial)")
+        .accessibilityLabel(tr("Country code: \(country.name), +\(country.dial)"))
     }
 
     private var number: some View {
-        TextField("Number", text: rest)
+        TextField(tr("Number"), text: rest)
             .keyboardType(.phonePad)
             .textContentType(.telephoneNumber)
             .foregroundStyle(theme.fg)
@@ -116,10 +116,10 @@ private struct CountryList: View {
             .topGlass()
             .scrollContentBackground(.hidden)
             .background(theme.bg)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Country or code")
-            .navigationTitle("Country code")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("Country or code"))
+            .navigationTitle(tr("Country code"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
     }
 }

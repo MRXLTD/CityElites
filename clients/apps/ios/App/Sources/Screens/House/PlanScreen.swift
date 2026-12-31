@@ -33,7 +33,7 @@ struct PlanScreen: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Your plan")
+        .navigationTitle(tr("Your plan"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
@@ -56,10 +56,10 @@ struct PlanScreen: View {
             .padding(.vertical, 8)
             .listRowBackground(theme.surface)
             if let card = plan.subscription?.card {
-                LabeledContent("Card", value: card).listRowBackground(theme.surface)
+                LabeledContent(tr("Card"), value: card).listRowBackground(theme.surface)
             }
             Button { Task { await open() } } label: {
-                if opening { ProgressView().tint(theme.actionFg) } else { Label("Manage on the website", systemImage: "arrow.up.right") }
+                if opening { ProgressView().tint(theme.actionFg) } else { Label(tr("Manage on the website"), systemImage: "arrow.up.right") }
             }
             .buttonStyle(.primary)
             .disabled(opening)
@@ -68,39 +68,39 @@ struct PlanScreen: View {
         } header: {
             Text(session.shown?.displayName ?? "")
         } footer: {
-            Text("Your plan, your card and your receipts are looked after on our website. It opens with you logged in, and leads back here.")
+            Text(tr("Your plan, your card and your receipts are looked after on our website. It opens with you logged in, and leads back here."))
         }
     }
 
     @ViewBuilder
     private func mark(_ plan: HousePlan) -> some View {
         if plan.isOwed {
-            Pill("Payment failed", tone: .negative)
+            Pill(tr("Payment failed"), tone: .negative)
         } else if plan.isEnding {
-            Pill("Ends soon")
+            Pill(tr("Ends soon"))
         } else if plan.isFreeForNow {
-            Pill("Free for now", tone: .accent)
+            Pill(tr("Free for now"), tone: .accent)
         }
     }
 
     private func used(_ usage: [HousePlan.Usage]) -> some View {
-        Section("Used so far") {
+        Section(tr("Used so far")) {
             ForEach(usage) { one in
-                LabeledContent(one.label, value: "\(one.used) of \(one.limit)")
+                LabeledContent(one.label, value: tr("\(one.used) of \(one.limit)"))
             }
             .listRowBackground(theme.surface)
         }
     }
 
     private func includes(_ features: [HousePlan.Feature]) -> some View {
-        Section("What it includes") {
+        Section(tr("What it includes")) {
             ForEach(features) { feature in
                 HStack(spacing: 14) {
                     Image(systemName: feature.included ? "checkmark" : "xmark")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(feature.included ? theme.accent : theme.fgSubtle)
                         .frame(width: 22)
-                        .accessibilityLabel(feature.included ? "Included" : "Not included")
+                        .accessibilityLabel(feature.included ? tr("Included") : tr("Not included"))
                     Text(feature.text)
                         .foregroundStyle(feature.included ? theme.fg : theme.fgSubtle)
                         .strikethrough(!feature.included)
@@ -112,7 +112,7 @@ struct PlanScreen: View {
     }
 
     private func payments(_ invoices: [HousePlan.Invoice]) -> some View {
-        Section("Payments") {
+        Section(tr("Payments")) {
             ForEach(invoices) { one in
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -122,7 +122,7 @@ struct PlanScreen: View {
                     Spacer(minLength: 8)
                     Text(one.total).monospacedDigit().foregroundStyle(theme.fgMuted)
                     if let url = one.url.flatMap(URL.init(string:)) {
-                        Button("Receipt") { openURL(url) }.buttonStyle(.secondaryCompact)
+                        Button(tr("Receipt")) { openURL(url) }.buttonStyle(.secondaryCompact)
                     }
                 }
             }
@@ -143,10 +143,10 @@ struct PlanScreen: View {
     }
 
     private func refer(_ referral: HousePlan.Referral) -> some View {
-        let gift = referral.months == 1 ? "a free month" : "\(referral.months) free months"
+        let gift = referral.months == 1 ? tr("a free month") : tr("\(referral.months) free months")
         return Section {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Send your link to a business you’d like to see here. Once it has paid for a plan for the first time, you both get \(gift).")
+                Text(tr("Send your link to a business you’d like to see here. Once it has paid for a plan for the first time, you both get \(gift)."))
                     .font(.subheadline)
                 Text(referral.url.replacingOccurrences(of: "https://", with: ""))
                     .font(.footnote)
@@ -154,17 +154,17 @@ struct PlanScreen: View {
                     .textSelection(.enabled)
                 HStack(spacing: 10) {
                     if let url = URL(string: referral.url) {
-                        ShareLink(item: url) { Text("Share link") }.buttonStyle(.primaryCompact)
+                        ShareLink(item: url) { Text(tr("Share link")) }.buttonStyle(.primaryCompact)
                     }
-                    Button(copied ? "Copied" : "Copy") { copy(referral.url) }.buttonStyle(.secondaryCompact)
+                    Button(copied ? tr("Copied") : tr("Copy")) { copy(referral.url) }.buttonStyle(.secondaryCompact)
                 }
             }
             .padding(.vertical, 8)
             .listRowBackground(theme.surface)
         } header: {
-            Text("Bring in a business")
+            Text(tr("Bring in a business"))
         } footer: {
-            if referral.brought > 0 { Text("\(referral.brought) \(referral.brought == 1 ? "has" : "have") joined through you.") }
+            if referral.brought > 0 { Text((referral.brought == 1 ? tr("\(referral.brought) has joined through you.") : tr("\(referral.brought) have joined through you."))) }
         }
     }
 

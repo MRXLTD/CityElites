@@ -12,6 +12,7 @@ struct MainApp: App {
 
     init() {
         Typography.registerFonts()
+        Words.shared.call(AppConfig.displayName)
         // Room for the photos of the pages that can be read without internet.
         URLCache.shared = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 300 * 1024 * 1024)
         LastAnswers.tidy()
@@ -54,11 +55,11 @@ struct MainApp: App {
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
             // Somebody is logged in here already.
-            .alert("Activate another card?", isPresented: asksToSwitch) {
-                Button("Log out and activate") { Task { await session.logOut() } }
-                Button("Cancel", role: .cancel) { session.activation = nil }
+            .alert(tr("Activate another card?"), isPresented: asksToSwitch) {
+                Button(tr("Log out and activate")) { Task { await session.logOut() } }
+                Button(tr("Cancel"), role: .cancel) { session.activation = nil }
             } message: {
-                Text("You’re logged in as \(session.me?.displayName ?? ""). To activate the card from your email, you have to log out first.")
+                Text(tr("You’re logged in as \(session.me?.displayName ?? ""). To activate the card from your email, you have to log out first."))
             }
             // The home-screen icon's crown follows the accent colour when the
             // member asked for it (App Settings → Apply to app icon).
@@ -67,6 +68,7 @@ struct MainApp: App {
                 // Logging out and in again leaves the icon alone.
                 if session.me != nil { AccentIcon.follow(appearance.accentName) }
                 Film.shared.play()
+                Languages.refresh(session.api)
             }
             .onChange(of: session.state == .signedOut, initial: true) { _, out in appearance.showsOurs = out }
         }
@@ -186,6 +188,8 @@ enum LaunchOptions {
     }
     /// `-screenshot.slidesIn YES`: a page of Me is opened from Me, as a tap does, instead of being
     /// there from the start: a header made during that slide can differ. A short page moves up too.
+    /// App settings with more than one language to choose from.
+    static var languages: Bool { UserDefaults.standard.bool(forKey: "screenshot.languages") }
     static var slidesIn: Bool { UserDefaults.standard.bool(forKey: "screenshot.slidesIn") }
     /// `-screenshot.loading creator|brand|start`: nothing is ever answered, so a page shows its placeholders.
     static var loading: String? { UserDefaults.standard.string(forKey: "screenshot.loading") }

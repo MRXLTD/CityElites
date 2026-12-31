@@ -24,7 +24,7 @@ struct AccountScreen: View {
             }
         }
         .background(theme.bg)
-        .navigationTitle("Your profile")
+        .navigationTitle(tr("Your profile"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }
@@ -82,7 +82,7 @@ private struct AccountForm: View {
                 // The brand's profile is its managers' (user decision 2026-12-30).
                 part { youSection }
                 part { emailSection }
-                Text("The profile of \(account.user.displayName) is looked after by its managers.").font(.subheadline).foregroundStyle(theme.fgMuted).listRowBackground(Color.clear)
+                Text(tr("The profile of \(account.user.displayName) is looked after by its managers.")).font(.subheadline).foregroundStyle(theme.fgMuted).listRowBackground(Color.clear)
                 part { leaveSection }
             } else {
             part { photoSection }
@@ -122,12 +122,12 @@ private struct AccountForm: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
         } header: {
-            header("Photos")
+            header(tr("Photos"))
         } footer: {
             let max: Int = account.maxPhotos ?? 5
             Text((account.photos?.count ?? 0) > 1
-                ? "Up to \(max). Hold a small one and drag it to change the order. The first is your main photo, shown across the app."
-                : "Up to \(max). Your main photo comes first on your profile and is the one shown across the app.")
+                ? tr("Up to \(max). Hold a small one and drag it to change the order. The first is your main photo, shown across the app.")
+                : tr("Up to \(max). Your main photo comes first on your profile and is the one shown across the app."))
         }
     }
 
@@ -135,10 +135,10 @@ private struct AccountForm: View {
     private var introSection: some View {
         Section {
             if let about {
-                CountedField(label: "One sentence under your name.", text: $intro, max: about.maxIntro)
+                CountedField(label: tr("One sentence under your name."), text: $intro, max: about.maxIntro)
                     .listRowBackground(theme.surface)
             }
-            NavigationLink(value: AppRoute.about) { Text("Edit your About page").foregroundStyle(theme.fg) }
+            NavigationLink(value: AppRoute.about) { Text(tr("Edit your About page")).foregroundStyle(theme.fg) }
                 .listRowBackground(theme.surface)
             SaveRow(block: "intro", saves: saves, changed: about != nil && trimmed(intro) != about?.intro ?? "") {
                 let new = try await AboutAPI.save(AboutPatch(intro: trimmed(intro)), session)
@@ -146,7 +146,7 @@ private struct AccountForm: View {
                 intro = new.intro ?? ""
             }
         } header: {
-            header("Intro line")
+            header(tr("Intro line"))
         }
     }
 
@@ -155,59 +155,59 @@ private struct AccountForm: View {
     private var detailsSection: some View {
         Section {
             if isBrand {
-                field("Business name", .businessName, content: .organizationName)
-                field(account.ownName == nil ? "Your name" : "Who we reach", .contactName, hint: "Name Surname", content: .name)
+                field(tr("Business name"), .businessName, content: .organizationName)
+                field(account.ownName == nil ? tr("Your name") : tr("Who we reach"), .contactName, hint: tr("Name Surname"), content: .name)
                 phone(.contactPhone)
             } else {
-                field("Name", .name, hint: "Name Surname", content: .name)
-                field("Known as", .knownAs, hint: "Nickname", content: .nickname)
+                field(tr("Name"), .name, hint: tr("Name Surname"), content: .name)
+                field(tr("Known as"), .knownAs, hint: tr("Nickname"), content: .nickname)
                 phone(.phone)
             }
             SaveRow(block: "details", saves: saves, changed: details.contains(where: isChanged),
                     ready: details.allSatisfy { $0 == .knownAs || !typed($0).isEmpty }) { try await saveTexts(details) }
         } header: {
-            header("Details")
+            header(tr("Details"))
         } footer: {
-            if !isBrand { Text("Known as is optional: it is shown first, with your name below it on your profile. Your phone number is for urgent questions about a booking. Only our team sees it.") }
+            if !isBrand { Text(tr("Known as is optional: it is shown first, with your name below it on your profile. Your phone number is for urgent questions about a booking. Only our team sees it.")) }
         }
     }
 
     /// The person, beside the brand they work for (user decision 2026-12-25).
     private var youSection: some View {
         Section {
-            field("Your name", .ownName, hint: "Name Surname", content: .name)
+            field(tr("Your name"), .ownName, hint: tr("Name Surname"), content: .name)
             SaveRow(block: "you", saves: saves, changed: isChanged(.ownName), ready: !typed(.ownName).isEmpty) { try await saveTexts([.ownName]) }
         } header: {
-            header("You")
+            header(tr("You"))
         } footer: {
-            Text("Your team sees it, next to what you do.")
+            Text(tr("Your team sees it, next to what you do."))
         }
     }
 
     private var emailSection: some View {
         Section {
-            LabeledContent("Current", value: account.user.email)
+            LabeledContent(tr("Current"), value: account.user.email)
                 .listRowBackground(theme.surface)
             if let pendingEmail {
-                Text("We sent a code to \(pendingEmail).")
+                Text(tr("We sent a code to \(pendingEmail)."))
                     .font(.subheadline)
                     .foregroundStyle(theme.fgMuted)
                     .listRowBackground(theme.surface)
-                TextField("6-digit code", text: $code)
+                TextField(tr("6-digit code"), text: $code)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
                     .onChange(of: code) { if code.count > 6 { code = String(code.prefix(6)) } }
                     .listRowBackground(theme.surface)
-                emailButton("Confirm", ready: code.count == 6) { try await verifyEmail() }
+                emailButton(tr("Confirm"), ready: code.count == 6) { try await verifyEmail() }
             } else {
-                TextField("New email address", text: $newEmail)
+                TextField(tr("New email address"), text: $newEmail)
                     .keyboardType(.emailAddress)
                     .textContentType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .listRowBackground(theme.surface)
                 if !newEmail.isEmpty {
-                    emailButton("Send code", ready: newEmail.contains("@")) {
+                    emailButton(tr("Send code"), ready: newEmail.contains("@")) {
                         pendingEmail = try await AccountAPI.requestEmail(trimmed(newEmail), session)
                     }
                 }
@@ -216,7 +216,7 @@ private struct AccountForm: View {
                 Text(failure).font(.footnote).foregroundStyle(theme.negative).listRowBackground(theme.surface)
             }
         } header: {
-            header("Email")
+            header(tr("Email"))
         }
     }
 
@@ -236,9 +236,9 @@ private struct AccountForm: View {
                 apply(try await AccountAPI.cities([city.id], session))
             }
         } header: {
-            header("City")
+            header(tr("City"))
         } footer: {
-            Text("Where you live. Discover uses it when location is off.")
+            Text(tr("Where you live. Discover uses it when location is off."))
         }
     }
 
@@ -253,9 +253,9 @@ private struct AccountForm: View {
                 apply(try await AccountAPI.languages(languages, session))
             }
         } header: {
-            header("Languages")
+            header(tr("Languages"))
         } footer: {
-            Text("Up to \(max) languages you create in. Brands look for them.")
+            Text(tr("Up to \(max) languages you create in. Brands look for them."))
         }
     }
 
@@ -270,9 +270,9 @@ private struct AccountForm: View {
                 apply(try await AccountAPI.niches(nicheIds, session))
             }
         } header: {
-            header("Niches")
+            header(tr("Niches"))
         } footer: {
-            Text(isBrand ? "Up to \(account.maxNiches) that fit your brand. They stand on your profile." : "Up to \(account.maxNiches) things you create about. Invitations are matched on them.")
+            Text(isBrand ? tr("Up to \(account.maxNiches) that fit your brand. They stand on your profile.") : tr("Up to \(account.maxNiches) things you create about. Invitations are matched on them."))
         }
     }
 
@@ -287,16 +287,16 @@ private struct AccountForm: View {
                 apply(try await AccountAPI.socials(account.socialItems(handles), session))
             }
         } header: {
-            header("Social media profiles")
+            header(tr("Social media profiles"))
         } footer: {
-            Text(isBrand ? "Optional. They stand on your profile as links." : "We count your followers on each platform ourselves. Your audience decides which invitations you’re eligible for.")
+            Text(isBrand ? tr("Optional. They stand on your profile as links.") : tr("We count your followers on each platform ourselves. Your audience decides which invitations you’re eligible for."))
         }
     }
 
     /// Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card.
     private var leaveSection: some View {
         Section {
-            LeaveLink(title: account.user.isInTeam ? "Leave the team" : "Leave \(AppConfig.displayName)")
+            LeaveLink(title: account.user.isInTeam ? tr("Leave the team") : tr("Leave {app}"))
                 .listRowBackground(Color.clear)
         }
     }
@@ -340,7 +340,7 @@ private struct AccountForm: View {
     }
 
     private func phone(_ key: Field) -> some View {
-        PhoneField(label: "Phone number", phone: text(key)).listRowBackground(theme.surface)
+        PhoneField(label: tr("Phone number"), phone: text(key)).listRowBackground(theme.surface)
     }
 
     // MARK: What is there, and what is saved

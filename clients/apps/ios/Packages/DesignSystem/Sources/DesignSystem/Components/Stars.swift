@@ -22,7 +22,7 @@ public struct StarPicker: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(n) of 5 stars")
+                .accessibilityLabel(tr("\(n) of 5 stars"))
                 .accessibilityAddTraits(n == value ? .isSelected : [])
             }
         }
@@ -52,6 +52,6 @@ public struct StarRow: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(value) of 5 stars")
+        .accessibilityLabel(tr("\(value) of 5 stars"))
     }
 }

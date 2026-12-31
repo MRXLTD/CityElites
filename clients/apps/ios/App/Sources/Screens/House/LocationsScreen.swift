@@ -42,7 +42,7 @@ struct LocationsScreen: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .ownTitle("Locations")
+        .ownTitle(tr("Locations"))
         .task { await load() }
         .refreshable { await load() }
         .sheet(item: $open) { place in
@@ -56,16 +56,16 @@ struct LocationsScreen: View {
         let remote: Bool = isRemote(p)
         let hint: String
         if remote != p.remote, !p.data.isEmpty {
-            hint = remote ? "Your first city replaces your locations." : "Your first address replaces your cities."
+            hint = remote ? tr("Your first city replaces your locations.") : tr("Your first address replaces your cities.")
         } else {
             hint = remote
-                ? "You have no place that creators visit. Choose the cities you work in and how far around them, so creators nearby see your invitations first."
-                : "Creators visit you at your address."
+                ? tr("You have no place that creators visit. Choose the cities you work in and how far around them, so creators nearby see your invitations first.")
+                : tr("Creators visit you at your address.")
         }
         return VStack(alignment: .leading, spacing: 10) {
-            Picker("How you work", selection: Binding(get: { remote }, set: { new in withAnimation(.snappy) { picked = new } })) {
-                Text("At our location").tag(false)
-                Text("Remote").tag(true)
+            Picker(tr("How you work"), selection: Binding(get: { remote }, set: { new in withAnimation(.snappy) { picked = new } })) {
+                Text(tr("At our location")).tag(false)
+                Text(tr("Remote")).tag(true)
             }
             .pickerStyle(.segmented)
             Text(hint).font(.footnote).foregroundStyle(theme.fgMuted)
@@ -73,7 +73,7 @@ struct LocationsScreen: View {
     }
 
     private func list(_ p: HouseLocations) -> some View {
-        FormGroup(p.remote ? "Your cities" : "Your locations") {
+        FormGroup(p.remote ? tr("Your cities") : tr("Your locations")) {
             RaisedRows(items: p.data, inset: 52) { place in
                 Button { open = place } label: { row(place) }.buttonStyle(.plain)
             }
@@ -81,7 +81,7 @@ struct LocationsScreen: View {
     }
 
     private func row(_ place: HouseLocations.Place) -> some View {
-        let detail: String = place.remote ? "\(place.radiusKm ?? 0) km around" : place.hours == nil ? "Your usual opening hours" : "Its own hours"
+        let detail: String = place.remote ? tr("\(place.radiusKm ?? 0) km around") : place.hours == nil ? tr("Your usual opening hours") : tr("Its own hours")
         return HStack(spacing: 14) {
             Image(systemName: "mappin.and.ellipse").foregroundStyle(theme.accent).frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
@@ -100,13 +100,13 @@ struct LocationsScreen: View {
     private func add(_ p: HouseLocations) -> some View {
         let remote: Bool = isRemote(p)
         let stays: Bool = remote == p.remote
-        FormGroup(remote ? "Add a city" : "Add a location", hint: remote || (stays && p.data.count >= p.max) ? nil : "Street and number, then pick it from the list.") {
+        FormGroup(remote ? tr("Add a city") : tr("Add a location"), hint: remote || (stays && p.data.count >= p.max) ? nil : tr("Street and number, then pick it from the list.")) {
             if stays, p.data.count >= p.max {
-                Text("You have the maximum of \(p.max) locations. Remove one to add another.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(tr("You have the maximum of \(p.max) locations. Remove one to add another.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             } else if stays, let plan {
                 UpgradeCard(feature: "locations", plan: plan, shape: .row)
             } else if remote {
-                AreaFields(radius: p.radius, action: "Add a city", busy: working) { pick in Task { await add(pick) } }
+                AreaFields(radius: p.radius, action: tr("Add a city"), busy: working) { pick in Task { await add(pick) } }
             } else {
                 AddressFinder(search: search) { found in Task { await add(PlacePick(placeId: found.placeId)) } }.disabled(working)
             }
@@ -176,7 +176,7 @@ private struct AreaFields: View {
                 HStack {
                     Text(city.label).displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
                     Spacer(minLength: 8)
-                    Button("Change") { self.city = nil }.buttonStyle(.secondaryCompact)
+                    Button(tr("Change")) { self.city = nil }.buttonStyle(.secondaryCompact)
                 }
                 .padding(16)
                 .background(theme.surface, in: TokenShape(theme.radius.lg))
@@ -184,9 +184,9 @@ private struct AreaFields: View {
                 finder
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text("How far around it").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(tr("How far around it")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                 HStack(spacing: 8) {
-                    ForEach(radius, id: \.self) { far in ChoicePill("\(far) km", on: km == far) { km = far } }
+                    ForEach(radius, id: \.self) { far in ChoicePill(tr("\(far) km"), on: km == far) { km = far } }
                 }
             }
             Button { if let city { pick(PlacePick(cityId: city.id, radiusKm: km)) } } label: {
@@ -199,10 +199,10 @@ private struct AreaFields: View {
 
     private var finder: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FilledField("City") { TextField("", text: $words).autocorrectionDisabled().textContentType(.addressCity).accessibilityLabel("City") }
+            FilledField(tr("City")) { TextField("", text: $words).autocorrectionDisabled().textContentType(.addressCity).accessibilityLabel(tr("City")) }
             if let found {
                 if found.isEmpty {
-                    Text("No such city in our list. Try the nearest larger one.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                    Text(tr("No such city in our list. Try the nearest larger one.")).font(.subheadline).foregroundStyle(theme.fgMuted)
                 } else {
                     RaisedRows(items: found, inset: 16) { one in
                         Button {
@@ -277,7 +277,7 @@ private struct PlaceSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if doing == nil { Button("Close") { dismiss() } } else { Button("Back") { back() } }
+                    if doing == nil { Button(tr("Close")) { dismiss() } } else { Button(tr("Back")) { back() } }
                 }
             }
         }
@@ -292,18 +292,18 @@ private struct PlaceSheet: View {
     @ViewBuilder
     private var overview: some View {
         if place.remote {
-            AreaFields(radius: all.radius, start: place, action: "Save", busy: working) { pick in Task { await run { try await HouseAPI.changeLocation(place.id, pick, session) } } }
+            AreaFields(radius: all.radius, start: place, action: tr("Save"), busy: working) { pick in Task { await run { try await HouseAPI.changeLocation(place.id, pick, session) } } }
         } else {
             if place.address != place.name { Text(place.address).font(.subheadline).foregroundStyle(theme.fgMuted) }
-            Button("Change the address") { doing = .change }.buttonStyle(.secondary)
+            Button(tr("Change the address")) { doing = .change }.buttonStyle(.secondary)
             part { hours }
         }
         if others.isEmpty {
-            Text("You need at least one location").font(.footnote).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
+            Text(tr("You need at least one location")).font(.footnote).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
         } else {
             Button {
                 if place.inUse, !place.remote { doing = .remove } else { Task { await run { try await HouseAPI.removeLocation(place.id, session) } } }
-            } label: { QuietLabel(place.remote ? "Remove this city" : "Remove this location") }
+            } label: { QuietLabel(place.remote ? tr("Remove this city") : tr("Remove this location")) }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
         }
@@ -312,18 +312,18 @@ private struct PlaceSheet: View {
     private var hours: some View {
         let isSame: Bool = own == (place.hours != nil) && (!own || week == WeekFields.full(place.hours))
         return VStack(alignment: .leading, spacing: 16) {
-            SectionTitle("Opening hours")
-            Picker("Opening hours", selection: $own) {
-                Text("As usual").tag(false)
-                Text("Its own hours").tag(true)
+            SectionTitle(tr("Opening hours"))
+            Picker(tr("Opening hours"), selection: $own) {
+                Text(tr("As usual")).tag(false)
+                Text(tr("Its own hours")).tag(true)
             }
             .pickerStyle(.segmented)
             if own {
                 WeekFields(week: $week)
             } else if all.hours == nil {
-                Text("You haven’t set your usual opening hours yet. They are under Your profile, About.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(tr("You haven’t set your usual opening hours yet. They are under Your profile, About.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             }
-            Button("Save") { Task { await run { try await HouseAPI.saveHours(place.id, own ? week : nil, session) } } }
+            Button(tr("Save")) { Task { await run { try await HouseAPI.saveHours(place.id, own ? week : nil, session) } } }
                 .buttonStyle(.primary)
                 .disabled(isSame || (own && !WeekFields.isReady(week)))
         }
@@ -334,7 +334,7 @@ private struct PlaceSheet: View {
         if let next {
             Text(next.label).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
             if place.inUse { asked }
-            Button("Use this address") { Task { await run { try await HouseAPI.changeLocation(place.id, PlacePick(placeId: next.placeId), session) } } }.buttonStyle(.primary)
+            Button(tr("Use this address")) { Task { await run { try await HouseAPI.changeLocation(place.id, PlacePick(placeId: next.placeId), session) } } }.buttonStyle(.primary)
         } else {
             AddressFinder(search: search) { next = $0 }
         }
@@ -342,7 +342,7 @@ private struct PlaceSheet: View {
 
     @ViewBuilder
     private var remove: some View {
-        Text("Invitations or bookings use this location. Where do they move?").foregroundStyle(theme.fgMuted)
+        Text(tr("Invitations or bookings use this location. Where do they move?")).foregroundStyle(theme.fgMuted)
         RaisedRows(items: others, inset: 52) { other in
             Button { instead = other.id } label: {
                 HStack(spacing: 14) {
@@ -358,13 +358,13 @@ private struct PlaceSheet: View {
             .accessibilityAddTraits(instead == other.id ? .isSelected : [])
         }
         asked
-        Button("Move and remove") { Task { await run { try await HouseAPI.removeLocation(place.id, instead: instead, session) } } }
+        Button(tr("Move and remove")) { Task { await run { try await HouseAPI.removeLocation(place.id, instead: instead, session) } } }
             .buttonStyle(.primary)
             .disabled(instead == nil)
     }
 
     private var asked: some View {
-        Notice("Your invitations move along. Creators who are booked are asked first, and keep the old address until they agree.", tone: .neutral)
+        Notice(tr("Your invitations move along. Creators who are booked are asked first, and keep the old address until they agree."), tone: .neutral)
     }
 
     private func run(_ call: () async throws -> HouseLocations) async {
@@ -409,7 +409,7 @@ private struct PlacesMap: View {
                 }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Map of your locations")
+        .accessibilityLabel(tr("Map of your locations"))
         .onAppear(perform: frame)
         .onChange(of: places) { frame() }
     }

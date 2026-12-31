@@ -31,6 +31,22 @@ final class CreatorJourneyTests: JourneyTestCase {
     func test1HomeDiscoverAndBookings() throws {
         // 1. Log in with the emailed code (read from the test server's mail
         // log; the code boxes sign in by themselves).
+        // Coming back to the login leaves no keyboard over the form (user report 2026-12-31).
+        step("Back at the login") {
+            let email = app.textFields.firstMatch
+            XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
+            email.tap()
+            email.typeText("m")
+            tap(button("Request access"), until: button("Activate your card"), "Request access should open")
+            back()
+            XCTAssertTrue(title("Welcome").waitForExistence(timeout: 10), "The login should be back")
+            sleep(2)
+            shot("00-login-again")
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "No keyboard stands over the login")
+            email.tap()
+            email.typeText(XCUIKeyboardKey.delete.rawValue)
+        }
+
         try step("Log in") {
             try logIn(as: address, until: text(containing: "Hello,"))
         }

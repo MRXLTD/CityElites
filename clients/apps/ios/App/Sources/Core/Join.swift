@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// Asking to join (user decision 2026-12-30): one form for creators and one for brands, an emailed
@@ -79,7 +80,7 @@ enum JoinAPI {
     static func askAgain(_ form: CreatorRequest, _ s: Session) async throws -> Me { try await server(s).post("me/request", form) }
 
     private static func server(_ s: Session) throws -> APIClient {
-        guard let api = s.api else { throw APIError(status: 0, code: "preview", message: "This build has no server.") }
+        guard let api = s.api else { throw APIError(status: 0, code: "preview", message: tr("This build has no server.")) }
         return api
     }
 }

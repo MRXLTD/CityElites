@@ -66,7 +66,7 @@ struct BookingScreen: View {
         // The date is off the photo (user decision 2026-12-30): its tile stands right below.
         var out: [PhotoCard.Fact] = c.isGift ? [.init(c.when, systemImage: "gift")] : []
         if c.isRemote {
-            out.append(.init("Remote", systemImage: "point.topleft.down.to.point.bottomright.curvepath"))
+            out.append(.init(tr("Remote"), systemImage: "point.topleft.down.to.point.bottomright.curvepath"))
         } else if let place = c.location {
             out.append(.init(place.label ?? place.address, systemImage: "mappin.and.ellipse"))
         }
@@ -86,7 +86,7 @@ struct BookingScreen: View {
             // Nothing to open yet while the brand can still start it; at the page's foot once it is over.
             if let booking, !booking.isOver, !booking.can("start_conversation") {
                 NavigationLink(value: AppRoute.thread(code)) { Image(systemName: "bubble.left.and.bubble.right") }
-                    .accessibilityLabel("Conversation")
+                    .accessibilityLabel(tr("Conversation"))
             }
         }
     }
@@ -133,16 +133,16 @@ struct BookingScreen: View {
                     objecting = true
                 }
             }
-            if c.walkIn == true, c.can("accept") { Notice("A walk-in at \(c.otherName)", tone: .warning) }
+            if c.walkIn == true, c.can("accept") { Notice(tr("A walk-in at \(c.otherName)"), tone: .warning) }
             if c.beenBefore == true, c.can("accept") {
-                Notice("\(c.creatorName) has already been to you on this invitation, and asks for another date.", tone: .warning)
+                Notice(tr("\(c.creatorName) has already been to you on this invitation, and asks for another date."), tone: .warning)
             }
             if let words = asked(c) { Notice(words, tone: .neutral) }
             // The note that came with the request or the invitation: both sides see it.
             if let words = c.introNote, !words.isEmpty {
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("A note from \(c.initiatedBy == "brand" ? c.brand.name : c.creatorName)")
+                        Text(tr("A note from \(c.initiatedBy == "brand" ? c.brand.name : c.creatorName)"))
                             .controlLabel(size: 11)
                             .foregroundStyle(theme.fgMuted)
                         Text(words).foregroundStyle(theme.fg)
@@ -157,9 +157,9 @@ struct BookingScreen: View {
     /// How the last time they asked ended, for the brand alone.
     private func asked(_ c: Booking) -> String? {
         switch c.askedBefore {
-        case "declined": return "You have declined \(c.creatorName) for this invitation before."
-        case "late_cancel": return "\(c.creatorName) cancelled late the last time."
-        case "no_show": return "\(c.creatorName) didn’t come the last time."
+        case "declined": return tr("You have declined \(c.creatorName) for this invitation before.")
+        case "late_cancel": return tr("\(c.creatorName) cancelled late the last time.")
+        case "no_show": return tr("\(c.creatorName) didn’t come the last time.")
         default: return nil
         }
     }
@@ -167,16 +167,16 @@ struct BookingScreen: View {
     private func tiles(_ c: Booking) -> some View {
         var facts: [Fact] = []
         if let gift = c.gift {
-            facts.append(Fact("Handover", systemImage: "gift", value: gift.label))
+            facts.append(Fact(tr("Handover"), systemImage: "gift", value: gift.label))
         } else {
             let time: String? = c.slot == nil ? nil : c.time
-            let people: String? = c.partySize > 1 ? time.map { "\($0) for \(c.partySize)" } : time
+            let people: String? = c.partySize > 1 ? time.map { tr("\($0) for \(c.partySize)") } : time
             let calendar: AnyView? = c.calendar == nil ? nil : AnyView(
-                Button { addsToCalendar = true } label: { Label("Calendar", systemImage: "calendar.badge.plus").labelStyle(.titleAndIcon) }
+                Button { addsToCalendar = true } label: { Label(tr("Calendar"), systemImage: "calendar.badge.plus").labelStyle(.titleAndIcon) }
                     .buttonStyle(.secondaryCompact)
-                    .accessibilityLabel("Add to calendar")
+                    .accessibilityLabel(tr("Add to calendar"))
             )
-            facts.append(Fact("When", systemImage: "calendar", value: c.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? "Date to be confirmed", detail: people, action: calendar))
+            facts.append(Fact(tr("When"), systemImage: "calendar", value: c.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? tr("Date to be confirmed"), detail: people, action: calendar))
         }
         if c.isRemote {
             facts.append(AgreedFacts.remote)
@@ -184,7 +184,7 @@ struct BookingScreen: View {
             facts.append(AgreedFacts.place(place.label ?? place.address, lat: place.lat, lng: place.lng, address: place.address))
         }
         facts.append(AgreedFacts.receive(c.offer.rewards ?? [], brand: c.isBrandSide))
-        let due: String? = c.deliverFlexible == true ? nil : c.deliverBy.map { "By \(BookingText.day($0))" }
+        let due: String? = c.deliverFlexible == true ? nil : c.deliverBy.map { tr("By \(BookingText.day($0))") }
         facts.append(AgreedFacts.create(type: c.offer.collaborationType, summary: c.offer.contentSummary, days: c.offer.deliverDays, brand: c.isBrandSide, due: due))
         return FactTiles(facts)
     }
@@ -194,30 +194,30 @@ struct BookingScreen: View {
     private func buttons(_ c: Booking) -> some View {
         VStack(spacing: 12) {
             if c.can("pass") || c.showsCard {
-                Button { showsCard = true } label: { Label("Open card", systemImage: "person.text.rectangle") }.buttonStyle(.primary)
+                Button { showsCard = true } label: { Label(tr("Open card"), systemImage: "person.text.rectangle") }.buttonStyle(.primary)
             }
             // In place of the card, with a brand that has no place of its own.
             if c.can("start") {
-                Button { Task { await perform("start", done: "Started. Enjoy it!") } } label: { Label("Start", systemImage: "play") }.buttonStyle(.primary)
+                Button { Task { await perform("start", done: tr("Started. Enjoy it!")) } } label: { Label(tr("Start"), systemImage: "play") }.buttonStyle(.primary)
             }
             if c.can("accept") {
                 HStack(spacing: 12) {
-                    Button("Accept") { Task { await perform("accept", done: "Booking confirmed") } }.buttonStyle(.primary)
+                    Button("Accept") { Task { await perform("accept", done: tr("Booking confirmed")) } }.buttonStyle(.primary)
                     if c.can("decline") { decline }
                 }
             } else if c.can("decline") {
                 decline
             }
             if c.can("deliver") {
-                Button { delivering = true } label: { Label(c.changes?.open == true ? "Resubmit delivery" : "Deliver content", systemImage: "paperplane") }.buttonStyle(.primary)
+                Button { delivering = true } label: { Label(c.changes?.open == true ? tr("Resubmit delivery") : tr("Deliver content"), systemImage: "paperplane") }.buttonStyle(.primary)
             }
             if c.can("complete") { part { complete(c) } }
             if c.can("request_changes") {
                 // A review is the creator's own opinion: only something agreed can be missing.
-                Button(c.contentApproval == true ? "Request changes" : "Something is missing") { sendingBack = true }.buttonStyle(.secondary)
+                Button(c.contentApproval == true ? tr("Request changes") : tr("Something is missing")) { sendingBack = true }.buttonStyle(.secondary)
             }
             if let by = c.answerBy {
-                Text(c.can("accept") ? "Answer by \(BookingText.moment(by))" : "They answer by \(BookingText.moment(by))")
+                Text(c.can("accept") ? tr("Answer by \(BookingText.moment(by))") : tr("They answer by \(BookingText.moment(by))"))
                     .font(.subheadline)
                     .foregroundStyle(theme.fgMuted)
             }
@@ -227,25 +227,25 @@ struct BookingScreen: View {
     }
 
     private var decline: some View {
-        Button("Decline") { Task { await perform("decline", done: "Declined") } }.buttonStyle(.secondary)
+        Button(tr("Decline")) { Task { await perform("decline", done: tr("Declined")) } }.buttonStyle(.secondary)
     }
 
     /// At any time from the check-in on (user decision 2026-12-30).
     @ViewBuilder
     private func complete(_ c: Booking) -> some View {
         if c.status == "delivered" {
-            Button { Task { await perform("complete", done: "Booking completed") } } label: {
-                Label(c.contentApproval == true ? "Approve and complete" : "Complete booking", systemImage: "checkmark")
+            Button { Task { await perform("complete", done: tr("Booking completed")) } } label: {
+                Label(c.contentApproval == true ? tr("Approve and complete") : tr("Complete booking"), systemImage: "checkmark")
             }
             .buttonStyle(.primary)
         } else {
-            Button { confirmsComplete = true } label: { Label("Complete booking", systemImage: "checkmark") }
+            Button { confirmsComplete = true } label: { Label(tr("Complete booking"), systemImage: "checkmark") }
                 .buttonStyle(.secondary)
-                .confirmationDialog("Complete this booking?", isPresented: $confirmsComplete, titleVisibility: .visible) {
-                    Button("Complete booking") { Task { await perform("complete", done: "Booking completed") } }
-                    Button("Not yet", role: .cancel) {}
+                .confirmationDialog(tr("Complete this booking?"), isPresented: $confirmsComplete, titleVisibility: .visible) {
+                    Button(tr("Complete booking")) { Task { await perform("complete", done: tr("Booking completed")) } }
+                    Button(tr("Not yet"), role: .cancel) {}
                 } message: {
-                    if c.delivery == nil { Text("\(c.otherName) hasn’t delivered anything yet. Completing it now means you’re happy as it is.") }
+                    if c.delivery == nil { Text(tr("\(c.otherName) hasn’t delivered anything yet. Completing it now means you’re happy as it is.")) }
                 }
         }
     }
@@ -254,19 +254,19 @@ struct BookingScreen: View {
     private func details(_ c: Booking) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             if let changes = c.changes, changes.open {
-                Notice(changes.note, title: c.isBrandSide ? "You asked for changes" : c.contentApproval == true ? "\(c.brand.name) asked for changes" : "\(c.brand.name) says something is missing", tone: .warning)
+                Notice(changes.note, title: c.isBrandSide ? tr("You asked for changes") : c.contentApproval == true ? tr("\(c.brand.name) asked for changes") : tr("\(c.brand.name) says something is missing"), tone: .warning)
             }
             if !c.isBrandSide { TextBlock.brief(c.offer.brief, c.offer.languages) }
             if c.isAd { part { adCard } }
             if let delivery = c.delivery { DeliveryCard(booking: c, delivery: delivery).id(BookingStep.delivery) }
             if c.can("rate") || c.rating.myStars != nil || c.rating.theirStars != nil {
                 RatingCard(booking: c, working: working) { stars, comment in
-                    await perform("rating", body: RatingBody(stars: stars, comment: comment), done: "Thanks for rating", staysHere: true)
+                    await perform("rating", body: RatingBody(stars: stars, comment: comment), done: tr("Thanks for rating"), staysHere: true)
                 }
                 .id(BookingStep.rate)
             }
             if let rewards = c.offer.rewards, !rewards.isEmpty, !AgreedFacts.fits(rewards) {
-                RewardsSection(rewards: rewards, brand: c.brand.name, title: c.isBrandSide ? "They receive" : "What you receive")
+                RewardsSection(rewards: rewards, brand: c.brand.name, title: c.isBrandSide ? tr("They receive") : tr("What you receive"))
             }
         }
     }
@@ -275,9 +275,9 @@ struct BookingScreen: View {
     /// asked for beside what was delivered, once there is something.
     private func texts(_ c: Booking) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            if c.isBrandSide, c.delivery == nil { TextBlock.brief(c.offer.brief, c.offer.languages, title: "What you asked for") }
-            if let description = c.offer.description, !description.isEmpty { TextBlock(title: "About", text: description) }
-            if let by = c.checkedInBy { FoldRows([.init("Scanned by", value: by)]) }
+            if c.isBrandSide, c.delivery == nil { TextBlock.brief(c.offer.brief, c.offer.languages, title: tr("What you asked for")) }
+            if let description = c.offer.description, !description.isEmpty { TextBlock(title: tr("About"), text: description) }
+            if let by = c.checkedInBy { FoldRows([.init(tr("Scanned by"), value: by)]) }
         }
     }
 
@@ -286,14 +286,14 @@ struct BookingScreen: View {
     private func controls(_ c: Booking) -> some View {
         VStack(spacing: 12) {
             if c.can("reschedule"), c.reschedule == nil, !c.rescheduleOptions.isEmpty {
-                Button { choosesDate = true } label: { Label("Propose another date", systemImage: "calendar") }
+                Button { choosesDate = true } label: { Label(tr("Propose another date"), systemImage: "calendar") }
                     .buttonStyle(.secondary)
-                    .confirmationDialog("Propose another date", isPresented: $choosesDate, titleVisibility: .visible) {
+                    .confirmationDialog(tr("Propose another date"), isPresented: $choosesDate, titleVisibility: .visible) {
                         ForEach(c.rescheduleOptions) { option in
-                            Button(option.label) { Task { await perform("reschedule", body: RescheduleBody(slotId: option.id), done: "New date proposed") } }
+                            Button(option.label) { Task { await perform("reschedule", body: RescheduleBody(slotId: option.id), done: tr("New date proposed")) } }
                         }
                     } message: {
-                        Text("The other side accepts or declines. Until then your booking stays as it is.")
+                        Text(tr("The other side accepts or declines. Until then your booking stays as it is."))
                     }
             }
             if c.can("start_conversation") {
@@ -301,7 +301,7 @@ struct BookingScreen: View {
                     // Straight into the chat (user decision 2026-12-23).
                     Task { if await perform("conversation", body: Empty(), done: nil, staysHere: true) { openRoute(.thread(code)) } }
                 } label: {
-                    Label("Write to \(c.otherName.split(separator: " ").first.map(String.init) ?? c.otherName) first", systemImage: "bubble.left.and.bubble.right")
+                    Label(tr("Write to \(c.otherName.split(separator: " ").first.map(String.init) ?? c.otherName) first"), systemImage: "bubble.left.and.bubble.right")
                 }
                 .buttonStyle(.secondary)
             }
@@ -313,18 +313,18 @@ struct BookingScreen: View {
     private func cancel(_ c: Booking) -> some View {
         // One's own question is taken back, a booking is cancelled.
         let withdrawing: Bool = c.status == "requested" || c.status == "waitlisted"
-        return Button { confirmsCancel = true } label: { Label(withdrawing ? "Withdraw request" : "Cancel this booking", systemImage: "xmark") }
+        return Button { confirmsCancel = true } label: { Label(withdrawing ? tr("Withdraw request") : tr("Cancel this booking"), systemImage: "xmark") }
             .buttonStyle(.secondary)
-            .confirmationDialog(withdrawing ? "Withdraw this request?" : "Cancel this booking?", isPresented: $confirmsCancel, titleVisibility: .visible) {
-                Button(withdrawing ? "Yes, withdraw" : "Yes, cancel", role: .destructive) {
-                    Task { await perform("cancel", done: withdrawing ? "Withdrawn" : "Booking cancelled") }
+            .confirmationDialog(withdrawing ? tr("Withdraw this request?") : tr("Cancel this booking?"), isPresented: $confirmsCancel, titleVisibility: .visible) {
+                Button(withdrawing ? tr("Yes, withdraw") : tr("Yes, cancel"), role: .destructive) {
+                    Task { await perform("cancel", done: withdrawing ? tr("Withdrawn") : tr("Booking cancelled")) }
                 }
-                Button("Keep it", role: .cancel) {}
+                Button(tr("Keep it"), role: .cancel) {}
             } message: {
                 if c.cancelsLate == true {
                     Text(c.isBrandSide
-                        ? "It is less than 24 hours until the visit, so this counts as a late cancellation."
-                        : "It is less than 24 hours until the visit, so this counts as a late cancellation. 3 of them within a year count as a no-show.")
+                        ? tr("It is less than 24 hours until the visit, so this counts as a late cancellation.")
+                        : tr("It is less than 24 hours until the visit, so this counts as a late cancellation. 3 of them within a year count as a no-show."))
                 }
             }
     }
@@ -332,9 +332,9 @@ struct BookingScreen: View {
     /// What is over has it at the very end (user decision 2026-12-30).
     private func conversation(_ c: Booking) -> some View {
         VStack(spacing: 10) {
-            NavigationLink(value: AppRoute.thread(code)) { Label("Open conversation", systemImage: "bubble.left.and.bubble.right") }.buttonStyle(.secondary)
+            NavigationLink(value: AppRoute.thread(code)) { Label(tr("Open conversation"), systemImage: "bubble.left.and.bubble.right") }.buttonStyle(.secondary)
             if let until = c.conversationUntil {
-                Text("Until \(BookingText.day(until)). Only the two of you see this page.")
+                Text(tr("Until \(BookingText.day(until)). Only the two of you see this page."))
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(theme.fgMuted)
@@ -344,14 +344,14 @@ struct BookingScreen: View {
     }
 
     private func rescheduleCard(_ c: Booking, _ r: Booking.Reschedule) -> some View {
-        AskCard(r.byMe ? "You proposed \(r.label). Waiting for an answer." : "\(c.otherName) proposed \(r.label).") {
+        AskCard(r.byMe ? tr("You proposed \(r.label). Waiting for an answer.") : tr("\(c.otherName) proposed \(r.label).")) {
             HStack(spacing: 12) {
                 if c.can("accept_reschedule") {
-                    Button("Accept new date") { Task { await perform("reschedule/accept", done: "Booking moved") } }.buttonStyle(.primary)
+                    Button(tr("Accept new date")) { Task { await perform("reschedule/accept", done: tr("Booking moved")) } }.buttonStyle(.primary)
                 }
                 if c.can("decline_reschedule") || c.can("withdraw_reschedule") {
-                    Button(c.can("withdraw_reschedule") ? "Withdraw" : "Keep current date") {
-                        Task { await perform("reschedule/decline", done: "Date kept") }
+                    Button(c.can("withdraw_reschedule") ? tr("Withdraw") : tr("Keep current date")) {
+                        Task { await perform("reschedule/decline", done: tr("Date kept")) }
                     }
                     .buttonStyle(.secondary)
                 }
@@ -366,8 +366,8 @@ struct BookingScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Image(systemName: "megaphone").foregroundStyle(theme.accent).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("This is advertising").displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
-                    Text("You get something for this content, so by law it’s an ad. Write “Ad” or “Advertisement” at the very beginning, in the language of the post, and switch on the platform’s own label for paid partnerships.")
+                    Text(tr("This is advertising")).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+                    Text(tr("You get something for this content, so by law it’s an ad. Write “Ad” or “Advertisement” at the very beginning, in the language of the post, and switch on the platform’s own label for paid partnerships."))
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
                 }
@@ -439,7 +439,7 @@ struct BookingScreen: View {
         do {
             booking = try await BookingsAPI.giveAddress(address, to: code, session: session)
             givesAddress = false
-            notice = "Address sent"
+            notice = tr("Address sent")
             return nil
         } catch {
             session.handle(error)
@@ -468,18 +468,18 @@ private struct BookingSheets: ViewModifier {
             .sheet(isPresented: $sendingBack) {
                 if let booking {
                     ChangesSheet(creator: booking.creatorName, missing: booking.contentApproval != true) { note in
-                        _ = await send("changes", ChangesBody(note: note), "Sent back for changes")
+                        _ = await send("changes", ChangesBody(note: note), tr("Sent back for changes"))
                     }
                 }
             }
             .sheet(isPresented: $objecting) {
                 if let booking {
-                    ObjectionSheet(brand: booking.brand.name) { note in _ = await send("objection", AnswerBody(note: note), "Sent. We’ll look into it.") }
+                    ObjectionSheet(brand: booking.brand.name) { note in _ = await send("objection", AnswerBody(note: note), tr("Sent. We’ll look into it.")) }
                 }
             }
             .sheet(isPresented: $delivering) {
                 if let booking {
-                    DeliverySheet(booking: booking) { body in await send("delivery", body, "Delivery sent") ? nil : failure() }
+                    DeliverySheet(booking: booking) { body in await send("delivery", body, tr("Delivery sent")) ? nil : failure() }
                 }
             }
             .sheet(isPresented: $givesAddress) {
@@ -506,11 +506,11 @@ struct ChangesSheet: View {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(missing
-                        ? "Tell \(creator) what you agreed on is missing, for example a link. The opinion itself stays theirs."
-                        : "Tell \(creator) what to change. The booking goes back to them to resubmit.")
+                        ? tr("Tell \(creator) what you agreed on is missing, for example a link. The opinion itself stays theirs.")
+                        : tr("Tell \(creator) what to change. The booking goes back to them to resubmit."))
                         .foregroundStyle(theme.fgMuted)
-                    LongField(missing ? "What is missing?" : "What should change?", text: $note, limit: 1000)
-                    Button("Send back") {
+                    LongField(missing ? tr("What is missing?") : tr("What should change?"), text: $note, limit: 1000)
+                    Button(tr("Send back")) {
                         Task {
                             sending = true
                             await send(words)
@@ -524,9 +524,9 @@ struct ChangesSheet: View {
             }
             .topGlass()
             .background(theme.bg)
-            .navigationTitle(missing ? "Something is missing" : "Request changes")
+            .navigationTitle(missing ? tr("Something is missing") : tr("Request changes"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }

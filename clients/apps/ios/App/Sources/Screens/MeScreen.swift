@@ -30,7 +30,7 @@ struct MeScreen: View {
                                 Text("@\(username)")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.fgMuted)
-                                Text("View my profile")
+                                Text(tr("View my profile"))
                                     .font(.footnote)
                                     .foregroundStyle(theme.accent)
                             }
@@ -43,25 +43,25 @@ struct MeScreen: View {
 
                 // Order (user decision 2026-12-26).
                 Section {
-                    link("Your profile", "person.crop.circle", .account)
+                    link(tr("Your profile"), "person.crop.circle", .account)
                     if session.shown?.isBrand == true {
                         // Staff look after invitations and bookings; the brand itself is its managers' (user decision 2026-12-30).
                         if isManager {
-                        link("Manage team", "person.2", .team)
-                        link("Manage locations", "mappin.and.ellipse", .locations)
+                        link(tr("Manage team"), "person.2", .team)
+                        link(tr("Manage locations"), "mappin.and.ellipse", .locations)
                         }
                     } else {
-                        link("Card settings", "person.text.rectangle", .cardSettings)
+                        link(tr("Card settings"), "person.text.rectangle", .cardSettings)
                     }
-                    link("App settings", "slider.horizontal.3", .appSettings)
-                    if session.shown?.isBrand == true, isManager { link("Your plan", "creditcard", .plan) }
-                    link("Privacy & security", "lock", .privacy)
+                    link(tr("App settings"), "slider.horizontal.3", .appSettings)
+                    if session.shown?.isBrand == true, isManager { link(tr("Your plan"), "creditcard", .plan) }
+                    link(tr("Privacy & security"), "lock", .privacy)
                     link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support, count: badge?.support ?? 0)
                 }
 
-                Section("This build") {
-                    link("Server check", "antenna.radiowaves.left.and.right", .server)
-                    LabeledContent("Version", value: AppConfig.version)
+                Section(tr("This build")) {
+                    link(tr("Server check"), "antenna.radiowaves.left.and.right", .server)
+                    LabeledContent(tr("Version"), value: AppConfig.version)
                         .listRowBackground(theme.surface)
                 }
 
@@ -71,7 +71,7 @@ struct MeScreen: View {
                         Button {
                             Task { await session.logOut() }
                         } label: {
-                            QuietLabel("Log out")
+                            QuietLabel(tr("Log out"))
                         }
                         .buttonStyle(.plain)
                         .disabled(session.isWorking)
@@ -105,9 +105,9 @@ struct MeScreen: View {
     private func brandsRow(_ count: Int) -> some View {
         Button { showsBrands = true } label: {
             HStack(spacing: 10) {
-                Label("Your brands", systemImage: "arrow.left.arrow.right")
+                Label(tr("Your brands"), systemImage: "arrow.left.arrow.right")
                 Spacer(minLength: 8)
-                if elsewhere > 0 { Pill("\(elsewhere) new", tone: .accent) }
+                if elsewhere > 0 { Pill(tr("\(elsewhere) new"), tone: .accent) }
                 if count > 1 { Text("\(count)").foregroundStyle(theme.fgMuted) }
                 Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
             }
@@ -123,7 +123,7 @@ struct MeScreen: View {
                 Label(title, systemImage: systemImage)
                 if count > 0 {
                     Spacer(minLength: 8)
-                    RedCount(count, label: "\(count) new")
+                    RedCount(count, label: tr("\(count) new"))
                 }
             }
         }

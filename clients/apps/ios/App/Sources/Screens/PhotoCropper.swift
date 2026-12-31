@@ -12,7 +12,7 @@ struct PickedPhoto: Identifiable, Sendable {
     var isAgain = false
 
     /// Said when a chosen photo cannot be read.
-    static let unusable = "That photo could not be used. Try another one."
+    static var unusable: String { tr("That photo could not be used. Try another one.") }
 
     init(image: UIImage, area: PhotoArea? = nil, isAgain: Bool = false) {
         self.image = image
@@ -164,10 +164,10 @@ struct PhotoCropper: View {
                         }
                         .onChange(of: geo.size) { _, size in stage = size }
                 }
-                Text("Drag to position, pinch to zoom.")
+                Text(tr("Drag to position, pinch to zoom."))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
-                Button("Use this photo") {
+                Button(tr("Use this photo")) {
                     if let framed = render(frame.size(in: stage)) { use(framed) }
                 }
                 .buttonStyle(.primary)
@@ -175,9 +175,9 @@ struct PhotoCropper: View {
                 .padding(.bottom, 20)
             }
             .background(Color.black.ignoresSafeArea())
-            .navigationTitle(frame == .cover ? "Frame your photo" : "Profile picture")
+            .navigationTitle(frame == .cover ? tr("Frame your photo") : tr("Profile picture"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: cancel) } }
         }
         .environment(\.colorScheme, .dark)
     }
@@ -189,7 +189,7 @@ struct PhotoCropper: View {
             .contentShape(Rectangle())
             .gesture(framing(in: box))
             .accessibilityElement()
-            .accessibilityLabel("Photo framing")
+            .accessibilityLabel(tr("Photo framing"))
             .accessibilityValue(zoomInWords)
             .accessibilityAdjustableAction { step($0, in: box) }
     }
@@ -236,7 +236,7 @@ struct PhotoCropper: View {
 
     private var zoomInWords: String {
         let percent = Int((zoom * 100).rounded())
-        return "Zoom \(percent) percent"
+        return tr("Zoom \(percent) percent")
     }
 
     private func step(_ direction: AccessibilityAdjustmentDirection, in box: CGSize) {

@@ -146,31 +146,31 @@ struct Profile: Decodable, Sendable {
 
 /// The web's words for status (format.ts): never a score, rate or "%".
 enum StandingText {
-    static let statuses = ["member": "Member", "insider": "Insider", "club": "Club", "city_elite": "City Elite"]
+    static var statuses: [String: String] { ["member": tr("Member"), "insider": tr("Insider"), "club": tr("Club"), "city_elite": tr("City Elite")] }
 
     /// The profile row's short bound (`replyShort()`): <1 hour … 3 weeks+.
     static func replyShort(_ minutes: Int?) -> String {
-        guard let minutes else { return "Not yet" }
+        guard let minutes else { return tr("Not yet") }
         let h = Double(minutes) / 60
-        if h < 1 { return "<1 hour" }
-        if h < 2 { return "<2 hours" }
-        if h < 24 { return "<1 day" }
-        if h < 72 { return "<3 days" }
-        if h < 168 { return "<1 week" }
-        if h < 504 { return "<3 weeks" }
-        return "3 weeks+"
+        if h < 1 { return tr("<1 hour") }
+        if h < 2 { return tr("<2 hours") }
+        if h < 24 { return tr("<1 day") }
+        if h < 72 { return tr("<3 days") }
+        if h < 168 { return tr("<1 week") }
+        if h < 504 { return tr("<3 weeks") }
+        return tr("3 weeks+")
     }
 
     static func collaborations(_ n: Int) -> String {
-        n <= 0 ? "Collaborations to come" : HouseText.count(n, "collaboration", "collaborations")
+        n <= 0 ? tr("Collaborations to come") : HouseText.count(n, tr("1 collaboration"), { tr("\($0) collaborations") }, none: "")
     }
 
     static func replies(_ minutes: Int?) -> String {
-        guard let minutes else { return "Still getting acquainted" }
-        if minutes < 60 { return "Usually replies within the hour" }
-        if minutes < 24 * 60 { return "Usually replies the same day" }
-        if minutes < 72 * 60 { return "Usually replies within a few days" }
-        return "Replies in their own time"
+        guard let minutes else { return tr("Still getting acquainted") }
+        if minutes < 60 { return tr("Usually replies within the hour") }
+        if minutes < 24 * 60 { return tr("Usually replies the same day") }
+        if minutes < 72 * 60 { return tr("Usually replies within a few days") }
+        return tr("Replies in their own time")
     }
 
     /// `shortCount()`: one decimal, half up, with K/M/B; "<1K" below 950.
@@ -187,8 +187,8 @@ enum StandingText {
     }
 
     static func audience(_ n: Int?) -> String {
-        guard let n, n > 0 else { return "First guests to come" }
-        return "An audience of \(short(n))"
+        guard let n, n > 0 else { return tr("First guests to come") }
+        return tr("An audience of \(short(n))")
     }
 }
 
@@ -232,7 +232,7 @@ struct ProfileScreen: View {
             if let profile {
                 content(profile)
             } else if isGone {
-                EmptyList(systemImage: "person", title: "Nobody here", message: "This profile doesn’t exist any more.").padding(20)
+                EmptyList(systemImage: "person", title: tr("Nobody here"), message: tr("This profile doesn’t exist any more.")).padding(20)
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
@@ -255,14 +255,14 @@ struct ProfileScreen: View {
         .toolbar {
             if let profile, profile.isMe {
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: AppRoute.account) { Text("Edit") }
+                    NavigationLink(value: AppRoute.account) { Text(tr("Edit")) }
                 }
             }
         }
         // Invite, the heart, then the three dots, which begin with Share (user decision 2026-12-30).
-        .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username), share: shared, blocked: { dismiss() }) {
+        .moreActions(on: member, report: tr("Report \(profile?.name ?? username)"), about: .profile(username: username), share: shared, blocked: { dismiss() }) {
             if profile?.canInvite == true, session.me?.isBrand == true {
-                ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
+                ToolbarItem(placement: .topBarTrailing) { Button(tr("Invite")) { inviting = true } }
             }
             if let profile, let saved = profile.saved {
                 ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved, brand: profile.isBrand) }
@@ -275,9 +275,9 @@ struct ProfileScreen: View {
                 InviteSheet(username: profile.username, name: profile.name) { code in invited = code }
             }
         }
-        .confirmationDialog("Profile photo", isPresented: $asksPhoto, titleVisibility: .hidden) {
-            Button("View photo") { enlarged = true }
-            Button("Change photo") { openRoute(.account) }
+        .confirmationDialog(tr("Profile photo"), isPresented: $asksPhoto, titleVisibility: .hidden) {
+            Button(tr("View photo")) { enlarged = true }
+            Button(tr("Change photo")) { openRoute(.account) }
         }
         .fullScreenCover(isPresented: $enlarged) {
             PhotoGallery(photos: profile?.gallery ?? [], start: slides.index, name: profile?.name ?? "") { enlarged = false }
@@ -331,7 +331,7 @@ struct ProfileScreen: View {
 
             if let invited {
                 NavigationLink(value: AppRoute.booking(invited)) {
-                    Label("Invitation sent", systemImage: "checkmark.circle").frame(maxWidth: .infinity)
+                    Label(tr("Invitation sent"), systemImage: "checkmark.circle").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
                 .padding(.horizontal, 20)
@@ -339,7 +339,7 @@ struct ProfileScreen: View {
 
             // Visitors have the tabs only when About has something in it.
             if p.about != nil || p.isMe {
-                SwipePages("What to see", selection: $tab, options: [(value: Tab.about, label: "About"), (value: Tab.work, label: p.isBrand ? "Collaborate" : "Collaborations")], width: width) { open in
+                SwipePages(tr("What to see"), selection: $tab, options: [(value: Tab.about, label: tr("About")), (value: Tab.work, label: p.isBrand ? tr("Collaborate") : tr("Collaborations"))], width: width) { open in
                     open == .work ? AnyView(work(p)) : AnyView(AboutTab(p: p))
                 }
             } else {
@@ -352,10 +352,10 @@ struct ProfileScreen: View {
     /// What they did lately (a brand: its open invitations), then whom they have worked with.
     private func work(_ p: Profile) -> some View {
         VStack(alignment: .leading, spacing: 32) {
-            part { WorkRow(username: username, title: p.isBrand ? "Open invitations" : "Past collaborations", items: p.items, pages: p.pages ?? 1, route: route) }
+            part { WorkRow(username: username, title: p.isBrand ? tr("Open invitations") : tr("Past collaborations"), items: p.items, pages: p.pages ?? 1, route: route) }
             // A brand's other half: what it has done with creators.
             if let past = p.past, !past.items.isEmpty {
-                part { WorkRow(username: username, list: "past", title: "Past collaborations", items: past.items, pages: past.pages, route: route) }
+                part { WorkRow(username: username, list: "past", title: tr("Past collaborations"), items: past.items, pages: past.pages, route: route) }
             }
             if let all = p.collaborators, !all.people.isEmpty { part { people(all) } }
         }
@@ -374,7 +374,7 @@ struct ProfileScreen: View {
     /// swipe (user decisions 2026-12-26 and 30).
     private func people(_ all: Profile.Collaborators) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitle("Collaborators")
+            SectionTitle(tr("Collaborators"))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(all.people + others) { person in
@@ -472,7 +472,7 @@ private struct WorkRow: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionTitle(title)
             if items.isEmpty {
-                Text("Nothing to show yet.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(tr("Nothing to show yet.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             } else {
                 SwipeCards(items + further, two: true, end: { Task { await more() } }) { card($0) }
             }
@@ -548,9 +548,9 @@ struct PlacesSheet: View {
                 .padding(20)
             }
             .background(theme.bg)
-            .navigationTitle("\(name)’s locations")
+            .navigationTitle(tr("\(name)’s locations"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(tr("Close")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }

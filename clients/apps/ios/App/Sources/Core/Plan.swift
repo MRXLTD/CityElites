@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// `GET /house/plan`: what the brand is on (user decision 2026-12-25). Plans are
@@ -85,20 +86,20 @@ extension HousePlan {
     private var freeName: String? { plans.first { $0.priceCents == 0 }?.name }
 
     /// Every plan may have a price: then nothing comes after this one.
-    private var after: String { freeName.map { "After that you’re on \($0)." } ?? "After that you’re without a plan." }
+    private var after: String { freeName.map { tr("After that you’re on \($0).") } ?? tr("After that you’re without a plan.") }
 
     var standing: String {
         let until = current.until.map { BookingText.day($0) } ?? ""
         guard let subscription else {
-            if current.slug == "none" { return "You’re without a plan right now. Everything you have stays; new invitations and bookings need a plan." }
-            return until.isEmpty ? "You pay nothing, for as long as you like." : "Free until \(until). \(after)"
+            if current.slug == "none" { return tr("You’re without a plan right now. Everything you have stays; new invitations and bookings need a plan.") }
+            return until.isEmpty ? tr("You pay nothing, for as long as you like.") : tr("Free until \(until). \(after)")
         }
-        if isOwed { return "Your last payment didn’t go through. We try again over the next days." }
-        if let ends = subscription.endsAt { return "Until \(until.isEmpty ? BookingText.day(ends) : until). \(after)" }
-        if current.slug != subscription.slug, !until.isEmpty { return "Until \(until). Then \(subscription.plan)." }
+        if isOwed { return tr("Your last payment didn’t go through. We try again over the next days.") }
+        if let ends = subscription.endsAt { return tr("Until \(until.isEmpty ? BookingText.day(ends) : until). \(after)") }
+        if current.slug != subscription.slug, !until.isEmpty { return tr("Until \(until). Then \(subscription.plan).") }
         guard let next = subscription.renewsAt.map({ BookingText.day($0) }) else { return "" }
-        if let then = subscription.next { return "Paid until \(next). From then on it’s \(then.plan), paid monthly." }
-        return subscription.status == "trialing" ? "Nothing to pay until \(next)." : "The next payment is on \(next)."
+        if let then = subscription.next { return tr("Paid until \(next). From then on it’s \(then.plan), paid monthly.") }
+        return subscription.status == "trialing" ? tr("Nothing to pay until \(next).") : tr("The next payment is on \(next).")
     }
 }
 
@@ -106,7 +107,7 @@ extension HousePlan {
 enum PlanAPI {
     static func load(_ session: Session) async throws -> HousePlan {
         guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
         }
         return try await api.get("house/plan")
     }
@@ -117,10 +118,10 @@ enum PlanAPI {
         struct Body: Encodable, Sendable { let appScheme: String? }
         struct Answer: Decodable, Sendable { let url: String }
         guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
         }
         let answer: Answer = try await api.post("house/plan/website", Body(appScheme: AppConfig.urlScheme))
-        guard let url = URL(string: answer.url) else { throw APIError(status: 0, code: "unknown", message: "Something went wrong. Please try again.") }
+        guard let url = URL(string: answer.url) else { throw APIError(status: 0, code: "unknown", message: tr("Something went wrong. Please try again.")) }
         return url
     }
 }

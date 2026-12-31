@@ -24,8 +24,8 @@ struct CardSheet: View {
     private func card(_ finish: CardFinishTokens) -> some View {
         let sample = Sample.card
         return MemberCard(
-            house: AppConfig.displayName, name: sample.name, handle: sample.handle, tier: finish.label,
-            facts: [.init("Card number", sample.numberInBlocks), .init("Member since", sample.memberSinceLabel)],
+            house: AppConfig.displayName, name: sample.name, handle: sample.handle, tier: tr(name: finish.label),
+            facts: [.init(tr("Card number"), sample.numberInBlocks), .init(tr("Member since"), sample.memberSinceLabel)],
             code: sample.url, finish: finish.name, shimmer: shimmer
         )
     }

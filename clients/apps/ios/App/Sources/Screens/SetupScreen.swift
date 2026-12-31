@@ -12,30 +12,30 @@ enum SetupStep: String {
 
     func title(brand: Bool) -> String {
         switch self {
-        case .password: return "Create a password"
-        case .photo: return brand ? "Your pictures" : "Your photos"
-        case .name: return "Your name"
-        case .socials: return "Your social media profiles"
-        case .birthday: return "Your birthday"
-        case .phone: return "Your number"
-        case .location: return "First location"
-        case .contact: return "How we reach you"
+        case .password: return tr("Create a password")
+        case .photo: return brand ? tr("Your pictures") : tr("Your photos")
+        case .name: return tr("Your name")
+        case .socials: return tr("Your social media profiles")
+        case .birthday: return tr("Your birthday")
+        case .phone: return tr("Your number")
+        case .location: return tr("First location")
+        case .contact: return tr("How we reach you")
         }
     }
 
     func lead(brand: Bool) -> String {
         switch self {
-        case .password: return "You can log in with it, or have a code sent to your email instead."
+        case .password: return tr("You can log in with it, or have a code sent to your email instead.")
         case .photo:
             return brand
-                ? "Add at least 1, up to 5: your logo or photos of your place. Creators see the main one on every invitation."
-                : "Add at least 1, up to 5. Brands see the main one next to your name, so choose one that shows your face."
-        case .name: return "What you’re called, and where you create."
-        case .socials: return "Add the ones you create on, at least one. We count your followers ourselves."
-        case .birthday: return "Members are 18 or older. Only our team sees the date."
-        case .phone: return "For urgent questions about a booking. Only our team sees it."
-        case .location: return "Where creators visit you. You can add more later."
-        case .contact: return "Who we reach if something is urgent. Only our team sees this."
+                ? tr("Add at least 1, up to 5: your logo or photos of your place. Creators see the main one on every invitation.")
+                : tr("Add at least 1, up to 5. Brands see the main one next to your name, so choose one that shows your face.")
+        case .name: return tr("What you’re called, and where you create.")
+        case .socials: return tr("Add the ones you create on, at least one. We count your followers ourselves.")
+        case .birthday: return tr("Members are 18 or older. Only our team sees the date.")
+        case .phone: return tr("For urgent questions about a booking. Only our team sees it.")
+        case .location: return tr("Where creators visit you. You can add more later.")
+        case .contact: return tr("Who we reach if something is urgent. Only our team sees this.")
         }
     }
 }
@@ -103,18 +103,18 @@ struct SetupScreen: View {
             let all = me.setupSteps?.compactMap(SetupStep.init(rawValue:)) ?? SetupStep.all(brand: me.isBrand)
             let number = (all.firstIndex(of: step) ?? 0) + 1
             VStack(alignment: .leading, spacing: 14) {
-                Text(open.count == 1 ? "Last step" : "Step \(number) of \(all.count)")
+                Text(open.count == 1 ? tr("Last step") : tr("Step \(number) of \(all.count)"))
                     .controlLabel(size: 11)
                     .foregroundStyle(theme.accent)
                 if step == .photo, me.isBrand, account?.usernameOpen == true {
-                    LoginHeading(title: "Your brand", lead: "Add at least 1 picture, up to 5: your logo or photos of your place. Creators see the main one on every invitation. Then choose your username.")
+                    LoginHeading(title: tr("Your brand"), lead: tr("Add at least 1 picture, up to 5: your logo or photos of your place. Creators see the main one on every invitation. Then choose your username."))
                 } else {
                     LoginHeading(title: step.title(brand: me.isBrand), lead: step.lead(brand: me.isBrand))
                 }
             }
         } else {
             // A step this version doesn't know yet.
-            LoginHeading(title: "Update needed", lead: "Update the app to finish setting up, or carry on in your browser.")
+            LoginHeading(title: tr("Update needed"), lead: tr("Update the app to finish setting up, or carry on in your browser."))
         }
     }
 
@@ -141,8 +141,8 @@ struct SetupScreen: View {
     /// Small and quiet, in the middle at the foot of every step.
     private var links: some View {
         HStack(spacing: 24) {
-            Button { Task { await session.logOut() } } label: { QuietLabel("Log out").fixedSize() }.disabled(session.isWorking)
-            Button { help = .write } label: { QuietLabel("Get support").fixedSize() }
+            Button { Task { await session.logOut() } } label: { QuietLabel(tr("Log out")).fixedSize() }.disabled(session.isWorking)
+            Button { help = .write } label: { QuietLabel(tr("Get support")).fixedSize() }
             ChangeBrand()
         }
         .font(.footnote)
@@ -183,7 +183,7 @@ private struct SetupFoot: View {
             if let failure { FormMessage(failure) }
             if last { LegalNote() }
             Button { Task { await go() } } label: {
-                if working { ProgressView().tint(theme.actionFg) } else { Text(last ? "Finish" : "Continue") }
+                if working { ProgressView().tint(theme.actionFg) } else { Text(last ? tr("Finish") : tr("Continue")) }
             }
             .buttonStyle(.primary)
             .disabled(!ready || working)
@@ -222,15 +222,15 @@ private struct PasswordStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 8) {
-                FilledField("Password") {
+                FilledField(tr("Password")) {
                     SecureField("", text: $password).textContentType(kind).submitLabel(.next)
                 }
-                Text("At least 8 characters.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+                Text(tr("At least 8 characters.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
-            FilledField("Repeat password") {
+            FilledField(tr("Repeat password")) {
                 SecureField("", text: $again).textContentType(kind).submitLabel(.done)
             }
-            if mismatch { FormMessage("The passwords do not match.") }
+            if mismatch { FormMessage(tr("The passwords do not match.")) }
             SetupFoot(step: .password, last: last, ready: password.count >= 8 && password == again, save: {
                 try await AccountAPI.confirmPassword(password, session)
             }, confirms: true)
@@ -310,13 +310,13 @@ private struct UsernameField: View {
     }
 
     private var hint: String {
-        choice.isFree ? "\(link) is free. You can’t change it later." : "Your link: \(link). You can’t change it later."
+        choice.isFree ? tr("\(link) is free. You can’t change it later.") : tr("Your link: \(link). You can’t change it later.")
     }
 
     var body: some View {
         if choice.isOpen {
             VStack(alignment: .leading, spacing: 8) {
-                FilledField("Username") {
+                FilledField(tr("Username")) {
                     TextField("", text: Binding(get: { choice.text }, set: { choice.type($0) }))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -383,7 +383,7 @@ private struct PhotoStep: View {
                 .buttonStyle(.plain)
                 .accessibilityHidden(true)
             PhotoChooser(picked: $picked, failure: $failure) {
-                Text(uploading ? "Uploading" : "Choose a photo")
+                Text(uploading ? tr("Uploading") : tr("Choose a photo"))
             }
             .buttonStyle(.secondaryCompact)
         }
@@ -445,14 +445,14 @@ private struct NameStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            FilledField("Name") {
-                TextField("Name Surname", text: $name).textContentType(.name).submitLabel(.done).accessibilityLabel("Name")
+            FilledField(tr("Name")) {
+                TextField(tr("Name Surname"), text: $name).textContentType(.name).submitLabel(.done).accessibilityLabel(tr("Name"))
             }
             VStack(alignment: .leading, spacing: 8) {
-                FilledField("Known as") {
-                    TextField("Nickname", text: $knownAs).accessibilityLabel("Known as").textContentType(.nickname).submitLabel(.done)
+                FilledField(tr("Known as")) {
+                    TextField(tr("Nickname"), text: $knownAs).accessibilityLabel(tr("Known as")).textContentType(.nickname).submitLabel(.done)
                 }
-                Text("Optional. Shown first, with your name below it on your profile.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+                Text(tr("Optional. Shown first, with your name below it on your profile.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
             UsernameField(choice: username)
             CityField(city: $city, boxed: true)
@@ -545,7 +545,7 @@ private struct PhoneStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PhoneField(label: "Phone number", phone: $phone, boxed: true)
+            PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
             SetupFoot(step: .phone, last: last, ready: !phone.isEmpty) {
                 changed(try await AccountAPI.update(AccountPatch(phone: phone), session))
             }
@@ -571,13 +571,13 @@ private struct LocationStep: View {
                 Rows(items: places) { place in row(place) }
             }
             VStack(alignment: .leading, spacing: 8) {
-                FilledField("Search an address") {
+                FilledField(tr("Search an address")) {
                     TextField("", text: $search.text)
                         .textContentType(.fullStreetAddress)
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                 }
-                Text("Street and number, then pick it from the list.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+                Text(tr("Street and number, then pick it from the list.")).font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
             }
             results
             if let message = failure ?? search.failure { FormMessage(message) }
@@ -607,7 +607,7 @@ private struct LocationStep: View {
             LoadingRows(3)
         } else if let found = search.results {
             if found.isEmpty {
-                Text("No matching address. Try the street and city.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(tr("No matching address. Try the street and city.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             } else {
                 Rows(items: found) { address in
                     AddRow(title: address.label, detail: address.city) {
@@ -656,10 +656,10 @@ private struct ContactStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            FilledField("Your name") {
+            FilledField(tr("Your name")) {
                 TextField("", text: $name).textContentType(.name).submitLabel(.done)
             }
-            PhoneField(label: "Phone number", phone: $phone, boxed: true)
+            PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
             SetupFoot(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty) {
                 changed(try await AccountAPI.update(AccountPatch(contactName: called, contactPhone: phone), session))
             }

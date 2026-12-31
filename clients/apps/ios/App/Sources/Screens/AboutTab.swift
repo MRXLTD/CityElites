@@ -16,7 +16,7 @@ struct AboutTab: View {
                     part { answer(x, first: i == 0) }
                 }
                 if !about.details.isEmpty || !about.hours.isEmpty || !about.links.isEmpty {
-                    part { SectionTitle("Good to know").padding(.top, about.answers.isEmpty ? 0 : 16) }
+                    part { SectionTitle(tr("Good to know")).padding(.top, about.answers.isEmpty ? 0 : 16) }
                 }
                 if !about.hours.isEmpty { part { hours(about.hours) } }
                 if !about.details.isEmpty { part { facts(about.details) } }
@@ -25,9 +25,9 @@ struct AboutTab: View {
             }
         } else {
             VStack(spacing: 20) {
-                EmptyList(systemImage: "pencil", title: "Introduce yourself",
-                          message: "Answer up to three questions and add what \(p.isBrand ? "creators" : "brands") should know. Nobody sees this tab until there is something in it.")
-                NavigationLink(value: AppRoute.about) { Text("Write your About page") }
+                EmptyList(systemImage: "pencil", title: tr("Introduce yourself"),
+                          message: (p.isBrand ? tr("Answer up to three questions and add what creators should know. Nobody sees this tab until there is something in it.") : tr("Answer up to three questions and add what brands should know. Nobody sees this tab until there is something in it.")))
+                NavigationLink(value: AppRoute.about) { Text(tr("Write your About page")) }
                     .buttonStyle(.primary)
             }
         }
@@ -65,7 +65,7 @@ struct AboutTab: View {
     }
 
     private func hours(_ all: [Profile.About.Hours]) -> some View {
-        fact("hours", "Opening hours") {
+        fact("hours", tr("Opening hours")) {
             VStack(spacing: 6) {
                 ForEach(all, id: \.days) { h in
                     HStack {
@@ -81,7 +81,7 @@ struct AboutTab: View {
     }
 
     private func links(_ all: [Profile.About.Link]) -> some View {
-        fact("links", "Links") {
+        fact("links", tr("Links")) {
             VStack(spacing: 0) {
                 ForEach(Array(all.enumerated()), id: \.offset) { i, link in
                     if i > 0 { Divider().overlay(theme.border) }
@@ -104,7 +104,7 @@ struct AboutTab: View {
     private func own(_ text: String) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
-                Text(p.isBrand ? "More about us" : "More about me").controlLabel(size: 10).foregroundStyle(theme.fgMuted)
+                Text(p.isBrand ? tr("More about us") : tr("More about me")).controlLabel(size: 10).foregroundStyle(theme.fgMuted)
                 Text(text).foregroundStyle(theme.fg)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -26,7 +26,7 @@ struct SocialField: View {
             .autocorrectionDisabled()
             .keyboardType(.asciiCapable)
             .submitLabel(.done)
-            .accessibilityLabel("\(Platform.name(platform)) handle")
+            .accessibilityLabel(tr("\(Platform.name(platform)) handle"))
         }
     }
 }

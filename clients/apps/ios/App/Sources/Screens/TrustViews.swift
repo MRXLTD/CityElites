@@ -58,15 +58,15 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
             .sheet(isPresented: $reports) {
                 if let member { ReportSheet(title: report, name: member.name, subject: subject) }
             }
-            .alert("Block \(name)?", isPresented: $asksBlock) {
-                Button("Block", role: .destructive) { Task { await block() } }
-                Button("Cancel", role: .cancel) {}
+            .alert(tr("Block \(name)?"), isPresented: $asksBlock) {
+                Button(tr("Block"), role: .destructive) { Task { await block() } }
+                Button(tr("Cancel"), role: .cancel) {}
             } message: {
-                Text("You won’t see each other any more, and neither of you can send the other requests, invitations or messages. \(name) isn’t told. You can undo it in Settings, under Privacy & security.")
+                Text(tr("You won’t see each other any more, and neither of you can send the other requests, invitations or messages. \(name) isn’t told. You can undo it in Settings, under Privacy & security."))
             }
-            .alert("Block \(name)?", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
-                if let booking { Button("Open the booking") { openRoute(.booking(booking)) } }
-                Button(booking == nil ? "OK" : "Cancel", role: .cancel) {}
+            .alert(tr("Block \(name)?"), isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
+                if let booking { Button(tr("Open the booking")) { openRoute(.booking(booking)) } }
+                Button(booking == nil ? tr("OK") : tr("Cancel"), role: .cancel) {}
             } message: {
                 Text(refusal ?? "")
             }
@@ -78,18 +78,18 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
     private var menu: some View {
         Menu {
             if let share {
-                ShareLink(item: share.url, subject: Text(share.name)) { MenuLabel("Share profile", systemImage: "square.and.arrow.up") }
+                ShareLink(item: share.url, subject: Text(share.name)) { MenuLabel(tr("Share profile"), systemImage: "square.and.arrow.up") }
             }
             if let member {
                 Button { reports = true } label: { MenuLabel(report, systemImage: "flag") }
                 if member.canBeBlocked {
-                    Button(role: .destructive) { asksBlock = true } label: { DestructiveLabel("Block \(member.name)", systemImage: "nosign") }
+                    Button(role: .destructive) { asksBlock = true } label: { DestructiveLabel(tr("Block \(member.name)"), systemImage: "nosign") }
                 }
             }
         } label: {
             Image(systemName: "ellipsis")
         }
-        .accessibilityLabel("More")
+        .accessibilityLabel(tr("More"))
     }
 
     private func block() async {
@@ -104,7 +104,7 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
             // The question has to be gone before the answer can show.
             try? await Task.sleep(for: .milliseconds(450))
             booking = failure?.code == "open_bookings" ? failure?.context?.code : nil
-            refusal = booking == nil ? error.localizedDescription : "You have an upcoming booking with \(member.name). Cancel it first."
+            refusal = booking == nil ? error.localizedDescription : tr("You have an upcoming booking with \(member.name). Cancel it first.")
         }
     }
 }
@@ -161,7 +161,7 @@ struct ReportSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if sentTo == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } }
                 }
             }
         }
@@ -170,11 +170,11 @@ struct ReportSheet: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Text("A person on our team looks at every report. \(name) doesn’t hear who sent it.")
+            Text(tr("A person on our team looks at every report. \(name) doesn’t hear who sent it."))
                 .font(.subheadline)
                 .foregroundStyle(theme.fgMuted)
             VStack(alignment: .leading, spacing: 8) {
-                Text("What’s wrong?").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(tr("What’s wrong?")).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                 VStack(spacing: 0) {
                     ForEach(ReportReason.allCases) { choice in
                         if choice != ReportReason.allCases.first { Divider().overlay(theme.border).padding(.leading, 16) }
@@ -184,10 +184,10 @@ struct ReportSheet: View {
                 .background(theme.surface, in: TokenShape(theme.radius.lg))
                 .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
             }
-            LongField("Tell us more", text: $details, limit: 2000)
+            LongField(tr("Tell us more"), text: $details, limit: 2000)
             if let failure { FormMessage(failure) }
             Button { Task { await send() } } label: {
-                if sending { ProgressView().tint(theme.actionFg) } else { Text("Send report") }
+                if sending { ProgressView().tint(theme.actionFg) } else { Text(tr("Send report")) }
             }
             .buttonStyle(.primary)
             .disabled(!ready || sending)
@@ -212,10 +212,10 @@ struct ReportSheet: View {
     private func thanks(_ email: String) -> some View {
         VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Thank you").displayFont(28).foregroundStyle(theme.fg).accessibilityAddTraits(.isHeader)
-                Text("We’ll email you at \(email) once we’ve looked at it.").foregroundStyle(theme.fgMuted)
+                Text(tr("Thank you")).displayFont(28).foregroundStyle(theme.fg).accessibilityAddTraits(.isHeader)
+                Text(tr("We’ll email you at \(email) once we’ve looked at it.")).foregroundStyle(theme.fgMuted)
             }
-            Button("Done") { dismiss() }.buttonStyle(.primary)
+            Button(tr("Done")) { dismiss() }.buttonStyle(.primary)
         }
     }
 

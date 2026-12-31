@@ -17,7 +17,7 @@ struct DeskScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            HeaderPage(session.shown?.displayName ?? "Home") {
+            HeaderPage(session.shown?.displayName ?? tr("Home")) {
                 HomeActions(path: $path)
             } content: {
                 VStack(alignment: .leading, spacing: 28) {
@@ -50,13 +50,13 @@ struct DeskScreen: View {
             part { requests(d) }
             part {
                 HStack(spacing: TileHeight.gap) {
-                    number(d.counts.toApprove, "To approve", "camera", .now)
-                    NumberTile(d.rating ?? "New", "Rating", systemImage: "checkmark.seal", rated: d.rating != nil)
+                    number(d.counts.toApprove, tr("To approve"), "camera", .now)
+                    NumberTile(d.rating ?? tr("New"), tr("Rating"), systemImage: "checkmark.seal", rated: d.rating != nil)
                 }
             }
             part {
                 NavigationLink(value: AppRoute.club) {
-                    ClubTile("The Club", detail: "Find your next collaboration", faces: (d.clubFaces ?? []).compactMap(URL.init(string:)))
+                    ClubTile(tr("The Club"), detail: tr("Find your next collaboration"), faces: (d.clubFaces ?? []).compactMap(URL.init(string:)))
                 }
                 .buttonStyle(.plain)
             }
@@ -70,17 +70,17 @@ struct DeskScreen: View {
     private func hero(_ d: Desk) -> some View {
         let coming = d.coming ?? []
         if coming.count > 1 {
-            TileRow("Next arrivals", items: coming) { arrival($0, d, .swipe) }
+            TileRow(tr("Next arrivals"), items: coming) { arrival($0, d, .swipe) }
         } else if let next = coming.first {
             arrival(next, d)
         } else if let top = d.insights.topInvitations.first {
             NavigationLink(value: AppRoute.houseInvitation(top.code)) {
-                PhotoCard(.large, title: top.title, facts: [.init("Nobody is booked for today", systemImage: "calendar")], tag: PhotoTag("Top invitation"), images: [top.coverUrl.url].compactMap { $0 })
+                PhotoCard(.large, title: top.title, facts: [.init(tr("Nobody is booked for today"), systemImage: "calendar")], tag: PhotoTag(tr("Top invitation")), images: [top.coverUrl.url].compactMap { $0 })
             }
             .buttonStyle(.plain)
         } else {
             Card {
-                Text("Nobody is booked for today.").font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity, alignment: .leading)
+                Text(tr("Nobody is booked for today.")).font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -88,7 +88,7 @@ struct DeskScreen: View {
     /// What is on it says today or the day, so the line below needs only the time.
     private func arrival(_ c: Desk.Coming, _ d: Desk, _ shape: PhotoCard.Shape = .large) -> some View {
         let b: Booking = c.booking
-        let tag: String = b.stage == "happening" ? "Happening now" : d.isToday(c) ? "Arriving today" : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? "Next arrival"
+        let tag: String = b.stage == "happening" ? tr("Happening now") : d.isToday(c) ? tr("Arriving today") : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? tr("Next arrival")
         let facts: [PhotoCard.Fact] = b.slot == nil ? [] : [.init(b.time, systemImage: "clock")]
         return NavigationLink(value: AppRoute.booking(b.code)) {
             PhotoCard(shape, eyebrow: b.offer.title, title: b.creatorName, facts: facts, tag: PhotoTag(tag), initialsOf: b.creatorName, seed: b.id, images: [c.photoUrl.url].compactMap { $0 })
@@ -98,12 +98,12 @@ struct DeskScreen: View {
 
     private func scanRow(_ d: Desk) -> some View {
         HStack(alignment: .top, spacing: TileHeight.gap) {
-            NavigationLink(value: AppRoute.scan) { ActionTile("Scan", systemImage: "qrcode.viewfinder") }
+            NavigationLink(value: AppRoute.scan) { ActionTile(tr("Scan"), systemImage: "qrcode.viewfinder") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Scan a card")
+                .accessibilityLabel(tr("Scan a card"))
             VStack(spacing: TileHeight.gap) {
-                number(d.counts.today, "Arriving today", "mappin.and.ellipse", .upcoming)
-                number(d.counts.upcoming, "Upcoming", "calendar", .upcoming)
+                number(d.counts.today, tr("Arriving today"), "mappin.and.ellipse", .upcoming)
+                number(d.counts.upcoming, tr("Upcoming"), "calendar", .upcoming)
             }
         }
     }
@@ -120,7 +120,7 @@ struct DeskScreen: View {
                     // Quieter when there is nothing to do (user decision 2026-12-26).
                     Text(waiting(d.counts.requests)).displayFont(d.counts.requests == 0 ? 16 : 20, relativeTo: d.counts.requests == 0 ? .body : .title3).foregroundStyle(theme.fg)
                     Spacer(minLength: 8)
-                    Button("See all") { open(.requests) }.font(.subheadline).foregroundStyle(theme.accent)
+                    Button(tr("See all")) { open(.requests) }.font(.subheadline).foregroundStyle(theme.accent)
                 }
                 if !d.requests.isEmpty {
                     HStack(alignment: .top, spacing: 12) {
@@ -133,7 +133,7 @@ struct DeskScreen: View {
     }
 
     private func waiting(_ count: Int) -> String {
-        count == 0 ? "Nothing is waiting for you." : HouseText.count(count, "request waiting", "requests waiting")
+        HouseText.count(count, tr("1 request waiting"), { tr("\($0) requests waiting") }, none: tr("Nothing is waiting for you."))
     }
 
     private func face(_ c: Booking) -> some View {
@@ -152,17 +152,17 @@ struct DeskScreen: View {
 
     private func going(_ d: Desk) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("How it’s going")
-            Text(HouseText.count(d.insights.requestsThisWeek, "new request", "new requests") + " this week")
+            SectionTitle(tr("How it’s going"))
+            Text(HouseText.count(d.insights.requestsThisWeek, tr("1 new request this week"), { tr("\($0) new requests this week") }, none: tr("No new requests this week")))
                 .font(.subheadline).foregroundStyle(theme.fgMuted)
             VStack(spacing: 0) {
-                FactRow("Audience", StandingText.audience(d.insights.totalReach))
+                FactRow(tr("Audience"), StandingText.audience(d.insights.totalReach))
                 Divider().overlay(theme.border)
-                FactRow("Requests", HouseText.welcome(d.insights.approvalRate))
+                FactRow(tr("Requests"), HouseText.welcome(d.insights.approvalRate))
                 Divider().overlay(theme.border)
-                FactRow("Replies", StandingText.replies(d.insights.responseMinutes.map { Int($0) }))
+                FactRow(tr("Replies"), StandingText.replies(d.insights.responseMinutes.map { Int($0) }))
                 Divider().overlay(theme.border)
-                FactRow("Collaborations", StandingText.collaborations(d.insights.completed))
+                FactRow(tr("Collaborations"), StandingText.collaborations(d.insights.completed))
             }
             .background(theme.surface, in: TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
@@ -171,7 +171,7 @@ struct DeskScreen: View {
 
     private func topInvitations(_ d: Desk) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Top invitations")
+            SectionTitle(tr("Top invitations"))
             VStack(spacing: 0) {
                 ForEach(d.insights.topInvitations) { top in
                     if top.id != d.insights.topInvitations.first?.id { Divider().overlay(theme.border).padding(.leading, 116) }
@@ -192,7 +192,7 @@ struct DeskScreen: View {
             .clipShape(TokenShape(theme.radius.md))
             VStack(alignment: .leading, spacing: 3) {
                 Text(top.title).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
-                Text(HouseText.count(top.requests, "request", "requests")).font(.subheadline).foregroundStyle(theme.fgMuted)
+                Text(HouseText.count(top.requests, tr("1 request"), { tr("\($0) requests") }, none: tr("No requests"))).font(.subheadline).foregroundStyle(theme.fgMuted)
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
@@ -223,8 +223,8 @@ private struct WaitingCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
-                Text("We’re looking at your brand").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
-                Text("Have a look around while you wait. You can publish and invite as soon as it’s approved. We’ll email you.")
+                Text(tr("We’re looking at your brand")).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+                Text(tr("Have a look around while you wait. You can publish and invite as soon as it’s approved. We’ll email you."))
                     .font(.subheadline)
                     .foregroundStyle(theme.fgMuted)
             }

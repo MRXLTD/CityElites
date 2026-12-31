@@ -34,7 +34,7 @@ struct FoldChips: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(open ? "Show fewer niches" : "Show every niche")
+                .accessibilityLabel(open ? tr("Show fewer niches") : tr("Show every niche"))
             }
         }
         .sensoryFeedback(.selection, trigger: selection)

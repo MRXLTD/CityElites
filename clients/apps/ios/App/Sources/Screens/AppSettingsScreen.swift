@@ -7,10 +7,17 @@ struct AppSettingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(AppearanceStore.self) private var appearance
     @Environment(Session.self) private var session
+    @State private var changing: String?
     @AppStorage(AccentIcon.key) private var iconFollowsAccent = false
 
     /// A preview build shows the sample member's switches.
-    private var me: Me? { session.me ?? (session.state == .preview ? Sample.account.user : nil) }
+    private var me: Me? {
+        if let me = session.me { return me }
+        guard session.state == .preview else { return nil }
+        var sample = Sample.account.user
+        if LaunchOptions.languages { sample.languages = [.init(code: "en", name: "English"), .init(code: "lv", name: "Latviešu"), .init(code: "et", name: "Eesti")] }
+        return sample
+    }
 
     private let swatchColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 6)
 
@@ -20,6 +27,7 @@ struct AppSettingsScreen: View {
             VStack(alignment: .leading, spacing: 28) {
                 part { look($appearance.mode) }
                 if let me {
+                    if let languages = me.languages, languages.count > 1 { part { choice(languages, me.language ?? "en") } }
                     part { alerts(me) }
                     if let kinds = me.notifications, !kinds.isEmpty { part { NoticeChoices(kinds: kinds) } }
                 }
@@ -28,7 +36,7 @@ struct AppSettingsScreen: View {
         }
         .topGlass()
         .background(theme.bg)
-        .navigationTitle("App settings")
+        .navigationTitle(tr("App settings"))
         .navigationBarTitleDisplayMode(.inline)
         // Saved to the account, so the web and other devices follow.
         .onChange(of: appearance.mode) { Task { await session.saveAppearance() } }
@@ -40,16 +48,16 @@ struct AppSettingsScreen: View {
     }
 
     private func look(_ mode: Binding<AppearanceMode>) -> some View {
-        SettingsBlock("Appearance") {
+        SettingsBlock(tr("Appearance")) {
             VStack(alignment: .leading, spacing: 18) {
-                TabSlider("Appearance", selection: mode, options: AppearanceMode.allCases.map { (value: $0, label: $0.label) })
+                TabSlider(tr("Appearance"), selection: mode, options: AppearanceMode.allCases.map { (value: $0, label: $0.label) })
                 Divider().overlay(theme.border)
-                Text("Accent colour").foregroundStyle(theme.fg)
+                Text(tr("Accent colour")).foregroundStyle(theme.fg)
                 LazyVGrid(columns: swatchColumns, spacing: 14) {
                     ForEach(Tokens.accents) { accent in swatch(accent) }
                 }
                 if UIApplication.shared.supportsAlternateIcons {
-                    Checkbox("Apply to app icon", isOn: $iconFollowsAccent)
+                    Checkbox(tr("Apply to app icon"), isOn: $iconFollowsAccent)
                 }
             }
         }
@@ -72,19 +80,50 @@ struct AppSettingsScreen: View {
                 .overlay { Circle().strokeBorder(isOn ? theme.fg : Color.clear, lineWidth: 2) }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accent.label)
+        .accessibilityLabel(tr(name: accent.label))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
+    /// Only while there is something to choose from (user decision 2026-12-30).
+    private func choice(_ languages: [Me.Language], _ language: String) -> some View {
+        SettingsBlock(tr("Language")) {
+            FlowLayout(spacing: 4) {
+                ForEach(languages) { one in
+                    let isOn: Bool = one.code == (changing ?? language)
+                    Button {
+                        guard !isOn, changing == nil else { return }
+                        changing = one.code
+                        Task {
+                            await session.speak(one.code)
+                            changing = nil
+                        }
+                    } label: {
+                        Text(one.name)
+                            .controlLabel(size: 11)
+                            .lineLimit(1)
+                            .padding(.horizontal, 16)
+                            .frame(height: 32)
+                            .choiceGlass(Capsule(), on: isOn)
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: changing)
+    }
+
     private func alerts(_ me: Me) -> some View {
-        SettingsBlock("Notifications") {
+        SettingsBlock(tr("Notifications")) {
             VStack(alignment: .leading, spacing: 14) {
                 PushSwitch()
                 Divider().overlay(theme.border)
                 Toggle(isOn: Binding(get: { me.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Sound")
-                        Text("One chime for new messages, another for everything else.")
+                        Text(tr("Sound"))
+                        Text(tr("One chime for new messages, another for everything else."))
                             .font(.footnote)
                             .foregroundStyle(theme.fgMuted)
                     }

@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// `GET /account/about`: the line under the name and the About page, with what can be
@@ -128,7 +129,7 @@ enum AboutLook {
     }
 
     static func day(_ number: Int) -> String {
-        let names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        let names = [tr("Monday"), tr("Tuesday"), tr("Wednesday"), tr("Thursday"), tr("Friday"), tr("Saturday"), tr("Sunday")]
         return names.indices.contains(number - 1) ? names[number - 1] : ""
     }
 }

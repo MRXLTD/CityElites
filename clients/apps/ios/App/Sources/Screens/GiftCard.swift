@@ -25,8 +25,8 @@ struct GiftCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 if gift.by == "post" { part { post } } else if let details = gift.details, !details.isEmpty { part { given(details) } }
                 if booking.can("received") {
-                    Button { act("gift/received", "Enjoy it!") } label: {
-                        Label(gift.by == "post" ? "It has arrived" : gift.by == "code" ? "I have it" : "Collected", systemImage: "checkmark")
+                    Button { act("gift/received", tr("Enjoy it!")) } label: {
+                        Label(gift.by == "post" ? tr("It has arrived") : gift.by == "code" ? tr("I have it") : tr("Collected"), systemImage: "checkmark")
                     }
                     .buttonStyle(.primary)
                 }
@@ -39,45 +39,45 @@ struct GiftCard: View {
     @ViewBuilder
     private var post: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(isBrand || gift.address != nil ? "Send it to" : "Where should \(name) send it?").displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
+            Text(isBrand || gift.address != nil ? tr("Send it to") : tr("Where should \(name) send it?")).displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
             if let to = gift.address {
                 Text(to.lines.joined(separator: "\n")).foregroundStyle(theme.fgMuted).textSelection(.enabled)
             } else {
-                quiet(isBrand ? "\(name) hasn’t told you where to send it yet. We’ve asked them." : "Only \(name) sees your address, and it is deleted 30 days after your gift has arrived.")
+                quiet(isBrand ? tr("\(name) hasn’t told you where to send it yet. We’ve asked them.") : tr("Only \(name) sees your address, and it is deleted 30 days after your gift has arrived."))
             }
         }
         if let sent = gift.sentAt {
             VStack(alignment: .leading, spacing: 4) {
-                Label("On its way since \(BookingText.day(sent))", systemImage: "paperplane").font(.headline).foregroundStyle(theme.fg)
+                Label(tr("On its way since \(BookingText.day(sent))"), systemImage: "paperplane").font(.headline).foregroundStyle(theme.fg)
                 if let words = gift.note, !words.isEmpty { quiet(words).textSelection(.enabled) }
-                if isBrand, booking.status == "confirmed" { quiet("\(name) tells you when it has arrived.") }
+                if isBrand, booking.status == "confirmed" { quiet(tr("\(name) tells you when it has arrived.")) }
             }
         } else if gift.address != nil, !isBrand {
-            quiet("\(name) has your address and sends it soon.")
+            quiet(tr("\(name) has your address and sends it soon."))
         }
         if booking.can("give_address") {
             if gift.address == nil {
-                Button("Add your address", action: address).buttonStyle(.primary)
+                Button(tr("Add your address"), action: address).buttonStyle(.primary)
             } else {
-                Button("Change address", action: address).buttonStyle(.secondary)
+                Button(tr("Change address"), action: address).buttonStyle(.secondary)
             }
         }
         if booking.can("gift_sent") {
-            FilledField("A word with it, or a tracking link (optional)") { TextField("", text: $note) }
-            Button { act("gift/sent", "Marked as sent") } label: { Label("Mark as sent", systemImage: "paperplane") }.buttonStyle(.primary)
+            FilledField(tr("A word with it, or a tracking link (optional)")) { TextField("", text: $note) }
+            Button { act("gift/sent", tr("Marked as sent")) } label: { Label(tr("Mark as sent"), systemImage: "paperplane") }.buttonStyle(.primary)
         }
     }
 
     private func given(_ details: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(gift.by == "pickup" ? "Picking it up" : isBrand ? "The code or link they see" : "Your code or link").displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
+            Text(gift.by == "pickup" ? tr("Picking it up") : isBrand ? tr("The code or link they see") : tr("Your code or link")).displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
             Text(details).foregroundStyle(theme.fg).textSelection(.enabled)
             if gift.by == "code", !isBrand {
                 Button {
                     UIPasteboard.general.string = details
                     isCopied = true
                 } label: {
-                    Label(isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "doc.on.doc")
+                    Label(isCopied ? tr("Copied") : tr("Copy"), systemImage: isCopied ? "checkmark" : "doc.on.doc")
                 }
                 .buttonStyle(.secondaryCompact)
             }
@@ -116,24 +116,24 @@ struct GiftAddressSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Only \(booking.brand.name) sees your address, and it is deleted 30 days after your gift has arrived.").font(.subheadline).foregroundStyle(theme.fgMuted)
-                    field("Name", $body_.name, .name)
-                    field("Street and number", $body_.line1, .streetAddressLine1)
-                    field("Apartment, floor (optional)", $second, .streetAddressLine2)
-                    field("Postal code", $body_.postalCode, .postalCode)
-                    field("City", $body_.city, .addressCity)
-                    field("Country", $body_.country, .countryName)
+                    Text(tr("Only \(booking.brand.name) sees your address, and it is deleted 30 days after your gift has arrived.")).font(.subheadline).foregroundStyle(theme.fgMuted)
+                    field(tr("Name"), $body_.name, .name)
+                    field(tr("Street and number"), $body_.line1, .streetAddressLine1)
+                    field(tr("Apartment, floor (optional)"), $second, .streetAddressLine2)
+                    field(tr("Postal code"), $body_.postalCode, .postalCode)
+                    field(tr("City"), $body_.city, .addressCity)
+                    field(tr("Country"), $body_.country, .countryName)
                     if let failure { FormMessage(failure) }
-                    Button("Send address") { Task { await send() } }.buttonStyle(.primary).disabled(working || !body_.isWhole)
+                    Button(tr("Send address")) { Task { await send() } }.buttonStyle(.primary).disabled(working || !body_.isWhole)
                 }
                 .padding(20)
             }
             .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Your address")
+            .navigationTitle(tr("Your address"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
     }
 

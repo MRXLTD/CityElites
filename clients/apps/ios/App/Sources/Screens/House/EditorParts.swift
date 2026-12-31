@@ -18,7 +18,7 @@ struct StepBars: View {
         }
         .animation(.snappy, value: step)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(step) of \(of)")
+        .accessibilityLabel(tr("Step \(step) of \(of)"))
     }
 }
 
@@ -88,8 +88,8 @@ struct InstantFor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Booked at once").font(.footnote).foregroundStyle(theme.fgMuted)
-            StatusPills("Everyone", statuses: statuses, status: $status)
+            Text(tr("Booked at once")).font(.footnote).foregroundStyle(theme.fgMuted)
+            StatusPills(tr("Everyone"), statuses: statuses, status: $status)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -104,8 +104,8 @@ struct GuestsRow: View {
         Card {
             Stepper(value: $guests, in: 0 ... 5) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Guests: \(guests)").font(.body).foregroundStyle(theme.fg)
-                    Text("How many each may bring").font(.footnote).foregroundStyle(theme.fgMuted)
+                    Text(tr("Guests: \(guests)")).font(.body).foregroundStyle(theme.fg)
+                    Text(tr("How many each may bring")).font(.footnote).foregroundStyle(theme.fgMuted)
                 }
             }
         }
@@ -176,7 +176,7 @@ private struct KindCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityValue(isOpen ? "Chosen" : "")
+            .accessibilityValue(isOpen ? tr("Chosen") : "")
             if isOpen { part { inside } }
         }
         .padding(16)
@@ -193,10 +193,10 @@ private struct KindCard: View {
 
     private var inside: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TabSlider("\(kind.label): who chooses the platform", selection: Binding(get: { names }, set: { new in
+            TabSlider(tr("\(kind.label): who chooses the platform"), selection: Binding(get: { names }, set: { new in
                 names = new
                 pieces = others + (new ? [] : first(free))
-            }), options: [(value: false, label: "Creator’s choice"), (value: true, label: "Choose platforms")])
+            }), options: [(value: false, label: tr("Creator’s choice")), (value: true, label: tr("Choose platforms"))])
             if names {
                 let named = kind.choices.filter { $0.platform != nil }
                 ForEach(named, id: \.platform) { choice in
@@ -260,7 +260,7 @@ struct ContentLanguages: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ChoicePill("Any", on: chosen.isEmpty) { chosen = [] }
+            ChoicePill(tr("Any"), on: chosen.isEmpty) { chosen = [] }
             LanguagePicker(languages: languages, max: 10, chosen: $chosen)
         }
     }
@@ -283,18 +283,18 @@ struct DeadlinePicker: View {
         VStack(alignment: .leading, spacing: 12) {
             FlowLayout(spacing: 8) {
                 ForEach([limits.standard, 14], id: \.self) { n in
-                    ChoicePill("\(n) days", on: !isCustom && days == n) { choose(n) }
+                    ChoicePill(tr("\(n) days"), on: !isCustom && days == n) { choose(n) }
                 }
-                ChoicePill("Custom", on: isCustom) {
+                ChoicePill(tr("Custom"), on: isCustom) {
                     if !isCustom { days = 21 }
                     isCustom = true
                 }
-                ChoicePill("Flexible", on: !isCustom && days == 0) { choose(0) }
+                ChoicePill(tr("Flexible"), on: !isCustom && days == 0) { choose(0) }
             }
             if isCustom {
-                Card { Stepper("Days after the visit: \(days)", value: $days, in: limits.min ... limits.max).foregroundStyle(theme.fg) }
+                Card { Stepper(tr("Days after the visit: \(days)"), value: $days, in: limits.min ... limits.max).foregroundStyle(theme.fg) }
             }
-            Text(days == 0 && !isCustom ? "No fixed date. If nothing has come after 30 days, we ask you what to do." : "Counted from the day they come. We remind them.")
+            Text(days == 0 && !isCustom ? tr("No fixed date. If nothing has come after 30 days, we ask you what to do.") : tr("Counted from the day they come. We remind them."))
                 .font(.footnote)
                 .foregroundStyle(theme.fgMuted)
         }
@@ -314,15 +314,15 @@ struct GiftHow: View {
     @Binding var details: String
 
     var body: some View {
-        FormGroup("How it reaches them") {
+        FormGroup(tr("How it reaches them")) {
             FlowLayout(spacing: 8) {
                 ForEach(ways) { way in ChoicePill(way.label, on: by == way.by) { by = way.by } }
             }
             if by == "post" {
-                note("Once it’s theirs, they tell you where to send it.")
+                note(tr("Once it’s theirs, they tell you where to send it."))
             } else {
-                LongField(by == "code" ? "The code or link" : "When and how to collect it", text: $details, limit: 1000)
-                note("Only those who have the gift see this.")
+                LongField(by == "code" ? tr("The code or link") : tr("When and how to collect it"), text: $details, limit: 1000)
+                note(tr("Only those who have the gift see this."))
             }
         }
     }
@@ -368,14 +368,14 @@ struct WherePicker: View {
                     }
                 }
                 if let own {
-                    row(own.label, note: "For this invitation only", on: true) { self.own = nil }
+                    row(own.label, note: tr("For this invitation only"), on: true) { self.own = nil }
                     Divider().overlay(theme.border)
                 }
                 if !isCities {
                     Button { withAnimation(.snappy) { searching.toggle() } } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "magnifyingglass").font(.footnote.weight(.semibold))
-                            Text(options.remote ? "Where it can be picked up" : "Another address")
+                            Text(options.remote ? tr("Where it can be picked up") : tr("Another address"))
                             Spacer(minLength: 0)
                         }
                         .foregroundStyle(theme.accent)
@@ -388,7 +388,7 @@ struct WherePicker: View {
             .padding(.horizontal, 16)
             .background(theme.surface, in: TokenShape(theme.radius.lg))
             if isCities {
-                Text("Remote: creators in and around these cities see it first.").font(.footnote).foregroundStyle(theme.fgMuted)
+                Text(tr("Remote: creators in and around these cities see it first.")).font(.footnote).foregroundStyle(theme.fgMuted)
             }
             if !notices.isEmpty { Notice(notices.joined(separator: "\n"), tone: .warning) }
             if searching {
@@ -432,16 +432,16 @@ struct AddressFinder: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FilledField("Search an address") {
+            FilledField(tr("Search an address")) {
                 HStack {
-                    TextField("", text: $search.text).autocorrectionDisabled().textContentType(.fullStreetAddress).accessibilityLabel("Search an address")
+                    TextField("", text: $search.text).autocorrectionDisabled().textContentType(.fullStreetAddress).accessibilityLabel(tr("Search an address"))
                     if search.isLooking { ProgressView() }
                 }
             }
             if let failure = search.failure { FormMessage(failure) }
             if let results = search.results {
                 if results.isEmpty {
-                    Text("No matching address. Try the street and city.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                    Text(tr("No matching address. Try the street and city.")).font(.subheadline).foregroundStyle(theme.fgMuted)
                 } else {
                     VStack(spacing: 0) {
                         ForEach(results) { r in
@@ -480,7 +480,7 @@ struct ReachCard: View {
     /// Fewer than this stands out.
     private static let few = 10
 
-    static func fits(_ count: Int) -> String { count == 1 ? "1 member fits" : "\(HouseText.figure(count)) members fit" }
+    static func fits(_ count: Int) -> String { count == 1 ? tr("1 member fits") : tr("\(HouseText.figure(count)) members fit") }
 
     var body: some View {
         if let reach {
@@ -499,7 +499,7 @@ struct ReachCard: View {
                     Text(Self.fits(reach.count)).displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
                 }
                 if let best = reach.best {
-                    Text(isFew ? "Few. \(best.words)" : best.words).font(.footnote).foregroundStyle(theme.fgMuted)
+                    Text(isFew ? tr("Few. \(best.words)") : best.words).font(.footnote).foregroundStyle(theme.fgMuted)
                 }
             }
             .padding(16)
@@ -584,13 +584,13 @@ struct UpgradeCard: View {
 
     private var words: String {
         switch feature {
-        case "live_invitations": return "For more invitations at the same time"
-        case "invites": return "To invite more creators yourself"
-        case "suggestions": return "To see the creators who fit your invitation"
-        case "club": return "To browse every creator in The Club"
-        case "locations": return "To add another location"
-        case "team": return "To bring your team along"
-        default: return "To let creators book at once"
+        case "live_invitations": return tr("For more invitations at the same time")
+        case "invites": return tr("To invite more creators yourself")
+        case "suggestions": return tr("To see the creators who fit your invitation")
+        case "club": return tr("To browse every creator in The Club")
+        case "locations": return tr("To add another location")
+        case "team": return tr("To bring your team along")
+        default: return tr("To let creators book at once")
         }
     }
 
@@ -615,7 +615,7 @@ struct UpgradeCard: View {
 
     private var planPage: some View {
         NavigationStack {
-            PlanScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { opens = false } } }
+            PlanScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { opens = false } } }
         }
     }
 
@@ -634,7 +634,7 @@ struct UpgradeCard: View {
                 VStack(spacing: 6) {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.fill").font(.footnote)
-                        Text("Included in \(plan)").displayFont(20, relativeTo: .title3)
+                        Text(tr("Included in \(plan)")).displayFont(20, relativeTo: .title3)
                     }
                     Text(words).font(.footnote).opacity(0.85)
                 }

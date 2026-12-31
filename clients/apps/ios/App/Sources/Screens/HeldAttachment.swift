@@ -27,7 +27,7 @@ enum HeldAttachment {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         guard data.count <= 10 * 1024 * 1024 else {
-            throw APIError(status: 0, code: "too_big", message: "Files can be up to 10 MB.")
+            throw APIError(status: 0, code: "too_big", message: tr("Files can be up to 10 MB."))
         }
         let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         return .file(.init(field: "file", name: url.lastPathComponent, mime: mime, data: data))
@@ -43,9 +43,9 @@ enum HeldAttachment {
 
     var name: String {
         switch self {
-        case .photo: return "Photo"
+        case .photo: return tr("Photo")
         case .file(let part): return part.name
-        case .place: return "Location"
+        case .place: return tr("Location")
         }
     }
 }
@@ -63,13 +63,13 @@ struct HeldRow: View {
                 .background(theme.surfaceRaised)
                 .clipShape(TokenShape(theme.radius.md))
                 .accessibilityHidden(true)
-            Text(held.name).font(.subheadline).foregroundStyle(theme.fg).lineLimit(1).accessibilityLabel("Attached: \(held.name)")
+            Text(held.name).font(.subheadline).foregroundStyle(theme.fg).lineLimit(1).accessibilityLabel(tr("Attached: \(held.name)"))
             Spacer(minLength: 0)
             Button(action: remove) {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.fgMuted).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Remove attachment")
+            .accessibilityLabel(tr("Remove attachment"))
         }
         .padding(.leading, 6)
         .padding(.top, 4)

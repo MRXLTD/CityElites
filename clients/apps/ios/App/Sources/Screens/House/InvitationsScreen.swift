@@ -5,7 +5,33 @@ import SwiftUI
 /// large cards of Discover (user decision 2026-12-30), swiped like Bookings; the
 /// plus publishes a new one.
 struct InvitationsScreen: View {
-    enum Scope: String, CaseIterable { case live, ended, all }
+    enum Scope: String, CaseIterable {
+        case live, ended, all
+
+        var label: String {
+            switch self {
+            case .live: return tr("Live")
+            case .ended: return tr("Ended")
+            case .all: return tr("All")
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .live: return tr("Live invitations")
+            case .ended: return tr("Ended invitations")
+            case .all: return tr("All invitations")
+            }
+        }
+
+        var empty: String {
+            switch self {
+            case .live: return tr("No live invitations")
+            case .ended: return tr("No ended invitations")
+            case .all: return tr("No invitations yet")
+            }
+        }
+    }
 
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -21,14 +47,14 @@ struct InvitationsScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             TabPages(
-                "Invitations",
-                title: "\(scope.rawValue.capitalized) invitations",
+                tr("Invitations"),
+                title: scope.title,
                 selection: $scope,
-                options: Scope.allCases.map { (value: $0, label: $0.rawValue.capitalized) }
+                options: Scope.allCases.map { (value: $0, label: $0.label) }
             ) {
                 HStack(spacing: 10) {
-                    GlassIconButton("New invitation", systemImage: "plus", accent: true) { building = true }
-                    GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder") { path.append(.scan) }
+                    GlassIconButton(tr("New invitation"), systemImage: "plus", accent: true) { building = true }
+                    GlassIconButton(tr("Scan a card"), systemImage: "qrcode.viewfinder") { path.append(.scan) }
                 }
             } page: { page in
                 part { list(page) }
@@ -57,15 +83,15 @@ struct InvitationsScreen: View {
                 if page == scope, let failure { FormMessage(failure) }
                 if let items = lists[page] {
                     if items.isEmpty {
-                        EmptyList(systemImage: "envelope.open", title: page == .all ? "No invitations yet" : "No \(page.rawValue) invitations",
-                                  message: "Publish an invitation so creators can request a spot.",
-                                  action: ("New invitation", { building = true }))
+                        EmptyList(systemImage: "envelope.open", title: page.empty,
+                                  message: tr("Publish an invitation so creators can request a spot."),
+                                  action: (tr("New invitation"), { building = true }))
                     }
                     ForEach(items) { item in
                         NavigationLink(value: AppRoute.houseInvitation(item.code)) {
                             PhotoCard(.large, title: item.title,
-                                      facts: [.init(item.dates ?? "No open dates", systemImage: "calendar"),
-                                              .init(item.counts.upcoming == 0 ? "None booked" : "\(item.counts.upcoming) booked", systemImage: "person.2")],
+                                      facts: [.init(item.dates ?? tr("No open dates"), systemImage: "calendar"),
+                                              .init(item.counts.upcoming == 0 ? tr("None booked") : tr("\(item.counts.upcoming) booked"), systemImage: "person.2")],
                                       tag: tag(item), seed: item.id, images: item.imageURLs, muted: !item.isOn)
                         }
                         .buttonStyle(.plain)
@@ -85,8 +111,8 @@ struct InvitationsScreen: View {
     }
 
     private func tag(_ i: HouseInvitation) -> PhotoTag? {
-        if !i.isOn { return PhotoTag("Paused", tone: .warning) }
-        return i.counts.requests > 0 ? PhotoTag(HouseText.count(i.counts.requests, "request", "requests"), tone: .accent) : nil
+        if !i.isOn { return PhotoTag(tr("Paused"), tone: .warning) }
+        return i.counts.requests > 0 ? PhotoTag(HouseText.count(i.counts.requests, tr("1 request"), { tr("\($0) requests") }, none: tr("No requests")), tone: .accent) : nil
     }
 
     private func load() async {

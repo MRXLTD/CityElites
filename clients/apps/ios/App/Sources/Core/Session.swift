@@ -70,13 +70,13 @@ final class Session {
         return nil
     }
 
-    /// The login and the pages on its film or in its look (the welcome, the first setup) are always
+    /// The login and the pages on its film or in its look (Under review, the welcome, the first setup) are always
     /// dark, the clock and the keyboard with them. The other pages that stand alone follow the
     /// member's appearance (user decision 2026-12-30).
     var isInLoginLook: Bool {
-        if let door = LaunchOptions.door { return ["welcome", "setup"].contains(door) }
+        if let door = LaunchOptions.door { return ["welcome", "setup", "pending"].contains(door) }
         if state == .signedOut { return true }
-        return me?.door == .welcome || me?.door == .setup
+        return me?.door == .welcome || me?.door == .setup || me?.door == .pending
     }
 
     /// On launch: a saved token signs straight in.
@@ -117,7 +117,7 @@ final class Session {
     /// the seconds to wait before asking again, or nil when it failed.
     func requestCode(email: String) async -> Int? {
         guard let api else {
-            loginError = "This build has no server."
+            loginError = tr("This build has no server.")
             return nil
         }
         isWorking = true
@@ -180,7 +180,7 @@ final class Session {
     /// A signed-out request; its error shows on the page.
     private func attempt<T>(_ request: (APIClient) async throws -> T) async -> T? {
         guard let api else {
-            loginError = "This build has no server."
+            loginError = tr("This build has no server.")
             return nil
         }
         isWorking = true
@@ -246,7 +246,7 @@ final class Session {
     @discardableResult
     private func authenticate(_ request: (APIClient) async throws -> LoginResponse) async -> Bool {
         guard let api else {
-            loginError = "This build has no server."
+            loginError = tr("This build has no server.")
             return false
         }
         isWorking = true
@@ -255,7 +255,7 @@ final class Session {
         do {
             let response = try await request(api)
             guard let token = response.token else {
-                loginError = "Something went wrong. Please try again."
+                loginError = tr("Something went wrong. Please try again.")
                 return false
             }
             LastAnswers.clear()
@@ -339,7 +339,7 @@ final class Session {
 
     private func server() throws -> APIClient {
         guard let api, me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
         }
         return api
     }
@@ -350,6 +350,19 @@ final class Session {
         let patch = PreferencesPatch(themeMode: appearance.mode.rawValue, accentColor: appearance.accentName)
         do {
             _ = try await api.patch("me/preferences", patch, as: Empty.self)
+        } catch {
+            handle(error)
+        }
+    }
+
+    /// The language they read, on every device of theirs (user decision 2026-12-30). The texts come first,
+    /// so that the app changes over in one go.
+    func speak(_ language: String) async {
+        guard let api, me != nil else { return }
+        do {
+            let me: Me = try await api.patch("me/preferences", PreferencesPatch(language: language), as: Me.self)
+            await Languages.fetch(language, api)
+            update(me)
         } catch {
             handle(error)
         }

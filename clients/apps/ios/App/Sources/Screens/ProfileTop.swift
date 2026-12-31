@@ -115,7 +115,7 @@ struct ProfileTop: View {
             }
             .buttonStyle(.plain)
             .disabled(!p.isMe)
-            .accessibilityLabel(p.isMe ? "Add a photo" : p.name)
+            .accessibilityLabel(p.isMe ? tr("Add a photo") : p.name)
         } else {
             PhotoSwipe(name: p.name, count: photos.count, isMine: p.isMe, size: CGSize(width: width, height: ProfileCover.room(width)), slides: slides, tap: onPhoto)
                 .overlay(alignment: .topTrailing) {
@@ -156,7 +156,7 @@ struct ProfileTop: View {
     /// "@harbour-baths · Rīga · 3 locations": the last opens where they are.
     private var whereabouts: some View {
         let count: Int = p.locations?.count ?? 0
-        let more: String? = count > max(1, p.locations?.cities.count ?? 0) ? HouseText.count(count, "location", "locations") : nil
+        let more: String? = count > max(1, p.locations?.cities.count ?? 0) ? HouseText.count(count, tr("1 location"), { tr("\($0) locations") }, none: tr("No locations")) : nil
         let who: String = ["@\(p.username)", p.place].compactMap { $0 }.joined(separator: " · ")
         // On one line where there is room, else the locations below: never in two halves side by side.
         return ViewThatFits(in: .horizontal) {
@@ -181,7 +181,7 @@ struct ProfileTop: View {
 
     private var open: String {
         let n = p.openInvitations ?? 0
-        return n == 0 ? "No open invitations right now" : HouseText.count(n, "open invitation", "open invitations")
+        return HouseText.count(n, tr("1 open invitation"), { tr("\($0) open invitations") }, none: tr("No open invitations right now"))
     }
 
     /// The platforms on one line over the whole width (one or two stand together at its
@@ -217,7 +217,7 @@ struct ProfileTop: View {
 
     private func account(_ social: Profile.Social, size: CGFloat) -> some View {
         let whose = "\(Platform.name(social.platform)) @\(social.username)"
-        let label: String = social.followers.map { "\(whose): \(StandingText.short($0)) followers" } ?? whose
+        let label: String = social.followers.map { tr("\(whose): \(StandingText.short($0)) followers") } ?? whose
         let icon: CGFloat = words(social) == nil ? 22 : size * 1.1
         return Button {
             if let url = ProfileScreen.platformURL(social) { openURL(url) }
@@ -266,13 +266,13 @@ struct ProfileTop: View {
                 rating
                 Spacer(minLength: 0)
             }
-            stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
+            stat(tr("Collaborations"), p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
             Spacer(minLength: 0)
-            stat("Replies", StandingText.replyShort(p.replyMinutes))
+            stat(tr("Replies"), StandingText.replyShort(p.replyMinutes))
             // A brand's too, once its accounts are counted (user decision 2026-12-30).
             if !p.isBrand || p.audience != nil {
                 Spacer(minLength: 0)
-                stat("Audience", StandingText.short(p.audience ?? 0))
+                stat(tr("Audience"), StandingText.short(p.audience ?? 0))
             }
         }
     }
@@ -281,11 +281,11 @@ struct ProfileTop: View {
     private var rating: some View {
         if let value = p.rating?.label {
             VStack(alignment: .leading, spacing: 7) {
-                Text("Rating").controlLabel(size: 10).foregroundStyle(theme.fgMuted)
+                Text(tr("Rating")).controlLabel(size: 10).foregroundStyle(theme.fgMuted)
                 VerifiedRating(value, size: 20)
             }
         } else {
-            stat("Rating", "New")
+            stat(tr("Rating"), tr("New"))
         }
     }
 
@@ -305,7 +305,7 @@ struct ProfileTop: View {
 struct WaySteps: View {
     @Environment(\.theme) private var theme
     let way: Profile.Way
-    private static let steps = ["Member", "Insider", "Club", "City Elite"]
+    private static var steps: [String] { [tr("Member"), tr("Insider"), tr("Club"), tr("City Elite")] }
 
     var body: some View {
         let next: Int = Self.steps.firstIndex(of: way.to) ?? 1
@@ -319,7 +319,7 @@ struct WaySteps: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("On your way to \(way.to)")
+        .accessibilityLabel(tr("On your way to \(way.to)"))
         .accessibilityValue("\(way.share)%")
     }
 

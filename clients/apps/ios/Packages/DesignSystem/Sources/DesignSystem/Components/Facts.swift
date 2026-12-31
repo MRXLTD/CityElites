@@ -88,7 +88,7 @@ public struct FoldRows: View {
                     if let text = row.text {
                         Button { withAnimation(.snappy(duration: 0.25)) { open.formSymmetricDifference([row.id]) } } label: { line(row) }
                             .buttonStyle(.plain)
-                            .accessibilityValue(open.contains(row.id) ? "Open" : "Closed")
+                            .accessibilityValue(open.contains(row.id) ? tr("Open") : tr("Closed"))
                         if open.contains(row.id) {
                             Text(text)
                                 .foregroundStyle(theme.fgMuted)

@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 import Observation
 
@@ -261,7 +262,7 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     var dates: String? {
         guard let first = ahead.first else { return nil }
         let day = BookingText.day(first.startsAt, anyTime: first.anyTime)
-        return ahead.count > 1 ? "\(ahead.count) dates from \(day)" : day
+        return ahead.count > 1 ? tr("\(ahead.count) dates from \(day)") : day
     }
     var imageURLs: [URL] { images.compactMap { URL(string: $0.url) } }
 }
@@ -516,12 +517,18 @@ struct ClubPage: Decodable, Sendable {
 struct ClubFilters: Equatable, Sendable {
     enum Sort: String, CaseIterable, Sendable {
         case status, audience, newest
-        var label: String { rawValue.capitalized }
+        var label: String {
+            switch self {
+            case .status: return tr("Status")
+            case .audience: return tr("Audience")
+            case .newest: return tr("Newest")
+            }
+        }
     }
 
     enum Show: String, CaseIterable, Sendable {
         case everyone, saved
-        var label: String { self == .everyone ? "Everyone" : "Saved" }
+        var label: String { self == .everyone ? tr("Everyone") : tr("Saved") }
     }
 
     var q = ""
@@ -607,7 +614,7 @@ enum HouseAPI {
 
     private static func server(_ session: Session) throws -> APIClient {
         guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
         }
         return api
     }
@@ -757,13 +764,16 @@ enum HouseText {
     /// Always digits (user decision 2026-12-25): "3", "1,200".
     static func figure(_ n: Int) -> String { n.formatted(.number.locale(Locale(identifier: "en_GB"))) }
 
-    static func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "1 \(one)" : "\(n == 0 ? "No" : figure(n)) \(many)" }
-
-    static func welcome(_ rate: Double?) -> String {
-        guard let rate else { return "No requests answered yet" }
-        if rate >= 75 { return "Welcomes most requests" }
-        return rate >= 40 ? "Welcomes many requests" : "Selective with requests"
+    /// `one` for exactly one, `many` for more; without `none`, nothing at all is "No …" there.
+    static func count(_ n: Int, _ one: @autoclosure () -> String, _ many: (String) -> String, none: @autoclosure () -> String) -> String {
+        n == 1 ? one() : n == 0 ? none() : many(figure(n))
     }
 
-    static func guests(_ n: Int) -> String { n == 0 ? "None" : "\(n)" }
+    static func welcome(_ rate: Double?) -> String {
+        guard let rate else { return tr("No requests answered yet") }
+        if rate >= 75 { return tr("Welcomes most requests") }
+        return rate >= 40 ? tr("Welcomes many requests") : tr("Selective with requests")
+    }
+
+    static func guests(_ n: Int) -> String { n == 0 ? tr("None") : "\(n)" }
 }

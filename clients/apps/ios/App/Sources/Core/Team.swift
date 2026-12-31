@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// `GET /house/team`: who works for the brand (user decision 2026-12-25), and
@@ -59,7 +60,7 @@ enum TeamAPI {
 
     private static func server(_ session: Session) throws -> APIClient {
         guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: "This preview build has no server.")
+            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
         }
         return api
     }
