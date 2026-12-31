@@ -9,6 +9,17 @@ use Illuminate\Console\Command;
 /** Pictures of where each text stands, for Admin → Texts, out of what a walk through the pages wrote down. */
 class PlaceWords extends Command
 {
+    /** XCUIElement.ElementType */
+    private const KEY = 20;
+
+    private const TAB_BAR = 22;
+
+    private const IMAGE = 43;
+
+    private const TEXT = 48;
+
+    private const NAVIGATION_BAR = 71;
+
     protected $signature = 'words:places {folder : from WORDS=<folder> bin/browse, or a journey-* artifact of the iPhone app} {--iphone : it is the iPhone app\'s}';
 
     protected $description = 'Keep pictures of where each text appears';
@@ -73,15 +84,16 @@ class PlaceWords extends Command
                 $words = [];
                 $title = '';
                 $guest = true;
-                foreach ($p['words'] as $w) {
-                    // 71 is a navigation bar, 40 the tab bar's buttons' parent: whoever sees it is in.
-                    if (($w['id'] ?? '') === 'page-title' || ($w['type'] === 71 && $title === '')) {
+                $seen = self::uncovered($p['words'], $p['width'] * $p['height']);
+                foreach ($p['words'] as $n => $w) {
+                    // Whoever sees the menu is in.
+                    if (($w['id'] ?? '') === 'page-title' || ($w['type'] === self::NAVIGATION_BAR && $title === '')) {
                         $title = $w['texts'][0];
                     }
                     if (in_array('Inbox', $w['texts'], true)) {
                         $guest = false;
                     }
-                    foreach ($w['texts'] as $text) {
+                    foreach (isset($seen[$n]) ? $w['texts'] : [] as $text) {
                         $words[] = ['text' => $text, 'how' => 'seen', 'box' => array_map(fn ($n) => (int) round($n), $w['box'])];
                     }
                 }
@@ -90,5 +102,48 @@ class PlaceWords extends Command
         }
 
         return $pages;
+    }
+
+    /**
+     * iOS also lists what lies below the bars, the names of its own symbols and the whole screen.
+     *
+     * @param  list<array{texts: list<string>, type: int, id: string, box: list<float>}>  $words
+     * @return array<int, true>
+     */
+    private static function uncovered(array $words, float $screen): array
+    {
+        $bars = array_filter($words, fn (array $w) => in_array($w['type'], [self::NAVIGATION_BAR, self::TAB_BAR], true));
+        $on = function (array $a, array $b): float {
+            $wide = min($a[0] + $a[2], $b[0] + $b[2]) - max($a[0], $b[0]);
+            $high = min($a[1] + $a[3], $b[1] + $b[3]) - max($a[1], $b[1]);
+
+            return $wide > 0 && $high > 0 ? $wide * $high / max(1, $a[2] * $a[3]) : 0;
+        };
+        $keys = min([INF, ...array_map(fn (array $w) => $w['box'][1], array_filter($words, fn (array $w) => $w['type'] === self::KEY))]);
+        $seen = [];
+        foreach ($words as $n => $w) {
+            $box = $w['box'];
+            // The clock's line; the keyboard and what it covers; symbols; what is as large as the page.
+            if ($box[1] < 50 || $box[1] + $box[3] > $keys || $box[2] * $box[3] > $screen / 3 || ($w['type'] === self::IMAGE && $w['id'] !== '')) {
+                continue;
+            }
+            foreach ($bars as $at => $bar) {
+                // A bar's own words come after it and lie in it whole.
+                $own = $n >= $at && $on($box, $bar['box']) > 0.98;
+                if (! $own && $on($box, $bar['box']) > 0) {
+                    continue 2;
+                }
+            }
+            // One of two that cut into each other lies over the other, and nobody says which.
+            foreach ($words as $m => $other) {
+                $most = $m === $n || in_array(self::IMAGE, [$w['type'], $other['type']], true) ? 0 : max($on($box, $other['box']), $on($other['box'], $box));
+                if ($most > 0.1 && ($most < 0.9 || ($w['type'] === self::TEXT && $other['type'] === self::TEXT))) {
+                    continue 2;
+                }
+            }
+            $seen[$n] = true;
+        }
+
+        return $seen;
     }
 }
