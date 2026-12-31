@@ -492,7 +492,9 @@ struct DiscoverMap: View {
     private func about(_ item: Invitation) -> some View {
         NavigationLink(value: AppRoute.invitation(item.code)) {
             HStack(spacing: 12) {
-                RemotePhoto(url: item.imageURLs.first, seed: item.id)
+                ZStack {
+                    if let cover = item.imageURLs.first { RemotePhoto(url: cover, seed: item.id) } else { PhotoPlaceholder(seed: item.id) }
+                }
                     .saturation(item.isIneligible ? 0 : 1)
                     .frame(width: 96, height: 54)
                     .clipShape(TokenShape(theme.radius.md))
