@@ -82,6 +82,7 @@ class SubscriptionController extends Controller
             'has' => $has,
             'discounts' => $has?->plan ? Discount::query()->open()->get()->filter(fn (Discount $d) => $d->covers($has->plan, $has->in())) : collect(),
             'invoices' => Invoice::query()->where('brand_profile_id', $brand->id)->latest('issued_at')->limit(40)->get(),
+            'tests' => Subscription::query()->where('live', false)->where('brand_profile_id', $brand->id)->pluck('brand_profile_id')->all(),
         ]);
     }
 

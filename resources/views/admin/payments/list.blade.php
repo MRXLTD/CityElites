@@ -10,7 +10,7 @@
                     @if ($named)<td><a href="{{ route('admin.subscriptions.show', $invoice->brand->user) }}">{{ $invoice->brand->business_name }}</a></td>@endif
                     <td class="nowrap">@include('admin.partials.when', ['at' => $invoice->issued_at, 'day' => true])</td>
                     <td class="num nowrap">{{ $invoice->money($invoice->total_cents) }}@if ($invoice->refunded_cents)<div class="muted small">{{ $invoice->money($invoice->refunded_cents) }} went back</div>@endif</td>
-                    <td><span class="badge {{ $invoice->state()[1] }}">{{ $invoice->state()[0] }}</span></td>
+                    <td><span class="badge {{ $invoice->state()[1] }}">{{ $invoice->state()[0] }}</span>@if (in_array($invoice->brand_profile_id, $tests, true)) <span class="badge">Test</span>@endif</td>
                     <td>
                         <div class="flex end">
                             @if ($mayPay && $invoice->left() > 0)<button type="button" class="btn btn--sm btn--ghost" data-dialog="refund-{{ $invoice->id }}">Refund</button>@endif

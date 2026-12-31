@@ -129,6 +129,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::put('account/languages', [AccountController::class, 'languages'])->middleware('manager')->name('api.v1.account.languages');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
     Route::put('account/cities', [AccountController::class, 'cities'])->middleware('manager')->name('api.v1.account.cities');
+    Route::post('account/contact/check', [AccountController::class, 'checkContact'])->middleware('throttle:60,1')->name('api.v1.account.contact.check');
     Route::post('account/email', [AccountController::class, 'requestEmail'])->middleware('throttle:email-code')->name('api.v1.account.email');
     Route::post('account/email/verify', [AccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('api.v1.account.email.verify');
     Route::put('account/password', [SecurityController::class, 'password'])->middleware('throttle:10,1')->name('api.v1.account.password');

@@ -261,6 +261,7 @@ dialog.modal::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
 
 /* ---- columns and spaces ---- */
 .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--panel-gap,12px)}
+.kpi-grid+p{margin:0 0 16px}
 .row+.row,.row+.card,.card+.row,.kpi-grid+.row{margin-top:var(--panel-gap,12px)}
 .row>*{grid-column:span 12;min-width:0}
 .row.form{gap:14px}

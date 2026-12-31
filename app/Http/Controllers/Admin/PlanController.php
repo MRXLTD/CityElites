@@ -66,12 +66,13 @@ class PlanController extends Controller
         ]);
     }
 
-    /** @return array{paying: int, later: int, failing: int, money: string} what they pay a month (a year's twelfth), each currency for itself */
+    /** Without what is tried out in Stripe's test account. @return array{paying: int, later: int, failing: int, tests: int, money: string} what they pay a month (a year's twelfth), each currency for itself */
     public static function income(): array
     {
-        $all = Subscription::query()->whereIn('status', ['active', 'trialing', 'past_due'])->get();
+        [$all, $tests] = Subscription::query()->whereIn('status', ['active', 'trialing', 'past_due'])->get()->partition(fn (Subscription $s) => $s->live);
 
         return [
+            'tests' => $tests->count(),
             'paying' => $all->where('status', 'active')->count(),
             'later' => $all->where('status', 'trialing')->count(),
             'failing' => $all->where('status', 'past_due')->count(),

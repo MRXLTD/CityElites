@@ -3,6 +3,7 @@
 namespace App\Domain\Billing;
 
 use App\Models\BrandProfile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,6 +22,12 @@ class Invoice extends Model
     public function brand(): BelongsTo
     {
         return $this->belongsTo(BrandProfile::class, 'brand_profile_id');
+    }
+
+    /** Money that was really paid: what is tried out in Stripe's test account is no income (user decision 2026-12-31). @param Builder<self> $of */
+    public function scopeReal(Builder $of): void
+    {
+        $of->whereIn('brand_profile_id', Subscription::query()->where('live', true)->select('brand_profile_id'));
     }
 
     /** What could still go back. */

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Identity\TakenContacts;
 use App\Mail\ConfirmEmailMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -77,6 +78,11 @@ class EmailChangeService
             throw ValidationException::withMessages([
                 'code' => w('The confirmation code is incorrect.'),
             ]);
+        }
+
+        // Somebody may have joined with it since the code was sent.
+        if ($problem = TakenContacts::email($user, $user->pending_email)) {
+            throw ValidationException::withMessages(['code' => $problem]);
         }
 
         $otp->update(['verified_at' => now()]);

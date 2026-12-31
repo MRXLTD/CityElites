@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Identity\ConfirmCodes;
 use App\Domain\Identity\Languages;
 use App\Domain\Identity\ProfilePhotos;
+use App\Domain\Identity\TakenContacts;
 use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
 use App\Domain\Membership\Username;
@@ -94,11 +95,11 @@ class AccountController extends Controller
         $data = $request->validate([
             'name' => [Rule::excludeIf($brand), 'sometimes', 'required', 'string', 'max:255'],
             'known_as' => [Rule::excludeIf($brand), 'sometimes', 'nullable', 'string', 'max:255'],
-            'phone' => [Rule::excludeIf($brand), 'sometimes', in_array('phone', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
+            'phone' => [Rule::excludeIf($brand), 'sometimes', in_array('phone', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE, self::freePhone($user)],
             'born_on' => [Rule::excludeIf($brand || in_array('birthday', $done, true)), 'sometimes', 'required', ...self::birthday()],
             'business_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:255'],
             'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:255'],
-            'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
+            'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE, self::freePhone($user)],
             'own_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:120'],
             'guests_see_profile' => ['sometimes', 'boolean'],
             // Theirs to choose until the first setup is done.
@@ -411,6 +412,33 @@ class AccountController extends Controller
     }
 
     /**
+     * Check an email address or a phone number
+     *
+     * While they type one in the first setup or in Your profile: what is wrong with it, or null
+     * when it can be theirs. Saving refuses the same.
+     *
+     * @return array{email: string|null, phone: string|null}
+     */
+    public function checkContact(Request $request): array
+    {
+        $data = $request->validate(['email' => ['nullable', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:40']]);
+
+        return [
+            'email' => filled($data['email'] ?? null) ? TakenContacts::email(Acting::login($request), $data['email']) : null,
+            'phone' => filled($data['phone'] ?? null) ? TakenContacts::phone($request->user(), $data['phone']) : null,
+        ];
+    }
+
+    private static function freePhone(User $user): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+            if (is_string($value) && $problem = TakenContacts::phone($user, $value)) {
+                $fail($problem);
+            }
+        };
+    }
+
+    /**
      * Request an email change
      *
      * Sends a 6-digit code to the new address; confirm it with the verify call.
@@ -418,9 +446,9 @@ class AccountController extends Controller
     public function requestEmail(Request $request, EmailChangeService $emails): JsonResponse
     {
         $user = Acting::login($request);
-        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)]]);
-        if (strtolower($data['email']) === strtolower($user->email)) {
-            throw ValidationException::withMessages(['email' => w('That is already your email address.')]);
+        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
+        if ($problem = TakenContacts::email($user, $data['email'])) {
+            throw ValidationException::withMessages(['email' => $problem]);
         }
         $emails->requestChange($user, $data['email']);
 

@@ -11,6 +11,9 @@
             <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">{{ $text }}</span><span class="kpi-icon"><i class="ti ti-{{ $icon }}" aria-hidden="true"></i></span></div><div class="kpi-value">{{ $sums[$text] }}</div><div class="kpi-compare">{{ $small }}</div></div>
         @endforeach
     </div>
+    @if ($hasTests)
+        <p class="muted small">Payments made with Stripe’s test key carry the tag “Test” and are not counted.</p>
+    @endif
 
     @include('admin.partials.states', ['states' => \App\Http\Controllers\Admin\PaymentController::STATES])
 

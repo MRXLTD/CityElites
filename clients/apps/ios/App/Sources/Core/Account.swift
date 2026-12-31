@@ -99,6 +99,12 @@ struct TakenSocials: Decodable, Sendable {
     let problems: [Problem]
 }
 
+/// `POST /account/contact/check`: one of the two, and what is wrong with it.
+struct ContactCheck: Codable, Sendable {
+    var email: String?
+    var phone: String?
+}
+
 /// `GET /account/open-bookings`: to finish or cancel before pausing.
 struct OpenBooking: Decodable, Sendable, Identifiable {
     let code: String
@@ -228,6 +234,13 @@ enum AccountAPI {
         guard let api = session.api, !items.isEmpty else { return [:] }
         let answer: TakenSocials = try await api.post("account/socials/check", SocialsBody(socials: items))
         return Dictionary(answer.problems.map { ($0.platform, $0.message) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    static func takenContact(_ asked: ContactCheck, _ session: Session) async throws -> String? {
+        // A preview has no server to ask.
+        guard let api = session.api else { return nil }
+        let answer: ContactCheck = try await api.post("account/contact/check", asked)
+        return answer.email ?? answer.phone
     }
 
     static func requestEmail(_ email: String, _ session: Session) async throws -> String {

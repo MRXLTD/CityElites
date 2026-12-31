@@ -108,6 +108,9 @@ class YearlyTest extends TestCase
         $this->postJson('/api/v1/house/plan/refresh')->assertOk()
             ->assertJsonPath('subscription.period', 'year')->assertJsonPath('subscription.price_cents', 66240)->assertJsonPath('subscription.next', null)->assertJsonPath('subscription.sale', null)
             ->assertJsonPath('subscription.renews_at', now()->addYear()->toIso8601String())->assertJsonPath('current.slug', 'plus');
+        // A test payment is no income (user decision 2026-12-31).
+        $this->assertSame(['€0', 0, 1], [PlanController::income()['money'], PlanController::income()['paying'], PlanController::income()['tests']]);
+        Plans::subscription($this->brand)->forceFill(['live' => true])->save();
         $this->assertSame('€55.20', PlanController::income()['money']);
         app(PlanSweep::class)->run();
         $this->assertNull(Plans::subscription($this->brand)->discount_id);

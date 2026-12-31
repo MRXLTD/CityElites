@@ -347,12 +347,17 @@ class UserController extends Controller
             : 'Status is automatic again: '.$words.'.');
     }
 
-    /** The app's phone format (starts with +), except for an older value left as it was. */
-    private function phoneUnlessUnchanged(?string $current): \Closure
+    /** The app's phone format (starts with +) and nobody else's, except for an older value left as it was. */
+    private function phoneUnlessUnchanged(User $user, ?string $current): \Closure
     {
-        return function (string $attribute, mixed $value, \Closure $fail) use ($current) {
-            if ($value !== preg_replace('/\s+/', '', (string) $current) && ! preg_match('/^\+[1-9][0-9().-]{6,28}$/', (string) $value)) {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($user, $current) {
+            if ($value === preg_replace('/\s+/', '', (string) $current)) {
+                return;
+            }
+            if (! preg_match('/^\+[1-9][0-9().-]{6,28}$/', (string) $value)) {
                 $fail('A phone number starts with + and the country code.');
+            } elseif ($other = \App\Domain\Identity\TakenContacts::byPhone((string) $value, $user)) {
+                $fail($other->displayName().' has this phone number already.');
             }
         };
     }
@@ -377,7 +382,11 @@ class UserController extends Controller
         $noLogin = $user->account_type === 'brand' && blank($user->email);
         $noPage = $user->account_type === 'team';
         $rules = [
-            'email' => [Rule::excludeIf($noLogin), 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => [Rule::excludeIf($noLogin), 'required', 'string', 'email', 'max:255', function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+                if (($other = User::findByEmail((string) $value)) && ! $other->is($user)) {
+                    $fail($other->displayName().' has this email address already.');
+                }
+            }],
             'username' => [
                 Rule::excludeIf($noPage), 'required', 'string', 'max:255',
                 'regex:/^[a-z0-9-]+$/',
@@ -402,13 +411,13 @@ class UserController extends Controller
         if ($user->account_type === 'brand') {
             $rules['business_name'] = ['required', 'string', 'max:255'];
             $rules['contact_name'] = ['nullable', 'string', 'max:255'];
-            $rules['contact_phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user->brandProfile?->contact_phone)];
+            $rules['contact_phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user, $user->brandProfile?->contact_phone)];
         }
 
         if ($user->account_type === 'influencer') {
             $rules['known_as'] = ['nullable', 'string', 'max:255'];
             $rules['born_on'] = ['nullable', ...AccountController::birthday()];
-            $rules['phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user->influencerProfile?->phone)];
+            $rules['phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user, $user->influencerProfile?->phone)];
         }
 
         $validated = $request->validate($rules);

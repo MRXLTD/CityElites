@@ -12,7 +12,7 @@
             ['Brands', number_format($brandCount), $newBrands.' new in 30 days', 'building-store', route('admin.users.index', ['type' => 'brand'])],
             ['Live invitations', number_format($invitationCounts['live'] ?? 0), array_sum($invitationCounts).' in all', 'mail-opened', route('admin.invitations.index', ['state' => 'live'])],
             ['Visits ahead', number_format($bookingCounts['upcoming']), $bookingCounts['today'].' today', 'calendar-event', route('admin.collaborations.index', ['status' => 'confirmed'])],
-            $income ? ['Income', $income['money'], 'a month, '.$income['paying'].' '.($income['paying'] === 1 ? 'brand pays' : 'brands pay').($income['later'] ? ', '.$income['later'].' later' : '').($income['failing'] ? ', '.$income['failing'].' failed' : ''), 'credit-card', route('admin.subscriptions.index')] : null,
+            $income ? ['Income', $income['money'], 'a month, '.$income['paying'].' '.($income['paying'] === 1 ? 'brand pays' : 'brands pay').($income['later'] ? ', '.$income['later'].' later' : '').($income['failing'] ? ', '.$income['failing'].' failed' : '').($income['tests'] ? ', without '.$income['tests'].' in test mode' : ''), 'credit-card', route('admin.subscriptions.index')] : null,
         ]) as [$text, $value, $small, $icon, $url])
             <a href="{{ $url }}" class="kpi-card">
                 <div class="kpi-top"><span class="kpi-label">{{ $text }}</span><span class="kpi-icon"><i class="ti ti-{{ $icon }}" aria-hidden="true"></i></span></div>

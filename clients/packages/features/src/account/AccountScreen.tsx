@@ -12,7 +12,7 @@ import { SocialFields, toHandles, toSocials } from './SocialFields';
 import { useAbout, useSaveAbout, type About } from './aboutQueries';
 import { CountedText } from './CountedText';
 import { PhotosSection } from './PhotosSection';
-import { useAccount, useRequestEmail, useUpdateAccount, useUpdateCities, useUpdateLanguages, useUpdateNiches, useTakenSocials, useUpdateSocials, useVerifyEmail } from './queries';
+import { useAccount, useRequestEmail, useUpdateAccount, useUpdateCities, useUpdateLanguages, useUpdateNiches, useTakenContact, useTakenSocials, useUpdateSocials, useVerifyEmail } from './queries';
 import { useBlink } from './useBlink';
 import { useBlock } from './useBlock';
 
@@ -114,20 +114,22 @@ function Details({ account: a }: { account: Account }) {
   const field = (name: string) => ({ value: block.draft[name] ?? '', error: fieldError(block.error, name) });
   const text = (name: string) => ({ ...field(name), onChange: (e: { target: { value: string } }) => block.set({ [name]: e.target.value }) });
   const phone = (name: string) => ({ ...field(name), onChange: (v: string) => block.set({ [name]: v }) });
+  const number = brand ? 'contact_phone' : 'phone';
+  const taken = useTakenContact('phone', block.draft[number] ?? '', saved[number]);
   const names = Object.keys(saved);
   return (
-    <Block name="details" title={t('account.details')} block={block} ready={names.every((n) => n === 'known_as' || (block.draft[n] ?? '').trim() !== '')} shown={names.some((n) => fieldError(block.error, n))}>
+    <Block name="details" title={t('account.details')} block={block} ready={taken.ready && names.every((n) => n === 'known_as' || (block.draft[n] ?? '').trim() !== '')} shown={names.some((n) => fieldError(block.error, n))}>
       {brand ? (
         <>
           <TextField label={t('account.businessName')} {...text('business_name')} />
           <TextField label={t(a.own_name === null ? 'account.contactName' : 'account.contactNameTeam')} icon="user" autoComplete="name" {...text('contact_name')} />
-          <PhoneField label={t('account.contactPhone')} {...phone('contact_phone')} />
+          <PhoneField label={t('account.contactPhone')} {...phone('contact_phone')} error={taken.problem ?? fieldError(block.error, 'contact_phone')} />
         </>
       ) : (
         <>
           <TextField label={t('account.name')} placeholder={t('account.namePlaceholder')} icon="user" autoComplete="name" {...text('name')} />
           <TextField label={t('account.knownAs')} placeholder={t('account.knownAsPlaceholder')} hint={t('account.knownAsHint')} {...text('known_as')} />
-          <PhoneField label={t('account.phone')} hint={t('account.phoneHint')} {...phone('phone')} />
+          <PhoneField label={t('account.phone')} hint={t('account.phoneHint')} {...phone('phone')} error={taken.problem ?? fieldError(block.error, 'phone')} />
         </>
       )}
     </Block>
@@ -141,6 +143,7 @@ function Email({ account: a }: { account: Account }) {
   const verifyEmail = useVerifyEmail();
   const [open, setOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
+  const taken = useTakenContact('email', open ? newEmail : '');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<string | null>(null);
   const block = useBlock({ own_name: a.own_name ?? '' }, (d) => update.mutateAsync({ own_name: d.own_name.trim() }));
@@ -172,8 +175,8 @@ function Email({ account: a }: { account: Account }) {
             </>
           ) : (
             <>
-              <TextField label={t('account.newEmail')} icon="mail" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} error={fieldError(requestEmail.error, 'email')} />
-              <Button size="lg" disabled={!newEmail || requestEmail.isPending} onClick={() => requestEmail.mutate(newEmail, { onSuccess: (r) => setSent(r.pending_email) })}>
+              <TextField label={t('account.newEmail')} icon="mail" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} error={taken.problem ?? fieldError(requestEmail.error, 'email')} />
+              <Button size="lg" disabled={!newEmail || !taken.ready || requestEmail.isPending} onClick={() => requestEmail.mutate(newEmail, { onSuccess: (r) => setSent(r.pending_email) })}>
                 {t('account.sendCode')}
               </Button>
             </>

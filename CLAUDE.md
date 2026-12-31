@@ -743,7 +743,7 @@ from logged-out pages; Instagram and X go through Bright Data
 (`SOCIALS_BRIGHTDATA_API_KEY`, paid per record, reused for 168 h) or a proxy.
 `socials:refresh` daily 03:00; a new or changed handle is counted right after
 the response; blocks and errors leave the count unchanged. Always change
-handles with `InfluencerProfile::syncSocials()`. **A handle belongs to one approved member (U 2026-12-31, `TakenHandles`)**: refused, and said while it is typed; who had it before keeps it. Audience = every platform
+handles with `InfluencerProfile::syncSocials()`. **A handle belongs to one approved member (U 2026-12-31, `TakenHandles`)**: refused, and said while it is typed; who had it before keeps it. The same for emails and phone numbers (`Identity\TakenContacts`; the brands of the same people share a number); the forms to join never say it. Audience = every platform
 added up; an invitation counts only the platforms it asks for, and one reaching the
 minimum is enough (U 2026-12-25). Checks without saving:
 `socials:brightdata-check`, `socials:proxy-check`. Off in tests
@@ -793,7 +793,7 @@ iOS `AccentFolds`.
 - **Any brand's plan can be changed (U 2026-12-31)**, up or down, on its own page: `BillingDesk::set()`, a grant with the reason `set`. It lasts until the current period is over (a
   subscription ends then), after that the brand renews itself.
 - **Money through Stripe (`Billing\BillingDesk`)**: change a brand's plan (from the next payment, or settled now), discounts, end or go on,
-  refunds in full or part, another try, void. Tried against the real test account 2026-12-31.
+  refunds in full or part, another try, void. Tried against the real test account 2026-12-31. **Test payments are no income (U 2026-12-31)**: `subscriptions.live`, `Invoice::real()`, tag Test.
 - **Close the club** (`Site\Maintenance`, `ClosedForNow`, Settings → The app): everybody but admins gets a 503 with `X-Closed`, on which the web app
   and the iPhone show "We’ll be right back" and come back by themselves; login, Stripe's webhook and error reports stay open.
 - **Texts and languages (U 2026-12-30, `Domain/Words`, Admin → System → Texts)**: every text of the website, the iPhone app, the server and the

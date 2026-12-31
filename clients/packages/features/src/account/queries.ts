@@ -64,6 +64,29 @@ export function useTakenSocials(socials: { platform: string; username: string }[
   };
 }
 
+/** Whether another member has this email address or phone number, asked while it is typed (user decision 2026-12-31). */
+export function useTakenContact(kind: 'email' | 'phone', value: string, saved = '') {
+  const api = useApi();
+  const typed = value.trim();
+  const [asked, setAsked] = useState(typed);
+  useEffect(() => {
+    const id = setTimeout(() => setAsked(typed), 400);
+    return () => clearTimeout(id);
+  }, [typed]);
+  // Not before it could be one, and never about what is theirs.
+  const worth = (v: string) => v !== '' && v !== saved && (kind === 'email' ? /@.+\../.test(v) : v.length > 7);
+  const check = useQuery({
+    queryKey: ['taken-contact', kind, asked],
+    queryFn: async () => unwrap(await api.POST('/account/contact/check', { body: { [kind]: asked } })),
+    enabled: worth(asked),
+    retry: false,
+    staleTime: 10_000,
+  });
+  const problem = worth(typed) && asked === typed ? check.data?.[kind] ?? undefined : undefined;
+  // Without an answer (no internet), saving says what is wrong.
+  return { problem, ready: !problem && (!worth(typed) || check.isError || (asked === typed && check.data !== undefined)) };
+}
+
 /** Whether they can have a username (first setup only): `problem` says why not, or is null. */
 export function useUsernameCheck(q: string, enabled: boolean) {
   const api = useApi();

@@ -71,6 +71,23 @@ class BillingDeskTest extends TestCase
         $this->get(route('admin.subscriptions.show', $this->makeInfluencer()->user))->assertNotFound();
     }
 
+    /** What is tried out in Stripe's test account is no income (user decision 2026-12-31). */
+    public function test_test_payments_are_marked_and_never_counted(): void
+    {
+        $this->kept(6900);
+        $sums = fn () => $this->get(route('admin.payments.index'))->assertOk()->viewData('sums')['This month'];
+        $this->assertSame('€0', $sums());
+        $this->get(route('admin.payments.index'))->assertSee('>Test<', false)->assertSee('are not counted');
+        $this->get(route('admin.subscriptions.index'))->assertSee('>Test<', false)->assertSee('are not counted');
+        $this->get(route('admin.subscriptions.show', $this->brand->user))->assertSee('>Test<', false);
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('without 1 in test mode');
+
+        Plans::subscription($this->brand)->forceFill(['live' => true])->save();
+        $this->assertSame('€69', $sums());
+        $this->get(route('admin.payments.index'))->assertDontSee('>Test<', false)->assertDontSee('are not counted');
+        $this->get(route('admin.dashboard'))->assertDontSee('in test mode');
+    }
+
     public function test_a_plan_changes_up_and_down_for_a_brand_that_pays_nothing(): void
     {
         $free = $this->makeBrand();

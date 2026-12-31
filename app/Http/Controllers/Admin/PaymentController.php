@@ -7,6 +7,7 @@ use App\Domain\Billing\Currency;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\PlanException;
 use App\Domain\Billing\StripeException;
+use App\Domain\Billing\Subscription;
 use App\Http\Controllers\Controller;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,11 +35,13 @@ class PaymentController extends Controller
                 ->latest('issued_at')->paginate(30)->withQueryString(),
             'counts' => collect(self::STATES)->map(fn (string $l, string $s) => self::in(Invoice::query(), $s)->count()),
             'sums' => [
-                'This month' => self::sum(Invoice::query()->where('status', 'paid')->where('issued_at', '>=', now()->startOfMonth())),
-                'Last month' => self::sum(Invoice::query()->where('status', 'paid')->whereBetween('issued_at', [now()->subMonthNoOverflow()->startOfMonth(), now()->startOfMonth()])),
-                'Not paid' => self::sum(Invoice::query()->where('status', 'open')),
-                'Gone back' => self::sum(Invoice::query()->where('refunded_cents', '>', 0), 'refunded_cents'),
+                'This month' => self::sum(Invoice::query()->real()->where('status', 'paid')->where('issued_at', '>=', now()->startOfMonth())),
+                'Last month' => self::sum(Invoice::query()->real()->where('status', 'paid')->whereBetween('issued_at', [now()->subMonthNoOverflow()->startOfMonth(), now()->startOfMonth()])),
+                'Not paid' => self::sum(Invoice::query()->real()->where('status', 'open')),
+                'Gone back' => self::sum(Invoice::query()->real()->where('refunded_cents', '>', 0), 'refunded_cents'),
             ],
+            'tests' => $tests = Subscription::query()->where('live', false)->pluck('brand_profile_id')->all(),
+            'hasTests' => Invoice::query()->whereIn('brand_profile_id', $tests)->exists(),
             'state' => $state,
             'q' => $q,
         ]);

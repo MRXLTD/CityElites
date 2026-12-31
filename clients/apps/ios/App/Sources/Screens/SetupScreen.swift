@@ -607,6 +607,7 @@ private struct PhoneStep: View {
     let last: Bool
     let changed: (AccountData) -> Void
     @State private var phone: String
+    @State private var taken = TakenContact(.phone)
 
     init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
         self.last = last
@@ -616,8 +617,12 @@ private struct PhoneStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
-            SetupFoot(step: .phone, last: last, ready: !phone.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
+                if let message = taken.message(phone) { TakenNote(message: message).padding(.horizontal, 4) }
+            }
+            .task(id: phone) { await taken.look(phone, session) }
+            SetupFoot(step: .phone, last: last, ready: !phone.isEmpty && taken.isReady(phone)) {
                 changed(try await AccountAPI.update(AccountPatch(phone: phone), session))
             }
         }
@@ -716,6 +721,7 @@ private struct ContactStep: View {
     let changed: (AccountData) -> Void
     @State private var name: String
     @State private var phone: String
+    @State private var taken = TakenContact(.phone)
 
     init(account: AccountData, told: [String], last: Bool, changed: @escaping (AccountData) -> Void) {
         self.told = told
@@ -734,8 +740,12 @@ private struct ContactStep: View {
                     TextField("", text: $name).textContentType(.name).submitLabel(.done)
                 }
             }
-            PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
-            SetupFoot(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                PhoneField(label: tr("Phone number"), phone: $phone, boxed: true)
+                if let message = taken.message(phone) { TakenNote(message: message).padding(.horizontal, 4) }
+            }
+            .task(id: phone) { await taken.look(phone, session) }
+            SetupFoot(step: .contact, last: last, ready: !called.isEmpty && !phone.isEmpty && taken.isReady(phone)) {
                 changed(try await AccountAPI.update(AccountPatch(contactName: called, contactPhone: phone), session))
             }
         }

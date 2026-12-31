@@ -126,6 +126,7 @@ class CurrencyTest extends TestCase
         $this->pounds();
         $this->subscribe($this->brand, 'plus', Currency::Gbp);
         $this->subscribe($this->withoutFreeTime($this->makeBrand()), 'pro');
+        \App\Domain\Billing\Subscription::query()->update(['live' => true]);
         $this->actingAs($this->admin)->get(route('admin.subscriptions.index'))->assertSee('€99 + £59')->assertDontSee('an earlier price');
         $this->prices(['pro' => '85'])->assertSessionHas('admin_error');
         $this->assertSame(5900, $this->plan('plus')->price_gbp_cents);

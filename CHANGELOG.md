@@ -24,6 +24,7 @@ Changelog shows this file.
 - The buttons in our emails log you in and open the very page, on the website and in the iPhone app. Each works once, for seven days, until the password or the email address changes. Not the ones about plans and payments, which are often passed on; Activate your card works as before.
 - Dates and times on the website can be typed, and their calendar or clock opens all the same, also in the admin. A date of birth begins with the year.
 - Social media profiles: one that another member already has is marked while it is typed, in the first setup and in Your profile, and can't be saved. A request to join shows it in the admin.
+- Email addresses and phone numbers: one that another member already has is marked while it is typed, in the first setup and in Your profile, and can't be saved.
 - Admin, System: Changelog shows what was added, changed, fixed and removed with every version, with a search and how many of each kind there are.
 - Admin, Requests: a brand's request shows its social media profiles with their followers, and deleting it deletes the account that waited, as for creators.
 - Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. An admin can set it, too.
@@ -44,6 +45,7 @@ Changelog shows this file.
 - iPhone app: Your plan opens the website's plan page in that drawer, already logged in, where everything about plans and payments is done. The app's own plan page is gone.
 - A new film, one for the website and the iPhone app. On the website the login stands on it now, too, at the left on wide screens, as the welcome does; on a computer the forgotten password as well.
 - iPhone app: checkboxes are neutral glass, no longer green.
+- Admin: payments and subscriptions made with Stripe's test key have the tag "Test" and no longer count towards the income.
 
 ### Fixed
 

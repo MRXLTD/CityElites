@@ -63,6 +63,8 @@ private struct AccountForm: View {
     /// One handle per platform; empty = none.
     @State private var handles: [String: String] = [:]
     @State private var taken = TakenHandles()
+    @State private var takenPhone = TakenContact(.phone)
+    @State private var takenEmail = TakenContact(.email)
     @State private var saves = BlockSaves()
     /// The switch as it was just set, until the account says the same.
     @State private var isPublic: Bool?
@@ -111,6 +113,8 @@ private struct AccountForm: View {
         .tint(theme.accent)
         .onAppear { if texts.isEmpty { fill() } }
         .task(id: handles) { await taken.look(handles, account, session) }
+        .task(id: typed(phoneKey)) { await takenPhone.look(typed(phoneKey), saved: Self.kept(phoneKey, account), session) }
+        .task(id: newEmail) { await takenEmail.look(newEmail, session) }
         .task {
             guard about == nil, let loaded = try? await AboutAPI.load(session) else { return }
             about = loaded
@@ -155,6 +159,9 @@ private struct AccountForm: View {
         }
     }
 
+    private var phoneKey: Field { isBrand ? .contactPhone : .phone }
+    private var isPhoneReady: Bool { takenPhone.isReady(typed(phoneKey), saved: Self.kept(phoneKey, account)) }
+
     private var details: [Field] { isBrand ? [.businessName, .contactName, .contactPhone] : [.name, .knownAs, .phone] }
 
     private var detailsSection: some View {
@@ -169,7 +176,7 @@ private struct AccountForm: View {
                 phone(.phone)
             }
             SaveRow(block: "details", saves: saves, changed: details.contains(where: isChanged),
-                    ready: details.allSatisfy { $0 == .knownAs || !typed($0).isEmpty }) { try await saveTexts(details) }
+                    ready: isPhoneReady && details.allSatisfy { $0 == .knownAs || !typed($0).isEmpty }) { try await saveTexts(details) }
         } header: {
             header(tr("Details"))
         } footer: {
@@ -211,8 +218,9 @@ private struct AccountForm: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .listRowBackground(theme.surface)
+                if let message = takenEmail.message(newEmail) { TakenNote(message: message).listRowBackground(theme.surface) }
                 if !newEmail.isEmpty {
-                    emailButton(tr("Send code"), ready: newEmail.contains("@")) {
+                    emailButton(tr("Send code"), ready: newEmail.contains("@") && takenEmail.isReady(newEmail)) {
                         pendingEmail = try await AccountAPI.requestEmail(trimmed(newEmail), session)
                     }
                 }
@@ -372,8 +380,10 @@ private struct AccountForm: View {
         .listRowBackground(theme.surface)
     }
 
+    @ViewBuilder
     private func phone(_ key: Field) -> some View {
         PhoneField(label: tr("Phone number"), phone: text(key)).listRowBackground(theme.surface)
+        if let message = takenPhone.message(typed(key)) { TakenNote(message: message).listRowBackground(theme.surface) }
     }
 
     // MARK: What is there, and what is saved

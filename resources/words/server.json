@@ -545,6 +545,18 @@
             "Domain/Social/TakenHandles.php"
         ]
     },
+    "Another member already uses this email address. If it’s yours, please write to us.": {
+        "names": [],
+        "files": [
+            "Domain/Identity/TakenContacts.php"
+        ]
+    },
+    "Another member already uses this phone number. If it’s yours, please write to us.": {
+        "names": [],
+        "files": [
+            "Domain/Identity/TakenContacts.php"
+        ]
+    },
     "Answer": {
         "names": [],
         "files": [
@@ -2958,7 +2970,7 @@
     "That is already your email address.": {
         "names": [],
         "files": [
-            "Http/Controllers/Api/V1/AccountController.php"
+            "Domain/Identity/TakenContacts.php"
         ]
     },
     "That link isn’t complete. Copy it once more.": {

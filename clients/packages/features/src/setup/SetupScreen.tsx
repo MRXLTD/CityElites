@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
 import { PhotosSection } from '../account/PhotosSection';
-import { useAccount, useConfirmStep, useUpdateAccount, useTakenSocials, useUpdateCities, useUpdateSocials } from '../account/queries';
+import { useAccount, useConfirmStep, useUpdateAccount, useTakenContact, useTakenSocials, useUpdateCities, useUpdateSocials } from '../account/queries';
 import { SocialFields, toHandles, toSocials } from '../account/SocialFields';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { WriteToUs } from '../auth/WriteToUs';
@@ -239,10 +239,11 @@ function BirthdayStep({ account, last }: { account: Account; last: boolean }) {
 function PhoneStep({ account, last }: { account: Account; last: boolean }) {
   const [phone, setPhone] = useState(account.phone ?? '');
   const update = useUpdateAccount();
+  const taken = useTakenContact('phone', phone);
   const next = useNext('phone', () => update.mutateAsync({ phone }));
   return (
-    <Next next={next} ready={phone !== ''} last={last} field="phone">
-      <PhoneField label={t('setup.phoneLabel')} value={phone} onChange={setPhone} error={fieldError(next.error, 'phone')} />
+    <Next next={next} ready={phone !== '' && taken.ready} last={last} field="phone">
+      <PhoneField label={t('setup.phoneLabel')} value={phone} onChange={setPhone} error={taken.problem ?? fieldError(next.error, 'phone')} />
     </Next>
   );
 }
@@ -274,11 +275,12 @@ function ContactStep({ account, last }: { account: Account; last: boolean }) {
   const [name, setName] = useState(account.contact_name ?? '');
   const [phone, setPhone] = useState(account.contact_phone ?? '');
   const update = useUpdateAccount();
+  const taken = useTakenContact('phone', phone);
   const next = useNext('contact', () => update.mutateAsync({ contact_name: name.trim(), contact_phone: phone }));
   return (
-    <Next next={next} ready={name.trim() !== '' && phone !== ''} last={last} field="contact_name contact_phone">
+    <Next next={next} ready={name.trim() !== '' && phone !== '' && taken.ready} last={last} field="contact_name contact_phone">
       {named ? null : <TextField label={t('account.contactName')} icon="user" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(next.error, 'contact_name')} />}
-      <PhoneField label={t('account.contactPhone')} value={phone} onChange={setPhone} error={fieldError(next.error, 'contact_phone')} />
+      <PhoneField label={t('account.contactPhone')} value={phone} onChange={setPhone} error={taken.problem ?? fieldError(next.error, 'contact_phone')} />
     </Next>
   );
 }

@@ -35,7 +35,54 @@ final class TakenHandles {
     private static func filled(_ handles: [String: String]) -> [String: String] { handles.filter { !$0.value.isEmpty } }
 }
 
-/// What is wrong with a handle, below its field.
+/// The same for an email address or a phone number, of which there is one at a time.
+@MainActor @Observable
+final class TakenContact {
+    enum Kind { case email, phone }
+
+    private let kind: Kind
+    private var asked: String?
+    private var problem: String?
+
+    init(_ kind: Kind) { self.kind = kind }
+
+    func message(_ value: String) -> String? { asked == Self.clean(value) ? problem : nil }
+
+    /// `saved`: what is theirs already. Without an answer (no internet), saving says what is wrong.
+    func isReady(_ value: String, saved: String = "") -> Bool {
+        let now = Self.clean(value)
+        return !isWorthAsking(now, saved) || (asked == now && problem == nil)
+    }
+
+    func look(_ value: String, saved: String = "", _ session: Session) async {
+        let now = Self.clean(value)
+        guard now != asked else { return }
+        guard isWorthAsking(now, saved) else {
+            asked = nil
+            problem = nil
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled else { return }
+        let question = kind == .email ? ContactCheck(email: now) : ContactCheck(phone: now)
+        let answer: String? = (try? await AccountAPI.takenContact(question, session)) ?? nil
+        guard !Task.isCancelled else { return }
+        problem = answer
+        asked = now
+    }
+
+    /// Not before it could be one.
+    private func isWorthAsking(_ value: String, _ saved: String) -> Bool {
+        guard !value.isEmpty, value != Self.clean(saved) else { return false }
+        guard kind == .email else { return value.count > 7 }
+        let parts = value.split(separator: "@")
+        return parts.count == 2 && parts[1].contains(".")
+    }
+
+    private static func clean(_ value: String) -> String { value.filter { !$0.isWhitespace } }
+}
+
+/// What is wrong with a handle, an address or a number, below its field.
 struct TakenNote: View {
     @Environment(\.theme) private var theme
     let message: String

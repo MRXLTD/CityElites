@@ -169,6 +169,7 @@ class AdminPlansTest extends TestCase
         $this->withoutFreeTime($this->brand);
         $this->subscribe($this->brand, 'plus');
         $renews = Plans::subscription($this->brand)->renews_at;
+        Subscription::query()->update(['live' => true]);
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertSee('1 brand pays')->assertSee('€69');
         $this->post(route('admin.users.plan.give', $this->brand->user), ['plan_id' => $this->plan('pro')->id, 'months' => '1'])->assertSessionHas('admin_success');
         $this->assertSame(['plus', $renews->copy()->addMonthNoOverflow()->toDateString()], [Plans::of($this->brand)->plan->slug, Plans::subscription($this->brand)->renews_at->toDateString()]);
