@@ -26,6 +26,8 @@ enum AppRoute: Hashable {
     case team
     case plan
     case club
+    /// Everything creators delivered, of one invitation or of all.
+    case content(String?)
     case scan
     case cardSettings
     case appSettings
@@ -135,6 +137,7 @@ private struct AppRoutes: ViewModifier {
         case .team: return TeamScreen().boxed()
         case .plan: return PlanScreen().boxed()
         case .club: return ClubScreen().boxed()
+        case .content(let code): return HouseContentScreen(invitation: code).boxed()
         case .scan: return ScanScreen().boxed()
         case .cardSettings: return CardSettingsScreen(showsCard: showsCard).boxed()
         case .appSettings: return AppSettingsScreen().boxed()

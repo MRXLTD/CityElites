@@ -17,6 +17,11 @@ enum Feature: string
     case InstantBook = 'instant_book';
     case Club = 'club';
     case Suggestions = 'suggestions';
+    case Numbers = 'numbers';
+    case Advertisements = 'advertisements';
+    case Results = 'results';
+    case ByStatus = 'by_status';
+    case Content = 'content';
 
     /** Its name in the admin. */
     public function label(): string
@@ -30,6 +35,11 @@ enum Feature: string
             self::InstantBook => 'Instant Book',
             self::Club => 'The Club',
             self::Suggestions => 'Suggested creators',
+            self::Numbers => 'How it’s going',
+            self::Advertisements => 'Advertisements',
+            self::Results => 'Results of an invitation',
+            self::ByStatus => 'Invitations by status',
+            self::Content => 'All content in one place',
         };
     }
 
@@ -56,6 +66,11 @@ enum Feature: string
             self::InstantBook => 'Off: dates that had it take requests instead.',
             self::Club => 'The list of all creators.',
             self::Suggestions => 'Creators who fit a new invitation.',
+            self::Numbers => 'The brand’s numbers on its Home: audience, requests, replies, collaborations.',
+            self::Advertisements => 'With the brand’s approval of the content. Those already published stay; none can be published or opened again.',
+            self::Results => 'On the invitation’s page: seen, requests, visits and the audience reached.',
+            self::ByStatus => 'Only for Insider, Club or City Elite and up. Invitations that have it keep it.',
+            self::Content => 'Everything creators delivered, to look through and download. Off: it is still in each booking.',
         };
     }
 
@@ -63,7 +78,7 @@ enum Feature: string
     public function isCounted(): bool
     {
         return match ($this) {
-            self::InstantBook, self::Club, self::Suggestions => false,
+            self::InstantBook, self::Club, self::Suggestions, self::Numbers, self::Advertisements, self::Results, self::ByStatus, self::Content => false,
             default => true,
         };
     }
@@ -80,6 +95,11 @@ enum Feature: string
             self::InstantBook => w('Instant Book'),
             self::Club => w('The Club, with every creator'),
             self::Suggestions => w('Creators suggested for your invitations'),
+            self::Numbers => w('Your numbers, on Home'),
+            self::Advertisements => w('Advertisements, with your approval of the content'),
+            self::Results => w('Results of every invitation'),
+            self::ByStatus => w('Invitations for certain statuses only'),
+            self::Content => w('All your content in one place, to download'),
         };
     }
 
@@ -99,6 +119,11 @@ enum Feature: string
             self::InstantBook => w('To let creators book at once'),
             self::Club => w('To browse every creator in The Club'),
             self::Suggestions => w('To see the creators who fit your invitation'),
+            self::Numbers => w('To see how your brand is doing'),
+            self::Advertisements => w('To publish advertisements and approve the content'),
+            self::Results => w('To see what came of your invitation'),
+            self::ByStatus => w('To invite only certain statuses'),
+            self::Content => w('To have all your content in one place'),
         };
     }
 
@@ -106,11 +131,11 @@ enum Feature: string
     public function photo(): string
     {
         return url('gfx/images/site/'.match ($this) {
-            self::LiveInvitations, self::Bookings => 'hero-dining',
-            self::Invites, self::Suggestions, self::Club => 'hero-phone',
+            self::LiveInvitations, self::Bookings, self::Results, self::Numbers => 'hero-dining',
+            self::Invites, self::Suggestions, self::Club, self::Content => 'hero-phone',
             self::Locations => 'band-terrace',
             self::Team => 'hero-chef',
-            self::InstantBook => 'band-bar',
+            self::InstantBook, self::Advertisements, self::ByStatus => 'band-bar',
         }.'.webp');
     }
 
@@ -127,6 +152,11 @@ enum Feature: string
                 self::InstantBook => w('{plan} doesn’t include Instant Book.', ['plan' => $plan]),
                 self::Club => w('{plan} doesn’t include the Club.', ['plan' => $plan]),
                 self::Suggestions => w('{plan} doesn’t include suggested creators.', ['plan' => $plan]),
+                self::Numbers => w('{plan} doesn’t include your numbers.', ['plan' => $plan]),
+                self::Advertisements => w('{plan} doesn’t include advertisements.', ['plan' => $plan]),
+                self::Results => w('{plan} doesn’t include results.', ['plan' => $plan]),
+                self::ByStatus => w('{plan} doesn’t include invitations for certain statuses.', ['plan' => $plan]),
+                self::Content => w('{plan} doesn’t include all content in one place.', ['plan' => $plan]),
             };
         }
         return match ($this) {

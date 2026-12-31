@@ -4,7 +4,7 @@ import { useHouseOptions } from '../house/queries';
 import { useGo } from '../links';
 import { useMe } from '../session';
 
-export type Upgrade = 'live_invitations' | 'bookings' | 'invites' | 'suggestions' | 'club' | 'locations' | 'team' | 'instant_book';
+export type Upgrade = 'live_invitations' | 'bookings' | 'invites' | 'suggestions' | 'club' | 'locations' | 'team' | 'instant_book' | 'numbers' | 'advertisements' | 'results' | 'by_status' | 'content';
 
 /** What opens this for the brand: the cheapest plan that does, with the words and the photo of the server; undefined while it has it, or no plan does. */
 export function useUpgrade(feature: Upgrade) {

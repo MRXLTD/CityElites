@@ -8,6 +8,7 @@ import { errorMessage } from '../errors';
 import { folds } from '../folds';
 import { audienceLine, collaborationsLine, figure, formatDay, replyLine, slotTime, welcomeLine } from '../format';
 import { isTop } from '../standing';
+import { UpgradeCard } from '../plans/UpgradeCard';
 import { useDesk } from './queries';
 
 /**
@@ -21,6 +22,7 @@ export function DeskScreen({
   onScan,
   onOpenInvitation,
   onClub,
+  onContent,
   onProfile,
   onBell,
 }: {
@@ -30,6 +32,7 @@ export function DeskScreen({
   onScan: () => void;
   onOpenInvitation?: (code: string) => void;
   onClub: () => void;
+  onContent: () => void;
   onProfile: () => void;
   onBell: () => void;
 }) {
@@ -117,15 +120,18 @@ export function DeskScreen({
         <section className="flex flex-col gap-4" aria-labelledby="desk-insights">
           <div>
             <h2 id="desk-insights" className="font-display text-2xl ch-head tracking-tight">{t('house.insights')}</h2>
-            <p className="mt-1 text-sm text-fg-muted">{i.requests_this_week === 0 ? t('house.insightsWeekNone') : i.requests_this_week === 1 ? t('house.insightsWeekOne') : t('house.insightsWeek', { count: figure(i.requests_this_week) })}</p>
+            {d.numbers ? <p className="mt-1 text-sm text-fg-muted">{i.requests_this_week === 0 ? t('house.insightsWeekNone') : i.requests_this_week === 1 ? t('house.insightsWeekOne') : t('house.insightsWeek', { count: figure(i.requests_this_week) })}</p> : null}
           </div>
           {/* In words, never rates or percentages (a user decision). */}
-          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          {d.numbers ? <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             <Statement label={t('standing.audience')} value={audienceLine(i.total_reach)} />
             <Statement label={t('standing.welcome')} value={welcomeLine(i.approval_rate)} />
             <Statement label={t('standing.replies')} value={replyLine(i.response_minutes)} />
             <Statement label={t('standing.collaborations')} value={collaborationsLine(i.completed)} />
-          </div>
+          </div> : <UpgradeCard feature="numbers" shape="row" />}
+          <Card tone="list" padding="none">
+            <ListRow title={t('content.title')} subtitle={t('content.eyebrow')} leading={<Icon name="camera" size="sm" className="text-accent" />} trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />} onClick={onContent} />
+          </Card>
         </section>
 
           <section className="flex flex-col gap-3">

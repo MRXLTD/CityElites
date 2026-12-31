@@ -222,6 +222,8 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::post('reach', [House\ReachController::class, 'show'])->middleware('throttle:120,1')->name('api.v1.house.reach');
         Route::post('reach/creators', [House\ReachController::class, 'creators'])->middleware('throttle:60,1')->name('api.v1.house.reach.creators');
 
+        Route::get('content', [House\ContentController::class, 'index'])->name('api.v1.house.content.index');
+        Route::get('content/download', [House\ContentController::class, 'download'])->middleware('throttle:10,60')->name('api.v1.house.content.download');
         Route::get('invitations', [House\InvitationController::class, 'index'])->name('api.v1.house.invitations.index');
         Route::post('covers', [House\InvitationController::class, 'stageCover'])->middleware('throttle:30,1')->name('api.v1.house.covers.store');
         Route::post('invitations', [House\InvitationController::class, 'store'])->name('api.v1.house.invitations.store');

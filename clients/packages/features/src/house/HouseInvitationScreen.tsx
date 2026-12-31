@@ -1,9 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, Icon, ListRow, NumberTile, PageHeader, Pill, QuietLink, Sheet, SkeletonDetail, Switch, useToast, usePhone } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Column, Columns, FactTile, Icon, ListRow, NumberTile, PageHeader, Pill, QuietLink, Sheet, SkeletonDetail, Statement, Switch, useToast, usePhone } from '@collabhub/ui';
 import { useState } from 'react';
 import { useCollaborations } from '../bookings/queries';
 import { errorMessage } from '../errors';
-import { datesLine, slotLine, statusLabel, statusTone, whoseLine } from '../format';
+import { audienceLine, countLine, datesLine, figure, slotLine, statusLabel, statusTone, whoseLine } from '../format';
 import { rewardsLine } from '../rewards';
 import { PhotoCardTop, usePhotoTop, type PhotoTopProps } from '../photo/PhotoTop';
 import { Problem } from '../Problem';
@@ -20,7 +20,7 @@ const COMING = 5;
  * The invitation as its brand sees it (user decision 2026-12-30, picture 3B): what has
  * come of it first; what it says is behind Edit.
  */
-export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpcoming, onBooking, onClub, onRepeat }: { code: string; onBack: () => void; onEdit: () => void; onRequests: () => void; onUpcoming: () => void; onBooking: (code: string) => void; onClub: () => void; onRepeat: () => void }) {
+export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpcoming, onBooking, onClub, onRepeat, onContent }: { code: string; onBack: () => void; onEdit: () => void; onRequests: () => void; onUpcoming: () => void; onBooking: (code: string) => void; onClub: () => void; onRepeat: () => void; onContent: () => void }) {
   const query = useHouseInvitation(code);
   const status = useSetStatus(code);
   const upcoming = useCollaborations('upcoming').data?.data ?? [];
@@ -69,12 +69,12 @@ export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpco
           {phone ? null : <PhotoCardTop {...top} />}
           {/* On phones the dates are off the photo (user decision 2026-12-30), and nowhere else on this page. */}
           {phone ? <FactTile icon="calendar" label={t('bookings.when')} value={datesLine(inv.slots) ?? t('invitations.noDates')} /> : null}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <NumberTile icon="chat" value={inv.counts.requests} label={t('house.requestsTitle')} onClick={onRequests} />
             <NumberTile icon="calendar" value={inv.counts.booked} label={t('editor.booked')} onClick={onUpcoming} />
-            <NumberTile icon="eye" value={inv.reach?.seen ?? 0} label={t('editor.seenBy')} />
-            <NumberTile icon="users" value={inv.reach?.eligible ?? 0} label={t('editor.eligible')} onClick={onEdit} />
+            <NumberTile wide={phone} icon="users" value={inv.reach?.eligible ?? 0} label={t('editor.eligible')} onClick={onEdit} />
           </div>
+          <Results inv={inv} onContent={onContent} />
         </Column>
 
         <Column place="aside">
@@ -121,6 +121,28 @@ export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpco
       </Sheet>
       <InviteSheet code={code} open={inviting} onOpenChange={setInviting} onClub={onClub} />
     </div>
+  );
+}
+
+/** What came of it, from being seen to the people it reached; part of the paid plans (user decision 2026-12-31). */
+function Results({ inv, onContent }: { inv: NonNullable<ReturnType<typeof useHouseInvitation>['data']>; onContent: () => void }) {
+  const r = inv.results;
+  const gift = inv.collaboration_type === 'gift';
+  const locked = useUpgrade('results');
+  if (!r && !locked) return null;
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="results">
+      <h2 id="results" className="font-display text-2xl ch-head tracking-tight">{t('results.title')}</h2>
+      {r ? (
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          <Statement label={t('results.seen')} value={countLine(r.seen, 'results.creator', 'results.creators', 'results.nobody')} />
+          <Statement label={t('results.requests')} value={r.requests ? figure(r.requests) : t('results.none')} />
+          <Statement label={t(gift ? 'results.gifts' : inv.remote ? 'results.collaborations' : 'results.visits')} value={r.visits ? figure(r.visits) : t('results.none')} />
+          <Statement label={t('results.audience')} value={r.audience > 0 ? audienceLine(r.audience) : t('results.none')} />
+        </div>
+      ) : <UpgradeCard feature="results" shape="row" />}
+      {r && r.visits > 0 && ['review', 'advertisement'].includes(inv.collaboration_type) ? <Button variant="secondary" onClick={onContent}>{t('results.content')}</Button> : null}
+    </section>
   );
 }
 

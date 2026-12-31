@@ -81,6 +81,7 @@ const BuilderScreen = lazy(() => import('@collabhub/features/house').then((m) =>
 const EditInvitationScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.EditInvitationScreen })));
 const ScanScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ScanScreen })));
 const ClubScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ClubScreen })));
+const ContentScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ContentScreen })));
 const LocationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.LocationsScreen })));
 const TeamScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.TeamScreen })));
 const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery })));
@@ -422,6 +423,8 @@ function Shut({ page: Page }: { page: ComponentType<{ onLoggedOut: () => void }>
 function menuPlace(path: string, mine: string, isBrand: boolean): [side: string, tab: string] {
   if (path === mine || path === '/me') return [mine, '/settings'];
   const first = `/${path.split('/')[1] ?? ''}`;
+  // Opened from Home.
+  if (path === '/house/content') return ['/', '/'];
   // Your profile, card settings, locations, support and leaving are all opened from Settings.
   if (['/me', '/settings', '/house'].includes(first)) return ['/settings', '/settings'];
   if (first === '/scan' || first === '/card') return ['', ''];
@@ -610,7 +613,7 @@ function HouseInvitationRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
   const back = useBack();
-  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onEdit={() => navigate(`/invitations/${code}/edit`)} onRequests={() => navigate('/requests?scope=requests')} onUpcoming={() => navigate('/requests?scope=upcoming')} onBooking={(c) => navigate(`/requests/${c}`)} onClub={() => navigate('/club')} onRepeat={() => navigate(`/invitations/new?from=${code}`)} />;
+  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onEdit={() => navigate(`/invitations/${code}/edit`)} onRequests={() => navigate('/requests?scope=requests')} onUpcoming={() => navigate('/requests?scope=upcoming')} onBooking={(c) => navigate(`/requests/${c}`)} onClub={() => navigate('/club')} onRepeat={() => navigate(`/invitations/new?from=${code}`)} onContent={() => navigate(`/house/content?invitation=${code}`)} />;
 }
 
 function EditInvitationRoute() {
@@ -720,6 +723,7 @@ function DeskRoute() {
       onScan={() => navigate('/scan')}
       onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
       onClub={() => navigate('/club')}
+      onContent={() => navigate('/house/content')}
       onProfile={() => navigate('/me')}
       onBell={() => navigate('/notifications')}
     />
@@ -825,6 +829,13 @@ function ClubRoute() {
   const navigate = useNavigate();
   const back = useBack()('/', true);
   return <ClubScreen onOpen={(u) => navigate(`/${u}`)} onBack={usePhone() ? back : undefined} />;
+}
+
+/** Everything creators delivered, opened from Home or from an invitation. */
+function ContentRoute() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  return <ContentScreen invitation={params.get('invitation')} onInvitation={(code) => setParams(code ? { invitation: code } : {}, { replace: true })} onBack={useBack()('/')} onProfile={(u) => navigate(`/${u}`)} onBooking={(code) => navigate(`/requests/${code}`)} />;
 }
 
 function LocationsRoute() {
@@ -969,6 +980,7 @@ export function App() {
           <Route path="club" element={<Role brand={<ClubRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={back('/')} onIn={(code) => navigate(`/bookings/${code}`, { replace: true })} />} />} />
           <Route path="house" element={<MeRoute />} />
+          <Route path="house/content" element={<Role brand={<ContentRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="house/locations" element={<Managers><LocationsRoute /></Managers>} />
           <Route path="house/team" element={<Managers><TeamRoute /></Managers>} />
           <Route path="me" element={<MeRoute />} />

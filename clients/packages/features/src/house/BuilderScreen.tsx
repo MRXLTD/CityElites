@@ -6,6 +6,7 @@ import { typeIcons } from '../typeIcons';
 import { errorMessage } from '../errors';
 import { datesLine, shortCount, whoseLine } from '../format';
 import { PhotoCardTop } from '../photo/PhotoTop';
+import { useGo } from '../links';
 import { UpgradeCard } from '../plans/UpgradeCard';
 import { Problem, SeePlans } from '../Problem';
 import { RewardsEditor, rewardsFromState, rewardsLine, rewardsToState, type RewardType } from '../rewards';
@@ -17,7 +18,7 @@ import { ContentLanguages, Deadline, Part, ReachCard, SwitchCard, WherePicker, f
 import { SlotList, slotHours, slotMoment, type SlotDraft } from './editor/SlotEditor';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { InstantFor } from './InstantBook';
-import { StatusChips } from './Perks';
+import { StatusChoice } from './Perks';
 import type { Places } from './PlacePicker';
 import { useDraftCreators, useHouseInvitation, useHouseOptions, usePublish, useReach, type BuilderBody, type HouseInvitation, type InstantStatus, type MinStatus, type Options, type ReachDraft } from './queries';
 
@@ -48,11 +49,17 @@ export function BuilderScreen({ onBack, onPublished, from }: { onBack: () => voi
 /** In the order one thinks (user decision 2026-12-30): what I offer, what they receive and create, when, where and who, a last look. */
 function Builder({ options: o, source, onBack, onPublished }: { options: Options; source?: HouseInvitation; onBack: () => void; onPublished: (code: string) => void }) {
   const publish = usePublish();
-  const waiting = useMe().data?.brand_waiting ?? false;
+  const me = useMe().data;
+  const waiting = me?.brand_waiting ?? false;
+  const staff = me?.access === 'staff';
+  const go = useGo();
   // As many live invitations as the plan includes: said before anything is filled in.
   const full = o.plan.full !== null;
   const [step, setStep] = useState(1);
-  const [type, setType] = useState<InvitationType>((source?.collaboration_type as InvitationType | undefined) ?? 'review');
+  // What the plan leaves out of a new invitation, also when an older one is repeated (user decision 2026-12-31).
+  const leftOut = (feature: string) => o.plan.upgrades.find((u) => u.feature === feature);
+  const noAds = leftOut('advertisements');
+  const [type, setType] = useState<InvitationType>(source?.collaboration_type === 'advertisement' && noAds ? 'review' : ((source?.collaboration_type as InvitationType | undefined) ?? 'review'));
   const [photos, setPhotos] = useState<GalleryItem[]>(source?.images ?? []);
   const [title, setTitle] = useState(source?.title ?? '');
   const [description, setDescription] = useState(source?.description ?? '');
@@ -67,7 +74,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
   const [places, setPlaces] = useState<Places>({ all: source?.location_mode !== 'specific', ids: source?.locations.filter((l) => !l.own).map((l) => l.id) ?? [] });
   const [own, setOwn] = useState<OwnPlace | null>(null);
   const [guests, setGuests] = useState(source?.guests_allowed ?? 1);
-  const [minStatus, setMinStatus] = useState<string | null>(source?.min_status ?? null);
+  const [minStatus, setMinStatus] = useState<string | null>(leftOut('by_status') ? null : (source?.min_status ?? null));
   const [niches, setNiches] = useState<number[]>(source?.niche_ids ?? []);
   const [atOnce, setAtOnce] = useState(source?.gift?.first_come ?? source?.slots.some((s) => s.instant_book) ?? false);
   const [atOnceFor, setAtOnceFor] = useState<string | null>(null);
@@ -136,15 +143,17 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
             // Without a place of their own nobody can come by (user decision 2026-12-30).
             disabled={x === 'attendance' && o.remote}
             onClick={() => {
+              if (x === 'advertisement' && noAds) return staff ? undefined : go('/settings/plan');
               setType(x);
               // A gift is rarely a dinner.
               if ((x === 'gift') !== gift) setRewards(x === 'gift' ? { product: '' } : { experience: '' });
             }}
-            className="tap ch-chip flex flex-col items-start rounded-lg p-4 text-left outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40"
+            className="tap ch-chip flex flex-col items-start rounded-lg p-4 text-left outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40 data-locked:opacity-40"
+            data-locked={x === 'advertisement' && noAds ? '' : undefined}
           >
             <Icon name={typeIcons[x]!} />
             <span className="mt-3 block font-display text-lg">{t(`editor.types.${x}`)}</span>
-            <span className="block text-sm opacity-80">{x === 'attendance' && o.remote ? t('editor.attendanceRemote') : t(`editor.typeHints.${x}`)}</span>
+            <span className="block text-sm opacity-80">{x === 'attendance' && o.remote ? t('editor.attendanceRemote') : x === 'advertisement' && noAds ? t('plan.includedIn', { plan: noAds.plan }) : t(`editor.typeHints.${x}`)}</span>
           </button>
         ))}
       </div>
@@ -210,7 +219,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
             </Column>
             <Column>
               <Part title={t('editor.eligible')}>
-                <StatusChips value={minStatus} everyone={t('editor.everyone')} onChange={setMinStatus} />
+                <StatusChoice was={null} value={minStatus} everyone={t('editor.everyone')} onChange={setMinStatus} />
                 <ReachCard draft={reach} />
               </Part>
               <Part small title={t('builder.niches')} hint={t('editor.nichesHint', { max: o.limits.max_niches })}><NichePicker niches={o.niches} chosen={niches} max={o.limits.max_niches} onChange={setNiches} /></Part>

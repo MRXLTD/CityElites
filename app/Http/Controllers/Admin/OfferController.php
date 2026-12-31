@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Content;
 use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\InvitationResults;
 use App\Domain\Collaboration\Reach;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\Status;
@@ -125,7 +126,7 @@ class OfferController extends Controller
             'contentCounts' => collect($offer->content ?? [])->mapWithKeys(fn (array $p) => [($p['platform'] ?? 'any').':'.$p['format'] => (int) $p['count']])->all(),
             'ownPlace' => $offer->ownPlace(),
             'reach' => Reach::of($offer)->count(),
-            'seen' => $offer->views()->count(),
+            'results' => InvitationResults::of($offer),
             'live' => Removal::liveCount($offer),
             'total' => $offer->collaborations()->count(),
             'slots' => $offer->bookingSlots()->orderBy('starts_at')->get()->each(function (OfferSlot $slot) {

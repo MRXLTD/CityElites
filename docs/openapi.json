@@ -10905,6 +10905,262 @@
                 }
             }
         },
+        "/house/content": {
+            "get": {
+                "operationId": "v1.house.content.index",
+                "description": "What creators handed in, booking by booking, the newest first. With\n`invitation` (its code) only what belongs to that one. A plan may leave\nit out: 403 `plan_limit`.",
+                "summary": "All delivered content",
+                "tags": [
+                    "Content"
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 10
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "booking": {
+                                                        "type": "string"
+                                                    },
+                                                    "delivered_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "invitation": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "title"
+                                                        ]
+                                                    },
+                                                    "creator": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "username": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "image_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "elite": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "username",
+                                                            "image_url",
+                                                            "elite"
+                                                        ]
+                                                    },
+                                                    "links": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "pictures": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "url": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "url"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "booking",
+                                                    "delivered_at",
+                                                    "invitation",
+                                                    "creator",
+                                                    "links",
+                                                    "pictures"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "total",
+                                                "page",
+                                                "last_page"
+                                            ]
+                                        },
+                                        "invitations": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "title"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta",
+                                        "invitations"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/content/download": {
+            "get": {
+                "operationId": "v1.house.content.download",
+                "description": "One ZIP with the pictures (the newest 500) and a text with every link; with `invitation` only that one's.",
+                "summary": "Download all delivered content",
+                "tags": [
+                    "Content"
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/zip": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=.zip"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/house/desk": {
             "get": {
                 "operationId": "v1.house.desk",
@@ -11021,6 +11277,9 @@
                                                 "top_invitations"
                                             ]
                                         },
+                                        "numbers": {
+                                            "type": "boolean"
+                                        },
                                         "rating": {
                                             "type": [
                                                 "string",
@@ -11087,6 +11346,7 @@
                                         "business_name",
                                         "counts",
                                         "insights",
+                                        "numbers",
                                         "rating",
                                         "next",
                                         "next_photo_url",
@@ -23691,6 +23951,33 @@
                             "eligible",
                             "seen"
                         ]
+                    },
+                    "results": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "On its own page, null while the brand's plan leaves it out: creators who opened it, requests ever sent, visits that took place (for a gift, those received), and the audience of the creators who came.",
+                        "properties": {
+                            "seen": {
+                                "type": "integer"
+                            },
+                            "requests": {
+                                "type": "integer"
+                            },
+                            "visits": {
+                                "type": "integer"
+                            },
+                            "audience": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "seen",
+                            "requests",
+                            "visits",
+                            "audience"
+                        ]
                     }
                 },
                 "required": [
@@ -23726,7 +24013,8 @@
                     "is_live",
                     "slots",
                     "counts",
-                    "reach"
+                    "reach",
+                    "results"
                 ],
                 "title": "BrandInvitationResource"
             },

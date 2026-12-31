@@ -24,6 +24,7 @@ struct BuilderScreen: View {
     @State private var failure: String?
     @State private var working = false
     @State private var asksLeave = false
+    @State private var opensPlan = false
 
     init(repeating source: HouseInvitation? = nil, published: @escaping (HouseInvitation) -> Void) {
         self.source = source
@@ -51,6 +52,7 @@ struct BuilderScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { leave } }
             .sheet(item: $date) { one in part { dateSheet(one) } }
+            .sheet(isPresented: $opensPlan) { PlanSheet() }
             .task { await load() }
             .task(id: draft.reach) { await count() }
             .task(id: step) { await suggest() }
@@ -105,7 +107,7 @@ struct BuilderScreen: View {
         VStack(alignment: .leading, spacing: 28) {
             FormGroup(tr("What do you offer?")) {
                 LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
-                    ForEach(KindText.all, id: \.self) { type in kind(type, remote: o.remote) }
+                    ForEach(KindText.all, id: \.self) { type in kind(type, o) }
                 }
             }
             FormGroup(tr("Photos")) { GalleryEditor(photos: draft.photos) { draft.photos = $0 } }
@@ -114,15 +116,18 @@ struct BuilderScreen: View {
         }
     }
 
-    private func kind(_ type: String, remote: Bool) -> some View {
+    private func kind(_ type: String, _ o: HouseOptions) -> some View {
         // Without a place of their own nobody can come by (user decision 2026-12-30).
-        let shut: Bool = type == "attendance" && remote
+        let shut: Bool = type == "attendance" && o.remote
+        // Dimmed too, and it says which plan has it (user decision 2026-12-31).
+        let plan: HouseOptions.Upgrade? = type == "advertisement" ? o.upgrade("advertisements") : nil
+        let hint: String = shut ? tr("Needs a location. Add one under Locations.") : plan.map { tr("Included in \($0.plan)") } ?? KindText.hint(type)
         let on: Bool = draft.type == type
-        return Button { draft.choose(type) } label: {
+        return Button { if plan == nil { draft.choose(type) } else if session.me?.access != "staff" { opensPlan = true } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: InvitationText.typeIcon(type)).font(.system(size: 20)).padding(.bottom, 6)
                 Text(KindText.label(type)).displayFont(18, relativeTo: .headline)
-                Text(shut ? tr("Needs a location. Add one under Locations.") : KindText.hint(type))
+                Text(hint)
                     .font(.footnote).opacity(0.8)
                 Spacer(minLength: 0)
             }
@@ -134,7 +139,7 @@ struct BuilderScreen: View {
         }
         .buttonStyle(.plain)
         .disabled(shut)
-        .opacity(shut ? 0.4 : 1)
+        .opacity(shut || plan != nil ? 0.4 : 1)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -170,7 +175,7 @@ struct BuilderScreen: View {
             }
             if !draft.isGift { GuestsRow(guests: $draft.guests) }
             FormGroup(tr("Eligible members")) {
-                StatusPills(tr("Everyone"), statuses: o.statuses, status: $draft.minStatus)
+                StatusChoice(options: o, status: $draft.minStatus)
                 ReachCard(reach: reach)
             }
             FormGroup(tr("Niches"), hint: tr("Up to \(o.limits.maxNiches), or none for every niche.")) {
@@ -324,6 +329,9 @@ struct BuilderScreen: View {
                 draft.days = loaded.deliverDays.standard
                 draft.giftBy = loaded.giftBy.first?.by ?? "post"
             }
+            // What the plan leaves out isn't copied either.
+            if loaded.upgrade("advertisements") != nil, draft.type == "advertisement" { draft.choose("review") }
+            if loaded.upgrade("by_status") != nil { draft.minStatus = nil }
             options = loaded
         } catch {
             session.handle(error)

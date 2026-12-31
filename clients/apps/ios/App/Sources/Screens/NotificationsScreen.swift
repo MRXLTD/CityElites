@@ -99,7 +99,7 @@ enum ActivityAPI {
         case "invitations": return second == "new" || !brand ? nil : parts.last == "edit" ? .editInvitation(second) : .houseInvitation(second)
         case "me": return page(second, parts.count > 2 ? parts[2] : nil, link.queryItems?.first { $0.name == "show" }?.value)
         case "settings": return second == "plan" ? .plan : second == "privacy" ? .privacy : .appSettings
-        case "house": return second == "locations" ? .locations : second == "team" ? .team : nil
+        case "house": return second == "locations" ? .locations : second == "team" ? .team : second == "content" && brand ? .content(link.queryItems?.first { $0.name == "invitation" }?.value) : nil
         default: return nil
         }
     }

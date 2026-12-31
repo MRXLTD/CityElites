@@ -777,17 +777,6 @@ final class CreatorJourneyTests: JourneyTestCase {
         }
     }
 
-    /// iOS's sheet has a cross on some versions and is pulled down on others.
-    private func closeShareSheet() {
-        let close = app.buttons["Close"]
-        if close.waitForExistence(timeout: 3), close.isHittable {
-            close.tap()
-        } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-        }
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 10), "The share sheet should close")
-    }
-
     /// iOS may ask once whether a saved login may be used with this app, which
     /// has no website of its own to vouch for it.
     private func allowSavedLogin() {

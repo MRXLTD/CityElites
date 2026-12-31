@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAccount, useSendConfirmCode } from '../account/queries';
 import { unwrap, useApi } from '../api';
+import { saveBlob } from '../download';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
 import { useMe } from '../session';
@@ -44,15 +45,7 @@ function useDownload() {
     mutationFn: async () => {
       const res = await api.GET('/account/export', { parseAs: 'blob' });
       const blob = unwrap(res as { data?: Blob; error?: unknown; response: Response });
-      const name = /filename="?([^";]+)"?/.exec(res.response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'data.zip';
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      saveBlob(blob, res.response, 'data.zip');
     },
   });
 }

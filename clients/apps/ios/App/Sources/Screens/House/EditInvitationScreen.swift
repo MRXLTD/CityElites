@@ -282,7 +282,7 @@ private struct EditOne: View {
 
     private func eligible(_ limits: HouseOptions.Limits) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            StatusPills(tr("Everyone"), statuses: options.statuses, status: $draft.minStatus)
+            StatusChoice(options: options, was: invitation.minStatus, status: $draft.minStatus)
             ReachCard(reach: reach)
             FormGroup(tr("Niches"), hint: tr("Up to \(limits.maxNiches), or none for every niche.")) {
                 NichePicker(niches: options.niches.map { .init(id: $0.id, name: $0.name) }, max: limits.maxNiches, chosen: $draft.niches)

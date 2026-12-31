@@ -11,6 +11,12 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.23.0
+
+- Plans, five more parts that each plan can include or leave out (Admin → Plans). From the first paid plan on: the numbers under How it's going, advertisements with approval of the content, and the results of every invitation. In the largest: invitations for certain statuses only, and all content in one place. What is published already stays as it is.
+- New, Results on an invitation's own page: who has seen it, requests, visits and the audience reached.
+- New, Your content: everything creators delivered, booking by booking, for one invitation or all, with pictures and links, and one file to download. Opened from Home or from an invitation.
+
 ## 0.22.0
 
 - Admin → Texts: every text of the website, the iPhone app and the emails can be edited. Nothing changes for members before you press Publish, and nobody has to update the app.

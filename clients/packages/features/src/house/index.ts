@@ -4,6 +4,7 @@ export { HouseInvitationScreen } from './HouseInvitationScreen';
 export { BuilderScreen } from './BuilderScreen';
 export { EditInvitationScreen } from './EditInvitationScreen';
 export { ScanScreen } from './ScanScreen';
+export { ContentScreen } from './ContentScreen';
 export { LocationsScreen } from './LocationsScreen';
 export { TeamScreen } from './TeamScreen';
 export { ClubScreen } from './ClubScreen';

@@ -80,6 +80,23 @@ struct StatusPills: View {
     }
 }
 
+/// Whom an invitation is for. Without it in the plan everyone, or what the invitation has
+/// already (user decision 2026-12-31; the web's `StatusChoice`).
+struct StatusChoice: View {
+    let options: HouseOptions
+    var was: String? = nil
+    @Binding var status: String?
+
+    var body: some View {
+        if let plan = options.upgrade("by_status") {
+            if let was { StatusPills(tr("Everyone"), statuses: options.statuses.filter { $0.status == was }, status: $status) }
+            UpgradeCard(upgrade: plan, shape: .row)
+        } else {
+            StatusPills(tr("Everyone"), statuses: options.statuses, status: $status)
+        }
+    }
+}
+
 /// Whom Instant Book is for.
 struct InstantFor: View {
     @Environment(\.theme) private var theme
@@ -564,6 +581,19 @@ struct PeopleToInvite: View {
 
 // MARK: - What the plan leaves out
 
+/// The plan's page over what one is doing.
+struct PlanSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        part {
+            NavigationStack {
+                PlanScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
+            }
+        }
+    }
+}
+
 /// It stays where it would be, dimmed and out of focus, and says which plan opens it
 /// (user decision 2026-12-30; the web's `UpgradeCard`). The app names no price and
 /// offers nothing to buy: "Included in …", never "Upgrade".
@@ -591,13 +621,7 @@ struct UpgradeCard: View {
         } else {
             Button { opens = true } label: { card }
                 .buttonStyle(.plain)
-                .sheet(isPresented: $opens) { part { planPage } }
-        }
-    }
-
-    private var planPage: some View {
-        NavigationStack {
-            PlanScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { opens = false } } }
+                .sheet(isPresented: $opens) { PlanSheet() }
         }
     }
 

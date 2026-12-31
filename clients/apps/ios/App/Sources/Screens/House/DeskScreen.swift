@@ -12,6 +12,8 @@ struct DeskScreen: View {
     var open: (BookingsScreen.Scope) -> Void
 
     @State private var desk: Desk?
+    /// The plan that has the numbers.
+    @State private var upgrade: HouseOptions.Upgrade?
     @State private var failure: String?
     @State private var path: [AppRoute] = []
 
@@ -153,6 +155,35 @@ struct DeskScreen: View {
     private func going(_ d: Desk) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(tr("How it’s going"))
+            if d.numbers == false {
+                if let upgrade { UpgradeCard(upgrade: upgrade, shape: .row) }
+            } else {
+                part { numbers(d) }
+            }
+            NavigationLink(value: AppRoute.content(nil)) { contentRow }.buttonStyle(.plain)
+        }
+    }
+
+    /// Everything creators delivered; without it in the plan its page says which one has it.
+    private var contentRow: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "camera").font(.system(size: 18)).foregroundStyle(theme.accent).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tr("Your content")).font(.headline).foregroundStyle(theme.fg)
+                Text(tr("Everything creators delivered")).font(.subheadline).foregroundStyle(theme.fgMuted)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+        }
+        .padding(14)
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func numbers(_ d: Desk) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text(HouseText.count(d.insights.requestsThisWeek, tr("1 new request this week"), { tr("\($0) new requests this week") }, none: tr("No new requests this week")))
                 .font(.subheadline).foregroundStyle(theme.fgMuted)
             VStack(spacing: 0) {
@@ -204,7 +235,9 @@ struct DeskScreen: View {
 
     private func load() async {
         do {
-            desk = try await HouseAPI.desk(session)
+            let now = try await HouseAPI.desk(session)
+            if now.numbers == false { upgrade = (try? await HouseAPI.options(session))?.upgrade("numbers") }
+            desk = now
             failure = nil
         } catch {
             guard !(error is CancellationError) else { return }

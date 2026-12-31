@@ -6,6 +6,7 @@ use App\Domain\Billing\Feature;
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\InvitationResults;
 use App\Domain\Collaboration\Near;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Places;
@@ -94,6 +95,12 @@ class InvitationController extends Controller
         }
 
         $data = $request->validated() + ['collaboration_type' => 'review', 'niche_ids' => [], 'location_mode' => 'all'];
+        if ($data['collaboration_type'] === 'advertisement') {
+            Plans::require($brand, Feature::Advertisements);
+        }
+        if (($data['min_status'] ?? null) !== null) {
+            Plans::require($brand, Feature::ByStatus);
+        }
         $gift = $data['collaboration_type'] === 'gift';
         if ($data['collaboration_type'] === 'attendance' && ($data['place_id'] ?? null) === null && Places::isRemote($brand)) {
             throw ValidationException::withMessages(['collaboration_type' => w('To invite somebody to come by, add a business location first.')]);
@@ -226,7 +233,14 @@ class InvitationController extends Controller
         }
         $places = isset($data['location_mode']) ? $this->placesFor($offer, $data) : null;
         if (($data['status'] ?? null) === 'active' && $offer->status !== 'active' && $offer->isBookable()) {
-            Plans::require($this->brand($request), Feature::LiveInvitations);
+            Plans::require($brand, Feature::LiveInvitations);
+            if ($offer->collaboration_type === 'advertisement') {
+                Plans::require($brand, Feature::Advertisements);
+            }
+        }
+        // One that has it keeps it, and may always open up again.
+        if (($data['min_status'] ?? null) !== null && $data['min_status'] !== $offer->min_status) {
+            Plans::require($brand, Feature::ByStatus);
         }
 
         DB::transaction(function () use ($data, $offer, $places, $own, $brand) {
@@ -458,6 +472,9 @@ class InvitationController extends Controller
         // A new date brings an ended invitation back: one more that is live.
         if (! $offer->isBookable() && $offer->status === 'active') {
             Plans::require($this->brand($request), Feature::LiveInvitations);
+            if ($offer->collaboration_type === 'advertisement') {
+                Plans::require($this->brand($request), Feature::Advertisements);
+            }
         }
         if ($request->boolean('instant_book')) {
             Plans::require($this->brand($request), Feature::InstantBook);
@@ -596,6 +613,9 @@ class InvitationController extends Controller
         $offer = Offer::query()->with($this->relations())->findOrFail($offer->id);
         request()->attributes->set('offer_counts', $this->counts(collect([$offer->id])));
         request()->attributes->set('offer_reach', [$offer->id => ['eligible' => Reach::of($offer)->count(), 'seen' => $offer->views()->count()]]);
+        if (Plans::allows($offer->brandProfile, Feature::Results)) {
+            request()->attributes->set('offer_results', [$offer->id => InvitationResults::of($offer)]);
+        }
 
         return new BrandInvitationResource($offer);
     }

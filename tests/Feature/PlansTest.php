@@ -17,6 +17,8 @@ use App\Domain\Collaboration\Status;
 use App\Domain\Membership\MembershipService;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamMember;
+use App\Domain\Collaboration\DeliveryItem;
+use App\Domain\Collaboration\OfferView;
 use App\Mail\JoinCodeMail;
 use App\Mail\PlanMail;
 use App\Models\AppNotification;
@@ -27,10 +29,13 @@ use App\Models\Offer;
 use App\Support\Options;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\Concerns\PaysWithStripe;
 use Tests\TestCase;
+use ZipArchive;
 
 /** What brands pay for, what a plan includes, free months and bringing in others (user decision 2026-12-25). */
 class PlansTest extends TestCase
@@ -252,6 +257,133 @@ class PlansTest extends TestCase
         $this->getJson('/api/v1/house/plan')->assertJsonPath('current.usage', []);
         $this->limit('free', Feature::LiveInvitations, 2);
         $this->getJson('/api/v1/house/plan')->assertJsonPath('current.usage.0.key', 'live_invitations')->assertJsonPath('current.usage.0.limit', 2);
+    }
+
+    /** The five parts of 31 December 2026. */
+    public function test_numbers_advertisements_and_statuses_can_be_left_out(): void
+    {
+        $this->withoutFreeTime($this->brand);
+        $ad = $this->offerWithDate($this->brand);
+        $ad->forceFill(['collaboration_type' => 'advertisement', 'min_status' => 'club'])->save();
+        $review = $this->offerWithDate($this->brand);
+        $this->actingAs($this->brand->user);
+        $this->getJson('/api/v1/house/desk')->assertJsonPath('numbers', true);
+        foreach ([Feature::Numbers, Feature::Advertisements, Feature::ByStatus] as $f) {
+            $this->limit('free', $f, null, on: false);
+        }
+
+        $this->getJson('/api/v1/house/desk')->assertOk()->assertJsonPath('numbers', false)->assertJsonPath('insights.approval_rate', null)->assertJsonPath('insights.completed', 0);
+
+        // What is published stays; nothing new, and an advertisement that was closed can't be opened again.
+        $new = ['title' => 'Tasting menu', 'description' => str_repeat('Lovely evening. ', 5), 'cover' => 'x', 'rewards' => [['type' => 'experience', 'details' => 'Dinner for two with wine pairing']], 'brief' => str_repeat('Show the food. ', 5), 'slots' => [['starts_at' => now()->addWeek()->toIso8601String(), 'capacity' => 1]]];
+        $this->postJson('/api/v1/house/invitations', ['collaboration_type' => 'advertisement'] + $new)->assertForbidden()->assertJsonPath('error.context.feature', 'advertisements')->assertJsonPath('error.message', 'Free doesn’t include advertisements.');
+        $this->postJson('/api/v1/house/invitations', ['collaboration_type' => 'review', 'min_status' => 'club'] + $new)->assertForbidden()->assertJsonPath('error.context.feature', 'by_status');
+        $url = "/api/v1/house/invitations/{$ad->code}";
+        $this->patchJson($url, ['title' => 'Another name', 'min_status' => 'club'])->assertOk()->assertJsonPath('min_status', 'club');
+        $this->patchJson($url, ['min_status' => 'insider'])->assertForbidden()->assertJsonPath('error.context.feature', 'by_status');
+        $this->patchJson("/api/v1/house/invitations/{$review->code}", ['min_status' => 'insider'])->assertForbidden();
+        $this->patchJson($url, ['min_status' => null])->assertOk()->assertJsonPath('min_status', null);
+        $this->postJson("{$url}/slots", ['starts_at' => now()->addWeek()->toIso8601String(), 'capacity' => 1])->assertCreated();
+        $this->patchJson($url, ['status' => 'inactive'])->assertOk();
+        $this->patchJson($url, ['status' => 'active'])->assertForbidden()->assertJsonPath('error.context.feature', 'advertisements');
+        $this->patchJson("/api/v1/house/invitations/{$review->code}", ['status' => 'inactive'])->assertOk();
+        $this->patchJson("/api/v1/house/invitations/{$review->code}", ['status' => 'active'])->assertOk();
+    }
+
+    public function test_the_results_of_an_invitation(): void
+    {
+        $this->withoutFreeTime($this->brand);
+        $offer = $this->offerWithDate($this->brand);
+        $slot = $offer->bookingSlots()->first();
+        $has = fn (Status $status, array $more = []): Collaboration => Collaboration::query()->forceCreate($more + ['influencer_profile_id' => $this->withAudience(1000)->id, 'offer_id' => $offer->id, 'brand_profile_id' => $this->brand->id, 'offer_slot_id' => $slot->id, 'status' => $status, 'initiated_by' => 'influencer', 'party_size' => 1]);
+        $has(Status::Completed);
+        $has(Status::CheckedIn, ['initiated_by' => 'brand']);
+        $has(Status::Delivered, ['walk_in' => true]);
+        $has(Status::Declined);
+        $has(Status::NoShow);
+        OfferView::seen($offer->id, $this->creator()->user_id);
+
+        $this->actingAs($this->brand->user);
+        $this->getJson("/api/v1/house/invitations/{$offer->code}")->assertJsonPath('results', ['seen' => 1, 'requests' => 3, 'visits' => 3, 'audience' => 3000]);
+        $this->limit('free', Feature::Results, null, on: false);
+        $this->getJson("/api/v1/house/invitations/{$offer->code}")->assertOk()->assertJsonPath('results', null)->assertJsonPath('counts.requests', 0);
+    }
+
+    private function withAudience(int $count): InfluencerProfile
+    {
+        $creator = $this->creator();
+        $creator->socials()->delete();
+        $creator->socials()->forceCreate(['platform' => 'instagram', 'username' => 'c'.$creator->id, 'following_count' => $count]);
+
+        return $creator;
+    }
+
+    public function test_all_content_in_one_place(): void
+    {
+        Storage::fake('local');
+        $this->withoutFreeTime($this->brand);
+        $offer = $this->offerWithDate($this->brand);
+        $made = function (Status $status, BrandProfile $brand, Offer $offer, bool $sent = true): Collaboration {
+            $c = Collaboration::query()->forceCreate(['influencer_profile_id' => $this->creator()->id, 'offer_id' => $offer->id, 'brand_profile_id' => $brand->id, 'offer_slot_id' => $offer->bookingSlots()->first()->id, 'status' => $status, 'initiated_by' => 'influencer', 'party_size' => 1, 'delivered_at' => now()]);
+            Storage::disk('local')->put($path = DeliveryItem::folder($c->id).'/one.webp', 'picture');
+            $c->deliveryItems()->create(['kind' => 'picture', 'path' => $path, 'sent_at' => $sent ? now() : null]);
+            $c->deliveryItems()->create(['kind' => 'link', 'url' => "https://example.test/{$c->code}", 'sent_at' => $sent ? now() : null]);
+
+            return $c;
+        };
+        $mine = $made(Status::Completed, $this->brand, $offer);
+        $second = $made(Status::Delivered, $this->brand, $this->offerWithDate($this->brand));
+        $made(Status::CheckedIn, $this->brand, $offer, sent: false);
+        $blocked = $made(Status::Completed, $this->brand, $offer);
+        DB::table('blocks')->insert(['user_id' => $blocked->influencer->user_id, 'blocked_user_id' => $this->brand->user_id, 'created_at' => now()]);
+        $other = $this->makeBrand();
+        $theirs = $made(Status::Completed, $other, $this->offerWithDate($other));
+
+        $this->actingAs($this->brand->user);
+        $this->getJson('/api/v1/house/content')->assertOk()->assertJsonCount(2, 'data')->assertJsonCount(2, 'invitations')->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.booking', $second->code)->assertJsonPath('data.1.links', ["https://example.test/{$mine->code}"]);
+        $picture = $this->getJson("/api/v1/house/content?invitation={$offer->code}")->assertJsonCount(1, 'data')->json('data.0.pictures.0.url');
+        $this->get($picture)->assertOk();
+        $this->getJson("/api/v1/house/content?invitation={$theirs->offer->code}")->assertJsonCount(0, 'data');
+
+        $file = $this->get('/api/v1/house/content/download')->assertOk()->baseResponse->getFile()->getPathname();
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($file));
+        $names = array_map(fn (int $i) => $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
+        $this->assertCount(3, $names);
+        $this->assertStringContainsString($mine->code.'-1.webp', implode(' ', $names));
+        $links = (string) $zip->getFromName('links.txt');
+        $this->assertStringContainsString("https://example.test/{$second->code}", $links);
+        $this->assertStringNotContainsString($theirs->code, $links.implode(' ', $names));
+        $this->assertStringNotContainsString($blocked->code, $links.implode(' ', $names));
+
+        $this->limit('free', Feature::Content, null, on: false);
+        $this->getJson('/api/v1/house/content')->assertForbidden()->assertJsonPath('error.context.feature', 'content');
+        $this->getJson('/api/v1/house/content/download')->assertForbidden();
+        // In the booking itself it stays.
+        $this->get($picture)->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($mine->influencer->user)->getJson('/api/v1/house/content')->assertForbidden();
+    }
+
+    /** The plans on offer get the five new parts; one that leaves nothing out stays complete. */
+    public function test_plans_that_leave_something_out_get_the_new_parts_too(): void
+    {
+        $this->limit('free', Feature::Club, null, on: false);
+        $migration = require database_path('migrations/2027_01_22_100000_more_that_plans_leave_out.php');
+        $migration->up();
+        app()->forgetInstance(Plans::ALL);
+        $left = fn (string $slug) => array_values(array_map(fn (Feature $f) => $f->value, array_filter(Feature::cases(), fn (Feature $f) => ! $this->plan($slug)->includes($f))));
+        $this->assertSame(['club', 'numbers', 'advertisements', 'results', 'by_status', 'content'], $left('free'));
+        $this->assertSame([], $left('plus'));
+        $this->limit('plus', Feature::Team, 1);
+        $migration->up();
+        app()->forgetInstance(Plans::ALL);
+        $this->assertSame(['by_status', 'content'], $left('plus'));
+        $this->assertSame([], $left('pro'));
+        $migration->down();
+        app()->forgetInstance(Plans::ALL);
+        $this->assertSame(['club'], $left('free'));
     }
 
     // ---- paying ------------------------------------------------------

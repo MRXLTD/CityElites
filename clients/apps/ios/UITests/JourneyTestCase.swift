@@ -243,6 +243,17 @@ class JourneyTestCase: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
     }
 
+    /// iOS's sheet has a cross on some versions and is pulled down on others.
+    func closeShareSheet() {
+        let close = app.buttons["Close"]
+        if close.waitForExistence(timeout: 3), close.isHittable {
+            close.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        }
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 10), "The share sheet should close")
+    }
+
     func back() {
         let back = app.navigationBars.buttons.element(boundBy: 0)
         if back.waitForExistence(timeout: 5) { back.tap() }

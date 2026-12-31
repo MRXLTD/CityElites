@@ -282,7 +282,7 @@ spec is not in the repo: ask the user.
   `/bookings[/CXXXX]`, `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`,
   `/club`, `/inbox[/CXXXX]`, `/scan`, `/card`, `/me` (→ your
   own profile), `/access`, `/past/CXXXX`, `/open` (the page between an email's link and the app), `/me/account|card|support[/TXXXX]|leave`, `/house/locations`,
-  `/house/team`, `/team/:token`, `/settings` (list), `/settings/app|privacy|plan`,
+  `/house/content` (`?invitation=EXXXX`), `/house/team`, `/team/:token`, `/settings` (list), `/settings/app|privacy|plan`,
   `/{username}`, `/login*`, `/join`, `/join/brand` (`?from=BXXXX`), `/activate[/:number]`, `/password/*`, the
   site pages, `/gallery`. The list for the server is in `routes/web.php`; every
   first segment is in `User::RESERVED_USERNAMES`; a later same-URI Laravel
@@ -574,6 +574,9 @@ spec is not in the repo: ask the user.
   VAT; every feature on or off, some with a limit (`Billing\Feature`). At the start
   nothing is limited. What counts is the dearest of running free time (`plan_grants`)
   and a subscription that is paid (`Plans::of()`), else the free plan.
+- **Five features the plans tell apart (U 2026-12-31)**: How it's going, advertisements and an invitation's Results from the first paid plan on; invitations by
+  status and All content in one place (`DeliveredContent`, `/house/content`, one ZIP) in the largest. `InvitationResults` counts seen, requests, visits, audience.
+  The other ideas on that list were not chosen.
 - **A plan only stops something new** (`Plans::require()`, 403 `plan_limit` with words
   ready to show): live invitations, bookings, locations and people stay. A creator's yes
   to an invitation is never refused; Instant Book beyond the plan becomes a request.
@@ -879,6 +882,7 @@ iOS `AccentFolds`.
   they fade `me` is gone: pages name the member with `session.shown`.
 - iPhone: a picture that fills its frame (`scaledToFill`) still takes taps where it is cut
   off, over the buttons beside it: `.allowsHitTesting(false)` on it, `contentShape` on the frame.
+- iPhone: whatever is private (a chat's photo, a delivery's picture) needs the token: `InboxAPI.attachment`, never `RemotePhoto` or `AsyncImage` (delivered pictures never showed until 0.22.0).
 - iPhone: a `ZStack` gives flexible views (a `Canvas`) the size of its largest child, not
   its own frame's: say theirs (the glitter's sparks sat in the card's top left, 0.14.0).
 - iPhone: never a `ViewThatFits` inside another one: with a text about as wide as its room the two measure

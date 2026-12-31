@@ -28,6 +28,7 @@ class BrandInvitationResource extends JsonResource
         $counts = collect(request()->attributes->get('offer_counts', collect()))->get($offer->id, []);
 
         $reach = request()->attributes->get('offer_reach', [])[$offer->id] ?? null;
+        $results = request()->attributes->get('offer_results', [])[$offer->id] ?? null;
 
         return [
             'id' => (int) $offer->id,
@@ -106,6 +107,8 @@ class BrandInvitationResource extends JsonResource
             ],
             /** On its own page: how many members fit it now, and how many creators have opened it. */
             'reach' => $reach === null ? null : ['eligible' => (int) $reach['eligible'], 'seen' => (int) $reach['seen']],
+            /** On its own page, null while the brand's plan leaves it out: creators who opened it, requests ever sent, visits that took place (for a gift, those received), and the audience of the creators who came. */
+            'results' => $results === null ? null : ['seen' => (int) $results['seen'], 'requests' => (int) $results['requests'], 'visits' => (int) $results['visits'], 'audience' => (int) $results['audience']],
         ];
     }
 }

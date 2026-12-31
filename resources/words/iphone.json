@@ -14,6 +14,9 @@
     "1 collaboration": [
         "ProfileScreen.swift"
     ],
+    "1 creator": [
+        "HouseInvitationScreen.swift"
+    ],
     "1 creator is booked": [
         "EditInvitationScreen.swift"
     ],
@@ -254,6 +257,7 @@
         "InvitationsScreen.swift"
     ],
     "All invitations": [
+        "HouseContentScreen.swift",
         "InvitationsScreen.swift"
     ],
     "All locations": [
@@ -395,6 +399,9 @@
         "DeskScreen.swift",
         "House.swift",
         "ProfileTop.swift"
+    ],
+    "Audience reached": [
+        "HouseInvitationScreen.swift"
     ],
     "Aug": [
         "Bookings.swift"
@@ -724,6 +731,7 @@
     ],
     "Collaborations": [
         "DeskScreen.swift",
+        "HouseInvitationScreen.swift",
         "ProfileScreen.swift",
         "ProfileTop.swift"
     ],
@@ -952,6 +960,9 @@
         "SuspendedScreen.swift",
         "TrustViews.swift"
     ],
+    "Download all": [
+        "HouseContentScreen.swift"
+    ],
     "Download my data": [
         "PrivacyScreen.swift"
     ],
@@ -1046,10 +1057,12 @@
         "InboxScreen.swift"
     ],
     "Everyone": [
-        "BuilderScreen.swift",
         "EditInvitationScreen.swift",
         "EditorParts.swift",
         "House.swift"
+    ],
+    "Everything creators delivered": [
+        "DeskScreen.swift"
     ],
     "Everything is copied. Choose new dates and publish.": [
         "BuilderScreen.swift"
@@ -1179,6 +1192,9 @@
     ],
     "Gifts on their way": [
         "Bookings.swift"
+    ],
+    "Gifts received": [
+        "HouseInvitationScreen.swift"
     ],
     "Give it a name.": [
         "InvitationDraft.swift"
@@ -1333,6 +1349,7 @@
         "PlanScreen.swift"
     ],
     "Included in {1}": [
+        "BuilderScreen.swift",
         "EditorParts.swift"
     ],
     "Incoming": [
@@ -1403,6 +1420,9 @@
     ],
     "Issued and honoured by {1}.": [
         "InvitationScreen.swift"
+    ],
+    "It belongs to the creators. Ask them before you use it anywhere else.": [
+        "HouseContentScreen.swift"
     ],
     "It didn’t happen": [
         "BookingQuestions.swift"
@@ -1969,6 +1989,9 @@
     "Nobody started it on the day.": [
         "BookingQuestions.swift"
     ],
+    "Nobody yet": [
+        "HouseInvitationScreen.swift"
+    ],
     "None": [
         "BuilderScreen.swift",
         "House.swift"
@@ -1982,6 +2005,9 @@
     "None of them has an open invitation right now.": [
         "DiscoverScreen.swift"
     ],
+    "None yet": [
+        "HouseInvitationScreen.swift"
+    ],
     "Not delivered": [
         "Bookings.swift"
     ],
@@ -1989,7 +2015,8 @@
         "EditInvitationScreen.swift"
     ],
     "Not in your plan": [
-        "ClubScreen.swift"
+        "ClubScreen.swift",
+        "HouseContentScreen.swift"
     ],
     "Not included": [
         "PlanScreen.swift"
@@ -2025,7 +2052,8 @@
     ],
     "Nothing here yet": [
         "BookingsScreen.swift",
-        "DiscoverScreen.swift"
+        "DiscoverScreen.swift",
+        "HouseContentScreen.swift"
     ],
     "Nothing is waiting for you.": [
         "DeskScreen.swift"
@@ -2262,6 +2290,9 @@
     ],
     "Picture {1}": [
         "Delivery.swift"
+    ],
+    "Picture {1} by {2}": [
+        "HouseContentScreen.swift"
     ],
     "Pictures": [
         "Delivery.swift"
@@ -2527,6 +2558,9 @@
         "BookingsScreen.swift",
         "Delivery.swift"
     ],
+    "Results": [
+        "HouseInvitationScreen.swift"
+    ],
     "Review": [
         "Invitations.swift"
     ],
@@ -2609,6 +2643,9 @@
     "See all": [
         "DeskScreen.swift",
         "HomeScreen.swift",
+        "HouseInvitationScreen.swift"
+    ],
+    "See the content": [
         "HouseInvitationScreen.swift"
     ],
     "Seen by": [
@@ -2729,7 +2766,8 @@
         "DiscoverScreen.swift"
     ],
     "Show more": [
-        "BookingsScreen.swift"
+        "BookingsScreen.swift",
+        "HouseContentScreen.swift"
     ],
     "Show password": [
         "LoginScreen.swift"
@@ -3255,6 +3293,9 @@
     "Visit recorded": [
         "BookingQuestions.swift"
     ],
+    "Visits": [
+        "HouseInvitationScreen.swift"
+    ],
     "Waiting for the brand": [
         "Bookings.swift"
     ],
@@ -3354,6 +3395,9 @@
     ],
     "What a status brings": [
         "Perks.swift"
+    ],
+    "What creators deliver for your invitations comes together here.": [
+        "HouseContentScreen.swift"
     ],
     "What do you offer?": [
         "BuilderScreen.swift"
@@ -3691,6 +3735,10 @@
     "Your code or link": [
         "GiftCard.swift"
     ],
+    "Your content": [
+        "DeskScreen.swift",
+        "HouseContentScreen.swift"
+    ],
     "Your content is overdue. {1} may give you more time or close the booking.": [
         "BookingQuestions.swift"
     ],
@@ -3846,6 +3894,9 @@
     ],
     "{1} collaborations": [
         "ProfileScreen.swift"
+    ],
+    "{1} creators": [
+        "HouseInvitationScreen.swift"
     ],
     "{1} creators are booked": [
         "EditInvitationScreen.swift"

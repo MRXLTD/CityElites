@@ -14,7 +14,7 @@ import { ContentEditor, type Piece } from './editor/ContentEditor';
 import { ContentLanguages, Deadline, Part, ReachCard, SwitchCard, WherePicker, fits, type OwnPlace } from './editor/parts';
 import { SlotSheet, newSlot, placesLeft, slotDraft, slotHours, slotMoment, slotReady } from './editor/SlotEditor';
 import { GalleryEditor } from './GalleryEditor';
-import { StatusChips } from './Perks';
+import { StatusChoice } from './Perks';
 import type { Places } from './PlacePicker';
 import { useAddSlot, useCloseSlot, useHouseInvitation, useHouseOptions, useRemoveSlot, useSetImages, useUpdateInvitation, useUpdateSlot, type BuilderBody, type HouseInvitation, type InstantStatus, type MinStatus, type Options, type ReachDraft } from './queries';
 
@@ -175,7 +175,7 @@ function One({ what, inv, o }: { what: Exclude<What, 'dates'>; inv: HouseInvitat
       {what === 'due' ? <Deadline days={d.days} limits={o.deliver_days} onChange={(days) => set({ days })} /> : null}
       {what === 'eligible' ? (
         <>
-          <StatusChips value={d.min} everyone={t('editor.everyone')} onChange={(m) => set({ min: m })} />
+          <StatusChoice was={inv.min_status} value={d.min} everyone={t('editor.everyone')} onChange={(m) => set({ min: m })} />
           <ReachCard draft={reach} />
           <Part small title={t('builder.niches')} hint={t('editor.nichesHint', { max: o.limits.max_niches })}><NichePicker niches={o.niches} chosen={d.niches} max={o.limits.max_niches} onChange={(niches) => set({ niches })} /></Part>
           <SwitchCard id="others" title={t('editor.others')} hint={t('editor.othersHint')} checked={d.others} onChange={(others) => set({ others })} />

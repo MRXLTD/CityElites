@@ -52,6 +52,8 @@ struct Desk: Decodable, Sendable {
     var clubFaces: [String]? = nil
     /// "4.9/5", once there are enough ratings.
     var rating: String? = nil
+    /// Whether the brand's plan includes the numbers in `insights`.
+    var numbers: Bool? = nil
 
     func isToday(_ c: Coming) -> Bool { arrivals.contains { $0.id == c.id } }
 }
@@ -215,6 +217,9 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     /// How many creators opened it, and how many it is for.
     struct Reach: Decodable, Sendable { let eligible: Int; let seen: Int }
 
+    /// What came of it; none while the brand's plan leaves it out.
+    struct Results: Decodable, Sendable { let seen: Int; let requests: Int; let visits: Int; let audience: Int }
+
     struct Gift: Decodable, Sendable {
         let by: String
         let label: String
@@ -246,6 +251,9 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     let locations: [HouseOptions.Location]
     let slots: [Slot]
     let counts: Counts
+    var results: Results? = nil
+    /// Nobody goes anywhere.
+    var remote: Bool? = nil
     var reach: Reach? = nil
     /// Only from this status up.
     var minStatus: String? = nil
@@ -721,6 +729,17 @@ enum HouseAPI {
     /// nil: as usual.
     static func saveHours(_ id: Int, _ hours: [AboutData.Day]?, _ s: Session) async throws -> HouseLocations {
         try await server(s).put("house/locations/\(id)/hours", HoursBody(hours: Clearable(hours)))
+    }
+
+    // MARK: Everything creators delivered
+
+    static func content(_ invitation: String?, page: Int, _ s: Session) async throws -> DeliveredContent {
+        try await server(s).get("house/content?page=\(page)" + (invitation.map { "&invitation=\($0)" } ?? ""))
+    }
+
+    /// ... as one ZIP, in a file of its own to share or save.
+    static func contentFile(_ invitation: String?, _ s: Session) async throws -> URL {
+        try await TrustAPI.keep("api/v1/house/content/download" + (invitation.map { "?invitation=\($0)" } ?? ""), as: "content.zip", s)
     }
 
     // MARK: The Club and the door

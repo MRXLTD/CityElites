@@ -444,6 +444,12 @@
             "Models/Offer.php"
         ]
     },
+    "Advertisements, with your approval of the content": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "After that you’re on {1}, unless you choose a plan.": {
         "names": [
             "free"
@@ -470,6 +476,12 @@
         "names": [],
         "files": [
             "Domain/Collaboration/Content.php"
+        ]
+    },
+    "All your content in one place, to download": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
         ]
     },
     "All your locations": {
@@ -1595,6 +1607,12 @@
             "Mail/facts"
         ]
     },
+    "Invitations for certain statuses only": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "Invite 1 creator a month": {
         "names": [],
         "files": [
@@ -2442,6 +2460,12 @@
         "names": [],
         "files": [
             "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Results of every invitation": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
         ]
     },
     "Review": {
@@ -4449,7 +4473,19 @@
             "Domain/Billing/Feature.php"
         ]
     },
+    "To have all your content in one place": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "To invite more creators yourself": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "To invite only certain statuses": {
         "names": [],
         "files": [
             "Domain/Billing/Feature.php"
@@ -4467,7 +4503,25 @@
             "Domain/Billing/Feature.php"
         ]
     },
+    "To publish advertisements and approve the content": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "To see how your brand is doing": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "To see the creators who fit your invitation": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "To see what came of your invitation": {
         "names": [],
         "files": [
             "Domain/Billing/Feature.php"
@@ -5293,6 +5347,12 @@
             "Mail/PausedCardWarningMail.php"
         ]
     },
+    "Your numbers, on Home": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "Your password has been reset.": {
         "names": [],
         "files": [
@@ -5870,6 +5930,22 @@
             "Domain/Billing/Feature.php"
         ]
     },
+    "{1} doesn’t include advertisements.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include all content in one place.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "{1} doesn’t include another location.": {
         "names": [
             "plan"
@@ -5886,6 +5962,14 @@
             "Domain/Billing/Feature.php"
         ]
     },
+    "{1} doesn’t include invitations for certain statuses.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "{1} doesn’t include inviting creators.": {
         "names": [
             "plan"
@@ -5895,6 +5979,14 @@
         ]
     },
     "{1} doesn’t include live invitations.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include results.": {
         "names": [
             "plan"
         ],
@@ -5919,6 +6011,14 @@
         ]
     },
     "{1} doesn’t include this.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include your numbers.": {
         "names": [
             "plan"
         ],

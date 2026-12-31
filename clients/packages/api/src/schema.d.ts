@@ -1394,6 +1394,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All delivered content
+         * @description What creators handed in, booking by booking, the newest first. With
+         *     `invitation` (its code) only what belongs to that one. A plan may leave
+         *     it out: 403 `plan_limit`.
+         */
+        get: operations["v1.house.content.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/content/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download all delivered content
+         * @description One ZIP with the pictures (the newest 500) and a text with every link; with `invitation` only that one's.
+         */
+        get: operations["v1.house.content.download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/desk": {
         parameters: {
             query?: never;
@@ -3444,6 +3486,13 @@ export interface components {
             reach: {
                 eligible: number;
                 seen: number;
+            } | null;
+            /** @description On its own page, null while the brand's plan leaves it out: creators who opened it, requests ever sent, visits that took place (for a gift, those received), and the audience of the creators who came. */
+            results: {
+                seen: number;
+                requests: number;
+                visits: number;
+                audience: number;
             } | null;
         };
         /** CollaborationResource */
@@ -8144,6 +8193,96 @@ export interface operations {
             };
         };
     };
+    "v1.house.content.index": {
+        parameters: {
+            query?: {
+                invitation?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            booking: string;
+                            delivered_at: string | null;
+                            invitation: {
+                                code: string;
+                                title: string;
+                            };
+                            creator: {
+                                name: string;
+                                username: string | null;
+                                image_url: string | null;
+                                elite: boolean;
+                            };
+                            links: string[];
+                            pictures: {
+                                id: number;
+                                url: string;
+                            }[];
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            last_page: number;
+                        };
+                        invitations: {
+                            code: string;
+                            title: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.content.download": {
+        parameters: {
+            query?: {
+                invitation?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @example attachment; filename=.zip */
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.house.desk": {
         parameters: {
             query?: never;
@@ -8181,6 +8320,7 @@ export interface operations {
                                 requests: number;
                             }[];
                         };
+                        numbers: boolean;
                         rating: string | null;
                         next: components["schemas"]["CollaborationResource"] | null;
                         next_photo_url: string | null;

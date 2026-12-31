@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import type { components, paths } from '@collabhub/api';
 import { useEffect, useState } from 'react';
 import { unwrap, useApi } from '../api';
+import { saveBlob } from '../download';
 
 export type BuilderBody = components['schemas']['StoreInvitationRequest'];
 export type HouseInvitation = components['schemas']['BrandInvitationResource'];
@@ -236,6 +237,29 @@ export function useClub(filters: ClubFilters, enabled = true) {
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => unwrap(await api.GET('/house/club', { params: { query: { ...filters, page: pageParam } } })),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
+  });
+}
+
+/** Everything creators delivered, page by page. */
+export function useContent(invitation: string | null, enabled = true) {
+  const api = useApi();
+  return useInfiniteQuery({
+    enabled,
+    queryKey: ['house', 'content', invitation],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => unwrap(await api.GET('/house/content', { params: { query: { page: pageParam, ...(invitation ? { invitation } : {}) } } })),
+    getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
+  });
+}
+
+/** ... and as one ZIP. */
+export function useContentFile() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (invitation: string | null) => {
+      const res = await api.GET('/house/content/download', { params: { query: invitation ? { invitation } : {} }, parseAs: 'blob' });
+      saveBlob(unwrap(res as { data?: Blob; error?: unknown; response: Response }), res.response, 'content.zip');
+    },
   });
 }
 

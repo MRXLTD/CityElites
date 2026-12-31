@@ -146,7 +146,10 @@
                         <dt>Brand</dt><dd>@if ($brandUser)<a href="{{ route('admin.users.edit', $brandUser) }}">{{ $offer->brandProfile->business_name }}</a>@else{{ $offer->brandProfile?->business_name }}@endif @if ($brandUser?->isSuspended())<span class="badge danger">Suspended</span>@endif</dd>
                         <dt>Bookings</dt><dd><a href="{{ route('admin.collaborations.index', ['q' => $offer->code]) }}">{{ $total }} in all, {{ $live }} open</a></dd>
                         <dt>Members who fit</dt><dd>{{ $reach }}</dd>
-                        <dt>Opened by</dt><dd>{{ $seen }} {{ $seen === 1 ? 'creator' : 'creators' }}</dd>
+                        <dt>Opened by</dt><dd>{{ $results['seen'] }} {{ $results['seen'] === 1 ? 'creator' : 'creators' }}</dd>
+                        <dt>Requests ever</dt><dd>{{ $results['requests'] }}</dd>
+                        <dt>{{ $offer->isGift() ? 'Gifts received' : 'Visits' }}</dt><dd>{{ $results['visits'] }}</dd>
+                        <dt>Audience of those who came</dt><dd>{{ number_format($results['audience']) }}</dd>
                         <dt>Published</dt><dd>@include('admin.partials.when', ['at' => $offer->created_at, 'day' => true])</dd>
                     </dl>
                 </div>

@@ -104,9 +104,14 @@ enum TrustAPI {
 
     /// Everything we keep about the member as one ZIP, in a file of its own to share or save.
     static func export(_ session: Session) async throws -> URL {
-        let file = try await AccountAPI.server(session).file(sitePath: "api/v1/account/export", timeout: 180)
+        try await keep("api/v1/account/export", as: "data.zip", session)
+    }
+
+    /// A file of the server in the folder that is emptied again.
+    static func keep(_ sitePath: String, as name: String, _ session: Session) async throws -> URL {
+        let file = try await AccountAPI.server(session).file(sitePath: sitePath, timeout: 180)
         try FileManager.default.createDirectory(at: exports, withIntermediateDirectories: true)
-        let target = exports.appending(path: file.name ?? "data.zip")
+        let target = exports.appending(path: file.name ?? name)
         try file.data.write(to: target, options: .atomic)
         return target
     }

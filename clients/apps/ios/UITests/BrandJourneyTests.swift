@@ -281,8 +281,42 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("27-invited")
             back()
             XCTAssertTrue(button("Invitation sent").waitForExistence(timeout: 20))
+            back()
+            back()
         }
 
+        // 8. Everything creators delivered, and what came of an invitation (user decision 2026-12-31).
+        step("Content and results") {
+            openTab("Home")
+            let content = button(beginning: "Your content")
+            scrollTo(content)
+            shot("27b-home-numbers")
+            content.tap()
+            let picture = button(beginning: "Picture 1 by ")
+            XCTAssertTrue(picture.waitForExistence(timeout: 20), "What Leo delivered should be there")
+            sleep(2)
+            shot("27c-content")
+            picture.tap()
+            XCTAssertTrue(app.images["delivered-picture"].waitForExistence(timeout: 20), "A tap should open the picture whole")
+            button("Close").tap()
+            button("Download all").tap()
+            let share = app.otherElements["ActivityListView"]
+            XCTAssertTrue(share.waitForExistence(timeout: 30), "One file with all of it, to save or send")
+            shot("27d-content-file")
+            closeShareSheet()
+            back()
+            openTab("Invitations")
+            thumbTap(segment("Live"))
+            let pairing = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Wine pairing'")).firstMatch
+            XCTAssertTrue(pairing.waitForExistence(timeout: 20))
+            scrollTo(pairing)
+            pairing.tap()
+            let results = text(containing: "Audience reached")
+            XCTAssertTrue(results.waitForExistence(timeout: 20), "The page should say what came of it")
+            scrollTo(results)
+            shot("27e-results")
+            back()
+        }
     }
 
     /// The builder's own button to the next of its four steps.

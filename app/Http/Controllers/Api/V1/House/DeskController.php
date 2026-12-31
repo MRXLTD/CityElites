@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\House;
 
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\OfferSlot;
@@ -32,7 +34,7 @@ class DeskController extends Controller
      * arrivals (`coming`, the soonest first), deliveries to approve; how the
      * brand is doing, and a few faces from the Club (`club_faces`).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}, numbers: bool, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, coming: list<array{booking: CollaborationResource, photo_url: string|null}>, club_faces: list<string>, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -70,7 +72,9 @@ class DeskController extends Controller
                 'to_approve' => $mine()->where('status', Status::Delivered->value)->count(),
                 'live_invitations' => Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->count(),
             ],
-            'insights' => $this->insights($brand),
+            'insights' => $this->insights($brand, $numbers = Plans::allows($brand, Feature::Numbers)),
+            /** Whether the brand's plan includes the numbers in `insights`; without them only `top_invitations` is filled in. */
+            'numbers' => $numbers,
             /** The brand's stars, once there are enough of them. */
             'rating' => Reputation::brandRating($brand)['label'],
             'next' => $next ? (new CollaborationResource($next))->resolve() : null,
@@ -86,7 +90,7 @@ class DeskController extends Controller
     /**
      * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, images: list<string>, requests: int}>}
      */
-    private function insights(BrandProfile $brand): array
+    private function insights(BrandProfile $brand, bool $numbers): array
     {
         $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
 
@@ -112,6 +116,10 @@ class DeskController extends Controller
             'images' => array_map(strval(...), array_values($offers[$id]->imageUrls())),
             'requests' => (int) $n,
         ])->values()->all();
+
+        if (! $numbers) {
+            return ['total_reach' => 0, 'approval_rate' => null, 'response_minutes' => null, 'requests_this_week' => 0, 'completed' => 0, 'top_invitations' => $top];
+        }
 
         return [
             'total_reach' => $reach,

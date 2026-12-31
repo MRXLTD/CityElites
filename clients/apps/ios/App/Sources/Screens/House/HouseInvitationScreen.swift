@@ -15,6 +15,8 @@ struct HouseInvitationScreen: View {
 
     @State private var invitation: HouseInvitation?
     @State private var coming: [Booking] = []
+    /// The plan that has the results.
+    @State private var upgrade: HouseOptions.Upgrade?
     @State private var failure: String?
     @State private var working = false
     @State private var inviting = false
@@ -76,7 +78,13 @@ struct HouseInvitationScreen: View {
     private func content(_ i: HouseInvitation) -> some View {
         if let failure { FormMessage(failure) }
         FactTiles([Fact(tr("When"), systemImage: "calendar", value: i.dates ?? tr("No dates ahead"))])
-        part { numbers(i) }
+        part {
+            VStack(spacing: 12) {
+                numbers(i)
+                eligible(i)
+            }
+        }
+        part { results(i) }
         SwitchCard(tr("Open for requests"), isOn: Binding(get: { i.isOn }, set: { on in Task { await set(on) } })).disabled(working)
         if i.isLive != false, i.isOn {
             Button { inviting = true } label: { Label(tr("Invite creators"), systemImage: "plus") }.buttonStyle(.secondary)
@@ -89,10 +97,45 @@ struct HouseInvitationScreen: View {
         LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
             Button { openList(.requests) } label: { NumberTile(HouseText.figure(i.counts.requests), tr("Requests"), systemImage: "bubble.left.and.bubble.right") }
             Button { openList(.upcoming) } label: { NumberTile(HouseText.figure(i.counts.booked ?? i.counts.upcoming), tr("Booked"), systemImage: "calendar") }
-            NumberTile(HouseText.figure(i.reach?.seen ?? 0), tr("Seen by"), systemImage: "eye")
-            Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), tr("Eligible members"), systemImage: "person.2") }
         }
         .buttonStyle(.plain)
+    }
+
+    private func eligible(_ i: HouseInvitation) -> some View {
+        Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), tr("Eligible members"), systemImage: "person.2") }.buttonStyle(.plain)
+    }
+
+    /// What came of it, from being seen to the people it reached; part of the paid plans (user decision 2026-12-31).
+    @ViewBuilder
+    private func results(_ i: HouseInvitation) -> some View {
+        if i.results != nil || upgrade != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(tr("Results"))
+                if let r = i.results {
+                    part { rows(r, i) }
+                    if r.visits > 0, ["review", "advertisement"].contains(i.collaborationType ?? "") {
+                        Button(tr("See the content")) { openRoute(.content(code)) }.buttonStyle(.secondary)
+                    }
+                } else if let upgrade {
+                    UpgradeCard(upgrade: upgrade, shape: .row)
+                }
+            }
+        }
+    }
+
+    private func rows(_ r: HouseInvitation.Results, _ i: HouseInvitation) -> some View {
+        let came: String = i.collaborationType == "gift" ? tr("Gifts received") : i.remote == true ? tr("Collaborations") : tr("Visits")
+        return VStack(spacing: 0) {
+            FactRow(tr("Seen by"), HouseText.count(r.seen, tr("1 creator"), { tr("\($0) creators") }, none: tr("Nobody yet")))
+            Divider().overlay(theme.border)
+            FactRow(tr("Requests"), r.requests > 0 ? HouseText.figure(r.requests) : tr("None yet"))
+            Divider().overlay(theme.border)
+            FactRow(came, r.visits > 0 ? HouseText.figure(r.visits) : tr("None yet"))
+            Divider().overlay(theme.border)
+            FactRow(tr("Audience reached"), r.audience > 0 ? StandingText.audience(r.audience) : tr("None yet"))
+        }
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
 
     private var whoComes: some View {
@@ -132,6 +175,7 @@ struct HouseInvitationScreen: View {
 
     private func load() async {
         await run { try await HouseAPI.invitation(code, session) }
+        if let invitation, invitation.results == nil { upgrade = (try? await HouseAPI.options(session))?.upgrade("results") }
         if let upcoming = try? await BookingsAPI.list("upcoming", session: session) { coming = upcoming.filter { $0.offer.code == code } }
     }
 

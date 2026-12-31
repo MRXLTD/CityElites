@@ -253,14 +253,14 @@ struct PrivacyScreen: View {
     }
 }
 
-/// The member's data, ready to be saved or sent.
-private struct DataFile: Identifiable {
+/// The member's data or a brand's content, ready to be saved or sent.
+struct DataFile: Identifiable {
     let url: URL
     var id: URL { url }
 }
 
 /// iOS's own sheet to save a file or send it somewhere.
-private struct ShareSheet: UIViewControllerRepresentable {
+struct ShareSheet: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
