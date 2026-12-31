@@ -728,6 +728,7 @@ class UserController extends Controller
             'socials.*.username' => ['required', 'string', 'max:255'],
         ]);
 
+        \App\Domain\Social\TakenHandles::refuse($user, $validated['socials'] ?? []);
         // Handles only, admins included: a creator's follower count is crawled.
         $profile->syncSocials($validated['socials'] ?? []);
 

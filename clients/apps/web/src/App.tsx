@@ -918,7 +918,7 @@ function OpenRoute() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const to = ownPath(params.get('to')) ?? '/';
-  return <OpenScreen to={to} app={params.get('app')} onWeb={useCallback(() => navigate(to, { replace: true }), [navigate, to])} />;
+  return <OpenScreen to={to} app={params.get('app')} login={params.get('login')} onWeb={useCallback(() => navigate(to, { replace: true }), [navigate, to])} />;
 }
 
 function BookingRoute() {

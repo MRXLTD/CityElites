@@ -93,6 +93,12 @@ struct AccountPatch: Encodable, Sendable {
 /// `GET /account/username`: how it would be written, and why they cannot have it.
 struct UsernameAnswer: Decodable, Sendable { let username: String; let problem: String? }
 
+/// `POST /account/socials/check`: which of them another member has already, and what to say.
+struct TakenSocials: Decodable, Sendable {
+    struct Problem: Decodable, Sendable { let platform: String; let message: String }
+    let problems: [Problem]
+}
+
 /// `GET /account/open-bookings`: to finish or cancel before pausing.
 struct OpenBooking: Decodable, Sendable, Identifiable {
     let code: String
@@ -215,6 +221,13 @@ enum AccountAPI {
         let query = username.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? username
         let answer: UsernameAnswer = try await api.get("account/username?q=\(query)")
         return answer.problem
+    }
+
+    static func takenSocials(_ items: [SocialsBody.Item], _ session: Session) async throws -> [String: String] {
+        // A preview has no server to ask.
+        guard let api = session.api, !items.isEmpty else { return [:] }
+        let answer: TakenSocials = try await api.post("account/socials/check", SocialsBody(socials: items))
+        return Dictionary(answer.problems.map { ($0.platform, $0.message) }, uniquingKeysWith: { first, _ in first })
     }
 
     static func requestEmail(_ email: String, _ session: Session) async throws -> String {

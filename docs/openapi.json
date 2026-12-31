@@ -4423,7 +4423,7 @@
         "/account/socials": {
             "put": {
                 "operationId": "v1.account.socials",
-                "description": "The full list; handles are stored without a leading @. A creator keeps at\nleast one. Followers are counted, for brands too.",
+                "description": "The full list; handles are stored without a leading @. A creator keeps at\nleast one. Followers are counted, for brands too. One that another approved member\nhas is refused (`POST /account/socials/check` says so while they type).",
                 "summary": "Replace social accounts",
                 "tags": [
                     "Account"
@@ -4861,6 +4861,119 @@
                                             "examples": [
                                                 ""
                                             ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/socials/check": {
+            "post": {
+                "operationId": "v1.account.socials.check",
+                "description": "While they type: which of them belong to another approved member already, and what to say.",
+                "summary": "Check social accounts",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "socials": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "platform": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "instagram",
+                                                        "tiktok",
+                                                        "youtube",
+                                                        "facebook",
+                                                        "x"
+                                                    ]
+                                                },
+                                                "username": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                }
+                                            },
+                                            "required": [
+                                                "platform",
+                                                "username"
+                                            ]
+                                        },
+                                        "maxItems": 5,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "socials"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "problems": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "message": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "message"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "problems"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
                                         }
                                     },
                                     "required": [

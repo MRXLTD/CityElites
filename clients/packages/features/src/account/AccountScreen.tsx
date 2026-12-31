@@ -12,7 +12,7 @@ import { SocialFields, toHandles, toSocials } from './SocialFields';
 import { useAbout, useSaveAbout, type About } from './aboutQueries';
 import { CountedText } from './CountedText';
 import { PhotosSection } from './PhotosSection';
-import { useAccount, useRequestEmail, useUpdateAccount, useUpdateCities, useUpdateLanguages, useUpdateNiches, useUpdateSocials, useVerifyEmail } from './queries';
+import { useAccount, useRequestEmail, useUpdateAccount, useUpdateCities, useUpdateLanguages, useUpdateNiches, useTakenSocials, useUpdateSocials, useVerifyEmail } from './queries';
 import { useBlink } from './useBlink';
 import { useBlock } from './useBlock';
 
@@ -219,9 +219,10 @@ function Socials({ account: a }: { account: Account }) {
   const save = useUpdateSocials();
   const brand = a.user.account_type === 'brand';
   const block = useBlock({ handles: toHandles(a.platforms, a.socials) }, ({ handles }) => save.mutateAsync(toSocials(a.platforms, handles)));
+  const taken = useTakenSocials(toSocials(a.platforms, block.draft.handles));
   return (
-    <Block name="socials" title={t('account.socials')} hint={t(brand ? 'account.socialsHintBrand' : 'account.socialsHint')} block={block}>
-      <SocialFields platforms={a.platforms} handles={block.draft.handles} onChange={(handles) => block.set({ handles })} />
+    <Block name="socials" title={t('account.socials')} hint={t(brand ? 'account.socialsHintBrand' : 'account.socialsHint')} block={block} ready={taken.ready}>
+      <SocialFields platforms={a.platforms} handles={block.draft.handles} problems={taken.problems} onChange={(handles) => block.set({ handles })} />
     </Block>
   );
 }

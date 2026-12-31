@@ -8,7 +8,8 @@ import { useAbout, useSaveAbout, type About, type AboutInput } from './aboutQuer
 import { SaveButton } from './Block';
 import { CountedText } from './CountedText';
 import { LanguagePicker } from './LanguagePicker';
-import { HoursFields, dayName, fullWeek, weekReady, type Day } from './HoursFields';
+import { dayName } from '../DateTimeFields';
+import { HoursFields, fullWeek, weekReady, type Day } from './HoursFields';
 import { useBlock } from './useBlock';
 
 type Link = { name: string; url: string };

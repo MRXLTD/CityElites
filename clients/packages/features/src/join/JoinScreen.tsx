@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, CodeInput, DateField, Icon, Skeleton, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, CodeInput, Icon, Skeleton, TextField } from '@collabhub/ui';
+import { DayField } from '../DateTimeFields';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { SocialFields, toSocials, type Handles } from '../account/SocialFields';
@@ -139,7 +140,7 @@ function CreatorForm({ start, busy, error, onSend, note, children }: { start?: S
       <TextField label={t('join.name')} placeholder={t('account.namePlaceholder')} icon="user" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} autoComplete="name" />
       {children}
       <CityField country={country} city={city} onChange={(c, x) => { setCountry(c); setCity(x); }} />
-      <DateField label={t('join.birthday')} hint={t('join.birthdayHint')} wrong={t('common.dateWrong')} min="1900-01-02" value={born_on} onChange={setBorn} error={fieldError(error, 'born_on')} required autoComplete="bday" />
+      <DayField label={t('join.birthday')} hint={t('join.birthdayHint')} min="1900-01-02" max={new Date().toISOString().slice(0, 10)} value={born_on} onChange={setBorn} error={fieldError(error, 'born_on')} required autoComplete="bday" />
 
       <ProfilesField least={least} hint={t('join.platformsHint')} platforms={platforms} handles={handles} onChange={setHandles} />
 

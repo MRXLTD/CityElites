@@ -8,7 +8,7 @@ export async function addDate(page, day, { time, any } = {}) {
     await open(page).getByLabel('Date', { exact: true }).fill(day);
     if (time) {
         await open(page).getByRole('radio', { name: 'At a set time' }).click();
-        await open(page).locator('input[type=time]').fill(time);
+        await open(page).getByLabel('Time', { exact: true }).and(page.locator('input')).fill(time);
     }
     if (any) await any(open(page));
     await open(page).getByRole('button', { name: 'Add a date' }).click();

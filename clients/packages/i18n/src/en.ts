@@ -5,7 +5,7 @@
 export const en = {
   app: { loading: 'Loading' },
   nav: { label: 'Main', settings: 'Settings', home: 'Home', discover: 'Discover', bookings: 'Bookings', inbox: 'Inbox', me: 'Me' },
-  common: { anyTime: 'Any time', anyTimeBetween: 'Any time, {from} – {until}', dateWrong: 'Please enter a date as dd.mm.yyyy.', close: 'Close', continue: 'Continue', back: 'Back', pagesOf: 'Pages: {list}', page: 'Page {n}', previousPage: 'Previous page', nextPage: 'Next page' },
+  common: { anyTime: 'Any time', anyTimeBetween: 'Any time, {from} – {until}', dateWrong: 'Please enter a date as dd.mm.yyyy.', timeWrong: 'Please enter a time as hh:mm.', close: 'Close', continue: 'Continue', back: 'Back', pagesOf: 'Pages: {list}', page: 'Page {n}', previousPage: 'Previous page', nextPage: 'Next page' },
   /** Creators' statuses (Reputation::LABELS); the card prints City Elite as Elite (API tier_label). */
   tier: { member: 'Member', insider: 'Insider', club: 'Club', city_elite: 'City Elite' },
   notFound: {

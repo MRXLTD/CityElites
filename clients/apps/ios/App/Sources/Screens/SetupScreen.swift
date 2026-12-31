@@ -539,6 +539,7 @@ private struct SocialsStep: View {
     let changed: (AccountData) -> Void
 
     @State private var handles: [String: String]
+    @State private var taken = TakenHandles()
 
     init(account: AccountData, last: Bool, changed: @escaping (AccountData) -> Void) {
         self.account = account
@@ -550,12 +551,16 @@ private struct SocialsStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(spacing: 10) {
-                ForEach(account.platforms, id: \.self) { platform in row(platform) }
+                ForEach(account.platforms, id: \.self) { platform in
+                    row(platform)
+                    if let message = taken.message(platform, handles[platform] ?? "") { TakenNote(message: message).padding(.horizontal, 4) }
+                }
             }
-            SetupFoot(step: .socials, last: last, ready: !account.socialItems(handles).isEmpty) {
+            SetupFoot(step: .socials, last: last, ready: !account.socialItems(handles).isEmpty && taken.isReady(handles)) {
                 changed(try await AccountAPI.socials(account.socialItems(handles), session))
             }
         }
+        .task(id: handles) { await taken.look(handles, account, session) }
     }
 
     private func row(_ platform: String) -> some View {

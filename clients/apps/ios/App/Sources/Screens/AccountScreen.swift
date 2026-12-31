@@ -62,6 +62,7 @@ private struct AccountForm: View {
     @State private var nicheIds: [Int] = []
     /// One handle per platform; empty = none.
     @State private var handles: [String: String] = [:]
+    @State private var taken = TakenHandles()
     @State private var saves = BlockSaves()
     /// The switch as it was just set, until the account says the same.
     @State private var isPublic: Bool?
@@ -109,6 +110,7 @@ private struct AccountForm: View {
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
         .onAppear { if texts.isEmpty { fill() } }
+        .task(id: handles) { await taken.look(handles, account, session) }
         .task {
             guard about == nil, let loaded = try? await AboutAPI.load(session) else { return }
             about = loaded
@@ -312,8 +314,9 @@ private struct AccountForm: View {
             ForEach(account.platforms, id: \.self) { key in
                 SocialField(platform: key, handle: Binding(get: { handles[key] ?? "" }, set: { handles[key] = $0 }))
                     .listRowBackground(surface("socials"))
+                if let message = taken.message(key, handles[key] ?? "") { TakenNote(message: message).listRowBackground(surface("socials")) }
             }
-            SaveRow(block: "socials", saves: saves, changed: account.platforms.contains { (handles[$0] ?? "") != savedHandle($0) }) {
+            SaveRow(block: "socials", saves: saves, changed: account.platforms.contains { (handles[$0] ?? "") != savedHandle($0) }, ready: taken.isReady(handles)) {
                 apply(try await AccountAPI.socials(account.socialItems(handles), session))
             }
         } header: {

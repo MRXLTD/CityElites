@@ -325,3 +325,13 @@ dialog.modal::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
 .text-forms{display:grid;gap:8px;margin-top:8px;padding-inline-start:12px;border-inline-start:2px solid var(--border)}
 .text-form{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
 @media (max-width:600px){.text-form{grid-template-columns:1fr;gap:4px}}
+/* The calendar and the clock below a field for a date or a time. */
+.picker{position:fixed;z-index:1200;width:288px;max-height:320px;overflow-y:auto;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--bg-body);box-shadow:0 12px 32px rgb(0 0 0/.35)}
+.picker-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px}
+.picker-grid{display:grid;grid-template-columns:repeat(var(--of),1fr);gap:2px}
+.picker-grid+.picker-grid{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.picker small{text-align:center;color:var(--t-muted)}
+.picker button{height:34px;padding:0 6px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.picker button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.picker button.on{background:var(--action);color:#000}
+.picker button:disabled{opacity:.3;cursor:default;background:none}

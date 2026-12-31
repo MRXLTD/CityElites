@@ -20,3 +20,31 @@ export function typedToIso(typed: string): string {
   const day = new Date(`${iso}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === iso ? iso : '';
 }
+
+/** A time as it is typed, hh:mm: "1830" is "18:30", "9.30" is "09:30". */
+export function typeTime(raw: string): string {
+  const padded = raw.trim().replace(/^(\d)\D/, '0$1:').replace(/^([3-9])/, '0$1');
+  const digits = padded.replace(/\D/g, '').slice(0, 4);
+  const parts = [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join(':');
+  return /\D$/.test(padded) && digits.length === 2 ? `${parts}:` : parts;
+}
+
+/** The time, or "" while it isn't whole or on no clock (25:00). */
+export const typedToTime = (typed: string): string => (/^([01]\d|2[0-3]):[0-5]\d$/.test(typed) ? typed : '');
+
+/** The hour alone, once somebody has left the field, is that hour: "18" is "18:00". */
+export const wholeTime = (typed: string): string => typedToTime(typed) || typedToTime(`${typed.replace(':', '')}:00`) || typed;
+
+/** The days of a month ("2026-12") in rows that begin on Monday, with nothing where another month's would be. */
+export function monthDays(month: string): (string | null)[] {
+  const [y = 0, m = 1] = month.split('-').map(Number);
+  const before = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [...Array<null>(before).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
+}
+
+/** The month so many months on. */
+export function monthOn(month: string, by: number): string {
+  const [y = 0, m = 1] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
+}

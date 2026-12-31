@@ -1,11 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Button, Switch, TextField } from '@collabhub/ui';
+import { Button, Switch } from '@collabhub/ui';
+import { HourField, dayName } from '../DateTimeFields';
 
 export type Day = { day: number; opens: string | null; closes: string | null };
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-const NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-export const dayName = (day: number) => t(`about.days.${NAMES[day - 1] ?? 'mon'}`);
 
 /** All seven days, those nobody has said anything about closed. */
 export const fullWeek = (week: readonly Day[] | null | undefined): Day[] => DAYS.map((day) => week?.find((h) => h.day === day) ?? { day, opens: null, closes: null });
@@ -28,8 +27,8 @@ export function HoursFields({ week, onChange }: { week: Day[]; onChange: (week: 
               <span className="min-w-0 flex-1"><span aria-hidden="true" className="md:hidden">{name.slice(0, 3)}</span><span className="max-md:sr-only">{name}</span></span>
               {h.opens === null ? <span className="text-fg-muted">{t('about.closed')}</span> : (
                 <span className="ch-times flex items-center gap-2">
-                  <TextField type="time" hideLabel label={t('about.opens', { day: name })} value={h.opens} onChange={(e) => set(h.day, { opens: e.target.value })} />
-                  <TextField type="time" hideLabel label={t('about.closes', { day: name })} value={h.closes ?? ''} onChange={(e) => set(h.day, { closes: e.target.value })} />
+                  <HourField hideLabel label={t('about.opens', { day: name })} value={h.opens} onChange={(v) => set(h.day, { opens: v })} />
+                  <HourField hideLabel label={t('about.closes', { day: name })} value={h.closes ?? ''} onChange={(v) => set(h.day, { closes: v })} />
                 </span>
               )}
             </li>

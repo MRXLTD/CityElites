@@ -10,6 +10,7 @@ use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
 use App\Domain\Membership\Username;
 use App\Domain\Social\FollowerSync;
+use App\Domain\Social\TakenHandles;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamException;
@@ -272,10 +273,30 @@ class AccountController extends Controller
     }
 
     /**
+     * Check social accounts
+     *
+     * While they type: which of them belong to another approved member already, and what to say.
+     *
+     * @return array{problems: list<array{platform: string, message: string}>}
+     */
+    public function checkSocials(Request $request): array
+    {
+        $data = $request->validate([
+            'socials' => ['present', 'array', 'max:5'],
+            'socials.*.platform' => ['required', 'string', Rule::in(self::PLATFORMS), 'distinct'],
+            'socials.*.username' => ['required', 'string', 'max:255'],
+        ]);
+        $wrong = TakenHandles::problems($request->user(), $data['socials']);
+
+        return ['problems' => array_map(fn (string $platform) => ['platform' => $platform, 'message' => $wrong[$platform]], array_keys($wrong))];
+    }
+
+    /**
      * Replace social accounts
      *
      * The full list; handles are stored without a leading @. A creator keeps at
-     * least one. Followers are counted, for brands too.
+     * least one. Followers are counted, for brands too. One that another approved member
+     * has is refused (`POST /account/socials/check` says so while they type).
      */
     public function socials(Request $request): JsonResponse
     {
@@ -290,6 +311,7 @@ class AccountController extends Controller
             'socials.*.username' => ['required', 'string', 'max:255'],
         ]);
 
+        TakenHandles::refuse($user, $data['socials']);
         // Handles only: the follower count is crawled (InfluencerSocial).
         $profile->syncSocials($data['socials']);
 

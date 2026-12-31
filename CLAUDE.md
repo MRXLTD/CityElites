@@ -183,7 +183,7 @@ spec is not in the repo: ask the user.
   `HouseText`) words them: counts are digits, never spelled out (U 2026-12-25), "An audience of 129K"
   (`shortCount()`: one decimal, half up, "<1K"), replies in short bounds, dates
   through `formatSlot()`. **Every date is dd.mm.yyyy (U 2026-12-30)**, no weekday, no month's name; only the member card says "Aug 2026" (`formatMonth`, iOS `BookingText.since`) (`formatDay`,
-  iOS `BookingText.numbers`, PHP `d/m/Y`, in `DateField`, never a visible `type="date"`: a tap anywhere opens the calendar, in a time field the time selector, U 2026-12-30; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
+  iOS `BookingText.numbers`, PHP `d/m/Y`, in `DateField`, never a visible `type="date"`: typed, and a tap opens our own calendar or clock with it, U 2026-12-31: `PickerField`, as the browser's takes the keyboard for itself; the admin has the same in `admin.js`; `DateFormatTest` looks for others). Nothing names the product or domain in code: `{app}`
   in i18n, `APP_NAME`, `APP_URL`, `config('app.support_email')`, iOS
   `AppConfig.displayName`.
 - **A photo in a drawer is a card with room around it, never from edge to edge, the main words on it (U 2026-12-30)** (`Cover` with children).
@@ -595,7 +595,7 @@ spec is not in the repo: ask the user.
   brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
   brands runs, the plans stand on the site's Home too. Visitors can't choose a plan, only "Request brand access" (U).
-- **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has the tag "Current plan" and an outline in the accent with the panel's own corners, the largest plan the tag alone. Name, price and every feature stand on one line in all plans (`ch-plan`, shared rows); what is saved is a tag beside the name, the old price beside the new one, one small line below (without VAT · a month).
+- **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has the tag "Current plan" and an outline in the accent with the panel's own corners, the largest plan the tag alone. Name, price and every feature stand on one line in all plans (`ch-plan`, shared rows, one order for all: what a plan leaves out at its foot, `inOneOrder`); what is saved is a tag beside the name, the old price beside the new one, one small line below (without VAT · a month).
 - **Euro or British Pound (U 2026-12-30)**, by name on the switch, on phones by € and £, so that both switches stay on one line (U 2026-12-31, `PriceSwitches`): chosen with the first paid plan and kept
   (`Billing\Currency`, `Plans::currencyOf()`). A plan has a price of its own at Stripe per currency, an amount off a coupon per currency;
   pounds are offered once every plan on offer has a price in them. Stripe's own conversion on its page is off (`adaptive_pricing`).
@@ -634,6 +634,9 @@ spec is not in the repo: ask the user.
   waits there until answered or put away.
 - **Announcements** (`Notices\Announcement`, Admin): to creators, brands or both, a hundred
   people a minute, first to oneself; members can switch News off.
+- **An email's button logs its reader in (U 2026-12-31)**: `AppLink::to($path, $user)` adds a login (`Identity\EmailLogins`: once, 7 days, over when the password or address
+  changes) that `/open` or the app uses. `$user` is whoever the email goes to, never somebody else. None in emails about plans, for admins, about security, in "Turn these emails off"
+  or in team invitations; Activate your card keeps its own.
 - **Emails share one design (U)**: a Mailable in `app/Mail` on `emails/layout`
   with a text version (`{!! !!}` there), added to `EmailDesignTest`; never
   `Mail::raw`. Sent synchronously with the live SMTP. **Our icon in mail apps (U 2026-12-31)**: `public/gfx/images/mail-logo.svg` (SVG Tiny PS) is named by the DNS record `default._bimi`; it needs DMARC at quarantine or stricter. Their typeface comes from our own
@@ -740,7 +743,7 @@ from logged-out pages; Instagram and X go through Bright Data
 (`SOCIALS_BRIGHTDATA_API_KEY`, paid per record, reused for 168 h) or a proxy.
 `socials:refresh` daily 03:00; a new or changed handle is counted right after
 the response; blocks and errors leave the count unchanged. Always change
-handles with `InfluencerProfile::syncSocials()`. Audience = every platform
+handles with `InfluencerProfile::syncSocials()`. **A handle belongs to one approved member (U 2026-12-31, `TakenHandles`)**: refused, and said while it is typed; who had it before keeps it. Audience = every platform
 added up; an invitation counts only the platforms it asks for, and one reaching the
 minimum is enough (U 2026-12-25). Checks without saving:
 `socials:brightdata-check`, `socials:proxy-check`. Off in tests

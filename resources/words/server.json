@@ -536,6 +536,15 @@
             "emails/invitations.blade.php"
         ]
     },
+    "Another member already uses @{1} on {2}. If it’s yours, please write to us.": {
+        "names": [
+            "username",
+            "platform"
+        ],
+        "files": [
+            "Domain/Social/TakenHandles.php"
+        ]
+    },
     "Answer": {
         "names": [],
         "files": [

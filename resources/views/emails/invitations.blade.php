@@ -1,11 +1,11 @@
 @extends('emails.layout')
 {{-- The week's new invitations for a creator: photo, name, brand, place and dates. --}}
 @section('title', $heading)
-@section('preheader', collect($invitations)->pluck('title')->implode(', '))
+@section('preheader', collect($shown)->pluck('title')->implode(', '))
 @section('heading', $heading)
 @section('body')
       @include('emails.partials.text', ['slot' => $line, 'gap' => 20])
-      @foreach ($invitations as $i)
+      @foreach ($shown as $i)
       <a href="{{ $i['url'] }}" style="display:block;margin:0 0 28px;text-decoration:none;color:#ffffff;">
         @if ($i['image'])
         <img src="{{ $i['image'] }}" width="464" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:16px;">

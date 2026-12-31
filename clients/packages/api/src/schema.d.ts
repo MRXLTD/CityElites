@@ -292,10 +292,31 @@ export interface paths {
         /**
          * Replace social accounts
          * @description The full list; handles are stored without a leading @. A creator keeps at
-         *     least one. Followers are counted, for brands too.
+         *     least one. Followers are counted, for brands too. One that another approved member
+         *     has is refused (`POST /account/socials/check` says so while they type).
          */
         put: operations["v1.account.socials"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/socials/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check social accounts
+         * @description While they type: which of them belong to another approved member already, and what to say.
+         */
+        post: operations["v1.account.socials.check"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5759,6 +5780,54 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.socials.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    socials: {
+                        /** @enum {string} */
+                        platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
+                        username: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        problems: {
+                            platform: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.account.niches": {

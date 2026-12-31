@@ -21,7 +21,8 @@ class WordPlacesTest extends TestCase
         parent::setUp();
         $this->folder = sys_get_temp_dir().'/word-places-'.uniqid();
         File::ensureDirectoryExists($this->folder.'/walk');
-        // Never the real pictures.
+        // Never the real pictures, nor what a test before this one read of them.
+        (new \ReflectionProperty(Places::class, 'read'))->setValue(null, []);
         $this->app->useStoragePath($this->folder);
         foreach (['cache', 'sessions', 'views'] as $of) {
             File::ensureDirectoryExists("{$this->folder}/framework/$of");

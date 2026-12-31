@@ -1,10 +1,11 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Banner, Button, Card, DateField, Icon, ListRow, QuietLink, TextField, SkeletonFields } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, ListRow, QuietLink, TextField, SkeletonFields } from '@collabhub/ui';
+import { DayField } from '../DateTimeFields';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
 import { PhotosSection } from '../account/PhotosSection';
-import { useAccount, useConfirmStep, useUpdateAccount, useUpdateCities, useUpdateSocials } from '../account/queries';
+import { useAccount, useConfirmStep, useUpdateAccount, useTakenSocials, useUpdateCities, useUpdateSocials } from '../account/queries';
 import { SocialFields, toHandles, toSocials } from '../account/SocialFields';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { WriteToUs } from '../auth/WriteToUs';
@@ -215,10 +216,11 @@ function SocialsStep({ account, last }: { account: Account; last: boolean }) {
   const [handles, setHandles] = useState(() => toHandles(account.platforms, account.socials));
   const save = useUpdateSocials();
   const socials = toSocials(account.platforms, handles);
+  const taken = useTakenSocials(socials);
   const next = useNext('socials', () => save.mutateAsync(socials));
   return (
-    <Next next={next} ready={socials.length > 0} last={last}>
-      <SocialFields platforms={account.platforms} handles={handles} onChange={setHandles} />
+    <Next next={next} ready={socials.length > 0 && taken.ready} last={last}>
+      <SocialFields platforms={account.platforms} handles={handles} problems={taken.problems} onChange={setHandles} />
     </Next>
   );
 }
@@ -229,7 +231,7 @@ function BirthdayStep({ account, last }: { account: Account; last: boolean }) {
   const next = useNext('birthday', () => update.mutateAsync({ born_on: day }));
   return (
     <Next next={next} ready={day !== ''} last={last} field="born_on">
-      <DateField label={t('setup.birthdayLabel')} wrong={t('common.dateWrong')} autoComplete="bday" required min="1900-01-02" max={new Date().toISOString().slice(0, 10)} value={day} onChange={setDay} error={fieldError(next.error, 'born_on')} />
+      <DayField label={t('setup.birthdayLabel')} autoComplete="bday" required min="1900-01-02" max={new Date().toISOString().slice(0, 10)} value={day} onChange={setDay} error={fieldError(next.error, 'born_on')} />
     </Next>
   );
 }

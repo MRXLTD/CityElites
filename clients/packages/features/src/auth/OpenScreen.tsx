@@ -1,8 +1,9 @@
 import { t } from '@collabhub/i18n';
 import { Button } from '@collabhub/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DoorPage } from './DoorPage';
 import { isAppleMobile } from './LoginLinkScreen';
+import { useLoginWithLink, useMe } from '../session';
 
 /** May the app be opened from here: an iPhone, and a scheme the email named. */
 export const canOpenApp = (app: string | null): app is string => Boolean(app && /^[a-z][a-z0-9.+-]*$/i.test(app) && isAppleMobile());
@@ -19,13 +20,27 @@ export function OpenChoice({ url, busy, onWeb }: { /** The very screen, in the a
   );
 }
 
-/** /open?to=/bookings/CXXXX&app=scheme: on an iPhone it asks, everywhere else it goes straight on. */
-export function OpenScreen({ to, app, onWeb }: { to: string; app: string | null; onWeb: () => void }) {
-  const [asks] = useState(() => canOpenApp(app));
+/**
+ * /open?to=/bookings/CXXXX&app=scheme&login=token: on an iPhone it asks, everywhere else it goes
+ * straight on. The button of an email logs whoever tapped it in (user decision 2026-12-31), only once
+ * the page runs, so that mail scanners don't spend it; a login that is spent leads to the page all the
+ * same, which then asks them to log in. Whoever is logged in stays who they are.
+ */
+export function OpenScreen({ to, app, login, onWeb }: { to: string; app: string | null; login: string | null; onWeb: () => void }) {
+  const [asks, setAsks] = useState(() => canOpenApp(app));
+  const me = useMe();
+  const enter = useLoginWithLink();
+  const { mutate } = enter;
+  const started = useRef(false);
   useEffect(() => {
-    if (!asks) onWeb();
-  }, [asks, onWeb]);
-  return asks ? <OpenChoice url={`${app}://open${to}`} onWeb={onWeb} /> : null;
+    // A session check still on its way would put back the signed-out cookie.
+    if (asks || started.current || (login !== null && me.isLoading)) return;
+    started.current = true;
+    if (login === null || me.data) onWeb();
+    else mutate({ token: login }, { onSettled: onWeb });
+  }, [asks, login, me.isLoading, me.data, mutate, onWeb]);
+  if (asks) return <OpenChoice url={`${app}://open${to}${login === null ? '' : `${to.includes('?') ? '&' : '?'}login=${encodeURIComponent(login)}`}`} onWeb={() => setAsks(false)} />;
+  return login === null ? null : <DoorPage title={t('auth.linkTitle')} />;
 }
 
 const FROM_APP = 'from-app';

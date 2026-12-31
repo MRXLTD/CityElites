@@ -266,7 +266,7 @@ class FollowerSync
 
         try {
             $count = $fetcher->read($handle)->count();
-            $lookup->forceFill(['followers' => $count, 'status' => 'ok', 'error' => null, 'failures' => 0, 'checked_at' => now(), 'retry_after' => null])->save();
+            $lookup = $this->record($platform, $handle, ['followers' => $count, 'status' => 'ok', 'error' => null, 'failures' => 0, 'checked_at' => now(), 'retry_after' => null]);
             $this->apply($lookup);
         } catch (FetchFailed $e) {
             if ($e->stopsRun()) {
@@ -274,14 +274,14 @@ class FollowerSync
             }
             $notFound = $e->kind === FetchFailed::NOT_FOUND;
             $failures = (int) $lookup->failures + 1;
-            $lookup->forceFill([
+            $lookup = $this->record($platform, $handle, [
                 'status' => $notFound ? 'not_found' : 'error',
                 'followers' => $notFound ? null : $lookup->followers,
                 'error' => mb_substr($e->getMessage(), 0, 255),
                 'failures' => $failures,
                 'checked_at' => now(),
                 'retry_after' => $notFound ? now()->addDays(min(2 ** ($failures - 1), 30)) : now()->addHours(6),
-            ])->save();
+            ]);
             if (! $notFound) {
                 throw $e;
             }
@@ -289,6 +289,12 @@ class FollowerSync
         }
 
         return $lookup;
+    }
+
+    /** Two saves shortly after each other count the same new handle at the same time: the second finds the first one's row. */
+    private function record(string $platform, string $handle, array $found): SocialLookup
+    {
+        return SocialLookup::query()->updateOrCreate(['platform' => $platform, 'handle' => $handle], $found);
     }
 
     /** Write a lookup onto every account using that handle (query update: fires no model events). */

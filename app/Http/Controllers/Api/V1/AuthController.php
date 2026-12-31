@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Identity\EmailLogins;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Identity\ResetCodes;
 use App\Domain\Identity\WebLinks;
@@ -130,13 +131,13 @@ class AuthController extends Controller
      *
      * @unauthenticated
      */
-    public function verifyLink(Request $request, LoginCodes $codes, WebLinks $web): JsonResponse
+    public function verifyLink(Request $request, LoginCodes $codes, WebLinks $web, EmailLogins $emails): JsonResponse
     {
         $data = $request->validate([
             'token' => ['required', 'string', 'max:100'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
-        $user = $codes->verifyLink($data['token']) ?? $web->verifyLink($data['token']);
+        $user = $codes->verifyLink($data['token']) ?? $web->verifyLink($data['token']) ?? $emails->verifyLink($data['token']);
         if (! $user?->mayLogIn()) {
             return response()->json(['error' => ['code' => 'invalid_link', 'message' => w('This link has been used or has expired. Ask for a new code.')]], 422);
         }

@@ -28,7 +28,7 @@ class AskAgainMail extends Mailable
                 w('Some time ago you asked to join {app}, and we couldn’t offer you a membership then.'),
                 w('A lot can change in a while. If you’d still like to be part of it, we’d be happy to look at your request again.'),
             ],
-            'action' => ['label' => w('Apply again'), 'url' => $here ? AppLink::to('/') : url($this->request->isCreator() ? '/join' : '/join/brand')],
+            'action' => ['label' => w('Apply again'), 'url' => $here ? AppLink::to('/', $this->request->user?->email === $this->request->email ? $this->request->user : null) : url($this->request->isCreator() ? '/join' : '/join/brand')],
             'sent' => w('Sent once to {email}, because you asked to join.', ['email' => $this->request->email]),
         ]);
     }

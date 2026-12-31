@@ -228,7 +228,7 @@ final class Session {
         guard let scheme = url.scheme?.lowercased(), AppConfig.urlSchemes.contains(scheme) else { return }
         // "Open in the app": the very page the email was about (user decision 2026-12-30).
         if url.host() == "open" {
-            linked = url.path() + (url.query().map { "?\($0)" } ?? "")
+            openPage(url)
             return
         }
         let value = url.lastPathComponent
@@ -247,6 +247,24 @@ final class Session {
             activation = digits
         default:
             return
+        }
+    }
+
+    /// The button of an email leads to its page and logs whoever tapped it in (user decision
+    /// 2026-12-31): it works once, and is not needed where somebody is logged in already. A
+    /// spent one leaves them on the login, and the page opens after it.
+    private func openPage(_ url: URL) {
+        var link = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let login = link?.queryItems?.first { $0.name == "login" }?.value
+        let rest = link?.queryItems?.filter { $0.name != "login" } ?? []
+        link?.queryItems = rest.isEmpty ? nil : rest
+        linked = url.path() + (link?.percentEncodedQuery.map { "?\($0)" } ?? "")
+        guard let login, let api, api.tokens.read() == nil else { return }
+        Task {
+            await authenticate { api in
+                try await api.post("auth/login-link", LoginLinkVerify(token: login, deviceName: Self.deviceName))
+            }
+            loginError = nil
         }
     }
 

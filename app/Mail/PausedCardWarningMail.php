@@ -31,7 +31,7 @@ class PausedCardWarningMail extends Mailable
                 w('Hello {name}, your membership has been paused for almost a year. It will be cancelled on {on}.', ['name' => $this->user->displayName(), 'on' => $on]),
                 w('Log in before then to keep it: your membership comes back at once.'),
             ],
-            'action' => ['label' => $card ? w('Reactivate my card') : w('Reactivate my membership'), 'url' => AppLink::to('/')],
+            'action' => ['label' => $card ? w('Reactivate my card') : w('Reactivate my membership'), 'url' => AppLink::to('/', $this->user)],
             'note' => $card
                 ? w('If you do nothing, your account is closed for good. A new application would be reviewed at our discretion.')
                 : w('If you do nothing, your account is closed for good.'),

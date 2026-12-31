@@ -124,6 +124,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::get('account/about', [AboutController::class, 'show'])->name('api.v1.account.about.show');
     Route::put('account/about', [AboutController::class, 'update'])->middleware('throttle:60,1')->middleware('manager')->name('api.v1.account.about.update');
     Route::put('account/socials', [AccountController::class, 'socials'])->middleware('manager')->name('api.v1.account.socials');
+    Route::post('account/socials/check', [AccountController::class, 'checkSocials'])->middleware('throttle:120,1')->middleware('manager')->name('api.v1.account.socials.check');
     Route::put('account/niches', [AccountController::class, 'niches'])->middleware('manager')->name('api.v1.account.niches');
     Route::put('account/languages', [AccountController::class, 'languages'])->middleware('manager')->name('api.v1.account.languages');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');

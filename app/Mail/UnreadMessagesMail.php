@@ -46,7 +46,7 @@ class UnreadMessagesMail extends Mailable
         return new Content(html: 'emails.unread', text: 'emails.unread-text', with: [
             'heading' => $this->heading(),
             'conversations' => $this->conversations,
-            'action' => ['label' => $one ? w('Answer') : w('Open the Inbox'), 'url' => AppLink::to($one ? '/inbox/'.$this->conversations[0]['code'] : '/inbox')],
+            'action' => ['label' => $one ? w('Answer') : w('Open the Inbox'), 'url' => AppLink::to($one ? '/inbox/'.$this->conversations[0]['code'] : '/inbox', $this->user)],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

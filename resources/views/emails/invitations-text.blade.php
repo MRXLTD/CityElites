@@ -2,7 +2,7 @@
 
 {!! $line !!}
 
-@foreach ($invitations as $i)
+@foreach ($shown as $i)
 {!! $i['title'] !!}
 {!! implode(' · ', array_filter([$i['brand'], $i['place'], $i['dates']])) !!}
 {!! $i['url'] !!}

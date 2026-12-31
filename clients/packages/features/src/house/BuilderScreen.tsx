@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Checkbox, Column, Columns, DateField, Icon, PageHeader, SkeletonForm, StepBars, Stepper, TextArea, TextField, cx } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Checkbox, Column, Columns, Icon, PageHeader, SkeletonForm, StepBars, Stepper, TextArea, TextField, cx } from '@collabhub/ui';
+import { DayField } from '../DateTimeFields';
 import { useEffect, useState } from 'react';
 import { NichePicker } from '../account/NichePicker';
 import { typeIcons } from '../typeIcons';
@@ -307,7 +308,7 @@ function GiftUntil({ slot, onChange }: { slot: SlotDraft | undefined; onChange: 
   const make = (d: string, n: number) => (d ? onChange({ day: d, at: '', any: true, from: '', until: '', capacity: n, instant_book: false, instant_status: null }) : onChange(null));
   return (
     <div className="ch-fields">
-      <DateField label={t('editor.lastDay')} wrong={t('common.dateWrong')} value={day} onChange={(d) => make(d, count)} />
+      <DayField label={t('editor.lastDay')} value={day} onChange={(d) => make(d, count)} />
       <TextField label={t('editor.howMany')} icon="gift" type="number" min={1} max={200} value={count ? String(count) : ''} onChange={(e) => { const n = Number(e.target.value); setCount(n); make(day, Math.max(1, n)); }} />
     </div>
   );

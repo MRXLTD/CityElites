@@ -137,7 +137,7 @@ class LoginCodes
             || $recent->count() >= self::PER_HOUR;
     }
 
-    private function hash(string $value): string
+    protected function hash(string $value): string
     {
         return hash_hmac('sha256', $value, (string) config('app.key'));
     }

@@ -40,7 +40,9 @@ class VersionTest extends TestCase
     public function test_the_admin_shows_every_version_and_finds_a_change(): void
     {
         $page = $this->actingAs($this->makeUser('admin', ['admin_role' => 'support']))->get(route('admin.changelog.index'))->assertOk()
-            ->assertSee('Current')->assertSee('Changelog');
+            ->assertSee('Current')->assertSee('Changelog')
+            ->assertSee('Fixed ('.array_sum(array_map(fn (array $v) => count($v['kinds']['Fixed'] ?? []), Changelog::versions())).')');
+        $this->assertSame(1, preg_match_all('/<details name="version"[^>]* open>/', (string) $page->getContent()), 'Only the newest is open');
         foreach (Changelog::versions() as $v) {
             $page->assertSee($v['version'] ?? 'Next');
         }

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PickedMore } from '../photo/PhotoPicker';
 import { unwrap, useApi } from '../api';
@@ -35,6 +36,32 @@ export function useUpdateSocials() {
   return useAccountWrite(async (socials: { platform: string; username: string }[]) =>
     unwrap(await api.PUT('/account/socials', { body: { socials } as never })),
   );
+}
+
+/** Which social media profiles another member has already, asked while they are typed (user decision 2026-12-31). */
+export function useTakenSocials(socials: { platform: string; username: string }[]) {
+  const api = useApi();
+  const typed = JSON.stringify(socials);
+  const [asked, setAsked] = useState(typed);
+  useEffect(() => {
+    const id = setTimeout(() => setAsked(typed), 400);
+    return () => clearTimeout(id);
+  }, [typed]);
+  const check = useQuery({
+    queryKey: ['taken-socials', asked],
+    queryFn: async () => unwrap(await api.POST('/account/socials/check', { body: { socials: JSON.parse(asked) } as never })),
+    enabled: asked !== '[]',
+    retry: false,
+    staleTime: 10_000,
+  });
+  const problems: Record<string, string> = Object.fromEntries((check.data?.problems ?? [])
+    .filter((p) => (JSON.parse(asked) as typeof socials).find((s) => s.platform === p.platform)?.username === socials.find((s) => s.platform === p.platform)?.username)
+    .map((p) => [p.platform, p.message]));
+  return {
+    problems,
+    // Without an answer (no internet), saving says what is wrong.
+    ready: Object.keys(problems).length === 0 && (typed === '[]' || check.isError || (asked === typed && check.data !== undefined)),
+  };
 }
 
 /** Whether they can have a username (first setup only): `problem` says why not, or is null. */

@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, DateField, Icon, ListRow, SegmentedControl, Sheet, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, ListRow, SegmentedControl, Sheet, TextField } from '@collabhub/ui';
+import { DayField, HourField } from '../../DateTimeFields';
 import { useEffect, useState } from 'react';
 import { slotFields, slotInputs, slotLine, type SlotTime } from '../../format';
 import { Problem } from '../../Problem';
@@ -92,15 +93,15 @@ export function SlotSheet({ open, initial, places, hours, fixed, held = 0, insta
       <div className="flex flex-col gap-4">
         {error ? <Problem error={error} /> : null}
         {fixed ? <Banner tone="neutral">{t('invitations.dateFixed')}</Banner> : null}
-        <DateField label={t('builder.date')} wrong={t('common.dateWrong')} value={d.day} disabled={fixed} onChange={setDay} />
+        <DayField label={t('builder.date')} value={d.day} disabled={fixed} onChange={setDay} />
         {fixed ? null : <SegmentedControl block label={t('builder.time')} value={d.any ? 'any' : 'set'} onValueChange={(v) => set({ any: v === 'any' })} options={[{ value: 'any', label: t('common.anyTime') }, { value: 'set', label: t('editor.setTime') }]} />}
         {d.any ? (
           <div className="grid grid-cols-2 gap-3">
-            <TextField label={t('editor.from')} icon="time" type="time" value={d.from} disabled={fixed} onChange={(e) => { setOwn(true); set({ from: e.target.value }); }} />
-            <TextField label={t('editor.until')} icon="time" type="time" value={d.until} disabled={fixed} onChange={(e) => { setOwn(true); set({ until: e.target.value }); }} />
+            <HourField label={t('editor.from')} icon="time" value={d.from} disabled={fixed} onChange={(v) => { setOwn(true); set({ from: v }); }} />
+            <HourField label={t('editor.until')} icon="time" value={d.until} disabled={fixed} onChange={(v) => { setOwn(true); set({ until: v }); }} />
           </div>
         ) : (
-          <TextField label={t('builder.time')} icon="time" type="time" value={d.at} disabled={fixed} onChange={(e) => set({ at: e.target.value })} />
+          <HourField label={t('builder.time')} icon="time" value={d.at} disabled={fixed} onChange={(v) => set({ at: v })} />
         )}
         {d.any && !fixed ? <p className="-mt-2 px-1 text-sm text-fg-muted">{t('editor.anyHint')}</p> : null}
         {notices.length ? <Banner tone="warning">{notices.map((n) => <span key={n} className="block">{n}</span>)}</Banner> : null}

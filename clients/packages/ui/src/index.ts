@@ -22,6 +22,7 @@ export { QuietLink } from './components/QuietLink';
 export { Switch, type SwitchProps } from './components/Switch';
 export { TextField, type TextFieldProps } from './components/TextField';
 export { DateField, type DateFieldProps } from './components/DateField';
+export { TimeField, type TimeFieldProps } from './components/TimeField';
 export { isoToTyped, typeDate, typedToIso } from './typedDate';
 export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { Card, type CardProps } from './components/Card';

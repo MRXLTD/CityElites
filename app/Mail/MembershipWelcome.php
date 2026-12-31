@@ -43,8 +43,8 @@ class MembershipWelcome extends Mailable
                 'name' => $creator ? (string) ($this->user->influencerProfile?->known_as ?: $this->user->name) : (string) $this->user->name,
                 'url' => match (true) {
                     $creator => self::activationUrl((string) $number),
-                    $here => AppLink::to('/invitations/new'),
-                    default => AppLink::to('/'),
+                    $here => AppLink::to('/invitations/new', $this->user),
+                    default => AppLink::to('/', $this->user),
                 },
             ],
         );

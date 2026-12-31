@@ -26,14 +26,18 @@ class WeeklyInvitationsMail extends Mailable
 
     public function content(): Content
     {
+        // Whichever they tap logs them in (user decision 2026-12-31).
+        $login = AppLink::login('/discover', $this->user);
+
         return new Content(html: 'emails.invitations', text: 'emails.invitations-text', with: [
             'heading' => w('New for you this week'),
             'line' => $this->total === 1
                 ? w('Hello {name}, this invitation suits you.', ['name' => $this->user->displayName()])
                 : w('Hello {name}, these invitations suit you.', ['name' => $this->user->displayName()]),
-            'invitations' => $this->invitations,
+            // Not `invitations`: a view gets the public property of that name, without the login.
+            'shown' => array_map(fn (array $i) => ['url' => AppLink::with((string) parse_url($i['url'], PHP_URL_PATH), $login)] + $i, $this->invitations),
             'more' => $this->total - count($this->invitations),
-            'action' => ['label' => w('See them in Discover'), 'url' => AppLink::to('/discover')],
+            'action' => ['label' => w('See them in Discover'), 'url' => AppLink::with('/discover', $login)],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

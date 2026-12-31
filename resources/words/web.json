@@ -10,6 +10,7 @@
   "common.anyTime": "Any time",
   "common.anyTimeBetween": "Any time, {from} – {until}",
   "common.dateWrong": "Please enter a date as dd.mm.yyyy.",
+  "common.timeWrong": "Please enter a time as hh:mm.",
   "common.close": "Close",
   "common.continue": "Continue",
   "common.back": "Back",

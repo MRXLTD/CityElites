@@ -12,8 +12,8 @@
             <span class="ico"><i class="ti ti-search" aria-hidden="true"></i></span>
         </div>
         <select name="kind" class="select" aria-label="Kind of change" onchange="this.form.submit()">
-            <option value="">Every kind</option>
-            @foreach (array_keys(\App\Support\Changelog::KINDS) as $k)<option value="{{ $k }}" {{ $kind === $k ? 'selected' : '' }}>{{ $k }}</option>@endforeach
+            <option value="">Every kind ({{ array_sum($totals) }})</option>
+            @foreach (array_keys(\App\Support\Changelog::KINDS) as $k)<option value="{{ $k }}" {{ $kind === $k ? 'selected' : '' }}>{{ $k }} ({{ $totals[$k] }})</option>@endforeach
         </select>
         <button type="submit" class="btn">Search</button>
     </form>
@@ -21,8 +21,8 @@
     <div class="card versions">
         @forelse ($versions as $v)
             @php($id = $v['version'] === null ? 'next' : 'v'.$v['version'])
-            {{-- The newest is open, and whatever a search finds. --}}
-            <details id="{{ $id }}" {{ $loop->first || $search !== '' || $kind !== '' ? 'open' : '' }}>
+            {{-- One name for all: the browser closes the one that was open (user decision 2026-12-31). --}}
+            <details name="version" id="{{ $id }}" {{ $loop->first ? 'open' : '' }}>
                 <summary>
                     <code>{{ $v['version'] === null ? 'Next' : 'v'.$v['version'] }}</code>
                     <span class="what">{{ $v['title'] ?: 'On the website already, in the app with its next version' }}@if ($v['version'] === config('app.version')) <span class="badge primary">Current</span>@endif</span>

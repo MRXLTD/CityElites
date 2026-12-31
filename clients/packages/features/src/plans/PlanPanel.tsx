@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { folds, type artwork } from '../folds';
 import { formatDay, money } from '../format';
 import { aMonth, withoutVat, type PricedPlan } from './CurrencySwitch';
+import { inOneOrder } from './order';
 import type { Plan } from './queries';
 
 /** The largest plan: it alone stands on the artwork, whatever it is called (user decision 2026-12-31). */
@@ -63,7 +64,7 @@ const saves = (sale: NonNullable<Plan['sale']>) => (sale.off ? t('plans.off', { 
  * that is said once, below them. The largest stands on the site's artwork, in the
  * accent colour; the one a brand is on has a tag and, unless it is that one, an outline (user decisions 2026-12-31).
  */
-export function PlanPanel({ plans, currency = 'eur', same, accent, current, art = folds, tag, foot, saleUntil }: {
+export function PlanPanel({ plans: given, currency = 'eur', same, accent, current, art = folds, tag, foot, saleUntil }: {
   plans: readonly PricedPlan[];
   /** What their prices are in. */
   currency?: string;
@@ -79,6 +80,7 @@ export function PlanPanel({ plans, currency = 'eur', same, accent, current, art 
   /** A discount they have already runs until then. */
   saleUntil?: string | null;
 }) {
+  const plans = inOneOrder(given);
   // Three prices with cents side by side need a smaller size.
   const cents = plans.some((p) => (p.sale?.price_cents ?? p.price_cents) % 100 !== 0);
   const until = plans.some((p) => p.sale?.until);

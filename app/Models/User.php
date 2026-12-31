@@ -124,6 +124,16 @@ class User extends Authenticatable
         };
     }
 
+    protected static function booted(): void
+    {
+        // The buttons of emails they already have log nobody in once the password or the address is another.
+        static::updated(function (User $user) {
+            if ($user->wasChanged(['password', 'email'])) {
+                app(\App\Domain\Identity\EmailLogins::class)->end($user);
+            }
+        });
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -321,6 +331,7 @@ class User extends Authenticatable
      */
     public function signOutEverywhere(?string $exceptSessionId = null, ?int $exceptTokenId = null): void
     {
+        app(\App\Domain\Identity\EmailLogins::class)->end($this);
         $this->tokens()->when($exceptTokenId, fn ($q) => $q->whereKeyNot($exceptTokenId))->delete();
         $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
         if (config('session.driver') === 'database') {

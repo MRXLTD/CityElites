@@ -36,7 +36,7 @@ class SupportTicketReplyMail extends Mailable
                 'ticket' => $this->ticket,
                 'm' => $this->message,
                 'name' => (string) $this->ticket->user?->displayName(),
-                'url' => $this->isWhole() ? null : AppLink::to(SupportDesk::path($this->ticket)),
+                'url' => $this->isWhole() ? null : AppLink::to(SupportDesk::path($this->ticket), $this->ticket->user),
             ],
         );
     }

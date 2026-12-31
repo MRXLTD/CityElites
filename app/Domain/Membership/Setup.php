@@ -5,6 +5,7 @@ namespace App\Domain\Membership;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Site\SiteTexts;
 use App\Domain\Team\Team;
+use App\Domain\Social\TakenHandles;
 use App\Models\User;
 use App\Support\AppVersion;
 use Illuminate\Support\Carbon;
@@ -74,7 +75,8 @@ final class Setup
         return array_keys(array_filter([
             'name' => filled($user->name),
             'city' => (bool) $user->influencerProfile?->locations()->exists(),
-            'socials' => ! empty($said['socials']) && self::filled($user, 'socials'),
+            // One that another member has by now is theirs to change.
+            'socials' => ! empty($said['socials']) && self::filled($user, 'socials') && TakenHandles::problems($user, $said['socials']) === [],
             'birthday' => ! empty($said['born_on']) && self::filled($user, 'birthday'),
         ]));
     }
