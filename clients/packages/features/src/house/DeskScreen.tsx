@@ -86,8 +86,8 @@ export function DeskScreen({
             </Card>
           )}
           <ActionTile icon="scan" label={t('house.scan')} art={folds} onClick={onScan} />
-          <NumberTile icon="pin" value={d.counts.today} label={t('house.statToday')} onClick={() => onSeeRequests('upcoming')} />
-          <NumberTile icon="calendar" value={d.counts.upcoming} label={t('house.statUpcoming')} onClick={() => onSeeRequests('upcoming')} />
+          <NumberTile icon="pin" value={d.counts.today} label={t('house.statToday', { count: d.counts.today })} onClick={() => onSeeRequests('upcoming')} />
+          <NumberTile icon="calendar" value={d.counts.upcoming} label={t('house.statUpcoming', { count: d.counts.upcoming })} onClick={() => onSeeRequests('upcoming')} />
           <WideTile aria-labelledby="desk-requests">
             <div className="flex items-center justify-between gap-3">
               {/* Quieter when there is nothing to do (user decision 2026-12-26). */}
@@ -111,7 +111,7 @@ export function DeskScreen({
               </ul>
             ) : null}
           </WideTile>
-          <NumberTile wide icon="camera" value={d.counts.to_approve} label={t('house.statApprove')} onClick={() => onSeeRequests('now')} />
+          <NumberTile wide icon="camera" value={d.counts.to_approve} label={t('house.statApprove', { count: d.counts.to_approve })} onClick={() => onSeeRequests('now')} />
           <NumberTile wide icon="verified" value={d.rating ? <Rating value={d.rating} size="md" className="gap-2" /> : t('house.ratingNew')} label={t('house.statRating')} />
           <ClubTile title={t('club.title')} detail={t('house.clubTileDetail')} faces={d.club_faces} onClick={onClub} />
         </Tiles>

@@ -52,7 +52,7 @@ struct DeskScreen: View {
             part { requests(d) }
             part {
                 HStack(spacing: TileHeight.gap) {
-                    number(d.counts.toApprove, tr("To approve"), "camera", .now)
+                    number(d.counts.toApprove, tr("To approve", count: d.counts.toApprove), "camera", .now)
                     NumberTile(d.rating ?? tr("New"), tr("Rating"), systemImage: "checkmark.seal", rated: d.rating != nil)
                 }
             }
@@ -104,8 +104,8 @@ struct DeskScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("Scan a card"))
             VStack(spacing: TileHeight.gap) {
-                number(d.counts.today, tr("Arriving today"), "mappin.and.ellipse", .upcoming)
-                number(d.counts.upcoming, tr("Upcoming"), "calendar", .upcoming)
+                number(d.counts.today, tr("Arriving today", count: d.counts.today), "mappin.and.ellipse", .upcoming)
+                number(d.counts.upcoming, tr("Upcoming", count: d.counts.upcoming), "calendar", .upcoming)
             }
         }
     }

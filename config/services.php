@@ -41,6 +41,12 @@ return [
         'fake' => (bool) env('LOCATIONIQ_FAKE', false),
     ],
 
+    // Admin → Texts: the button beside a translation (Cloud Translation API, v2).
+    'google_translate' => [
+        'key' => env('GOOGLE_TRANSLATE_KEY'),
+        'fake' => (bool) env('GOOGLE_TRANSLATE_FAKE', false),
+    ],
+
     // The iPhone app's URL schemes (comma-separated). A login link
     // always offers the app through one of these (user decision 2026-12-31); any other scheme is
     // refused; without any the link signs in on the web.

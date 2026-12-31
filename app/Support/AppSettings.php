@@ -42,7 +42,7 @@ final class AppSettings
         'followers' => ['title' => 'Follower counts', 'about' => 'How followers are counted on public pages.', 'keys' => ['SOCIALS_ENABLED', 'SOCIALS_BRIGHTDATA_API_KEY', 'SOCIALS_BRIGHTDATA_PLATFORMS', 'SOCIALS_BRIGHTDATA_FRESH_HOURS', 'SOCIALS_PROXY_PLATFORMS', 'SOCIALS_PROXY_URL', 'SOCIALS_WEBSHARE_USERNAME', 'SOCIALS_WEBSHARE_PASSWORD', 'SOCIALS_WEBSHARE_COUNTRY']],
         'email' => ['title' => 'Email', 'about' => 'The mailbox our emails leave from. Send yourself a test under Health.', 'keys' => ['MAIL_FROM_NAME', 'MAIL_FROM_ADDRESS', 'MAIL_MAILER', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_SCHEME', 'MAIL_USERNAME', 'MAIL_PASSWORD']],
         'push' => ['title' => 'Push', 'about' => 'Notifications on phones and computers.', 'keys' => ['APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_BUNDLE_ID', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']],
-        'services' => ['title' => 'Services', 'about' => 'Address search and payments.', 'keys' => ['LOCATIONIQ_KEY', 'STRIPE_TAX', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET']],
+        'services' => ['title' => 'Services', 'about' => 'Address search, translations and payments.', 'keys' => ['LOCATIONIQ_KEY', 'GOOGLE_TRANSLATE_KEY', 'STRIPE_TAX', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET']],
     ];
 
     /** What the keys that are no rules are called. */
@@ -52,7 +52,7 @@ final class AppSettings
         'SOCIALS_PROXY_URL' => 'Address of the proxy', 'SOCIALS_WEBSHARE_USERNAME' => 'Webshare user', 'SOCIALS_WEBSHARE_PASSWORD' => 'Webshare password', 'SOCIALS_WEBSHARE_COUNTRY' => 'Webshare country',
         'MAIL_FROM_NAME' => 'Sender’s name', 'MAIL_FROM_ADDRESS' => 'Sender’s address', 'MAIL_MAILER' => 'Sent by', 'MAIL_HOST' => 'Mail server', 'MAIL_PORT' => 'Port', 'MAIL_SCHEME' => 'Encryption', 'MAIL_USERNAME' => 'User', 'MAIL_PASSWORD' => 'Password',
         'APNS_KEY' => 'Apple’s key', 'APNS_KEY_ID' => 'Id of the key', 'APNS_TEAM_ID' => 'Team id', 'APNS_BUNDLE_ID' => 'Bundle id', 'VAPID_PUBLIC_KEY' => 'Web push: public key', 'VAPID_PRIVATE_KEY' => 'Web push: private key', 'VAPID_SUBJECT' => 'Web push: contact',
-        'LOCATIONIQ_KEY' => 'LocationIQ key', 'STRIPE_SECRET' => 'Stripe: secret key', 'STRIPE_WEBHOOK_SECRET' => 'Stripe: secret of its messages',
+        'LOCATIONIQ_KEY' => 'LocationIQ key', 'GOOGLE_TRANSLATE_KEY' => 'Google Translate key', 'STRIPE_SECRET' => 'Stripe: secret key', 'STRIPE_WEBHOOK_SECRET' => 'Stripe: secret of its messages',
     ];
 
     /** Keys nothing in the app reads: not shown, whatever an old `.env` still says. */
@@ -98,6 +98,7 @@ final class AppSettings
             $key === 'SUPPORT_EMAIL' => 'Shown to members and visitors; answers from the inbox leave from the sender’s address.',
             $key === 'SOCIALS_BRIGHTDATA_API_KEY' => 'Counts Instagram and X. Paid for each count.',
             $key === 'LOCATIONIQ_KEY' => 'Without it brands find no addresses.',
+            $key === 'GOOGLE_TRANSLATE_KEY' => 'From Google Cloud, with the Cloud Translation API switched on. With it the button beside a translation fills the field; without it Google Translate opens in a new tab.',
             default => null,
         };
     }

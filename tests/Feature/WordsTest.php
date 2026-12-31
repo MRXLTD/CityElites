@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Words\Catalogue;
 use App\Domain\Words\Collector;
 use App\Domain\Words\Language;
+use App\Domain\Words\Numbers;
 use App\Domain\Words\Samples;
 use App\Domain\Words\Words;
 use App\Mail\LoginCodeMail;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
@@ -226,6 +228,77 @@ class WordsTest extends TestCase
         $this->get($missing)->assertDontSee('Pieteikties');
         $this->post(route('admin.texts.publish'), ['language' => 'lv', 'texts' => [$field('@auth.requestMembership') => 'Dalība sākas šeit']]);
         $this->get(route('admin.texts.search', ['language' => 'lv', 'q' => 'Dalība sākas']))->assertOk()->assertSee('Dalība sākas šeit')->assertSee('Pieteikties');
+    }
+
+    public function test_a_language_has_its_own_forms_for_numbers(): void
+    {
+        $this->assertSame(['one' => [1, 21, 31, 41], 'zero' => [0, 10, 11, 12]], Numbers::forms('lv'));
+        $this->assertSame([['one' => [1]], [0, 2, 3, 4], ['one', null, 'one', null], null], [Numbers::forms('en'), Numbers::rest('en'), array_map(fn (int $n) => Numbers::form('lv', $n), [201, 2, 1221, 104]), Numbers::form('pl', 5)]);
+        $field = fn (string $key) => substr(sha1($key), 0, 14);
+        $this->latvian();
+        $this->actingAs($this->makeUser('admin', ['admin_role' => 'owner']));
+        // Words beside a number, and a text with one in it.
+        foreach (['Eligible now', '{1} requests'] as $id) {
+            $this->assertArrayHasKey($id, Catalogue::all());
+        }
+        $this->post(route('admin.texts.publish'), ['language' => 'lv', 'texts' => [
+            $field('{1} requests') => '{count} pieprasījumi', $field('~one~{1} requests') => '{count} pieprasījums',
+            $field('Eligible now') => 'pieejami', $field('~one~Eligible now') => 'pieejams',
+        ]])->assertSessionHas('admin_success', fn (string $m) => str_starts_with($m, 'Published 4'));
+        $this->post(route('admin.texts.publish'), ['language' => 'lv', 'texts' => [$field('~zero~{1} requests') => 'pieprasījumu']])->assertSessionHasErrors('texts.'.$field('~zero~{1} requests'));
+
+        // The website, the iPhone app and the server say it.
+        $web = Words::forWeb('lv');
+        $this->assertSame(['pieejami', 'pieejams', '{count} pieprasījums'], [$web['home.statEligible'], $web['home.statEligible~one'], $web['house.topRequests~one']]);
+        $this->getJson('/api/v1/words/lv')->assertOk()->assertJsonPath('texts.~one~Eligible now', 'pieejams')->assertJsonPath('plural', Numbers::table('lv'));
+        $this->assertSame(200, strlen(Numbers::table('lv')));
+        Words::publish('lv', ['{1} live invitations at a time' => '{1} aicinājumi', '~one~{1} live invitations at a time' => '{1} aicinājums'], null);
+        $this->assertSame(['21 aicinājums', '5 aicinājumi'], array_map(fn (int $n) => Words::say('{limit} live invitations at a time', ['limit' => $n], 'lv'), [21, 5]));
+
+        // The admin shows a field for each, lists what is missing, and takes them out and back in.
+        $this->get(route('admin.texts.search', ['language' => 'lv', 'q' => 'Eligible now']))->assertOk()->assertSee('With 1, 21, 31, 41…')->assertSee('With 0, 10, 11, 12…')->assertSee('pieejams');
+        $this->get(route('admin.texts.search', ['language' => 'lv', 'show' => 'numbers', 'q' => 'Eligible now']))->assertSee('With 0, 10, 11, 12…');
+        $this->get(route('admin.texts.search', ['language' => 'lv', 'show' => 'numbers', 'q' => 'Log out']))->assertSee('No texts found');
+        $this->assertStringContainsString($field('~one~Eligible now'), $this->get(route('admin.texts.export', 'lv'))->streamedContent());
+        $this->post(route('admin.texts.publish'), ['language' => 'lv', 'texts' => [$field('~one~Eligible now') => '']]);
+        $this->assertArrayNotHasKey('home.statEligible~one', Words::forWeb('lv'));
+    }
+
+    public function test_google_fills_a_field_and_saves_nothing(): void
+    {
+        $this->latvian();
+        $owner = $this->makeUser('admin', ['admin_role' => 'owner']);
+        $ask = fn (string $key) => $this->postJson(route('admin.texts.translate'), ['language' => 'lv', 'field' => substr(sha1($key), 0, 14)]);
+        $this->actingAs($owner);
+        // Without a key: Google's own page, with the text in it.
+        config(['services.google_translate.key' => null]);
+        $this->get(route('admin.texts.search', ['language' => 'lv', 'q' => 'invited you']))->assertOk()->assertSee('https://translate.google.com/?sl=en', false);
+
+        config(['services.google_translate.key' => 'a-key']);
+        $this->get(route('admin.texts.search', ['language' => 'lv', 'q' => 'invited you']))->assertSee('data-google=', false)->assertDontSee('translate.google.com', false);
+        Http::fake(['translation.googleapis.com/*' => fn ($request) => Http::response(['data' => ['translations' => [['translatedText' => match (strip_tags($request['q'])) {
+            '{brand} invited you' => '<span translate="no">{brand}</span> uzaicināja tevi &amp; draugus', '21 requests' => '21 pieprasījums', '21 Eligible now' => '21 pieejams tagad', '2 Eligible now' => '2 pieejami tagad', default => 'Cits',
+        }]]]])]);
+        $ask('{1} invited you')->assertOk()->assertExactJson(['text' => '{brand} uzaicināja tevi & draugus', 'problem' => null]);
+        // A form for some numbers is asked with one of them.
+        $ask('~one~{1} requests')->assertJsonPath('text', '{count} pieprasījums');
+        $ask('~one~Eligible now')->assertJsonPath('text', 'Pieejams tagad');
+        $ask('Eligible now')->assertJsonPath('text', 'Pieejami tagad');
+        Http::assertSent(fn ($request) => $request->hasHeader('X-goog-api-key', 'a-key') && $request['target'] === 'lv' && ! str_contains($request->url(), 'a-key'));
+        $this->assertSame([], Words::written('lv'));
+        $ask('nothing')->assertNotFound();
+
+        $this->actingAs($this->makeUser('admin', ['admin_role' => 'support']));
+        $ask('{1} invited you')->assertForbidden();
+    }
+
+    public function test_google_says_what_is_wrong(): void
+    {
+        $this->latvian();
+        config(['services.google_translate.key' => 'a-key']);
+        Http::fake(['translation.googleapis.com/*' => Http::response(['error' => ['message' => 'API key not valid.']], 400)]);
+        $this->actingAs($this->makeUser('admin', ['admin_role' => 'owner']))->postJson(route('admin.texts.translate'), ['language' => 'lv', 'field' => substr(sha1('Log out'), 0, 14)])
+            ->assertStatus(422)->assertJsonPath('message', 'Google Translate says: API key not valid.');
     }
 
     public function test_the_pages_of_the_site_list_every_text_they_show(): void

@@ -1,6 +1,7 @@
 @extends('admin.layouts.admin')
 
 @php($english = $language->code === 'en')
+@php($rest = implode(', ', \App\Domain\Words\Numbers::rest($language->code)).'…')
 @section('title', $title)
 @section('back', route('admin.texts.index', ['language' => $english ? null : $language->code]))
 @section('page_title', $title)
@@ -21,7 +22,7 @@
             </select>
         @endif
         <select name="show" class="select" aria-label="Which texts" onchange="this.form.submit()">
-            @foreach (['all' => 'All texts', 'changed' => $english ? 'Changed here' : 'Written', 'missing' => $english ? 'As they came' : 'Not written yet'] as $value => $words)<option value="{{ $value }}" @selected($show === $value)>{{ $words }}</option>@endforeach
+            @foreach (['all' => 'All texts', 'changed' => $english ? 'Changed here' : 'Written', 'missing' => $english ? 'As they came' : 'Not written yet'] + ($english || ! $forms ? [] : ['numbers' => 'Forms for numbers missing']) as $value => $words)<option value="{{ $value }}" @selected($show === $value)>{{ $words }}</option>@endforeach
         </select>
         <button type="submit" class="btn">Search</button>
     </form>
@@ -29,7 +30,7 @@
 
     <div class="row">
         <div class="{{ $email || $texts->isNotEmpty() ? 'l7' : 'c12' }}">
-            <form method="POST" action="{{ route('admin.texts.publish') }}" class="card" id="texts">
+            <form method="POST" action="{{ route('admin.texts.publish') }}" class="card" id="texts" data-translate="{{ route('admin.texts.translate') }}">
                 @csrf
                 <input type="hidden" name="language" value="{{ $language->code }}">
                 <div class="card-body vstack">
@@ -40,16 +41,29 @@
                                 <span class="{{ $english ? 'muted small' : '' }}" style="white-space: pre-line">{{ $english ? $t['where'] : $t['english'] }}</span>
                                 @unless ($english)<span class="muted small">{{ $t['where'] }}</span>@endunless
                             </div>
-                            <textarea name="texts[{{ $t['field'] }}]" rows="{{ max(1, (int) ceil(mb_strlen($t['english']) / 90), substr_count($t['english'], "\n") + 1) }}" maxlength="4000" aria-label="{{ $t['english'] }}" @unless ($english) lang="{{ $language->code }}" @endunless class="textarea text-own @error('texts.'.$t['field']) is-invalid @enderror">{{ $own }}</textarea>
+                            <div class="text-field">
+                            <textarea id="t-{{ $t['field'] }}" name="texts[{{ $t['field'] }}]" rows="{{ max(1, (int) ceil(mb_strlen($t['english']) / 90), substr_count($t['english'], "\n") + 1) }}" maxlength="4000" aria-label="{{ $t['english'] }}" @unless ($english) lang="{{ $language->code }}" @endunless class="textarea text-own @error('texts.'.$t['field']) is-invalid @enderror">{{ $own }}</textarea>
+                            @include('admin.texts.google', ['field' => $t['field'], 'page' => $t['google']])
+                            </div>
                             @error('texts.'.$t['field'])<div class="field-error">{{ $message }}</div>@enderror
                             @if ($t['original'] !== null)<div class="field-help">Came as: {{ $t['original'] }}</div>@endif
+                            @if ($t['forms'])
+                                <div class="text-forms">
+                                    <div class="muted small">The field above is for {{ $rest }} If the words change with other numbers, write those here:</div>
+                                    @foreach ($t['forms'] as $f)
+                                        <label class="text-form"><span class="muted small">With {{ $f['numbers'] }}</span>
+                                            <span class="text-field"><input id="t-{{ $f['field'] }}" type="text" name="texts[{{ $f['field'] }}]" value="{{ old('texts.'.$f['field'], $f['text']) }}" maxlength="4000" placeholder="As above" lang="{{ $language->code }}" class="input @error('texts.'.$f['field']) is-invalid @enderror">@include('admin.texts.google', ['field' => $f['field'], 'page' => $t['google']])</span></label>
+                                        @error('texts.'.$f['field'])<div class="field-error">{{ $message }}</div>@enderror
+                                    @endforeach
+                                </div>
+                            @endif
                             @if ($t['places'])
                                 <details class="text-places" @if (collect($t['places'])->contains(fn ($p) => $p['text'] !== '')) open @endif>
                                     <summary class="muted small">Say something else in one place</summary>
                                     <div class="vstack mt-2" style="gap: 8px">
                                         @foreach ($t['places'] as $p)
                                             <label class="field"><span class="muted small">{{ \App\Domain\Words\Catalogue::place($p['name']) }} <code>{{ $p['name'] }}</code></span>
-                                                <input type="text" name="texts[{{ $p['field'] }}]" value="{{ old('texts.'.$p['field'], $p['text']) }}" maxlength="4000" placeholder="As above" class="input @error('texts.'.$p['field']) is-invalid @enderror"></label>
+                                                <span class="text-field"><input id="t-{{ $p['field'] }}" type="text" name="texts[{{ $p['field'] }}]" value="{{ old('texts.'.$p['field'], $p['text']) }}" maxlength="4000" placeholder="As above" class="input @error('texts.'.$p['field']) is-invalid @enderror">@include('admin.texts.google', ['field' => $p['field'], 'page' => $t['google']])</span></label>
                                             @error('texts.'.$p['field'])<div class="field-error">{{ $message }}</div>@enderror
                                         @endforeach
                                     </div>

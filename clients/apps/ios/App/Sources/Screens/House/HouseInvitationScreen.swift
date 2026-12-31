@@ -95,14 +95,14 @@ struct HouseInvitationScreen: View {
 
     private func numbers(_ i: HouseInvitation) -> some View {
         LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
-            Button { openList(.requests) } label: { NumberTile(HouseText.figure(i.counts.requests), tr("Requests"), systemImage: "bubble.left.and.bubble.right") }
-            Button { openList(.upcoming) } label: { NumberTile(HouseText.figure(i.counts.booked ?? i.counts.upcoming), tr("Booked"), systemImage: "calendar") }
+            Button { openList(.requests) } label: { NumberTile(HouseText.figure(i.counts.requests), tr("Requests", count: i.counts.requests), systemImage: "bubble.left.and.bubble.right") }
+            Button { openList(.upcoming) } label: { NumberTile(HouseText.figure(i.counts.booked ?? i.counts.upcoming), tr("Booked", count: i.counts.booked ?? i.counts.upcoming), systemImage: "calendar") }
         }
         .buttonStyle(.plain)
     }
 
     private func eligible(_ i: HouseInvitation) -> some View {
-        Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), tr("Eligible members"), systemImage: "person.2") }.buttonStyle(.plain)
+        Button { openRoute(.editInvitation(code)) } label: { NumberTile(HouseText.figure(i.reach?.eligible ?? 0), tr("Eligible members", count: i.reach?.eligible ?? 0), systemImage: "person.2") }.buttonStyle(.plain)
     }
 
     /// What came of it, from being seen to the people it reached; part of the paid plans (user decision 2026-12-31).

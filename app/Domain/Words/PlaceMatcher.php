@@ -28,7 +28,7 @@ final class PlaceMatcher
             // "{1}, {2}" would be found everywhere.
             $letters = (int) preg_match_all('/\pL/u', implode('', $parts));
             if ($letters >= 3) {
-                $this->filled[] = ['id' => $id, 'like' => '~^'.implode('(.{1,80}?)', array_map(fn (string $p) => preg_quote($p, '~'), $parts)).'$~iu', 'letters' => $letters];
+                $this->filled[] = ['id' => $id, 'like' => '~^'.implode($letters < 12 ? '([^.!?,]{1,28}?)' : '(.{1,80}?)', array_map(fn (string $p) => preg_quote($p, '~'), $parts)).'$~iu', 'letters' => $letters];
             }
         }
         // Of several that fit, the one with most words of its own.
@@ -71,7 +71,8 @@ final class PlaceMatcher
             return $this->plain[$key];
         }
         foreach ($this->filled as $one) {
-            if (preg_match($one['like'], $text)) {
+            // "{1} for {2}" is only itself with a number in it, or any title would do.
+            if (preg_match($one['like'], $text, $m) && ($one['letters'] >= 6 || preg_match('/\d/', implode(' ', array_slice($m, 1))))) {
                 return $one['id'];
             }
         }

@@ -18,6 +18,8 @@ between two builds: those lines stand first and move under the next build's numb
 - New, Your content: everything creators delivered, booking by booking, for one invitation or all, with pictures and links, and one file to download. Opened from Home or from an invitation.
 
 - Admin, Texts: a sidebar shows where a text appears, in the iPhone app and on the website, with a box around it, and which emails it stands in.
+- Texts change with their number in every language ("1 pieejams", "3 pieejami"): Admin, Texts has a field for each form the language knows. Emails and the website know them at once, the iPhone app from this version on.
+- Admin, Texts: a button beside every translation fills it in from Google Translate (with a key from Google Cloud in Settings, Services; without one it opens Google Translate). It stays editable, and nothing is saved before "Save and publish".
 - Admin, Texts: nothing that was written is hidden any more. Texts of the footer and of the Download page could not be changed a second time; what is saved stays in view under "Not written yet"; the search also finds what was written for one place; the button on Home is listed with Home.
 - Admin: any brand's plan can be changed, up or down, on the brand's own page and under Subscriptions. It lasts until the end of the current period; to go on after that, the brand chooses a plan itself.
 

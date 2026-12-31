@@ -6,20 +6,36 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
+
+const { PNG } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
 
 /** In the page: every text one can see, and what is read aloud, with its box. */
 function look() {
     const w = innerWidth, h = innerHeight, found = [];
     const clean = (s) => s.replace(/\s+/g, ' ').trim();
+    // What lets taps through (the menu, a fade) hides and is hidden like anything else.
+    const all = new CSSStyleSheet();
+    all.replaceSync('*{pointer-events:auto!important}');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, all];
+    const covers = (e) => {
+        const s = getComputedStyle(e), alpha = s.backgroundColor.startsWith('rgb(') ? 1 : Number(s.backgroundColor.match(/[\/,]\s*([\d.]+)\)$/)?.[1] ?? (/^(rgba|transparent)/.test(s.backgroundColor) ? 0 : 1));
+        return alpha * Number(s.opacity) > 0.5 || /blur/.test(s.backdropFilter + s.webkitBackdropFilter) || ['IMG', 'VIDEO', 'CANVAS', 'IFRAME'].includes(e.tagName);
+    };
+    // In front at this point: nothing solid over it, and not behind an open drawer.
+    const front = (el, x, y) => {
+        const stack = document.elementsFromPoint(x, y), own = stack.findIndex((e) => e === el || el.contains(e));
+        return own >= 0 && !stack.slice(0, own).some((e) => !e.contains(el) && covers(e));
+    };
     const add = (text, r, how, el) => {
         text = clean(text);
         if (!text || r.width < 2 || r.height < 2 || r.bottom <= 0 || r.right <= 0 || r.top >= h || r.left >= w) return;
-        // Behind a drawer or another card nobody sees it.
-        const x = Math.min(w - 1, Math.max(0, (Math.max(r.left, 0) + Math.min(r.right, w)) / 2)), y = Math.min(h - 1, Math.max(0, (Math.max(r.top, 0) + Math.min(r.bottom, h)) / 2));
-        const top = document.elementsFromPoint(x, y).find((e) => getComputedStyle(e).pointerEvents !== 'none');
-        const over = top && !(el.contains(top) || top.contains(el));
-        if (over && !(getComputedStyle(el).pointerEvents === 'none' || el.closest('[style*="pointer-events"], .pointer-events-none'))) return;
+        // Most of it is on the screen, and nothing lies over its middle or its sides.
+        const left = Math.max(r.left, 0), right = Math.min(r.right, w), top = Math.max(r.top, 0), bottom = Math.min(r.bottom, h);
+        if ((right - left) * (bottom - top) < 0.7 * r.width * r.height) return;
+        const spots = [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.15], [0.5, 0.85]];
+        if (spots.filter(([across, down]) => front(el, Math.min(w - 1, left + (right - left) * across), Math.min(h - 1, top + (bottom - top) * down))).length < 4) return;
         found.push({ text, how, box: [r.left, r.top, r.width, r.height].map((n) => Math.round(n)) });
     };
     const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
@@ -35,11 +51,14 @@ function look() {
         // A sentence with a bold word or a link in its middle.
         if (el.parentElement) parents.add(el.parentElement);
     }
-    for (const el of parents) if (el.childNodes.length > 1 && el.textContent.length < 600 && shown(el)) add(el.textContent, el.getBoundingClientRect(), 'seen', el);
+    // One sentence, not a block of several.
+    const flows = (el) => /block|inline/.test(getComputedStyle(el).display) && [...el.children].every((c) => /^inline$|contents/.test(getComputedStyle(c).display));
+    for (const el of parents) if (el.childNodes.length > 1 && flows(el) && el.textContent.length < 600 && shown(el)) add(el.textContent, el.getBoundingClientRect(), 'seen', el);
     for (const el of document.querySelectorAll('[aria-label], [placeholder], [alt], [title]')) {
         if (!shown(el)) continue;
         for (const [name, how] of [['placeholder', 'seen'], ['aria-label', 'spoken'], ['alt', 'spoken'], ['title', 'spoken']]) if (el.getAttribute(name)) add(el.getAttribute(name), el.getBoundingClientRect(), how, el);
     }
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== all);
     const heading = [...document.querySelectorAll('[role=dialog] h2, [role=dialog] h1')].filter(shown).pop() ?? [...document.querySelectorAll('h1')].find(shown) ?? document.querySelector('h1');
     return { width: w, height: h, title: clean(heading?.textContent ?? ''), drawer: !!heading?.closest('[role=dialog]'), words: found };
 }
@@ -56,7 +75,46 @@ const keep = (folder, page, found, name, side) => {
     writeFileSync(join(folder, `${key}.json`), JSON.stringify({ ...found, side, path: new URL(page.url()).pathname, name, picture: `${key}.jpg` }));
     return join(folder, `${key}.jpg`);
 };
-const shoot = (page) => page.screenshot({ type: 'jpeg', quality: 82, animations: 'disabled' });
+const bare = (page, on) => page.evaluate((hide) => {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__bare);
+    if (!hide) return;
+    window.__bare = new CSSStyleSheet();
+    window.__bare.replaceSync('*,*::before,*::after,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, window.__bare];
+}, on);
+/** Whether the picture changes there when all words are taken away: only then they can be read on it. */
+const drawn = (a, b, [x, y, w, h]) => {
+    let n = 0;
+    for (let j = Math.max(0, y); j < Math.min(a.height, y + h); j++) for (let i = Math.max(0, x); i < Math.min(a.width, x + w); i++) {
+        const p = (j * a.width + i) * 4;
+        if (Math.abs(a.data[p] - b.data[p]) + Math.abs(a.data[p + 1] - b.data[p + 1]) + Math.abs(a.data[p + 2] - b.data[p + 2]) > 60 && ++n > 5) return true;
+    }
+    return false;
+};
+/** The page as it stands, with the words that are really on the picture; null when it moved meanwhile. */
+const take = async (page) => {
+    const png = { type: 'png', scale: 'css', animations: 'disabled' };
+    const picture = await page.screenshot({ type: 'jpeg', quality: 82, animations: 'disabled' });
+    const found = await page.evaluate(look);
+    const full = PNG.sync.read(await page.screenshot(png));
+    let without;
+    try {
+        await bare(page, true);
+        without = PNG.sync.read(await page.screenshot(png));
+    } finally {
+        await bare(page, false).catch(() => {});
+    }
+    const again = await page.evaluate(look);
+    if (JSON.stringify(found.words) !== JSON.stringify(again.words)) return null;
+    return { picture, found: { ...found, words: found.words.filter((one) => one.how !== 'seen' || drawn(full, without, one.box)) } };
+};
+/** One at a time on a page: while one looks the words are gone for a moment. */
+const turns = new WeakMap();
+const alone = (page, work) => {
+    const next = (turns.get(page) ?? Promise.resolve()).then(work, work);
+    turns.set(page, next.catch(() => {}));
+    return next;
+};
 
 /** Beside a scenario: whatever says something new for a moment (a notice, a drawer, what is wrong in a field) is taken too. */
 export async function watchWords(page) {
@@ -69,12 +127,12 @@ export async function watchWords(page) {
             if (!/^http/.test(page.url()) || new URL(page.url()).pathname.startsWith('/admin') || !(await page.evaluate(() => !!document.getElementById('root')?.childElementCount && !document.querySelector('[data-skeleton]')))) continue;
             const before = await page.evaluate(look);
             if (!before.words.some(({ text }) => /\p{L}{3}/u.test(text) && !known.has(text))) continue;
-            const picture = await shoot(page);
-            const after = await page.evaluate(look);
+            const got = await alone(page, () => take(page));
             // It moved meanwhile: the boxes would be wrong. Next time.
-            if (JSON.stringify(before.words) !== JSON.stringify(after.words)) continue;
-            const file = keep(folder, page, before, 'watched', await sideOf(page));
-            if (file) writeFileSync(file, picture);
+            if (!got) continue;
+            for (const { text } of before.words) known.add(text);
+            const file = keep(folder, page, got.found, 'watched', await sideOf(page));
+            if (file) writeFileSync(file, got.picture);
         } catch { /* It went to another page just now. */ }
     }
 }
@@ -93,10 +151,14 @@ export async function wordsOn(page, name) {
             await page.evaluate((to) => { scrollTo({ top: to, behavior: 'instant' }); }, y);
             await page.waitForTimeout(250);
         }
-        const found = await page.evaluate(look).catch(() => null);
-        if (!found) return;
-        const file = keep(folder, page, found, name, who);
-        if (file) writeFileSync(file, await shoot(page));
+        let got = null;
+        for (let n = 0; n < 4 && !got; n++) {
+            if (n > 0) await page.waitForTimeout(400);
+            got = await alone(page, () => take(page)).catch(() => null);
+        }
+        if (!got) continue;
+        const file = keep(folder, page, got.found, name, who);
+        if (file) writeFileSync(file, got.picture);
     }
     if (stops.length > 1) await page.evaluate((to) => { scrollTo({ top: to, behavior: 'instant' }); }, at.y).catch(() => {});
 }

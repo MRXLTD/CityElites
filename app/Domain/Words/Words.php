@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  * 2026-12-30). A text is known by its English original, wherever it stands: on
  * the website, in the iPhone app or in an email. What is filled in counts by its
  * place: "{name} invited you" is `{1} invited you`. One place of the website
- * can say something else (`@site.how.title`).
+ * can say something else (`@site.how.title`), and a language has a form of its
+ * own for some numbers (`Numbers`: `~one~{1} requests`).
  *
  * The server's own texts go through `w()`; the apps get theirs from
  * `WordsController`. English that nobody changed costs nothing.
@@ -29,7 +30,7 @@ final class Words
     /** @param array<string, mixed> $vars */
     public static function say(string $text, array $vars = [], ?string $language = null): string
     {
-        $written = self::find($text, $language ?? app()->getLocale());
+        $written = self::find($text, $language ?? app()->getLocale(), $vars);
         $out = self::fill($written ?? $text, $vars);
         if (count(self::$said) >= self::REMEMBER) {
             self::$said = array_slice(self::$said, self::REMEMBER / 2, null, true);
@@ -50,7 +51,7 @@ final class Words
         }
         [$text, $vars] = self::$said[$said];
 
-        return self::fill(self::find($text, $language) ?? $text, array_map(fn ($v) => is_string($v) && $v !== $said ? self::again($v, $language) : $v, $vars));
+        return self::fill(self::find($text, $language, $vars) ?? $text, array_map(fn ($v) => is_string($v) && $v !== $said ? self::again($v, $language) : $v, $vars));
     }
 
     /** What $work puts together, in this person's language. */
@@ -122,16 +123,23 @@ final class Words
         return (string) preg_replace_callback('/\{(\w+)\}/', fn (array $m) => ($at = array_search($m[1], $names, true)) === false ? $m[0] : '{'.($at + 1).'}', $text);
     }
 
-    /** What an admin wrote for it: in this language, else in English; null for the original. */
-    private static function find(string $text, string $language): ?string
+    /**
+     * What an admin wrote for it: in this language, else in English; null for the original.
+     *
+     * @param  array<string, mixed>  $vars
+     */
+    private static function find(string $text, string $language, array $vars = []): ?string
     {
         foreach (array_unique([$language, Language::ENGLISH]) as $code) {
             if (($written = self::written($code)) === []) {
                 continue;
             }
             [$id, $names] = self::placed($text);
-            if (isset($written[$id])) {
-                return self::named($written[$id], $names);
+            $number = $vars === [] ? null : Numbers::in($names, $vars);
+            $form = $number === null ? null : Numbers::form($code, $number);
+            $own = ($form === null ? null : $written[Numbers::key($form, $id)] ?? null) ?? $written[$id] ?? null;
+            if ($own !== null) {
+                return self::named($own, $names);
             }
         }
 
@@ -241,6 +249,11 @@ final class Words
 
     private static function originalOf(string $original): string
     {
+        // A form for a number has no original.
+        if (Numbers::read($original) !== null) {
+            return '';
+        }
+
         return str_starts_with($original, '@') ? self::id(Catalogue::web()[substr($original, 1)] ?? '') : $original;
     }
 
@@ -265,7 +278,7 @@ final class Words
     public static function tag(): string
     {
         $language = Language::orEnglish(app()->getLocale());
-        $words = ['language' => $language, 'version' => Language::active()[$language]['version'] ?? 1, 'languages' => Language::choices(), 'texts' => (object) self::forWeb($language)];
+        $words = ['language' => $language, 'version' => Language::active()[$language]['version'] ?? 1, 'languages' => Language::choices(), 'plural' => Numbers::table($language), 'texts' => (object) self::forWeb($language)];
 
         return '<script type="application/json" id="words">'.json_encode($words, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR).'</script>';
     }
@@ -289,7 +302,8 @@ final class Words
     }
 
     /**
-     * For the website: only what differs from what it was built with, by the names of its texts.
+     * For the website: only what differs from what it was built with, by the names of its texts;
+     * a form for some numbers as `name~one`.
      *
      * @return array<string, string>
      */
@@ -301,11 +315,19 @@ final class Words
             return [];
         }
         $texts = [];
+        $forms = array_keys(Numbers::forms($language));
         foreach (Catalogue::web() as $name => $original) {
             [$id, $names] = self::placed($original);
             $text = $own['@'.$name] ?? $own[$id] ?? $english['@'.$name] ?? $english[$id] ?? null;
             if ($text !== null) {
                 $texts[$name] = self::named($text, $names);
+            }
+            if (! isset($own['@'.$name])) {
+                foreach ($forms as $form) {
+                    if (isset($own[$key = Numbers::key($form, $id)])) {
+                        $texts["$name~$form"] = self::named($own[$key], $names);
+                    }
+                }
             }
         }
 
@@ -313,14 +335,17 @@ final class Words
     }
 
     /**
-     * For the iPhone app: by the English original.
+     * For the iPhone app: by the English original; a form for some numbers as `~one~original`.
      *
      * @return array<string, string>
      */
     public static function forPhone(string $language): array
     {
-        $all = $language === Language::ENGLISH ? self::written($language) : self::written($language) + self::written(Language::ENGLISH);
+        // The English forms are for English numbers.
+        $all = $language === Language::ENGLISH ? self::written($language) : self::written($language) + array_filter(self::written(Language::ENGLISH), fn (int|string $key) => Numbers::read((string) $key) === null, ARRAY_FILTER_USE_KEY);
 
-        return array_intersect_key($all, Catalogue::phone());
+        $phone = Catalogue::phone();
+
+        return array_filter($all, fn (int|string $key) => isset($phone[$key]) || (($form = Numbers::read((string) $key)) !== null && isset($phone[$form[1]])), ARRAY_FILTER_USE_KEY);
     }
 }

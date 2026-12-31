@@ -3369,7 +3369,9 @@ export interface paths {
          * The app's texts
          * @description Every text of the iPhone app that an admin has written, in one language, by
          *     the English the app was built with (`{1}`, `{2}`: what is filled in). One that
-         *     is not there is shown as built. A language that is switched off answers in
+         *     is not there is shown as built. `~one~…` is the form of a text for some numbers;
+         *     `plural` says which: one letter for each number from 0 to 199 (z zero, o one,
+         *     t two, f few, m many, x other), from 200 on by the last two digits. A language that is switched off answers in
          *     English. Every other answer names the newest in `X-Words` ("lv.3").
          */
         get: operations["v1.words"];
@@ -12899,6 +12901,7 @@ export interface operations {
                     "application/json": {
                         language: string;
                         version: number;
+                        plural: string;
                         languages: {
                             code: string;
                             name: string;

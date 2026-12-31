@@ -184,6 +184,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::delete('/texts/languages/{code}', [TextController::class, 'removeLanguage'])->name('texts.languages.destroy');
     Route::get('/texts/languages/{code}/export', [TextController::class, 'export'])->name('texts.export');
     Route::post('/texts/languages/{code}/import', [TextController::class, 'import'])->name('texts.import');
+    Route::post('/texts/translate', [TextController::class, 'translate'])->middleware('throttle:translate')->name('texts.translate');
     Route::get('/texts/pictures/{view}/{name}', [TextController::class, 'picture'])->where(['view' => '[a-z]+', 'name' => '[A-Za-z0-9 ._-]+'])->name('texts.picture');
     Route::get('/texts/emails/{name}', [TextController::class, 'email'])->name('texts.email');
     Route::post('/texts/emails/{name}', [TextController::class, 'sendEmail'])->name('texts.email.send');

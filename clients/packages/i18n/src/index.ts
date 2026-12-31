@@ -51,7 +51,9 @@ export interface Words {
   version: number;
   /** Those to choose from, English first; one alone is no choice. */
   languages: { code: string; name: string }[];
-  /** Only what differs from the texts this app was built with. */
+  /** The form each number from 0 to 199 takes in this language, one letter each (`FORMS`). */
+  plural: string;
+  /** Only what differs from the texts this app was built with; `name~one` is its form for some numbers. */
   texts: Record<string, string>;
 }
 
@@ -74,14 +76,33 @@ export function words(): Words {
 
 /** For the start and for tests. */
 export function setWords(sent: Partial<Words>): void {
-  given = { language: 'en', version: 1, languages: [{ code: 'en', name: 'English' }], texts: {}, ...sent };
+  given = { language: 'en', version: 1, languages: [{ code: 'en', name: 'English' }], plural: '', texts: {}, ...sent };
+}
+
+const FORMS: Record<string, string> = { z: 'zero', o: 'one', t: 'two', f: 'few', m: 'many', x: 'other' };
+
+/**
+ * The number that decides how a text is said ("1 pieejams", "3 pieejami"): the first
+ * whole one in it, else `count`, for words that stand beside a number of their own.
+ */
+function numberIn(raw: string, vars: Vars): number | undefined {
+  const names = [...raw.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+  for (const name of [...names, 'count']) {
+    const value = String(vars[name] ?? '');
+    if (/^\d{1,9}$|^\d{1,3}(?:[ ,.\u00a0\u202f]\d{3}){1,2}$/.test(value)) return Number(value.replace(/\D/g, ''));
+  }
+  return undefined;
 }
 
 export function createT(catalogue: Catalogue = en) {
   return (key: MessageKey, vars?: Vars): string => {
-    let node: unknown = words().texts[key] ?? catalogue;
-    if (typeof node !== 'string') for (const part of key.split('.')) node = (node as Record<string, unknown> | undefined)?.[part];
-    const raw = typeof node === 'string' ? node : key;
+    let node: unknown = catalogue;
+    for (const part of key.split('.')) node = (node as Record<string, unknown> | undefined)?.[part];
+    const built = typeof node === 'string' ? node : key;
+    const { texts, plural } = words();
+    const number = vars && plural ? numberIn(built, vars) : undefined;
+    const form = number === undefined ? undefined : FORMS[plural[number < 200 ? number : 100 + (number % 100)] ?? ''];
+    const raw = (form && texts[`${key}~${form}`]) ?? texts[key] ?? built;
     const all: Vars = { app: appName(), ...vars };
     return raw.replace(/\{(\w+)\}/g, (_, n: string) => String(all[n] ?? `{${n}}`));
   };

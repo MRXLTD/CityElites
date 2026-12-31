@@ -99,6 +99,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('join', fn (Request $request) => Limit::perHour(10)->by('join:'.$request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by('contact:'.$request->ip()));
+        RateLimiter::for('translate', fn (Request $request) => Limit::perMinute(120)->by('translate:'.$request->user()?->id));
         RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(40)->by('geocode:'.($request->user()?->id ?? $request->ip())));
     }
 }

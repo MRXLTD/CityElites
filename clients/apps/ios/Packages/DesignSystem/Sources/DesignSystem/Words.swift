@@ -39,7 +39,11 @@ public struct Phrase: ExpressibleByStringInterpolation, Sendable {
 
 /// Every text the app says (user decision 2026-12-30): as an admin wrote it, in the member's
 /// language, else as it stands here. `{app}` is the app's name.
-public func tr(_ phrase: Phrase) -> String { Words.shared.say(phrase) }
+public func tr(_ phrase: Phrase) -> String { Words.shared.say(phrase, number: nil) }
+
+/// Words that stand beside a number of their own: "3" and "Upcoming". Many languages say them
+/// otherwise with 1 than with 3 (user decision 2026-12-31).
+public func tr(_ phrase: Phrase, count: Int) -> String { Words.shared.say(phrase, number: count) }
 
 /// A name out of the tokens (a finish, an accent), which the server knows as well.
 public func tr(name: String) -> String { tr(Phrase(stringLiteral: name)) }
@@ -54,11 +58,33 @@ public final class Words: Observable, @unchecked Sendable {
         public var language: String
         public var version: Int
         public var texts: [String: String]
+        /// The form each number from 0 to 199 takes, one letter each; nil from an older server.
+        public var plural: String?
 
-        public init(language: String, version: Int, texts: [String: String]) {
+        public init(language: String, version: Int, texts: [String: String], plural: String? = nil) {
             self.language = language
             self.version = version
             self.texts = texts
+            self.plural = plural
+        }
+
+        /// As the admin wrote it, in the form the number needs; nil for the text of the code.
+        func text(_ id: String, number: Int?) -> String? {
+            if let number, let form = form(number), let own = texts["~\(form)~\(id)"] { return own }
+            return texts[id]
+        }
+
+        private func form(_ number: Int) -> String? {
+            guard number >= 0, let letters = plural?.utf8, letters.count == 200 else { return nil }
+            let at: Int = number < 200 ? number : 100 + number % 100
+            switch letters[letters.index(letters.startIndex, offsetBy: at)] {
+            case UInt8(ascii: "z"): return "zero"
+            case UInt8(ascii: "o"): return "one"
+            case UInt8(ascii: "t"): return "two"
+            case UInt8(ascii: "f"): return "few"
+            case UInt8(ascii: "m"): return "many"
+            default: return nil
+            }
         }
 
         /// As answers name it in `X-Words`: "lv.3".
@@ -94,10 +120,19 @@ public final class Words: Observable, @unchecked Sendable {
         if let file, let data = try? JSONEncoder().encode(edition) { try? data.write(to: file, options: .atomic) }
     }
 
-    func say(_ phrase: Phrase) -> String {
+    func say(_ phrase: Phrase, number: Int?) -> String {
         registrar.access(self, keyPath: \.edition)
-        let (text, app) = lock.withLock { (held.texts[phrase.id] ?? phrase.id, name) }
+        let decides: Int? = number ?? phrase.filled.lazy.compactMap(Self.whole).first
+        let (text, app) = lock.withLock { (held.text(phrase.id, number: decides) ?? phrase.id, name) }
         return Self.fill(text, phrase.filled, app: app)
+    }
+
+    /// "3" and "1,200" are whole numbers, "129K" and "4.9" are not.
+    static func whole(_ value: String) -> Int? {
+        let parts: [Substring] = value.split(omittingEmptySubsequences: false) { " ,.\u{00A0}\u{202F}".contains($0) }
+        guard let first = parts.first, !first.isEmpty, first.count <= (parts.count == 1 ? 9 : 3), parts.count <= 3 else { return nil }
+        guard parts.dropFirst().allSatisfy({ $0.count == 3 }), parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }) else { return nil }
+        return Int(parts.joined())
     }
 
     /// In one go from left to right, so that what is filled in is never read as a place itself.

@@ -307,3 +307,11 @@ dialog.modal::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
 .text-frame [data-seen-box]{position:absolute;border:2px solid #e7f400;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 4000px rgba(0,0,0,.4);pointer-events:none}
 .text-seen iframe{display:block;width:100%;height:560px;border:1px solid var(--border);border-radius:12px;background:#0b0b0b}
 @media (max-width:1099px){.text-seen{position:static;cursor:auto}[data-text]>.text-seen{margin:12px 0 0}}
+
+/* Texts: Google's translation beside a field, and the forms for numbers */
+.text-field{position:relative;display:block}.text-field>:is(textarea,.input){width:100%;padding-inline-end:46px}
+.text-google{position:absolute;top:5px;inset-inline-end:5px;width:32px;height:32px;min-height:0;padding:0;justify-content:center;border-radius:50%}
+.text-google[aria-busy]{opacity:.5;pointer-events:none}
+.text-forms{display:grid;gap:8px;margin-top:8px;padding-inline-start:12px;border-inline-start:2px solid var(--border)}
+.text-form{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
+@media (max-width:600px){.text-form{grid-template-columns:1fr;gap:4px}}

@@ -230,4 +230,21 @@
         addEventListener('resize', () => { if (on) draw(); });
         if (wide.matches) choose(rows.find((r) => Object.keys(JSON.parse(r.dataset.text).pictures).length) ?? rows[0]);
     }
+
+    // ---- Texts: Google's translation into the field; it is saved only with the rest of the page ----
+    all('[data-google]').forEach((b) => b.addEventListener('click', async () => {
+        const form = b.closest('form'), to = document.getElementById('t-' + b.dataset.google), row = b.closest('.text-field');
+        row.parentElement.querySelector(`[data-said="${b.dataset.google}"]`)?.remove();
+        const say = (words) => row.insertAdjacentElement('afterend', Object.assign(document.createElement('div'), { className: 'field-error', textContent: words })).setAttribute('data-said', b.dataset.google);
+        b.setAttribute('aria-busy', 'true');
+        try {
+            const answer = await fetch(form.dataset.translate, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value }, body: JSON.stringify({ language: form.querySelector('[name=language]').value, field: b.dataset.google }) });
+            const said = await answer.json();
+            if (!answer.ok) return say(said.message ?? 'That did not work. Try again.');
+            to.focus(); to.select();
+            // As if typed, so that Ctrl Z brings back what stood there.
+            if (!document.execCommand('insertText', false, said.text)) { to.value = said.text; to.dispatchEvent(new Event('input', { bubbles: true })); }
+            if (said.problem) say(said.problem);
+        } catch { say('That did not work. Try again.'); } finally { b.removeAttribute('aria-busy'); }
+    }));
 })();

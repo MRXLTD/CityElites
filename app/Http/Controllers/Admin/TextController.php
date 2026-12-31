@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Identity\Languages;
 use App\Domain\Site\SiteTexts;
 use App\Domain\Words\Catalogue;
+use App\Domain\Words\GoogleTranslate;
 use App\Domain\Words\Language;
+use App\Domain\Words\Numbers;
 use App\Domain\Words\Places;
 use App\Domain\Words\Samples;
+use App\Domain\Words\TranslateException;
 use App\Domain\Words\Words;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -55,18 +59,20 @@ class TextController extends Controller
     {
         $language = $this->language($request);
         $q = trim((string) $request->query('q', ''));
-        $show = in_array($request->query('show'), ['changed', 'missing'], true) ? (string) $request->query('show') : 'all';
+        $show = in_array($request->query('show'), ['changed', 'missing', 'numbers'], true) ? (string) $request->query('show') : 'all';
         $of = $part === null ? null : (Catalogue::groups()[$part][$group] ?? abort(404));
         $written = Words::written($language->code);
         $all = Catalogue::all();
 
         // What was saved a moment ago stays in view, though it is no longer "Not written yet".
         $just = array_flip((array) $request->session()->get('texts_saved', []));
-        $ids = array_values(array_filter($of['ids'] ?? array_map('strval', array_keys($all)), function (string $id) use ($all, $written, $q, $show, $just) {
+        $ids = array_values(array_filter($of['ids'] ?? array_map('strval', array_keys($all)), function (string $id) use ($all, $written, $q, $show, $just, $language) {
             $places = array_intersect_key($written, array_flip(array_map(fn (string $name) => '@'.$name, $all[$id]['web'])));
+            $forms = $this->formsOf($id, $all[$id], $language->code);
+            $said = array_intersect_key($written, $forms);
 
-            return match ($show) { 'changed' => isset($written[$id]) || $places !== [], 'missing' => isset($just[$id]) || ! Words::isWritten($id, $all[$id], $written), default => true }
-                && ($q === '' || array_filter([Words::named($id, $all[$id]['names']), $written[$id] ?? '', ...array_values($places)], fn (string $text) => mb_stripos($text, $q) !== false) !== []);
+            return match ($show) { 'changed' => isset($written[$id]) || $places !== [] || $said !== [], 'numbers' => $forms !== [] && (isset($just[$id]) || count($said) < count($forms)), 'missing' => isset($just[$id]) || ! Words::isWritten($id, $all[$id], $written), default => true }
+                && ($q === '' || array_filter([Words::named($id, $all[$id]['names']), $written[$id] ?? '', ...array_values($places), ...array_values($said)], fn (string $text) => mb_stripos($text, $q) !== false) !== []);
         }));
         $at = max(1, (int) $request->query('page', 1));
         $texts = new LengthAwarePaginator(array_map(fn (string $id) => $this->entry($id, $all[$id], $written, $language->code) + $this->seen($id, $all[$id], "$part.$group", $language->code), array_slice($ids, ($at - 1) * self::EACH, self::EACH)),
@@ -75,6 +81,7 @@ class TextController extends Controller
         return view('admin.texts.page', [
             'language' => $language, 'languages' => $this->languages(), 'q' => $q, 'show' => $show, 'texts' => $texts,
             'part' => $part, 'group' => $group, 'title' => $of['title'] ?? 'All texts',
+            'forms' => Numbers::forms($language->code), 'google' => GoogleTranslate::isOn(),
             'email' => $part === 'emails' ? collect(Samples::NAMES)->keys()->first(fn (string $name) => strtolower($name) === $group) : null,
             'path' => $part === 'site' ? (['how' => '/how-it-works', 'download' => '/download', 'about' => '/about', 'contact' => '/contact'][$group] ?? '/') : null,
         ]);
@@ -136,11 +143,41 @@ class TextController extends Controller
         $changed = Words::publish($data['language'], $new, $request->user()->id);
         $saved = array_filter($new, fn (string $text, string $key) => $text !== '' && ($before[$key] ?? null) !== $text, ARRAY_FILTER_USE_BOTH);
 
-        return back()->with('texts_saved', array_values(array_unique(array_map(fn (string $key) => str_starts_with($key, '@') ? Words::id(Catalogue::web()[substr($key, 1)]) : $key, array_map('strval', array_keys($saved))))))->with('admin_success', match (true) {
+        return back()->with('texts_saved', array_values(array_unique(array_map(fn (string $key) => str_starts_with($key, '@') ? Words::id(Catalogue::web()[substr($key, 1)]) : (Numbers::read($key)[1] ?? $key), array_map('strval', array_keys($saved))))))->with('admin_success', match (true) {
             $changed === 0 => 'Nothing was different.',
             $changed === 1 => 'Published 1 text. It is on the website and in the apps now.',
             default => "Published {$changed} texts. They are on the website and in the apps now.",
         });
+    }
+
+    /** One text as Google would say it: it goes into the field, and nothing is saved. */
+    public function translate(Request $request): JsonResponse
+    {
+        $data = $request->validate(['language' => ['required', Rule::exists('languages', 'code'), Rule::notIn([Language::ENGLISH])], 'field' => ['required', 'string', 'max:20']]);
+        [$key, $id, $names] = $this->fields()[$data['field']] ?? abort(404);
+        $written = Words::written(Language::ENGLISH);
+        // What our English says now, in this place if it has words of its own.
+        $english = Words::named(($key !== $id ? $written[$key] ?? null : null) ?? $written[$id] ?? $id, $names);
+        $form = Numbers::read($key);
+        $numbers = $form === null ? [] : Numbers::forms($data['language'])[$form[0]] ?? [];
+        // 1 is said with a word in some languages, and 0 with none: a larger one shows the form better.
+        $number = $numbers === [] ? null : (collect($numbers)->first(fn (int $n) => $n > 1) ?? $numbers[0]);
+        $counted = $number === null ? null : collect($names)->first(fn (string $n) => Numbers::isNumber($n)) ?? ($names[0] ?? null);
+        if ($form === null && isset(Numbers::beside()[$id])) {
+            $number = Numbers::rest($data['language'])[0] ?: 2;
+        } elseif ($form === null && ($counted = collect($names)->first(fn (string $n) => Numbers::isNumber($n))) !== null) {
+            $number = collect(Numbers::rest($data['language']))->first(fn (int $n) => $n > 1);
+        }
+        try {
+            $said = GoogleTranslate::text($english, $data['language'], $number, $counted);
+            if ($number !== null && Words::problem($english, $said) !== null) {
+                $said = GoogleTranslate::text($english, $data['language']);
+            }
+        } catch (TranslateException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['text' => $said, 'problem' => Words::problem($english, $said)]);
     }
 
     public function addLanguage(Request $request): RedirectResponse
@@ -180,12 +217,15 @@ class TextController extends Controller
         $written = Words::written($code);
         $english = Words::written(Language::ENGLISH);
 
-        return response()->streamDownload(function () use ($written, $english) {
+        return response()->streamDownload(function () use ($written, $english, $code) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Key', 'Where', 'English', 'Text'], escape: '');
             foreach (Catalogue::all() as $id => $at) {
                 $id = (string) $id;
+                foreach ($this->formsOf($id, $at, $code) as $key => $numbers) {
+                    fputcsv($out, [self::field($key), $this->where($at).' · with '.implode(', ', $numbers).(count($numbers) > 3 ? '…' : ''), Words::named($english[$id] ?? $id, $at['names']), Words::named($written[$key] ?? '', $at['names'])], escape: '');
+                }
                 fputcsv($out, [self::field($id), $this->where($at), Words::named($english[$id] ?? $id, $at['names']), Words::named($written[$id] ?? '', $at['names'])], escape: '');
             }
             fclose($out);
@@ -309,11 +349,27 @@ class TextController extends Controller
             'text' => $own !== null ? Words::named($own, $at['names']) : ($language === Language::ENGLISH ? $english : ''),
             'original' => $language === Language::ENGLISH && $own !== null ? $english : null,
             'where' => $this->where($at),
+            'google' => GoogleTranslate::isOn() || $language === Language::ENGLISH ? null : GoogleTranslate::page($english, $language),
+            // "21 pieejams", "3 pieejami": a field for each form of this language.
+            'forms' => array_map(fn (string $key, array $numbers) => [
+                'field' => self::field($key), 'numbers' => implode(', ', $numbers).(count($numbers) > 3 ? '…' : ''), 'text' => Words::named($written[$key] ?? '', $at['names']),
+            ], array_keys($forms = $this->formsOf($id, $at, $language)), array_values($forms)),
             // One place of the website can say something of its own.
             'places' => Words::standsAlone($at) ? [] : array_map(fn (string $name) => [
                 'field' => self::field('@'.$name), 'name' => $name, 'text' => Words::named($written['@'.$name] ?? '', Words::placed(Catalogue::web()[$name])[1]),
             ], $at['web']),
         ];
+    }
+
+    /** @param array{names: list<string>} $at @return array<string, list<int>> what is kept => some numbers it is for */
+    private function formsOf(string $id, array $at, string $language): array
+    {
+        $forms = [];
+        foreach (Numbers::counts($id, $at, $language) ? Numbers::forms($language) : [] as $form => $numbers) {
+            $forms[Numbers::key($form, $id)] = $numbers;
+        }
+
+        return $forms;
     }
 
     /** @param array{web: list<string>, phone: list<string>, server: list<string>, names: list<string>} $at */
@@ -340,6 +396,9 @@ class TextController extends Controller
         foreach (Catalogue::all() as $id => $at) {
             $id = (string) $id;
             $fields[self::field($id)] = [$id, $id, $at['names']];
+            foreach (Numbers::LETTERS as $form) {
+                $fields[self::field($key = Numbers::key($form, $id))] = [$key, $id, $at['names']];
+            }
         }
         foreach (Catalogue::web() as $name => $text) {
             [$id, $names] = Words::placed($text);

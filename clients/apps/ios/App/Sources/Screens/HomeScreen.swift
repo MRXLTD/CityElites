@@ -135,8 +135,8 @@ struct HomeScreen: View {
             .buttonStyle(.plain)
             .accessibilityValue(Tokens.cardFinishes.first { $0.name == finish }?.label ?? "")
             VStack(spacing: TileHeight.gap) {
-                number(invitations?.count, tr("Eligible now"), accent: true) { open(nil) }
-                number(counts?.requests, tr("Requests"), "paperplane") { open(.requests) }
+                number(invitations?.count, tr("Eligible now", count: invitations?.count ?? 0), accent: true) { open(nil) }
+                number(counts?.requests, tr("Requests", count: counts?.requests ?? 0), "paperplane") { open(.requests) }
             }
         }
     }
@@ -146,8 +146,8 @@ struct HomeScreen: View {
         HStack(spacing: TileHeight.gap) { upcoming; done }
     }
 
-    private var upcoming: some View { number(counts?.upcoming, tr("Upcoming"), "calendar") { open(.upcoming) } }
-    private var done: some View { number(completed, tr("Completed"), "checkmark") { open(.past) } }
+    private var upcoming: some View { number(counts?.upcoming, tr("Upcoming", count: counts?.upcoming ?? 0), "calendar") { open(.upcoming) } }
+    private var done: some View { number(completed, tr("Completed", count: completed ?? 0), "checkmark") { open(.past) } }
 
     private func number(_ value: Int?, _ label: String, _ systemImage: String? = nil, accent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {

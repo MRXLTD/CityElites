@@ -796,6 +796,10 @@ iOS `AccentFolds`.
   **A sidebar shows where a text appears (U 2026-12-31, `Words\Places`)**: pictures of both apps with a box around it, in `storage/app/word-places` (not in
   git). They are made by walking through every page: `bin/word-places` for the website, the journeys' `words-*.txt` for the iPhone
   (`words:places <folder> --iphone`); do both again when pages have changed.
+  **One and many (U 2026-12-31, `Words\Numbers`)**: a language has a field per form of its own (Latvian: 1, 21 / 0, 10, 11 / the rest), kept as `~one~{original}`; the
+  apps get the rule as 200 letters (`plural`). The first whole number in a text decides; words beside a number of their own get it as `count`
+  (`t(key, { count })`, `tr("…", count:)`) and stand in `Numbers::BESIDE`; what a new placeholder for a number is called stands in `Numbers::NAMES`.
+  **Google Translate beside every translation (U)** (`GoogleTranslate`, `GOOGLE_TRANSLATE_KEY`): only fills the field.
   A text that stands in one place alone is never kept as that place (`@name`), and nothing written may be hidden from the admin (`Words::tidy()`); what the
   site's pages borrow from the app is in `Catalogue::ALSO`.
   In code the English text is the key: PHP `w('… {name}', [...])`, web `t()` from `en.ts`, iPhone `tr("…")`, never a word built from pieces or

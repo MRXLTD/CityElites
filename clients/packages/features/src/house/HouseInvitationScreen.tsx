@@ -70,9 +70,9 @@ export function HouseInvitationScreen({ code, onBack, onEdit, onRequests, onUpco
           {/* On phones the dates are off the photo (user decision 2026-12-30), and nowhere else on this page. */}
           {phone ? <FactTile icon="calendar" label={t('bookings.when')} value={datesLine(inv.slots) ?? t('invitations.noDates')} /> : null}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <NumberTile icon="chat" value={inv.counts.requests} label={t('house.requestsTitle')} onClick={onRequests} />
-            <NumberTile icon="calendar" value={inv.counts.booked} label={t('editor.booked')} onClick={onUpcoming} />
-            <NumberTile wide={phone} icon="users" value={inv.reach?.eligible ?? 0} label={t('editor.eligible')} onClick={onEdit} />
+            <NumberTile icon="chat" value={inv.counts.requests} label={t('house.requestsTitle', { count: inv.counts.requests })} onClick={onRequests} />
+            <NumberTile icon="calendar" value={inv.counts.booked} label={t('editor.booked', { count: inv.counts.booked })} onClick={onUpcoming} />
+            <NumberTile wide={phone} icon="users" value={inv.reach?.eligible ?? 0} label={t('editor.eligible', { count: inv.reach?.eligible ?? 0 })} onClick={onEdit} />
           </div>
           <Results inv={inv} onContent={onContent} />
         </Column>

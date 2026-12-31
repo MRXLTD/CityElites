@@ -64,6 +64,7 @@ export function HomeScreen({
   // With nothing booked an invitation takes the large tile.
   const lead = upcoming.isSuccess && !next ? offered[0] : undefined;
   const others = lead ? offered.slice(1) : offered;
+  const open = invitations.data ? invitations.data.data.filter((i) => i.eligibility?.eligible).length : '–';
   const count = (q: { data?: { data: unknown[]; meta?: { total?: number } } }) => q.data?.meta?.total ?? q.data?.data.length ?? '–';
 
   const booking = (c: (typeof coming)[number], size: 'hero' | 'slide', first: boolean) => (
@@ -121,10 +122,10 @@ export function HomeScreen({
             number={card.data?.number.replace(/(\d{4})(?=\d)/g, '$1 ')}
             onClick={onCard}
           />
-          <NumberTile art={folds} value={invitations.data ? invitations.data.data.filter((i) => i.eligibility?.eligible).length : '–'} label={t('home.statEligible')} onClick={onBrowse} />
-          <NumberTile icon="send" value={count(requests)} label={t('home.statRequests')} onClick={() => onBookings('requests')} />
-          <NumberTile wide icon="calendar" value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
-          <NumberTile wide icon="check" value={count(completed)} label={t('home.statCompleted')} onClick={() => onBookings('completed')} />
+          <NumberTile art={folds} value={open} label={t('home.statEligible', { count: open })} onClick={onBrowse} />
+          <NumberTile icon="send" value={count(requests)} label={t('home.statRequests', { count: count(requests) })} onClick={() => onBookings('requests')} />
+          <NumberTile wide icon="calendar" value={count(upcoming)} label={t('home.statUpcoming', { count: count(upcoming) })} onClick={() => onBookings('upcoming')} />
+          <NumberTile wide icon="check" value={count(completed)} label={t('home.statCompleted', { count: count(completed) })} onClick={() => onBookings('completed')} />
         </Tiles>
         )}
 
