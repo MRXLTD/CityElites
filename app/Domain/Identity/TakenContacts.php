@@ -10,7 +10,7 @@ use App\Models\User;
 /**
  * An email address and a phone number belong to one member, like a social media profile (user
  * decision 2026-12-31). No two accounts ever have the same email; a phone number an approved
- * member has can't be added by anybody else, but whoever had it before this rule keeps it.
+ * member has can't be added by another one of the same kind, but whoever had it before this rule keeps it.
  */
 final class TakenContacts
 {
@@ -38,18 +38,17 @@ final class TakenContacts
         return self::byPhone($number, $account) ? w('Another member already uses this phone number. If it’s yours, please write to us.') : null;
     }
 
-    /** The approved member who has it; the brands of the same people share theirs. */
-    public static function byPhone(string $phone, ?User $except = null): ?User
+    /**
+     * The approved member of the same kind who has it: a creator and a brand may have the same one
+     * (user decision 2026-12-31), and so may the brands of the same people.
+     */
+    public static function byPhone(string $phone, User $account): ?User
     {
-        $number = self::digits($phone);
-        $same = fn (string $column) => "regexp_replace({$column}, '\\D', '', 'g') = ?";
+        $brand = $account->account_type === 'brand';
+        $has = ($brand ? BrandProfile::query() : InfluencerProfile::query())->select('user_id')
+            ->whereRaw('regexp_replace('.($brand ? 'contact_phone' : 'phone').", '\\D', '', 'g') = ?", [self::digits($phone)]);
 
-        return User::query()->where('account_status', '>=', 2)
-            ->when($except, fn ($q) => $q->whereNotIn('id', self::together($except)))
-            ->where(fn ($q) => $q
-                ->whereIn('id', InfluencerProfile::query()->select('user_id')->whereRaw($same('phone'), [$number]))
-                ->orWhereIn('id', BrandProfile::query()->select('user_id')->whereRaw($same('contact_phone'), [$number])))
-            ->first();
+        return User::query()->where('account_status', '>=', 2)->whereNotIn('id', self::together($account))->whereIn('id', $has)->first();
     }
 
     /** @return list<int> the account, and the other brands of the people who run it */

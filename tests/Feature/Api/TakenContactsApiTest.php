@@ -45,18 +45,27 @@ class TakenContactsApiTest extends TestCase
         $this->patchJson('/api/v1/account', ['phone' => '+37129001122'])->assertStatus(422)->assertJsonPath('errors.phone.0', self::PHONE);
         $this->assertSame('+37129003344', $this->second->influencerProfile->fresh()->phone);
 
-        // A brand's count too, and one's own is one's own.
-        $brand = $this->makeBrand();
-        $brand->forceFill(['contact_phone' => '+37129005566'])->save();
-        $this->check(['phone' => '+37129005566'])->assertJsonPath('phone', self::PHONE);
+        // One's own is one's own.
         $this->check(['phone' => '+37129003344'])->assertJsonPath('phone', null);
         $this->patchJson('/api/v1/account', ['phone' => '+371 29003344'])->assertOk();
-        $this->check(['phone' => '+37129001122'], $brand->user)->assertJsonPath('phone', self::PHONE);
-        $this->patchJson('/api/v1/account', ['contact_phone' => '+37129001122'])->assertStatus(422)->assertJsonValidationErrors('contact_phone');
 
         // Nobody has been approved with it yet.
         $this->first->forceFill(['account_status' => 1])->save();
         $this->check(['phone' => '+37129001122'])->assertJsonPath('phone', null);
+    }
+
+    /** A creator and a brand may have the same number (user decision 2026-12-31), two brands may not. */
+    public function test_creators_and_brands_are_told_apart(): void
+    {
+        [$one, $other] = [$this->makeBrand(), $this->makeBrand()];
+        $this->check(['phone' => '+37129001122'], $one->user)->assertJsonPath('phone', null);
+        $this->patchJson('/api/v1/account', ['contact_phone' => '+37129001122'])->assertOk();
+        $this->check(['phone' => '+37129001122'], $other->user)->assertJsonPath('phone', self::PHONE);
+        $this->patchJson('/api/v1/account', ['contact_phone' => '+37129001122'])->assertStatus(422)->assertJsonValidationErrors('contact_phone');
+
+        $one->forceFill(['contact_phone' => '+37129005566'])->save();
+        $this->check(['phone' => '+37129005566'])->assertJsonPath('phone', null);
+        $this->patchJson('/api/v1/account', ['phone' => '+37129005566'])->assertOk();
     }
 
     public function test_who_had_the_same_number_before_keeps_it_but_not_in_the_first_setup(): void
