@@ -106,7 +106,7 @@ class MembershipTest extends TestCase
             ->assertOk()->json();
         auth()->forgetGuards();
         if ($app) {
-            $this->withToken($answer['token']);
+            $this->withToken($answer['token'])->withHeader('X-App-Version', '0.22.0');
         }
         $me = $this->getJson('/api/v1/me')->assertOk()->json();
         $this->assertSame($user->code, $me['code']);
