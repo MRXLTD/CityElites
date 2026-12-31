@@ -33,6 +33,17 @@ enum Feature: string
         };
     }
 
+    /** What a brand reads beside "2 of 5". */
+    public function counted(): string
+    {
+        return match ($this) {
+            self::LiveInvitations => w('Live invitations'),
+            self::Bookings => w('Bookings a month'),
+            self::Invites => w('Creators invited a month'),
+            default => $this->label(),
+        };
+    }
+
     /** What the admin has to know about it. */
     public function hint(): string
     {

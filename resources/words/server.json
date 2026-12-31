@@ -645,6 +645,12 @@
             "Domain/Collaboration/Listeners/NotifyParties.php"
         ]
     },
+    "Bookings a month": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "Bordeaux": {
         "names": [],
         "files": [
@@ -938,6 +944,12 @@
         "files": [
             "Mail/facts",
             "Models/User.php"
+        ]
+    },
+    "Creators invited a month": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
         ]
     },
     "Creators love us for": {
@@ -1691,6 +1703,12 @@
         "names": [],
         "files": [
             "Domain/Identity/Languages.php"
+        ]
+    },
+    "Live invitations": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
         ]
     },
     "Live invitations or open bookings still use your cities. You can switch once they are over.": {
