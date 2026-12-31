@@ -14739,11 +14739,19 @@
                                                             },
                                                             "plan": {
                                                                 "type": "string"
+                                                            },
+                                                            "text": {
+                                                                "type": "string"
+                                                            },
+                                                            "photo": {
+                                                                "type": "string"
                                                             }
                                                         },
                                                         "required": [
                                                             "feature",
-                                                            "plan"
+                                                            "plan",
+                                                            "text",
+                                                            "photo"
                                                         ]
                                                     }
                                                 }

@@ -1127,9 +1127,6 @@
     "For example: {1}": [
         "EditAboutScreen.swift"
     ],
-    "For more invitations at the same time": [
-        "EditorParts.swift"
-    ],
     "For this invitation only": [
         "EditorParts.swift"
     ],
@@ -3073,26 +3070,8 @@
     "Time": [
         "HouseForms.swift"
     ],
-    "To add another location": [
-        "EditorParts.swift"
-    ],
     "To approve": [
         "DeskScreen.swift"
-    ],
-    "To bring your team along": [
-        "EditorParts.swift"
-    ],
-    "To browse every creator in The Club": [
-        "EditorParts.swift"
-    ],
-    "To invite more creators yourself": [
-        "EditorParts.swift"
-    ],
-    "To let creators book at once": [
-        "EditorParts.swift"
-    ],
-    "To see the creators who fit your invitation": [
-        "EditorParts.swift"
     ],
     "Today": [
         "Bookings.swift"

@@ -32,6 +32,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Admin: buttons that approve, delete or warn have their colour back.
 - iPhone: the crown is there from the first moment the app opens, also when iOS takes longer; no black screen before it.
 - The button in the login email asks on an iPhone whether to go on in the app or on the website, also when the website asked for it.
+- iPhone: cards that say which plan opens something take their words and picture from the server, so changes to plans never need a new version of the app. The Club shows the same card.
 - Nothing is asked twice: birthday, social media profiles, name and city from the request, and a brand's contact name, are not asked again in the first setup.
 - Activate your card: the last digit checks the number by itself. A wrong one says what is wrong on the website too. The welcome that follows has no keyboard over it.
 - iPhone app: checkboxes are green like the switches.

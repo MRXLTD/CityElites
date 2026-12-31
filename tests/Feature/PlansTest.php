@@ -144,7 +144,7 @@ class PlansTest extends TestCase
         $second = $this->offerWithDate($this->brand);
         $this->limit('free', Feature::LiveInvitations, 1);
 
-        $this->actingAs($this->brand->user)->getJson('/api/v1/house/options')->assertJsonPath('plan', ['name' => 'Free', 'full' => 'Free includes 1 live invitation at a time.', 'instant_book' => true, 'invites' => true, 'upgrades' => [['feature' => 'live_invitations', 'plan' => 'Plus']]]);
+        $this->actingAs($this->brand->user)->getJson('/api/v1/house/options')->assertJsonPath('plan', ['name' => 'Free', 'full' => 'Free includes 1 live invitation at a time.', 'instant_book' => true, 'invites' => true, 'upgrades' => [['feature' => 'live_invitations', 'plan' => 'Plus', 'text' => 'For more invitations at the same time', 'photo' => url('gfx/images/site/hero-dining.webp')]]]);
         $this->postJson('/api/v1/house/invitations', ['title' => 'Sunday brunch', 'cover' => 'x', 'brief' => str_repeat('Two photos please. ', 3), 'rewards' => [['type' => 'experience', 'details' => str_repeat('Brunch for two. ', 3)]], 'slots' => [['starts_at' => now()->addWeek()->toIso8601String(), 'capacity' => 1]]])
             ->assertForbidden()->assertJsonPath('error.code', 'plan_limit')->assertJsonPath('error.context', ['feature' => 'live_invitations', 'limit' => 1, 'plan' => 'Free'])->assertJsonPath('error.message', 'Free includes 1 live invitation at a time.');
         // Both stay live. A paused one can't come back while the other is there.
@@ -208,7 +208,12 @@ class PlansTest extends TestCase
             ['feature' => 'live_invitations', 'plan' => $plus->name],
             ['feature' => 'team', 'plan' => $plus->name],
             ['feature' => 'club', 'plan' => $pro->name],
-        ], Plans::upgrades($brand->fresh()));
+        ], array_map(fn (array $u) => ['feature' => $u['feature'], 'plan' => $u['plan']], Plans::upgrades($brand->fresh())));
+        // The apps take the words and the photo from here: every feature has them (user decision 2026-12-31).
+        foreach (Feature::cases() as $feature) {
+            $this->assertNotSame('', $feature->opens());
+            $this->assertFileExists(public_path((string) str($feature->photo())->after(url('').'/')));
+        }
 
         Plans::grant($brand, $pro, 1, 'gift');
         $this->assertSame([], Plans::upgrades($brand->fresh()));

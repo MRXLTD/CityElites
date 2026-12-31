@@ -9626,6 +9626,8 @@ export interface operations {
                             upgrades: {
                                 feature: string;
                                 plan: string;
+                                text: string;
+                                photo: string;
                             }[];
                         };
                     };

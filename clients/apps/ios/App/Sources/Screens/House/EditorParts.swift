@@ -572,27 +572,9 @@ struct UpgradeCard: View {
 
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
-    let feature: String
-    let plan: String
+    let upgrade: HouseOptions.Upgrade
     var shape = Shape.card
     @State private var opens = false
-
-    private static let photos = [
-        "live_invitations": "hero-dining", "invites": "hero-phone", "suggestions": "hero-phone", "club": "hero-phone",
-        "locations": "band-terrace", "team": "hero-chef", "instant_book": "band-bar",
-    ]
-
-    private var words: String {
-        switch feature {
-        case "live_invitations": return tr("For more invitations at the same time")
-        case "invites": return tr("To invite more creators yourself")
-        case "suggestions": return tr("To see the creators who fit your invitation")
-        case "club": return tr("To browse every creator in The Club")
-        case "locations": return tr("To add another location")
-        case "team": return tr("To bring your team along")
-        default: return tr("To let creators book at once")
-        }
-    }
 
     private var height: CGFloat? {
         switch shape {
@@ -625,7 +607,7 @@ struct UpgradeCard: View {
             .frame(height: height)
             .frame(maxWidth: .infinity)
             .overlay {
-                if let photo = Self.photos[feature], let url = AppConfig.apiBaseURL?.appending(path: "gfx/images/site/\(photo).webp") {
+                if let url = URL(string: upgrade.photo) {
                     RemotePhoto(url: url).saturation(0).blur(radius: 9).scaleEffect(1.1)
                 }
             }
@@ -634,9 +616,9 @@ struct UpgradeCard: View {
                 VStack(spacing: 6) {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.fill").font(.footnote)
-                        Text(tr("Included in \(plan)")).displayFont(20, relativeTo: .title3)
+                        Text(tr("Included in \(upgrade.plan)")).displayFont(20, relativeTo: .title3)
                     }
-                    Text(words).font(.footnote).opacity(0.85)
+                    Text(upgrade.text).font(.footnote).opacity(0.85)
                 }
                 .foregroundStyle(theme.onPhoto)
                 .multilineTextAlignment(.center)

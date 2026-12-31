@@ -1242,6 +1242,18 @@
             "Domain/Identity/Languages.php"
         ]
     },
+    "For more bookings a month": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "For more invitations at the same time": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "For new invitations and bookings, choose a plan whenever you like.": {
         "names": [],
         "files": [
@@ -4389,6 +4401,12 @@
             "Domain/Identity/About.php"
         ]
     },
+    "To add another location": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "To begin, open this link: on your phone it opens the app, on a computer the website. Or choose “Activate your card” when you log in and enter your card number.": {
         "names": [],
         "files": [
@@ -4401,10 +4419,40 @@
             "emails/membership/welcome.blade.php"
         ]
     },
+    "To bring your team along": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "To browse every creator in The Club": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "To invite more creators yourself": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
     "To invite somebody to come by, add a business location first.": {
         "names": [],
         "files": [
             "Http/Controllers/Api/V1/House/InvitationController.php"
+        ]
+    },
+    "To let creators book at once": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "To see the creators who fit your invitation": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
         ]
     },
     "Too many attempts. Wait a minute and try again.": {

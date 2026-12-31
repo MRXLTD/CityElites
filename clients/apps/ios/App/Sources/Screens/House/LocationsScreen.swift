@@ -10,7 +10,7 @@ struct LocationsScreen: View {
     @Environment(Session.self) private var session
     @State private var places: HouseLocations?
     /// The plan that has room for another one.
-    @State private var plan: String?
+    @State private var plan: HouseOptions.Upgrade?
     /// The other way of working, looked at but not chosen yet.
     @State private var picked: Bool?
     @State private var search = AddressSearch()
@@ -104,7 +104,7 @@ struct LocationsScreen: View {
             if stays, p.data.count >= p.max {
                 Text(tr("You have the maximum of \(p.max) locations. Remove one to add another.")).font(.subheadline).foregroundStyle(theme.fgMuted)
             } else if stays, let plan {
-                UpgradeCard(feature: "locations", plan: plan, shape: .row)
+                UpgradeCard(upgrade: plan, shape: .row)
             } else if remote {
                 AreaFields(radius: p.radius, action: tr("Add a city"), busy: working) { pick in Task { await add(pick) } }
             } else {

@@ -190,7 +190,7 @@ struct BuilderScreen: View {
                     InstantFor(statuses: o.statuses, status: $draft.atOnceFor)
                 }
             } else if let plan = o.upgrade("instant_book") {
-                UpgradeCard(feature: "instant_book", plan: plan, shape: .row)
+                UpgradeCard(upgrade: plan, shape: .row)
             }
             SwitchCard(tr("Others may ask too"), hint: tr("Members who don’t fit can send you a request"), isOn: $draft.others)
             if !draft.isGift { SwitchCard(tr("They may come again"), hint: tr("On another date, once they have been"), isOn: $draft.repeats) }
@@ -265,8 +265,8 @@ struct BuilderScreen: View {
             if let reach { Text(ReachCard.fits(reach.count)).font(.subheadline).foregroundStyle(theme.fgMuted) }
             if !people.isEmpty {
                 part { invites }
-            } else if let feature = ["invites", "suggestions"].first(where: { o.upgrade($0) != nil }), let plan = o.upgrade(feature) {
-                UpgradeCard(feature: feature, plan: plan)
+            } else if let plan = o.upgrade("invites") ?? o.upgrade("suggestions") {
+                UpgradeCard(upgrade: plan)
             }
         }
     }

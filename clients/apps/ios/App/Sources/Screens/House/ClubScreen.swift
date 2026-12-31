@@ -14,6 +14,8 @@ struct ClubScreen: View {
     @State private var failure: String?
     /// The brand's plan doesn't include the Club, in the server's words.
     @State private var leftOut: String?
+    /// The plan that has it.
+    @State private var upgrade: HouseOptions.Upgrade?
     @State private var filtering = false
     @State private var loadingMore = false
 
@@ -21,7 +23,9 @@ struct ClubScreen: View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let failure { FormMessage(failure) }
-                if let leftOut {
+                if leftOut != nil, let upgrade {
+                    UpgradeCard(upgrade: upgrade, shape: .page)
+                } else if let leftOut {
                     EmptyList(systemImage: "lock", title: tr("Not in your plan"), message: leftOut)
                 } else if let members {
                     if members.isEmpty, elites.isEmpty { nobody }
@@ -145,6 +149,7 @@ struct ClubScreen: View {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             session.handle(error)
             let isLeftOut = (error as? APIError)?.code == "plan_limit"
+            if isLeftOut { upgrade = (try? await HouseAPI.options(session))?.upgrade("club") }
             leftOut = isLeftOut ? error.localizedDescription : nil
             failure = isLeftOut ? nil : error.localizedDescription
         }

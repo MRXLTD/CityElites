@@ -143,7 +143,7 @@ final class Plans
      * out or has used up, each with the cheapest plan on offer that has room.
      * The apps show it in the place of what is missing (user decision 2026-12-30).
      *
-     * @return list<array{feature: string, plan: string}>
+     * @return list<array{feature: string, plan: string, text: string, photo: string}>
      */
     public static function upgrades(BrandProfile $brand): array
     {
@@ -154,7 +154,7 @@ final class Plans
             $room = fn (Plan $p): bool => $p->includes($feature) && ($p->limit($feature) === null || $used < $p->limit($feature));
             $plan = $room($has) ? null : self::offered()->reject(fn (Plan $p) => $p->isFree())->first(fn (Plan $p) => $p->price_cents > $has->price_cents && $room($p));
             if ($plan !== null) {
-                $found[] = ['feature' => $feature->value, 'plan' => (string) $plan->name];
+                $found[] = ['feature' => $feature->value, 'plan' => (string) $plan->name, 'text' => $feature->opens(), 'photo' => $feature->photo()];
             }
         }
 

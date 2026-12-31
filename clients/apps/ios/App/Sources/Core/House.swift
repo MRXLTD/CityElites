@@ -77,8 +77,9 @@ struct HouseOptions: Decodable, Sendable {
         let maxNiches: Int
     }
 
-    /// The cheapest plan that opens something theirs leaves out.
-    struct Upgrade: Decodable, Sendable { let feature: String; let plan: String }
+    /// The cheapest plan that opens something theirs leaves out, and what its card says and shows: all
+    /// of it from the server, so nothing about plans waits for an update (user decision 2026-12-31).
+    struct Upgrade: Decodable, Sendable { let feature: String; let plan: String; let text: String; let photo: String }
 
     /// What the brand's plan leaves room for.
     struct Room: Decodable, Sendable {
@@ -137,7 +138,7 @@ struct HouseOptions: Decodable, Sendable {
     let statuses: [Status]
     let plan: Room
 
-    func upgrade(_ feature: String) -> String? { plan.upgrades.first { $0.feature == feature }?.plan }
+    func upgrade(_ feature: String) -> Upgrade? { plan.upgrades.first { $0.feature == feature } }
 
     /// "1 Reel, 3 Stories" from what is chosen so far.
     func words(_ pieces: [Piece]) -> String {

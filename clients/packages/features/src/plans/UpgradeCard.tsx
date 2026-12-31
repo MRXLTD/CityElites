@@ -4,28 +4,18 @@ import { useHouseOptions } from '../house/queries';
 import { useGo } from '../links';
 import { useMe } from '../session';
 
-/** What each stands for, out of focus. */
-const PHOTO = {
-  live_invitations: 'hero-dining',
-  invites: 'hero-phone',
-  suggestions: 'hero-phone',
-  club: 'hero-phone',
-  locations: 'band-terrace',
-  team: 'hero-chef',
-  instant_book: 'band-bar',
-} as const;
-export type Upgrade = keyof typeof PHOTO;
+export type Upgrade = 'live_invitations' | 'bookings' | 'invites' | 'suggestions' | 'club' | 'locations' | 'team' | 'instant_book';
 
-/** The cheapest plan that opens this for the brand; null while it has it, or no plan does. */
-export function useUpgrade(feature: Upgrade): string | null {
-  return useHouseOptions().data?.plan.upgrades.find((u) => u.feature === feature)?.plan ?? null;
+/** What opens this for the brand: the cheapest plan that does, with the words and the photo of the server; undefined while it has it, or no plan does. */
+export function useUpgrade(feature: Upgrade) {
+  return useHouseOptions().data?.plan.upgrades.find((u) => u.feature === feature);
 }
 
 /** In the place of what the brand's plan leaves out; a tap leads to the plans (user decision 2026-12-30). */
 export function UpgradeCard({ feature, shape }: { feature: Upgrade; shape?: 'card' | 'row' | 'page' }) {
-  const plan = useUpgrade(feature);
+  const upgrade = useUpgrade(feature);
   const go = useGo();
   const staff = useMe().data?.access === 'staff';
-  if (!plan) return null;
-  return <LockedCard shape={shape} photo={`/gfx/images/site/${PHOTO[feature]}.webp`} title={t(staff ? 'plan.includedIn' : 'plan.upgradeTo', { plan })} body={t(`plan.opens.${feature}`)} onClick={staff ? undefined : () => go('/settings/plan')} />;
+  if (!upgrade) return null;
+  return <LockedCard shape={shape} photo={upgrade.photo} title={t(staff ? 'plan.includedIn' : 'plan.upgradeTo', { plan: upgrade.plan })} body={upgrade.text} onClick={staff ? undefined : () => go('/settings/plan')} />;
 }

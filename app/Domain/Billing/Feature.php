@@ -72,6 +72,37 @@ enum Feature: string
         };
     }
 
+    /**
+     * What the dimmed card in its place says, "Included in Plus" above it. Both apps take the
+     * words and the photo from here, so nothing about plans waits for an update of the iPhone
+     * app (user decision 2026-12-31).
+     */
+    public function opens(): string
+    {
+        return match ($this) {
+            self::LiveInvitations => w('For more invitations at the same time'),
+            self::Bookings => w('For more bookings a month'),
+            self::Invites => w('To invite more creators yourself'),
+            self::Locations => w('To add another location'),
+            self::Team => w('To bring your team along'),
+            self::InstantBook => w('To let creators book at once'),
+            self::Club => w('To browse every creator in The Club'),
+            self::Suggestions => w('To see the creators who fit your invitation'),
+        };
+    }
+
+    /** The photo out of focus behind it. */
+    public function photo(): string
+    {
+        return url('gfx/images/site/'.match ($this) {
+            self::LiveInvitations, self::Bookings => 'hero-dining',
+            self::Invites, self::Suggestions, self::Club => 'hero-phone',
+            self::Locations => 'band-terrace',
+            self::Team => 'hero-chef',
+            self::InstantBook => 'band-bar',
+        }.'.webp');
+    }
+
     /** Why something is refused. An iPhone shows this as it is, so it never asks anybody to pay. */
     public function refusal(string $plan, ?int $limit): string
     {

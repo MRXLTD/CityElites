@@ -42,7 +42,7 @@ struct InvitationsScreen: View {
     @State private var path: [AppRoute] = []
     @State private var building = false
     /// The plan that has room for more of them at the same time.
-    @State private var plan: String?
+    @State private var plan: HouseOptions.Upgrade?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -97,7 +97,7 @@ struct InvitationsScreen: View {
                         .buttonStyle(.plain)
                     }
                     // The place beside the ones the plan includes.
-                    if page == .live, !items.isEmpty, let plan { UpgradeCard(feature: "live_invitations", plan: plan) }
+                    if page == .live, !items.isEmpty, let plan { UpgradeCard(upgrade: plan) }
                 } else if page != scope || failure == nil {
                     LoadingCards(3)
                 }

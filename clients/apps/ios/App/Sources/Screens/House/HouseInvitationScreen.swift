@@ -195,8 +195,8 @@ private struct InviteCreators: View {
 
     @ViewBuilder
     private var list: some View {
-        if let feature = ["invites", "suggestions"].first(where: { options?.upgrade($0) != nil }), let plan = options?.upgrade(feature) {
-            UpgradeCard(feature: feature, plan: plan, shape: .row)
+        if let plan = options?.upgrade("invites") ?? options?.upgrade("suggestions") {
+            UpgradeCard(upgrade: plan, shape: .row)
         } else if let people {
             if people.isEmpty {
                 Text(tr("Nobody new fits right now.")).foregroundStyle(theme.fgMuted)

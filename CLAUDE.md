@@ -207,7 +207,7 @@ spec is not in the repo: ask the user.
   top left on glass, a heart top right; never the other side's photo (U 2026-12-30). **People are squares of ONE size, City Elites a little larger (U)** (`PortraitCard`).
 - **A row of niches is one line that a round button unfolds (U 2026-12-30)** (`FoldChips`). **Fields with a least or most count along below (U)** (`Count`).
   **Several photos are switched by small round photos on glass (U)** (`PhotoDots`), never by thin lines.
-- **What the plan leaves out stays visible, dimmed, and says which plan opens it (U 2026-12-30)** (`UpgradeCard`); on the iPhone "Included in {plan}", no price, no offer.
+- **What the plan leaves out stays visible, dimmed, and says which plan opens it (U 2026-12-30)** (`UpgradeCard`); on the iPhone "Included in {plan}", no price, no offer. **Everything about plans comes from the server (U 2026-12-31)**: names, features, limits, words and photos (`Feature::opens()`, `photo()`), so no change to them waits for an update of the app.
 - **Each kind of collaboration has one icon everywhere (U)**: review star, advertisement megaphone, attendance ticket, gift gift (`typeIcons.ts`).
 - **No row runs across a desktop with a gap in its middle (U 2026-12-30)**: from 72rem on, pages stand in
   `Columns` (`even`, or `aside`: a wide one and a narrow one; `useWide()` where something has

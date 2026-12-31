@@ -1291,16 +1291,6 @@ export const en = {
     yoursFrom: 'Yours from {date}',
     upgradeTo: 'Upgrade to {plan}',
     includedIn: 'Included in {plan}',
-    /** What a dimmed card opens (user decision 2026-12-30). */
-    opens: {
-      live_invitations: 'For more invitations at the same time',
-      invites: 'To invite more creators yourself',
-      suggestions: 'To see the creators who fit your invitation',
-      club: 'To browse every creator in The Club',
-      locations: 'To add another location',
-      team: 'To bring your team along',
-      instant_book: 'To let creators book at once',
-    },
     leftOut: 'Not in your plan',
     nothingBefore: 'Nothing to pay before {date}.',
     from: 'From {date}, unless you choose a plan.',
