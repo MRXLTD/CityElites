@@ -324,10 +324,11 @@ spec is not in the repo: ask the user.
 - Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Home (never "Desk" on screen, U 2026-12-30; the code still says so), Invitations,
   Bookings (U 2026-12-26: never "Requests" in the menu; the page stays `/requests`), Inbox, Me (the Club opens from Home). Tapping a tab again
   reopens its first screen. Me has no title.
-- **Joining is in the app too (U 2026-12-30)**: Request access (Activate your card, I'm a creator, I represent a brand). The plan's button opens the
-  website already signed in (`POST /house/plan/website`, one use, two minutes); emails' links open the very page (`<scheme>://open/<path>`). The login has a film in
+- **Joining is in the app too (U 2026-12-30)**: Request access (Activate your card, I'm a creator, I represent a brand). Emails' links open the very page (`<scheme>://open/<path>`). The login has a film in
   place of the photo, on the iPhone only; it never stops what other apps play (`Chime.leaveOthersPlaying()`, U 2026-12-31). The icon follows the accent only if App Settings → Apply to app
   icon is ticked (`scripts/accent-icons.php` makes the icons).
+- **Web links open in a drawer over the app (U 2026-12-31, after Instagram's; `WebDrawer`)**, never in Safari: round X, address, round refresh, "…" with "Open in external
+  browser" alone. `MainApp` hands it to every `openURL` and `Link`, so a page never calls `UIApplication.open` for one; maps, phone numbers and iOS's Settings stay iOS's own. Stripe's way back (`?paid=`) shows the good news and closes it.
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
   server on the Mac (`browser:seed --reference=fixture --ios`), each side in
   parts (`test1…`, `test2…`, in that order; a tap on something missing ends a part);
@@ -585,7 +586,7 @@ spec is not in the repo: ask the user.
   (`Referrals`; never between brands of the same people). All of it is set in the admin.
 - **Stripe** (`Billing\Stripe`, plain HTTP, version in the class; no package): paying,
   the card and dearer changes happen on Stripe's pages, on the website only. The iPhone
-  app names no price and offers nothing to buy (App Store rules). Admin → Plans →
+  app names no price, offers nothing to buy and has no button to the website's plans (website only, U 2026-12-31; Apple's rules 3.1.1), nor to an invoice that isn't paid. Admin → Plans →
   Connect takes the secret key and sets up products, prices and the webhook by itself.
   `plans:sweep` (daily) reads again what a webhook missed, warns a week before free time
   ends and says when it has ended. `STRIPE_FAKE=true` (sandbox) answers without Stripe.

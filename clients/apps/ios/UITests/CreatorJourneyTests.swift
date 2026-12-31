@@ -28,6 +28,29 @@ final class CreatorJourneyTests: JourneyTestCase {
         if close.exists { close.tap(); sleep(1) }
     }
 
+    /// A web link opens in a drawer over the app (user decision 2026-12-31).
+    private func openAndCloseLink() {
+        button("I represent a brand").tap()
+        let link = app.links["Privacy policy"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 15), "The form leads to the privacy policy")
+        scrollTo(link)
+        link.tap()
+        let address = app.descendants(matching: .any)["web-address"].firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 15), "The page opens in the drawer")
+        XCTAssertTrue(button("Load again").exists, "It can be loaded again")
+        sleep(3)
+        shot("00b-link")
+        button("More").tap()
+        XCTAssertTrue(button("Open in external browser").waitForExistence(timeout: 10), "The one thing behind the dots")
+        shot("00c-link-menu")
+        // Beside the menu: it closes.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)).tap()
+        sleep(1)
+        button("Close").tap()
+        XCTAssertTrue(address.waitForNonExistence(timeout: 10), "The drawer closes")
+        back()
+    }
+
     func test1HomeDiscoverAndBookings() throws {
         // 1. Log in with the emailed code (read from the test server's mail
         // log; the code boxes sign in by themselves).
@@ -38,6 +61,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             email.tap()
             email.typeText("m")
             tap(button("Request access"), until: button("Activate your card"), "Request access should open")
+            openAndCloseLink()
             back()
             XCTAssertTrue(title("Welcome").waitForExistence(timeout: 10), "The login should be back")
             sleep(2)

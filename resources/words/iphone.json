@@ -693,7 +693,8 @@
         "PhotoGallery.swift",
         "ProfileScreen.swift",
         "SupportScreen.swift",
-        "TeamScreen.swift"
+        "TeamScreen.swift",
+        "WebDrawer.swift"
     ],
     "Close as not delivered": [
         "BookingQuestions.swift"
@@ -1571,6 +1572,9 @@
     "Live invitations": [
         "InvitationsScreen.swift"
     ],
+    "Load again": [
+        "WebDrawer.swift"
+    ],
     "Loading": [
         "Loading.swift"
     ],
@@ -1655,9 +1659,6 @@
     "Manage locations": [
         "MeScreen.swift"
     ],
-    "Manage on the website": [
-        "PlanScreen.swift"
-    ],
     "Manage team": [
         "MeScreen.swift"
     ],
@@ -1741,7 +1742,8 @@
     ],
     "More": [
         "HouseInvitationScreen.swift",
-        "TrustViews.swift"
+        "TrustViews.swift",
+        "WebDrawer.swift"
     ],
     "More about me": [
         "AboutTab.swift",
@@ -2156,6 +2158,9 @@
         "BuilderScreen.swift",
         "HouseInvitationScreen.swift"
     ],
+    "Open in external browser": [
+        "WebDrawer.swift"
+    ],
     "Open invitations": [
         "ProfileScreen.swift"
     ],
@@ -2251,6 +2256,9 @@
         "BrandsSheet.swift",
         "HouseInvitationScreen.swift",
         "InvitationsScreen.swift"
+    ],
+    "Payment completed": [
+        "WebDrawer.swift"
     ],
     "Payment failed": [
         "PlanScreen.swift"
@@ -2823,7 +2831,6 @@
     ],
     "Something went wrong. Please try again.": [
         "APIClient.swift",
-        "Plan.swift",
         "Session.swift"
     ],
     "Sort by": [
@@ -3086,6 +3093,9 @@
     "This one is by personal invitation from the brand. There’s more waiting for you in Discover.": [
         "InvitationScreen.swift"
     ],
+    "This page can’t be opened right now.": [
+        "WebDrawer.swift"
+    ],
     "This page doesn’t exist, or it has moved. The address may have a typo in it.": [
         "ProfileScreen.swift"
     ],
@@ -3145,7 +3155,8 @@
     ],
     "Try again": [
         "MyCardScreen.swift",
-        "SessionGate.swift"
+        "SessionGate.swift",
+        "WebDrawer.swift"
     ],
     "Try another niche.": [
         "DiscoverScreen.swift"
@@ -3799,8 +3810,11 @@
         "MeScreen.swift",
         "PlanScreen.swift"
     ],
-    "Your plan, your card and your receipts are looked after on our website. It opens with you logged in, and leads back here.": [
+    "Your plan can’t be changed in the app.": [
         "PlanScreen.swift"
+    ],
+    "Your plan is updated": [
+        "WebDrawer.swift"
     ],
     "Your profile": [
         "AccountScreen.swift",

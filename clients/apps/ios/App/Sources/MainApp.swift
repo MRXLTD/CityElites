@@ -35,6 +35,8 @@ struct MainApp: App {
                     SessionGate()
                         .saysWhenOffline()
                 }
+                // Every web link, on every page and in every sheet.
+                .environment(\.openURL, OpenURLAction { WebDrawer.open($0, appearance) })
                 if splash {
                     SplashView(theme: appearance.theme(for: .dark))
                         .transition(.opacity)
@@ -52,6 +54,7 @@ struct MainApp: App {
                 guard !LaunchOptions.holdsSplash else { return }
                 withAnimation(.easeOut(duration: 0.5)) { splash = false }
             }
+            .task { if let link = LaunchOptions.openLink { _ = WebDrawer.open(link, appearance) } }
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
             // Somebody is logged in here already.
@@ -164,6 +167,8 @@ enum LaunchOptions {
 
     /// `-screenshot.splash YES`: the splash stays, for its picture.
     static var holdsSplash: Bool { UserDefaults.standard.bool(forKey: "screenshot.splash") }
+    /// `-screenshot.link https://…`: that page in the drawer for web links.
+    static var openLink: URL? { UserDefaults.standard.string(forKey: "screenshot.link").flatMap(URL.init(string:)) }
     static var showsCard: Bool { UserDefaults.standard.bool(forKey: "screenshot.card") }
     /// `-screenshot.bookings past` opens that list; `-screenshot.booking CSPAM` opens that booking.
     static var bookingsScope: BookingsScreen.Scope? {

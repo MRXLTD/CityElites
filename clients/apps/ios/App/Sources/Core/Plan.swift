@@ -51,6 +51,8 @@ struct HousePlan: Decodable, Sendable {
         let totalCents: Int
         let currency: String
         let url: String?
+        /// Without it the page behind `url` would take a payment, which the app never does.
+        var paid: Bool? = nil
         var id: String { (number ?? "") + issuedAt }
 
         /// "€69.00"
@@ -110,18 +112,5 @@ enum PlanAPI {
             throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
         }
         return try await api.get("house/plan")
-    }
-
-    /// The plan page of our website, already signed in, once and for two minutes (user decision
-    /// 2026-12-30: choosing and paying are there, and it leads back here).
-    static func website(_ session: Session) async throws -> URL {
-        struct Body: Encodable, Sendable { let appScheme: String? }
-        struct Answer: Decodable, Sendable { let url: String }
-        guard let api = session.api, session.me != nil else {
-            throw APIError(status: 0, code: "preview", message: tr("This preview build has no server."))
-        }
-        let answer: Answer = try await api.post("house/plan/website", Body(appScheme: AppConfig.urlScheme))
-        guard let url = URL(string: answer.url) else { throw APIError(status: 0, code: "unknown", message: tr("Something went wrong. Please try again.")) }
-        return url
     }
 }

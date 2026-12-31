@@ -496,10 +496,13 @@ class PlansTest extends TestCase
 
         Mail::assertSent(PlanMail::class, 1);
         Mail::assertSent(PlanMail::class, fn (PlanMail $m) => $m->heading === 'Your invoice CE-0001' && $m->hasTo('books@example.test') && $m->facts['Amount'] === '€99' && $m->action['url'] === 'https://invoice.stripe.test/i/1');
-        $this->actingAs($this->brand->user)->getJson('/api/v1/house/plan')->assertJsonPath('invoices.0.number', 'CE-0001')->assertJsonPath('invoices.0.total_cents', 9900);
+        $this->actingAs($this->brand->user)->getJson('/api/v1/house/plan')->assertJsonPath('invoices.0.number', 'CE-0001')->assertJsonPath('invoices.0.total_cents', 9900)->assertJsonPath('invoices.0.paid', true);
         // The start of a free time is an invoice of nothing: not worth an email.
         $this->stripeSays('invoice.paid', $this->invoice($this->brand, 0));
         $this->assertSame(1, Invoice::query()->count());
+        // The page of one that isn't paid would take the payment: the iPhone app leaves it out.
+        $this->stripeSays('invoice.payment_failed', ['id' => 'in_owed', 'number' => 'CE-0002', 'status' => 'open', 'created' => time() + 60] + $invoice);
+        $this->getJson('/api/v1/house/plan')->assertJsonPath('invoices.0.number', 'CE-0002')->assertJsonPath('invoices.0.paid', false);
     }
 
     public function test_a_failed_payment_is_told_and_only_after_two_weeks_the_plan_is_gone(): void

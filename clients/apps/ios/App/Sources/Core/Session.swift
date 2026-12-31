@@ -312,6 +312,7 @@ final class Session {
     private func forget() {
         api?.tokens.clear()
         LastAnswers.clear()
+        WebDrawer.forget()
         ShownBrand.code = nil
         state = .signedOut
         Push.shared.signedOut()

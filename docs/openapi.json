@@ -17287,6 +17287,9 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "paid": {
+                                                        "type": "boolean"
                                                     }
                                                 },
                                                 "required": [
@@ -17294,7 +17297,8 @@
                                                     "issued_at",
                                                     "total_cents",
                                                     "currency",
-                                                    "url"
+                                                    "url",
+                                                    "paid"
                                                 ]
                                             }
                                         },
@@ -17349,7 +17353,7 @@
         "/house/plan/website": {
             "post": {
                 "operationId": "v1.house.plan.website",
-                "description": "For the iPhone app, where nothing is sold: the address of the website's\nplan page, already signed in. It works once and for two minutes, so ask\nright before opening it. `app_scheme` gives the page a way back to the app.",
+                "description": "For iPhone builds before 0.24.0 (later ones have no such button), where nothing is sold: the address of the website's\nplan page, already signed in. It works once and for two minutes, so ask\nright before opening it. `app_scheme` gives the page a way back to the app.",
                 "summary": "Our plan on the website",
                 "tags": [
                     "Plan"
@@ -17938,6 +17942,9 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "paid": {
+                                                        "type": "boolean"
                                                     }
                                                 },
                                                 "required": [
@@ -17945,7 +17952,8 @@
                                                     "issued_at",
                                                     "total_cents",
                                                     "currency",
-                                                    "url"
+                                                    "url",
+                                                    "paid"
                                                 ]
                                             }
                                         },

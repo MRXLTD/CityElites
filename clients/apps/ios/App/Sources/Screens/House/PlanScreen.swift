@@ -4,15 +4,14 @@ import UIKit
 
 /// Your plan (the web's /settings/plan, user decisions 2026-12-25 and 30): which one, until
 /// when, what it includes and how much of it is used, the card, what was paid, and the link
-/// that brings in another business. Choosing and paying are on the website, which opens
-/// already signed in; the app names no price of a plan.
+/// that brings in another business. Choosing and paying are on the website alone (user decision
+/// 2026-12-31): Apple's rules allow no button there, so the app has none and names no price of a plan.
 struct PlanScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @State private var plan: HousePlan?
     @State private var failure: String?
     @State private var copied = false
-    @State private var opening = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -37,8 +36,9 @@ struct PlanScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
-        // Back from the website: something may be another.
+        // Back in the app: something may have changed on the website.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load() } } }
+        .onReceive(NotificationCenter.default.publisher(for: .planPaid)) { _ in Task { await load() } }
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
     }
 
@@ -58,17 +58,10 @@ struct PlanScreen: View {
             if let card = plan.subscription?.card {
                 LabeledContent(tr("Card"), value: card).listRowBackground(theme.surface)
             }
-            Button { Task { await open() } } label: {
-                if opening { ProgressView().tint(theme.actionFg) } else { Label(tr("Manage on the website"), systemImage: "arrow.up.right") }
-            }
-            .buttonStyle(.primary)
-            .disabled(opening)
-            .padding(.vertical, 6)
-            .listRowBackground(theme.surface)
         } header: {
             Text(session.shown?.displayName ?? "")
         } footer: {
-            Text(tr("Your plan, your card and your receipts are looked after on our website. It opens with you logged in, and leads back here."))
+            Text(tr("Your plan can’t be changed in the app."))
         }
     }
 
@@ -121,24 +114,12 @@ struct PlanScreen: View {
                     }
                     Spacer(minLength: 8)
                     Text(one.total).monospacedDigit().foregroundStyle(theme.fgMuted)
-                    if let url = one.url.flatMap(URL.init(string:)) {
+                    if one.paid == true, let url = one.url.flatMap(URL.init(string:)) {
                         Button(tr("Receipt")) { openURL(url) }.buttonStyle(.secondaryCompact)
                     }
                 }
             }
             .listRowBackground(theme.surface)
-        }
-    }
-
-    private func open() async {
-        opening = true
-        defer { opening = false }
-        do {
-            openURL(try await PlanAPI.website(session))
-            failure = nil
-        } catch {
-            session.handle(error)
-            failure = error.localizedDescription
         }
     }
 

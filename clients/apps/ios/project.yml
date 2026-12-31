@@ -63,10 +63,15 @@ targets:
         APIBaseURL: $(API_BASE_URL)
         NSLocationWhenInUseUsageDescription: Shows invitations near you, and lets you share where you are in a conversation.
         NSCameraUsageDescription: Reads a creator’s Member card when you check them in, and takes the photos you send in a conversation.
-        # Plain http only to local addresses: the UI journey's test server on
-        # the CI Mac (127.0.0.1). Every real server is https.
+        # Web pages in the drawer (WebDrawer.swift) may ask to film something or to keep a picture;
+        # iOS closes an app that has no words for it.
+        NSMicrophoneUsageDescription: Records the sound when you film something for a website you opened here.
+        NSPhotoLibraryAddUsageDescription: Saves a picture you want to keep to your photos.
+        # Plain http only to local addresses (the UI journey's test server on the CI Mac,
+        # 127.0.0.1) and for other people's web pages in the drawer. Our own server is https.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsInWebContent: true
         # The emailed sign-in button opens the app: <bundle id>://login/<token>
         # (the server only links to schemes listed in IOS_URL_SCHEMES).
         CFBundleURLTypes:

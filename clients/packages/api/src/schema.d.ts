@@ -2465,7 +2465,7 @@ export interface paths {
         put?: never;
         /**
          * Our plan on the website
-         * @description For the iPhone app, where nothing is sold: the address of the website's
+         * @description For iPhone builds before 0.24.0 (later ones have no such button), where nothing is sold: the address of the website's
          *     plan page, already signed in. It works once and for two minutes, so ask
          *     right before opening it. `app_scheme` gives the page a way back to the app.
          */
@@ -10571,6 +10571,7 @@ export interface operations {
                             total_cents: number;
                             currency: string;
                             url: string | null;
+                            paid: boolean;
                         }[];
                         referral: {
                             url: string;
@@ -10771,6 +10772,7 @@ export interface operations {
                             total_cents: number;
                             currency: string;
                             url: string | null;
+                            paid: boolean;
                         }[];
                         referral: {
                             url: string;

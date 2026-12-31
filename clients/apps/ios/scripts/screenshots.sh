@@ -105,6 +105,9 @@ for mode in dark light; do
   for list in now upcoming requests; do
     shot "$mode-bookings-$list" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.bookings "$list"
   done
+  # A web link in its drawer, and the end of a payment in it.
+  WAIT=8 shot "$mode-link" -appearance.mode "$mode" -screenshot.tab discover -screenshot.link https://en.wikipedia.org/wiki/Riga
+  shot "$mode-link-paid" -appearance.mode "$mode" -screenshot.tab discover -screenshot.link "https://example.com/settings/plan?paid=1"
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 
