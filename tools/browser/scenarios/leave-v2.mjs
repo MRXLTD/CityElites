@@ -62,7 +62,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByRole('button', { name: 'Pause membership' }).click();
     await mia.getByText('You are signed out and receive nothing').waitFor();
     await mia.getByRole('button', { name: 'Pause membership' }).click();
-    await mia.waitForURL('**/login');
+    await mia.getByRole('button', { name: 'Request membership' }).first().waitFor();
+    expect(new URL(mia.url()).pathname === '/', 'pausing leads to the site’s Home');
 
     step('a guest no longer finds the paused profile');
     await go(guest, '/mia-travels');
@@ -89,7 +90,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await leo.getByLabel('Why are you leaving? (optional)').fill('Moving abroad');
     await leo.getByLabel('Password').fill('password');
     await leo.getByRole('button', { name: 'Cancel my card' }).click();
-    await leo.waitForURL('**/login');
+    await leo.getByRole('button', { name: 'Request membership' }).first().waitFor();
+    expect(new URL(leo.url()).pathname === '/', 'cancelling leads to the site’s Home');
 
     step('the admin keeps the holder');
     const admin = await as('admin');

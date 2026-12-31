@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 import { forget, signedIn } from '../brand';
-import { useSignedIn } from '../session';
+import { goHome, useSignedIn } from '../session';
 
 /** Change over to another of their brands. A paused one comes back. */
 export function useChooseBrand() {
@@ -25,8 +25,7 @@ export function useLeaveTeam() {
     mutationFn: async () => unwrap(await api.POST('/me/leave-team')),
     onSuccess: async (r) => {
       if (r.signed_in) return qc.invalidateQueries({ queryKey: ['me'] });
-      qc.setQueryData(['me'], signedIn(qc, null));
-      forget(qc);
+      goHome(qc);
     },
   });
 }

@@ -1,4 +1,4 @@
-import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { ApiFailure, unwrap, useApi } from './api';
 import { forget, signedIn, type Me } from './brand';
@@ -135,12 +135,19 @@ export function useResetPassword() {
   });
 }
 
-/** Whether they have just chosen Log out: that leads to the site's Home (user decision 2026-12-31), a page of the app opened without a login to the login. */
+/** Whether they have just logged out, paused or cancelled: that leads to the site's Home (user decision 2026-12-31), a page of the app opened without a login to the login. */
 let leaving = false;
 export const hasLoggedOut = () => leaving;
 export const atHome = () => {
   leaving = false;
 };
+
+/** Nobody is signed in any more, by their own choice: nothing of the account stays in this window. */
+export function goHome(qc: QueryClient) {
+  leaving = true;
+  qc.setQueryData(['me'], signedIn(qc, null));
+  forget(qc);
+}
 
 export function useLogout() {
   const api = useApi();
@@ -149,11 +156,7 @@ export function useLogout() {
     mutationFn: async () => {
       await api.POST('/auth/logout');
     },
-    onSuccess: () => {
-      leaving = true;
-      qc.setQueryData(['me'], signedIn(qc, null));
-      forget(qc);
-    },
+    onSuccess: () => goHome(qc),
   });
 }
 

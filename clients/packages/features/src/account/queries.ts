@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PickedMore } from '../photo/PhotoPicker';
 import { unwrap, useApi } from '../api';
-import { forget, signedIn } from '../brand';
+import { goHome } from '../session';
 
 export function useAccount() {
   const api = useApi();
@@ -12,12 +12,6 @@ export function useAccount() {
 }
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
-
-/** Signed out: nothing of the account stays in this window. */
-function leave(qc: QueryClient) {
-  qc.setQueryData(['me'], signedIn(qc, null));
-  forget(qc);
-}
 
 function useAccountWrite<V>(fn: (v: V) => Promise<Account>) {
   const qc = useQueryClient();
@@ -122,7 +116,7 @@ export function useDeleteAccount() {
     onSuccess: async (r) => {
       // Somebody who works for another brand too stays signed in, for that one.
       if (r.signed_in) await qc.invalidateQueries({ queryKey: ['me'] });
-      else leave(qc);
+      else goHome(qc);
     },
   });
 }
@@ -133,7 +127,7 @@ export function usePauseAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => unwrap(await api.POST('/account/pause', { body: {} as never })),
-    onSuccess: () => leave(qc),
+    onSuccess: () => goHome(qc),
   });
 }
 

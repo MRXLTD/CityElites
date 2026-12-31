@@ -826,9 +826,8 @@ function TeamInviteRoute() {
 function LeaveRoute() {
   const navigate = useNavigate();
   const back = useBack();
-  const qc = useQueryClient();
-  // Somebody who works for another brand too stays signed in.
-  return <LeaveScreen onBack={back('/me/account', true)} onLeft={() => navigate(qc.getQueryData(['me']) ? '/' : '/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />;
+  // The site's Home (user decision 2026-12-31), or the app's for somebody who works for another brand too.
+  return <LeaveScreen onBack={back('/me/account', true)} onLeft={() => navigate('/', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />;
 }
 
 /** In the menu from tablets up; on phones it is opened from Home and leads back there. */

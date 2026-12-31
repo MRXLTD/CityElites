@@ -17,7 +17,7 @@ between two builds: those lines stand first and move under the next build's numb
 - New, Results on an invitation's own page: who has seen it, requests, visits and the audience reached.
 - New, Your content: everything creators delivered, booking by booking, for one invitation or all, with pictures and links, and one file to download. Opened from Home or from an invitation.
 
-- Log out on the website leads to its home page, no longer to the login.
+- Logging out, pausing or cancelling on the website leads to its home page, no longer to the login.
 - Me: App settings stands above Card settings.
 - Admin, Texts: a sidebar shows where a text appears, in the iPhone app and on the website, with a box around it, and which emails it stands in.
 - Texts change with their number in every language ("1 pieejams", "3 pieejami"): Admin, Texts has a field for each form the language knows. Emails and the website know them at once, the iPhone app from this version on.
