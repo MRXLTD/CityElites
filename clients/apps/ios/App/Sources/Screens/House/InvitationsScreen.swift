@@ -92,7 +92,7 @@ struct InvitationsScreen: View {
                             PhotoCard(.large, title: item.title,
                                       facts: [.init(item.dates ?? tr("No open dates"), systemImage: "calendar"),
                                               .init(item.counts.upcoming == 0 ? tr("None booked") : tr("\(item.counts.upcoming) booked"), systemImage: "person.2")],
-                                      tag: tag(item), seed: item.id, images: item.imageURLs, muted: !item.isOn)
+                                      tag: tag(item), seed: item.id, image: item.imageURLs.first, muted: !item.isOn)
                         }
                         .buttonStyle(.plain)
                     }

@@ -326,7 +326,8 @@ struct InvitationScreen: View {
             let body = RequestBody(slotId: slotId, partySize: party, note: note.isEmpty ? nil : note, locationId: locationId)
             let booking = try await InvitationsAPI.request(inv.code, body: body, session: session)
             note = ""
-            openRoute(.booking(booking.code))
+            // The conversation begins with it (user decision 2026-12-31).
+            openRoute(.thread(booking.code))
             await load()
         } catch {
             session.handle(error)

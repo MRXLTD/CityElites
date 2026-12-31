@@ -72,14 +72,29 @@ class MessagingApiTest extends TestCase
         $this->as($this->makeInfluencer())->getJson($url.'/older?before=999999')->assertStatus(404);
     }
 
-    public function test_the_inbox_lists_only_conversations_someone_has_written_in(): void
+    /** Whatever happens is in the Inbox at once, before anybody has written (user decision 2026-12-31). */
+    public function test_every_request_and_booking_has_its_conversation_from_the_start(): void
     {
+        $says = function (?string $event, ?string $message, string $group): void {
+            foreach ([$this->creator, $this->brand] as $side) {
+                $this->as($side)->getJson('/api/v1/inbox')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $this->collab->code)
+                    ->assertJsonPath('data.0.last_event', $event)->assertJsonPath('data.0.last_message', $message)->assertJsonPath('data.0.group', $group)->assertJsonPath('data.0.recent', true);
+            }
+        };
+        $says('requested', null, 'requests');
+        $this->travel(1)->minutes();
         $this->confirm();
-        $this->as($this->creator)->getJson('/api/v1/inbox')->assertOk()->assertJsonCount(0, 'data');
-        $this->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hello'])->assertSuccessful();
-        foreach ([$this->creator, $this->brand] as $side) {
-            $this->as($side)->getJson('/api/v1/inbox')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $this->collab->code);
-        }
+        $says('confirmed', null, 'upcoming');
+        $this->travel(1)->minutes();
+        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hello'])->assertSuccessful();
+        $says(null, 'Hello', 'upcoming');
+        $this->travel(1)->minutes();
+        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/cancel")->assertOk();
+        $says('cancelled', null, 'past');
+
+        // What is over leaves the list a week later.
+        $this->travel(8)->days();
+        $this->as($this->creator)->getJson('/api/v1/inbox')->assertJsonPath('data.0.recent', false);
     }
 
     public function test_before_a_decision_nobody_writes_until_the_brand_starts_the_conversation(): void

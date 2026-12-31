@@ -48,6 +48,10 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
+          # The splash's crown in the same place, before a line of ours has run (user decision 2026-12-31).
+          # Below it the room for the name: 22 and one line of 43.
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         # Landscape is allowed only while My Card is open (Orientation.swift).
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -75,7 +79,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # One icon per accent colour (AccentIcon.swift; scripts/accent-icons.php).
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-blue AppIcon-purple AppIcon-pink AppIcon-red AppIcon-orange AppIcon-yellow AppIcon-green AppIcon-teal AppIcon-indigo AppIcon-gray"
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-blue AppIcon-purple AppIcon-pink AppIcon-red AppIcon-orange AppIcon-yellow AppIcon-green AppIcon-teal AppIcon-indigo AppIcon-champagne AppIcon-gray"
       configs:
         # The main thread's stack. An iPhone gives it 1 MB, the simulator 8: build 143 worked
         # there and closed at once on every phone. So the phone gets 8, and the journeys

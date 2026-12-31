@@ -98,7 +98,7 @@ struct HomeScreen: View {
             booking(next)
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
-                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: lead.photoTag, seed: lead.id, images: lead.imageURLs)
+                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: lead.photoTag, seed: lead.id, image: lead.imageURLs.first)
             }
             .buttonStyle(.plain)
         } else if loaded {
@@ -117,9 +117,8 @@ struct HomeScreen: View {
         let day: String? = b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) }
         let tag: String = isNow ? tr("Happening now") : isFirst ? tr("Next booking") : day ?? tr("Next booking")
         let when: String = isFirst && !isNow || b.slot == nil ? b.when : b.time
-        let cover: [URL] = Array(b.offer.imageURLs.prefix(1))
         return NavigationLink(value: AppRoute.booking(b.code)) {
-            PhotoCard(shape, eyebrow: b.brand.name, title: b.offer.title, facts: [.init(when, systemImage: "calendar")], tag: PhotoTag(tag), seed: b.id, images: cover)
+            PhotoCard(shape, eyebrow: b.brand.name, title: b.offer.title, facts: [.init(when, systemImage: "calendar")], tag: PhotoTag(tag), seed: b.id, image: b.offer.imageURLs.first)
         }
         .buttonStyle(.plain)
     }

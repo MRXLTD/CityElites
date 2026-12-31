@@ -75,7 +75,7 @@ struct DeskScreen: View {
             arrival(next, d)
         } else if let top = d.insights.topInvitations.first {
             NavigationLink(value: AppRoute.houseInvitation(top.code)) {
-                PhotoCard(.large, title: top.title, facts: [.init(tr("Nobody is booked for today"), systemImage: "calendar")], tag: PhotoTag(tr("Top invitation")), images: [top.coverUrl.url].compactMap { $0 })
+                PhotoCard(.large, title: top.title, facts: [.init(tr("Nobody is booked for today"), systemImage: "calendar")], tag: PhotoTag(tr("Top invitation")), image: top.coverUrl.url)
             }
             .buttonStyle(.plain)
         } else {
@@ -91,7 +91,7 @@ struct DeskScreen: View {
         let tag: String = b.stage == "happening" ? tr("Happening now") : d.isToday(c) ? tr("Arriving today") : b.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? tr("Next arrival")
         let facts: [PhotoCard.Fact] = b.slot == nil ? [] : [.init(b.time, systemImage: "clock")]
         return NavigationLink(value: AppRoute.booking(b.code)) {
-            PhotoCard(shape, eyebrow: b.offer.title, title: b.creatorName, facts: facts, tag: PhotoTag(tag), initialsOf: b.creatorName, seed: b.id, images: [c.photoUrl.url].compactMap { $0 })
+            PhotoCard(shape, eyebrow: b.offer.title, title: b.creatorName, facts: facts, tag: PhotoTag(tag), initialsOf: b.creatorName, seed: b.id, image: c.photoUrl.url)
         }
         .buttonStyle(.plain)
     }

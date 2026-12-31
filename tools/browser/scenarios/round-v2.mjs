@@ -24,10 +24,10 @@ export default async function ({ as, shot, step, expect }) {
     }
     await shot(mia, 'round-1-discover-all');
 
-    step('a card shows its other photos as small previews: nothing to swipe on it (user decision 2026-12-30)');
+    step('a card shows its first photo alone (user decision 2026-12-31)');
     const card = mia.locator('.ch-card-photo').filter({ has: mia.getByText('Tasting menu for two') }).first();
     await card.waitFor();
-    if (width < 768) expect((await card.locator('img').filter({ visible: true }).count()) === 4, 'the cover and three previews');
+    if (width < 768) expect((await card.locator('img').filter({ visible: true }).count()) === 1, 'the cover alone');
     expect((await card.locator('[aria-roledescription=carousel]').count()) === 0, 'nothing to swipe');
     await card.scrollIntoViewIfNeeded();
     await shot(mia, 'round-2-card');

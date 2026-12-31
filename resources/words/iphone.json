@@ -217,7 +217,6 @@
         "InvitationScreen.swift"
     ],
     "Address sent": [
-        "BookingScreen.swift",
         "Bookings.swift"
     ],
     "Advertisement": [
@@ -418,6 +417,9 @@
     "Back to the step before": [
         "SetupScreen.swift"
     ],
+    "Begin the conversation": [
+        "ThreadScreen.swift"
+    ],
     "Being reviewed": [
         "BrandsSheet.swift"
     ],
@@ -558,6 +560,9 @@
     "Card settings": [
         "CardSettingsScreen.swift",
         "MeScreen.swift"
+    ],
+    "Champagne": [
+        "Tokens.swift"
     ],
     "Change": [
         "LocationsScreen.swift"
@@ -1037,6 +1042,9 @@
     "Every day {1} to {2}": [
         "WeekFields.swift"
     ],
+    "Every request and booking has its conversation here.": [
+        "InboxScreen.swift"
+    ],
     "Everyone": [
         "BuilderScreen.swift",
         "EditInvitationScreen.swift",
@@ -1358,6 +1366,7 @@
         "AboutTab.swift"
     ],
     "Invitation sent": [
+        "InboxScreen.swift",
         "ProfileScreen.swift",
         "ThreadScreen.swift"
     ],
@@ -2077,9 +2086,6 @@
     ],
     "On your way to {1}": [
         "ProfileTop.swift"
-    ],
-    "Once a booking is confirmed, you can start a conversation from its page.": [
-        "InboxScreen.swift"
     ],
     "Once it’s theirs, they tell you where to send it.": [
         "EditorParts.swift"
@@ -2920,12 +2926,6 @@
     "The code or link they see": [
         "GiftCard.swift"
     ],
-    "The conversation opens once you start it or accept the request.": [
-        "Messages.swift"
-    ],
-    "The conversation opens when the brand starts it or accepts your request.": [
-        "Messages.swift"
-    ],
     "The creator objects": [
         "Bookings.swift"
     ],
@@ -3578,6 +3578,12 @@
     ],
     "You can still read it, but nobody can write in it again, and it cannot be reopened.": [
         "SupportScreen.swift"
+    ],
+    "You can write as soon as the brand begins the conversation or accepts your request.": [
+        "Messages.swift"
+    ],
+    "You can write once you begin the conversation or accept the request.": [
+        "Messages.swift"
     ],
     "You cannot do that.": [
         "APIClient.swift"

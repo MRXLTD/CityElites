@@ -30,8 +30,24 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('button', { name: /Rua do Porto/ }).click();
     await shot(page, 'v2-4-invitation');
     await page.getByRole('button', { name: /^Request \d\d\./ }).click();
-    await page.getByText('Requested', { exact: true }).first().waitFor();
+    // Asking begins the conversation and leads there; so does taking it back (user decision 2026-12-31).
+    await page.waitForURL(/inbox\/[A-Z]{5}$/);
+    await page.getByText('Request sent').waitFor();
+    await page.getByText('You can write as soon as the brand begins').waitFor();
     await shot(page, 'v2-5-requested');
+    const asked = page.url().match(/inbox\/([A-Z]{5})$/)[1];
+    await go(page, '/inbox');
+    await page.getByText('Request sent').first().waitFor();
+    await shot(page, 'v2-5b-inbox');
+    await go(page, `/bookings/${asked}`);
+    await page.getByRole('button', { name: 'Withdraw request' }).click();
+    await page.getByRole('button', { name: 'Yes, cancel' }).click();
+    await page.waitForURL(/inbox\/[A-Z]{5}$/);
+    await page.getByText('Cancelled', { exact: true }).waitFor();
+    await shot(page, 'v2-5c-withdrawn');
+    await go(page, '/inbox');
+    await page.getByText('Cancelled', { exact: true }).first().waitFor();
+    await go(page, '/');
 
     step('bookings: today’s confirmed booking offers the card, and no PIN');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();

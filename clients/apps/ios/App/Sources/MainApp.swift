@@ -80,6 +80,9 @@ struct MainApp: App {
 /// default), on black with a grey glow top right and an accent glow bottom left.
 struct SplashView: View {
     let theme: Theme
+    /// iOS's own launch screen has the crown alone, in our lime (`LaunchMark`), in this very place:
+    /// from there the name and the member's accent fade in (user decision 2026-12-31).
+    @State private var isHere = LaunchOptions.holdsSplash
 
     var body: some View {
         let name = AppConfig.displayName.uppercased()
@@ -89,7 +92,7 @@ struct SplashView: View {
             RadialGradient(colors: [Color.white.opacity(0.12), .clear], center: UnitPoint(x: 1, y: 0), startRadius: 0, endRadius: 460)
             RadialGradient(colors: [theme.action.opacity(0.06), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 420)
             VStack(spacing: 22) {
-                LogoMark(crown: theme.action, bar: .white)
+                LogoMark(crown: isHere ? theme.action : theme.brand, bar: .white)
                     .frame(height: 64)
             Group {
                 if let cut {
@@ -102,6 +105,9 @@ struct SplashView: View {
             // One step above bold: iOS draws the same face lighter than the site's wordmark; as tight (user decision 2026-12-19).
             .tracking(-0.7)
             .multilineTextAlignment(.center)
+            // The room LaunchMark leaves for it.
+            .frame(minHeight: 43)
+            .opacity(isHere ? 1 : 0)
             }
             .padding(24)
         }
@@ -109,6 +115,7 @@ struct SplashView: View {
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(AppConfig.displayName)
+        .onAppear { withAnimation(.easeOut(duration: 0.3)) { isHere = true } }
     }
 }
 

@@ -13,9 +13,9 @@ export function isAppleMobile(): boolean {
 
 /**
  * The emailed sign-in link (/login/link/:token). It only signs in once the
- * page runs (a POST), so mail scanners that open links do not spend it. When
- * the app asked for the email (`app` = its URL scheme) and this is an
- * iPhone, it asks first whether to go on in the app or here.
+ * page runs (a POST), so mail scanners that open links do not spend it. On
+ * an iPhone it asks first whether to go on in the app (`app` = its URL
+ * scheme) or here.
  */
 export function LoginLinkScreen({ token, app, onDone, onLogin }: { token: string; app: string | null; onDone: () => void; onLogin: () => void }) {
   const login = useLoginWithLink();

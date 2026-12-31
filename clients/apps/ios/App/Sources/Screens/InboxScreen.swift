@@ -72,7 +72,8 @@ struct InboxScreen: View {
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1).allowsHitTesting(false) }
     }
 
-    private var open: [InboxRow] { (rows ?? []).filter { $0.group != "past" || $0.unread > 0 } }
+    /// What is over leaves a week after the last thing in it; its booking still opens it.
+    private var open: [InboxRow] { (rows ?? []).filter { $0.group != "past" || $0.unread > 0 || $0.recent == true } }
 
     private func shown(_ filter: Filter) -> [InboxRow] {
         open.filter { row in
@@ -88,7 +89,7 @@ struct InboxScreen: View {
     private var nothing: some View {
         if open.isEmpty {
             EmptyList(systemImage: "bubble.left.and.bubble.right", title: tr("No conversations yet"),
-                      message: tr("Once a booking is confirmed, you can start a conversation from its page."))
+                      message: tr("Every request and booking has its conversation here."))
         } else {
             EmptyList(systemImage: "bubble.left.and.bubble.right", title: tr("No conversations here"), message: tr("Choose All to see every conversation."))
         }
@@ -143,7 +144,10 @@ struct ConversationCard: View {
     }
 
     private var last: String {
-        guard let message = row.lastMessage else { return tr("No messages yet") }
+        guard let message = row.lastMessage else {
+            guard let event = row.lastEvent else { return tr("No messages yet") }
+            return event == "invited" ? tr("Invitation sent") : BookingText.event(event)
+        }
         return row.lastMine == true ? tr("You: \(message)") : message
     }
 

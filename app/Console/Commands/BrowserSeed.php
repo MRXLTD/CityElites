@@ -251,7 +251,11 @@ class BrowserSeed extends Command
             return $offer;
         };
         $box = $gift('A box from the harbour', 'Smoked fish, sea salt and a bottle of olive oil, packed by our kitchen.', 'post', false, null, Offer::query()->where('name', 'Wine pairing night')->value('feature_image'));
-        $gift('Ten euros for your next lunch', 'A code for ten euros off, for a table on any weekday at noon.', 'code', true, 'HARBOUR-10', Offer::query()->where('name', 'Sunset cocktails')->value('feature_image'));
+        // Long out: nothing to say about it but that it can be had.
+        $box->forceFill(['created_at' => now()->subDays(20)])->save();
+        $lunch = $gift('Ten euros for your next lunch', 'A code for ten euros off, for a table on any weekday at noon.', 'code', true, 'HARBOUR-10', Offer::query()->where('name', 'Sunset cocktails')->value('feature_image'));
+        // The newest, on a later date than the tasting menu: Discover's Latest and Earliest are two orders.
+        $lunch->forceFill(['created_at' => now()->subDay()])->save();
         $c = Collaboration::query()->create([
             'offer_id' => $box->id, 'offer_slot_id' => $box->bookingSlots()->value('id'), 'influencer_profile_id' => $leo->id, 'brand_profile_id' => $brand->id,
             'status' => Status::Confirmed, 'initiated_by' => 'influencer', 'party_size' => 1, 'confirmed_at' => now()->subDay(),
@@ -271,7 +275,6 @@ class BrowserSeed extends Command
     {
         $slot = fn (Offer $offer, $at) => OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $at, 'capacity' => 3, 'party_size_max' => 2]);
         $slot($brunch, now()->addDays(6)->setTime(11, 0));
-        // Of another day than the tasting menu: Discover's Newest and Oldest are two orders.
         $brunch->forceFill(['created_at' => now()->subDays(4)])->save();
 
         $booking = function (Offer $offer, $at, Status $status, array $extra, array $events) use ($slot, $brand, $harbour, $mia) {

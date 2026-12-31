@@ -32,9 +32,10 @@ class LoginCodes
     public const PER_HOUR = 10;
 
     /**
-     * Emails a code and a link. `$appScheme` is the iPhone app's URL scheme
-     * when the app asked (the link then opens the app); it must be listed in
-     * services.ios.url_schemes, else the link signs in on the web.
+     * Emails a code and a link. On an iPhone the link always asks whether to go on in the
+     * app or on the site, wherever it was asked for (user decision 2026-12-31). `$appScheme`
+     * is the URL scheme of the app that asked, if it did; it must be listed in
+     * services.ios.url_schemes, else it is the first one of those.
      */
     public function send(string $email, ?string $appScheme = null): void
     {
@@ -46,7 +47,7 @@ class LoginCodes
         $token = Str::random(48);
         $code = $this->issue($user, $token);
 
-        $scheme = $appScheme && in_array($appScheme, self::appSchemes(), true) ? $appScheme : null;
+        $scheme = $appScheme && in_array($appScheme, self::appSchemes(), true) ? $appScheme : (self::appSchemes()[0] ?? null);
         $url = url('/login/link/'.$token).($scheme ? '?app='.rawurlencode($scheme) : '');
 
         Mail::to($user->email)->locale(Words::ofEmail((string) $user->email))->send(new LoginCodeMail($user, $code, $url));

@@ -407,8 +407,8 @@ struct BookingScreen: View {
     }
 
     /// Runs an action; the answer is the booking as it is now. True when it worked. What the
-    /// conversation shows leads there: it stands in it, and there may be something to write
-    /// (user decision 2026-12-30); after a no there is nobody to write to.
+    /// conversation shows leads there, a no and a cancellation too (user decisions 2026-12-30
+    /// and 31; the web's `posted`).
     @discardableResult
     private func perform(_ action: String, body: some Encodable & Sendable, done: String?, staysHere: Bool = false) async -> Bool {
         working = true
@@ -421,7 +421,7 @@ struct BookingScreen: View {
             delivering = false
             sendingBack = false
             objecting = false
-            if !staysHere, action != "cancel", action != "decline", now.leadsToConversation {
+            if !staysHere {
                 openRoute(.thread(code))
             } else {
                 notice = done
@@ -439,7 +439,7 @@ struct BookingScreen: View {
         do {
             booking = try await BookingsAPI.giveAddress(address, to: code, session: session)
             givesAddress = false
-            notice = tr("Address sent")
+            openRoute(.thread(code))
             return nil
         } catch {
             session.handle(error)

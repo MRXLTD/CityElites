@@ -67,7 +67,7 @@ struct InvitationCard: View {
             facts: facts,
             tag: invitation.photoTag,
             seed: invitation.id,
-            images: invitation.imageURLs,
+            image: invitation.imageURLs.first,
             muted: invitation.isIneligible
         )
     }

@@ -261,7 +261,7 @@ struct BuilderScreen: View {
         let gives: String = RewardsEditor.types.filter { draft.rewards[$0] != nil }.map(InvitationText.reward).joined(separator: " + ")
         return VStack(alignment: .leading, spacing: 20) {
             PhotoCard(.large, title: draft.title, facts: [.init(when, systemImage: way == nil ? "calendar" : "gift"), .init(gives, systemImage: "sparkles")],
-                      images: draft.photos.compactMap { URL(string: $0.url) })
+                      image: draft.photos.first.flatMap { URL(string: $0.url) })
             if let reach { Text(ReachCard.fits(reach.count)).font(.subheadline).foregroundStyle(theme.fgMuted) }
             if !people.isEmpty {
                 part { invites }

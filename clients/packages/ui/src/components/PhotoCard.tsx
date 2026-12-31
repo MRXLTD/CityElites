@@ -6,10 +6,8 @@ import type { IconName } from './icons';
 import { glassTones, type StatusTone } from './Pill';
 
 export interface PhotoCardProps {
-  /** Cover photo. When missing, a neutral surface is used. */
+  /** Its first photo, and that one alone: the others are there once it is open (user decision 2026-12-31). When missing, a neutral surface is used. */
   src?: string | null;
-  /** All its photos, the cover first; overrides `src`. The cover fills the card, the others are small round previews at its foot, however many there are (user decision 2026-12-30). */
-  images?: string[];
   /**
    * `large`: one in a row on phones, twice as wide as high, its words on the photo.
    * `small`: two in a row, where more must fit: a photo in a bank card's
@@ -52,28 +50,13 @@ export function PhotoFacts({ facts, line }: { facts: { icon: IconName; text: str
   );
 }
 
-/** Only to look at: a card has nothing to swipe, all its photos are there after opening. */
-function Previews({ photos, small, muted }: { photos: string[]; small: boolean; muted?: boolean }) {
-  if (!photos.length) return null;
-  const size = small ? 'size-5' : 'size-7';
-  const more = photos.length - 2;
-  return (
-    <span aria-hidden="true" className="ch-photo-tag flex gap-1 rounded-pill p-1 ring-1 ring-border">
-      {photos.slice(0, more === 1 ? 3 : 2).map((x) => <img key={x} src={x} alt="" loading="lazy" className={cx(size, 'rounded-round object-cover', muted && 'grayscale')} />)}
-      {more > 1 ? <span className={cx(size, 'flex items-center justify-center rounded-round bg-on-photo/15 text-2xs text-on-photo')}>+{more}</span> : null}
-    </span>
-  );
-}
-
 /**
  * An invitation or a booking as a photo with its words (user decision 2026-12-30).
  * The whole card opens it; the title is the button keyboards and screen readers use,
  * as the heart is a button of its own.
  */
-export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, title, label, facts = [], tag, tagIcon, tagState = 'accent', corner, muted, onClick, className }: PhotoCardProps) {
+export function PhotoCard({ src, shape = 'large', initialsOf, eyebrow, title, label, facts = [], tag, tagIcon, tagState = 'accent', corner, muted, onClick, className }: PhotoCardProps) {
   const small = shape === 'small';
-  const photos = images?.length ? images : src ? [src] : [];
-  const previews = <Previews photos={photos.slice(1)} small={small} muted={muted} />;
   const name = cx('w-full text-left font-display tracking-tight line-clamp-2', small ? 'ch-card-title' : 'text-xl leading-tight text-on-photo');
   const heading = onClick ? (
     <button
@@ -99,8 +82,8 @@ export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, t
     >
       <div className={cx('ch-card-photo relative overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border', !small && 'ch-card-wide')}>
         {/* The same element, small or large: a card that changes its size keeps its photo. */}
-        {photos[0] ? (
-          <img src={photos[0]} alt="" loading="lazy" className={cx('absolute inset-0 size-full object-cover', muted && 'grayscale')} />
+        {src ? (
+          <img src={src} alt="" loading="lazy" className={cx('absolute inset-0 size-full object-cover', muted && 'grayscale')} />
         ) : initialsOf ? (
           <span aria-hidden="true" className="ch-head absolute inset-x-0 top-1/4 text-center font-display text-6xl text-fg-subtle">{initials(initialsOf)}</span>
         ) : null}
@@ -125,14 +108,13 @@ export function PhotoCard({ src, images, shape = 'large', initialsOf, eyebrow, t
             {corner}
           </span>
         ) : null}
-        {small ? <span className="pointer-events-none absolute right-2 bottom-2 flex">{previews}</span> : (
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 text-on-photo">
+        {small ? null : (
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex p-4 text-on-photo">
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               {eyebrow ? <span className="ch-caps truncate text-2xs opacity-85">{eyebrow}</span> : null}
               {heading}
               {facts.length ? <PhotoFacts facts={facts} line /> : null}
             </span>
-            <span className="-mr-1 flex shrink-0">{previews}</span>
           </span>
         )}
       </div>

@@ -48,6 +48,22 @@ final class AskingAgain
     }
 
     /**
+     * Whether there is something for them to ask for: whoever comes back needs another date than last time.
+     *
+     * @param  Collection<int, Collaboration>  $before
+     */
+    public static function mayAsk(Offer $offer, Collection $before): bool
+    {
+        $last = $before->sortByDesc('id')->first();
+
+        return match (self::verdict($offer, $before)) {
+            self::OPEN, self::OVER => false,
+            self::REPEAT => $offer->bookingSlots->contains(fn ($s) => (int) $s->id !== (int) $last?->offer_slot_id),
+            default => true,
+        };
+    }
+
+    /**
      * What the brand should know when they ask again: the last thing that went wrong.
      *
      * @param  Collection<int, Collaboration>  $before

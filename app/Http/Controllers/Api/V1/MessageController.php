@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Domain\Messaging\CollabMessage;
@@ -30,13 +31,15 @@ class MessageController extends Controller
     /**
      * Inbox
      *
-     * One row per conversation, newest activity first. Only those someone has
-     * written in; a new one begins on the booking's page (user decision 2026-12-25).
+     * One row per conversation, newest activity first. Every request, invitation and
+     * booking has one from the start, whether or not someone has written (user decision
+     * 2026-12-31): `last_message` is what was written last, or null when something
+     * happened after it, which `last_event` names (`invited`: the brand asked first).
      * `group` says where it belongs: `requests` (undecided), `upcoming` (agreed,
-     * until it is over) or `past`. iPhone builds of 0.18 also get their requests
+     * until it is over) or `past`; `recent`: something was said or done in the last week. iPhone builds of 0.18 also get their requests
      * to Member Support here (`kind` support, `group` null).
      *
-     * @return array{data: list<array{kind: 'booking'|'support', collaboration_id: int|null, code: string, status: string, group: 'upcoming'|'requests'|'past'|null, title: string, image_url: string|null, starts_at: string|null, any_time: bool, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_mine: bool, last_at: string|null, unread: int}>}
+     * @return array{data: list<array{kind: 'booking'|'support', collaboration_id: int|null, code: string, status: string, group: 'upcoming'|'requests'|'past'|null, title: string, image_url: string|null, starts_at: string|null, any_time: bool, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_event: string|null, last_mine: bool, last_at: string|null, recent: bool, unread: int}>}
      */
     public function inbox(Request $request): JsonResponse
     {
@@ -47,19 +50,29 @@ class MessageController extends Controller
 
         $collabs = Collaboration::query()
             ->where($col, $profileId)
-            ->whereIn('id', CollabMessage::query()->select('collaboration_id'))
             ->whereDoesntHave($user->account_type === 'brand' ? 'influencer' : 'brand', fn ($q) => $q->whereIn('user_id', Blocks::around($user->id)))
             ->with(['offer', 'brand', 'influencer.user', 'slot'])
-            ->orderByDesc('updated_at')->limit(100)->get();
+            ->orderByRaw('greatest(collaborations.updated_at, (select max(m.created_at) from collab_messages m where m.collaboration_id = collaborations.id)) desc')->limit(100)->get();
         $ids = $collabs->pluck('id')->all();
         $unread = $this->threads->unreadByCollaboration($user, $ids);
         $last = CollabMessage::query()->whereIn('id', CollabMessage::query()->whereIn('collaboration_id', $ids)->selectRaw('max(id)')->groupBy('collaboration_id'))
             ->get()->keyBy('collaboration_id');
+        // Ratings are nobody's business before both are in.
+        $done = CollaborationEvent::query()->whereIn('id', CollaborationEvent::query()->whereIn('collaboration_id', $ids)->where('type', '!=', 'rated')->selectRaw('max(id)')->groupBy('collaboration_id'))
+            ->get()->keyBy('collaboration_id');
 
         $elite = $user->account_type === 'brand' ? Reputation::elite($collabs->pluck('influencer_profile_id')) : [];
 
-        $rows = $collabs->map(function (Collaboration $c) use ($user, $unread, $last, $elite) {
+        $rows = $collabs->map(function (Collaboration $c) use ($user, $unread, $last, $done, $elite) {
             $m = $last->get($c->id);
+            $e = $done->get($c->id);
+            // Whichever came later.
+            if ($m && $e && $e->created_at->gt($m->created_at)) {
+                $m = null;
+            } elseif ($m) {
+                $e = null;
+            }
+            $at = $m->created_at ?? $e->created_at ?? $c->created_at;
             $brandSide = $user->account_type === 'brand';
             $preview = $m ? ($m->isGone() ? w('Message removed') : ($m->body ?: w('Photo'))) : null;
 
@@ -85,9 +98,12 @@ class MessageController extends Controller
                     'elite' => $elite[$c->influencer_profile_id] ?? false,
                 ],
                 'last_message' => $preview ? mb_strimwidth($preview, 0, 120, '…') : null,
+                'last_event' => $e === null ? null : ($e->type === 'requested' && $c->initiated_by === 'brand' ? 'invited' : (string) $e->type),
                 /** They wrote it themselves ("You: …"). */
                 'last_mine' => $m !== null && (int) $m->sender_user_id === (int) $user->id,
-                'last_at' => ($m?->created_at ?? $c->created_at)->toIso8601String(),
+                'last_at' => $at->toIso8601String(),
+                /** What is over stays in the Inbox for a week after the last thing in it. */
+                'recent' => $at->gt(now()->subDays(7)),
                 'unread' => (int) ($unread[$c->id] ?? 0),
             ];
         })->toBase()->concat(SupportDesk::inInbox() ? $this->support(Acting::login($request)) : [])
@@ -119,8 +135,10 @@ class MessageController extends Controller
                     'any_time' => false,
                     'other' => ['name' => SupportDesk::NAME, 'image_url' => null, 'elite' => false],
                     'last_message' => $last ? mb_strimwidth((string) ($last->body ?? $last->attachment_name ?? w('Photo')), 0, 120, '…') : null,
+                    'last_event' => null,
                     'last_mine' => $last !== null && ! $last->staff,
                     'last_at' => ($t->last_message_at ?? $t->created_at)->toIso8601String(),
+                    'recent' => true,
                     'unread' => $last?->staff ? $t->unreadForMember() : 0,
                 ];
             })->all();

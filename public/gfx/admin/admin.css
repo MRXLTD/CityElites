@@ -151,6 +151,11 @@ a.list-item{margin:0 -8px;padding-inline:8px;border-radius:9px}a.list-item:hover
 /* ---- buttons, badges, notices ---- */
 .btn{justify-content:center;border-radius:9px;transition:background-color 160ms,border-color 160ms,opacity 160ms;line-height:1.35;font-family:var(--font-body);cursor:pointer}
 .btn{background:var(--bg-muted);border-color:var(--border)}.btn:hover{background:var(--bg-hover)}
+/* What has a colour keeps it: the base above comes after the template's own kinds. */
+.btn--success{background:var(--success)}.btn--success:hover{background:color-mix(in srgb,var(--success) 88%,#fff)}
+.btn--danger{background:var(--danger)}.btn--danger:hover{background:color-mix(in srgb,var(--danger) 88%,#fff)}
+.btn--warning{background:var(--warning)}.btn--warning:hover{background:color-mix(in srgb,var(--warning) 88%,#fff)}
+.btn--soft-success{background:var(--success-soft)}.btn--soft-danger{background:var(--danger-soft)}.btn--soft-warning{background:var(--warning-soft)}
 .btn .ti{font-size:15px}
 .btn--primary{background:var(--action);color:var(--action-ink);box-shadow:none}
 .btn--primary:hover{background:var(--action-hover)}

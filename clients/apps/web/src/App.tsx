@@ -702,6 +702,7 @@ function DiscoverRoute() {
           code={code}
           onBack={() => (fromList.current ? navigate(-1) : navigate('/discover', { replace: true }))}
           onBooked={(c) => navigate(`/bookings/${c}`)}
+          onAsked={(c) => navigate(`/inbox/${c}`)}
           onOpenBrand={(u) => navigate(`/${u}`)}
           onOpenOther={(next) => navigate(`/discover/${next}`, { replace: true })}
         />
@@ -768,6 +769,7 @@ function ProfileRoute() {
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
       onBlocked={() => navigate(brand ? '/club' : '/discover', { replace: true })}
       onOpenBooking={(code) => navigate(brand ? `/requests/${code}` : `/bookings/${code}`)}
+      onInvited={(code) => navigate(`/inbox/${code}`)}
     />
   );
 }

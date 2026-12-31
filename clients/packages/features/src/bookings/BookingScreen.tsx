@@ -52,11 +52,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     if (show === 'deliver') setDelivering(true);
     else document.getElementById(`booking-${show}`)?.scrollIntoView({ block: 'center' });
   }, [ready, show]);
-  // Whatever the conversation shows leads there: it stands in it, and there may be something to write (user decision
-  // 2026-12-30). Not where nobody can write: after a no, or before the brand has begun.
-  const posted = (next: { status: string }) => {
-    if (['confirmed', 'checked_in', 'delivered', 'completed', 'disputed'].includes(next.status)) onConversation?.();
-  };
+  // Whatever the conversation shows leads there, a no and a cancellation too (user decisions 2026-12-30 and 31).
+  const posted = () => onConversation?.();
   const images = c?.offer.images.length ? c.offer.images : c?.offer.cover_url ? [c.offer.cover_url] : [];
   const top: PhotoTopProps = {
     images,
@@ -125,7 +122,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     ) : null,
     // In place of the card, with a brand that has no place of its own.
     actions.includes('start') ? (
-      <Button key="start" disabled={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: (next) => { toast.show(t('bookings.started')); posted(next); } })}>
+      <Button key="start" disabled={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: () => { toast.show(t('bookings.started')); posted(); } })}>
         <Icon name="play" size="sm" />
         {t('bookings.start')}
       </Button>
@@ -134,7 +131,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       <Button key="accept" onClick={() => accept.mutate(undefined, { onSuccess: posted })} disabled={accept.isPending}>{t('bookings.accept')}</Button>
     ) : null,
     actions.includes('decline') ? (
-      <Button key="decline" variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>{t('bookings.decline')}</Button>
+      <Button key="decline" variant="secondary" onClick={() => decline.mutate(undefined, { onSuccess: posted })} disabled={decline.isPending}>{t('bookings.decline')}</Button>
     ) : null,
     actions.includes('deliver') ? (
       <Button key="deliver" onClick={() => setDelivering(true)}>
@@ -144,7 +141,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     ) : null,
     // At any time from the check-in on (user decision 2026-12-30).
     actions.includes('complete') ? (
-      <Button key="complete" variant={c.status === 'delivered' ? 'primary' : 'secondary'} disabled={complete.isPending} onClick={() => (c.status === 'delivered' ? complete.mutate(undefined, { onSuccess: (next) => { toast.show(t('bookings.completedToast')); posted(next); } }) : setAsk('complete'))}>
+      <Button key="complete" variant={c.status === 'delivered' ? 'primary' : 'secondary'} disabled={complete.isPending} onClick={() => (c.status === 'delivered' ? complete.mutate(undefined, { onSuccess: () => { toast.show(t('bookings.completedToast')); posted(); } }) : setAsk('complete'))}>
         <Icon name="check" size="sm" />
         {t(c.status === 'delivered' && c.content_approval ? 'bookings.completeDelivered' : 'bookings.complete')}
       </Button>
@@ -329,12 +326,12 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         {c.cancels_late ? <Banner className="mb-4">{t(brandSide ? 'bookings.cancelLateBrand' : 'bookings.cancelLate')}</Banner> : null}
         <div className="flex gap-3">
           <Button variant="secondary" onClick={() => setAsk(null)}>{t('bookings.cancelKeep')}</Button>
-          <Button onClick={() => cancel.mutate(undefined, { onSuccess: () => setAsk(null) })} disabled={cancel.isPending}>{t('bookings.cancelDo')}</Button>
+          <Button onClick={() => cancel.mutate(undefined, { onSuccess: () => { setAsk(null); posted(); } })} disabled={cancel.isPending}>{t('bookings.cancelDo')}</Button>
         </div>
       </Sheet>
 
       <Sheet open={ask === 'complete'} onOpenChange={(on) => !on && setAsk(null)} title={t('bookings.completeConfirm')} description={c.delivery ? undefined : t('bookings.completeBody', { name: other })} closeLabel={t('common.close')}>
-        <Button size="lg" disabled={complete.isPending} onClick={() => complete.mutate(undefined, { onSuccess: (next) => { setAsk(null); toast.show(t('bookings.completedToast')); posted(next); }, onError: (e) => toast.show(errorMessage(e), 'error') })}>{t('bookings.complete')}</Button>
+        <Button size="lg" disabled={complete.isPending} onClick={() => complete.mutate(undefined, { onSuccess: () => { setAsk(null); toast.show(t('bookings.completedToast')); posted(); }, onError: (e) => toast.show(errorMessage(e), 'error') })}>{t('bookings.complete')}</Button>
       </Sheet>
 
       <DeliverSheet c={c} onPosted={posted} open={delivering} onOpenChange={setDelivering} />
@@ -351,11 +348,11 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               requestChanges.mutate(
                 { note: changes.trim() },
                 {
-                  onSuccess: (next) => {
+                  onSuccess: () => {
                     setAsk(null);
                     setChanges('');
                     toast.show(t('bookings.changesSentToast'));
-                    posted(next);
+                    posted();
                   },
                 },
               )

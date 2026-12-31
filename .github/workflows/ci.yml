@@ -37,7 +37,7 @@ jobs:
       # Admin -> Settings reads the .env file; the job's own env still wins over it.
       - run: cp .env.example .env
       # The React app is built in the clients job; PHP tests only need its page shell.
-      - run: mkdir -p public/app && printf '<!doctype html><html><head><title>%%APP_NAME%%</title></head><body><div id="root"></div></body></html>\n' > public/app/index.html
+      - run: mkdir -p public/app && printf '<!doctype html><html lang="en"><head><title>%%APP_NAME%%</title></head><body><div id="root"></div></body></html>\n' > public/app/index.html
       # Legacy code predates the Pint ruleset; the gate covers new v2 code only.
       - run: vendor/bin/pint --test app/Http/Controllers/Api app/Http/Resources routes/api.php tests/Feature/Api
       - run: php artisan test --compact

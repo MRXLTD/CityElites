@@ -30,6 +30,7 @@ export function ProfileScreen({
   onResolved,
   onBlocked,
   onOpenBooking,
+  onInvited,
   guest,
 }: {
   /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
@@ -45,6 +46,8 @@ export function ProfileScreen({
   onBlocked?: () => void;
   /** The booking that has to be cancelled before blocking. */
   onOpenBooking?: (code: string) => void;
+  /** Just invited: to the conversation that begins with it (user decision 2026-12-31). */
+  onInvited?: (code: string) => void;
   /** A guest's view: no top bar, room for the Collaborate strip (`CollaborateStrip`, the shell's footer). */
   guest?: boolean;
 }) {
@@ -156,7 +159,7 @@ export function ProfileScreen({
       </div>
       {p.photos.length ? <PhotoGallery open={photos === 'large'} onOpenChange={(on) => setPhotos(on ? 'large' : null)} photos={p.photos} start={slides.index} name={p.name} /> : null}
       {p.is_me ? <OwnPhotoSheet open={photos === 'ask'} onOpenChange={(on) => setPhotos(on ? 'ask' : null)} onView={() => setPhotos('large')} onChange={() => onEdit?.()} /> : null}
-      {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
+      {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} onInvited={onInvited} /> : null}
       {p.locations ? <PlacesSheet open={places} onOpenChange={setPlaces} name={p.name} places={p.locations.places} /> : null}
       <MoreSheet
         open={trust === 'more'}
@@ -177,7 +180,7 @@ export function ProfileScreen({
 }
 
 /** The original "Offer" sheet: a brand picks one of its live invitations (and a date) for this creator. */
-function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; onOpenChange: (o: boolean) => void; username: string; name: string }) {
+function InviteSheet({ open, onOpenChange, username, name, onInvited }: { onInvited?: (code: string) => void; open: boolean; onOpenChange: (o: boolean) => void; username: string; name: string }) {
   const me = useMe();
   const list = useHouseInvitations('live');
   const [offer, setOffer] = useState<number | null>(null);
@@ -204,7 +207,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
           onClick={() =>
             invite.mutate(
               { username, slot_id: slot ?? undefined, note: note || undefined, location_id: where ?? undefined },
-              { onSuccess: () => { onOpenChange(false); toast.show(t('profile.invited')); }, onError: (e) => (isPlanLimit(e) ? undefined : toast.show(errorMessage(e), 'error')) },
+              { onSuccess: (c) => { onOpenChange(false); toast.show(t('profile.invited')); onInvited?.(c.code); }, onError: (e) => (isPlanLimit(e) ? undefined : toast.show(errorMessage(e), 'error')) },
             )
           }
         >

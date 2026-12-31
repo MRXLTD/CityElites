@@ -2217,6 +2217,12 @@
             "Mail/ReportMail.php"
         ]
     },
+    "Please check your card number. We sent it to you by e-mail.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AuthController.php"
+        ]
+    },
     "Please wait before requesting another code.": {
         "names": [],
         "files": [
@@ -2824,12 +2830,6 @@
         ],
         "files": [
             "Mail/PlanMail.php"
-        ]
-    },
-    "That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.": {
-        "names": [],
-        "files": [
-            "Http/Controllers/Api/V1/AuthController.php"
         ]
     },
     "That code is not right or has expired.": {

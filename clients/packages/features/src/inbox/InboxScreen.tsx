@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Card, EmptyState, PageHeader, PhotoPair, RedCount, SegmentedControl, cx, SkeletonConversations, TabPager } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { formatWhen } from '../format';
+import { eventLabel, formatWhen } from '../format';
 import { useMe } from '../session';
 import { useInbox } from './queries';
 
@@ -11,13 +11,13 @@ const FILTERS: Filter[] = ['all', 'unread', 'upcoming', 'requests'];
 
 type Conversation = NonNullable<ReturnType<typeof useInbox>['data']>[number];
 
-/** Whatever somebody has written: only people (user decision 2026-12-30). What happened is behind the bell on Home, our own team under Settings → Support. */
+/** Every request and booking has its conversation, from the start (user decision 2026-12-31): only people (user decision 2026-12-30). What happened is behind the bell on Home, our own team under Settings → Support. */
 export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const query = useInbox();
   const brand = useMe().data?.account_type === 'brand';
   const [filter, setFilter] = useState<Filter>('all');
-  // What is over is opened from its booking; here it stands only while something in it is unread (user decision 2026-12-30).
-  const all = (query.data ?? []).filter((r) => r.group !== 'past' || r.unread > 0);
+  // What is over leaves a week after the last thing in it (user decisions 2026-12-30 and 31); its booking still opens it.
+  const all = (query.data ?? []).filter((r) => r.group !== 'past' || r.unread > 0 || r.recent);
   const rowsOf = (f: Filter) => all.filter((r) => f === 'all' || (f === 'unread' ? r.unread > 0 : r.group === f));
 
   return (
@@ -58,7 +58,7 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
 /** A brand sees the creator with the invitation's photo at the corner, a creator the invitation with the brand's (user decision 2026-12-30); then who, what it is about and what was written last. */
 function ConversationRow({ row: r, brand, onOpen }: { row: Conversation; brand: boolean; onOpen: () => void }) {
-  const last = r.last_message ?? t('inbox.noMessages');
+  const last = r.last_message ?? (r.last_event === 'invited' ? t('inbox.invitationSent') : r.last_event ? eventLabel(r.last_event) : t('inbox.noMessages'));
   const them = { name: r.other.name, src: r.other.image_url, elite: r.other.elite };
   const about = { name: r.title, src: r.image_url };
   return (

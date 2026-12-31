@@ -32,6 +32,9 @@ export default async function ({ as, shot, step, expect }) {
     if (await place.count()) await place.first().click();
     await shot(mia, 'perks-11-book');
     await mia.getByRole('button', { name: /^Book / }).click();
+    // Booking opens the conversation (user decision 2026-12-31); the calendar is on the booking.
+    await mia.waitForURL(/inbox\/[A-Z]{5}$/);
+    await mia.goto(`/bookings/${mia.url().split('/').pop()}`);
     await mia.getByRole('button', { name: 'Calendar', exact: true }).waitFor();
     await shot(mia, 'perks-12-booked');
     await mia.getByRole('button', { name: 'Calendar', exact: true }).click();

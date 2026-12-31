@@ -52,7 +52,7 @@ class LogoMarkTest extends TestCase
     public function test_an_app_icon_is_1024_wide_and_has_no_alpha_channel(): void
     {
         $icons = glob(base_path('clients/apps/ios/App/Assets.xcassets/AppIcon*.appiconset/AppIcon-1024.png'));
-        $this->assertCount(11, $icons, 'One for every accent');
+        $this->assertCount(12, $icons, 'One for every accent');
         foreach ($icons as $icon) {
             $header = (string) file_get_contents($icon, false, null, 0, 26);
             $this->assertSame([1024, 1024], array_values(unpack('N2', $header, 16)), $icon);

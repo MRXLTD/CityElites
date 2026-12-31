@@ -65,7 +65,6 @@ class LoginCodeApiTest extends TestCase
         $this->assertStringContainsString('/login/link/', $mail->url);
         $html = $mail->render();
         $this->assertStringContainsString($mail->url, $html);
-        $this->assertStringNotContainsString('?app=', $mail->url);
 
         $this->postJson(route('api.v1.auth.login-code.verify'), ['email' => $this->member->email, 'code' => $mail->code, 'device_name' => 'iPhone'])
             ->assertOk()->assertJsonPath('user.email', $this->member->email)->assertJsonPath('token', fn ($t) => is_string($t) && $t !== '');
@@ -125,7 +124,7 @@ class LoginCodeApiTest extends TestCase
         $this->assertSame(1, LoginCode::query()->count());
     }
 
-    public function test_the_app_gets_a_link_that_opens_it_only_for_a_known_scheme(): void
+    public function test_the_link_always_names_the_app_and_only_ours(): void
     {
         config(['services.ios.url_schemes' => 'com.example.members']);
         $mail = $this->ask('com.example.members');
@@ -134,7 +133,12 @@ class LoginCodeApiTest extends TestCase
         $this->travel(31)->seconds();
         Mail::fake();
         $other = $this->ask('evil.scheme');
-        $this->assertStringNotContainsString('?app=', $other->url);
+        $this->assertStringEndsWith('?app=com.example.members', $other->url);
+
+        // The website asked: on an iPhone the link still offers the app (user decision 2026-12-31).
+        $this->travel(31)->seconds();
+        Mail::fake();
+        $this->assertStringEndsWith('?app=com.example.members', $this->ask()->url);
     }
 
     public function test_the_link_page_is_served(): void

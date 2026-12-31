@@ -27,6 +27,10 @@ struct InboxRow: Decodable, Sendable, Identifiable {
     var imageUrl: String? = nil
     /// They wrote the last message themselves.
     var lastMine: Bool? = nil
+    /// What happened last, when that was after the last message (`invited`: the brand asked first).
+    var lastEvent: String? = nil
+    /// Something was said or done in the last week: what is over stays that long.
+    var recent: Bool? = nil
 
     var id: String { code }
 }
@@ -139,8 +143,8 @@ struct UnreadSummary: Decodable, Sendable {
 enum InboxText {
     static func lock(_ reason: String?) -> String {
         switch reason {
-        case "not_started": return tr("The conversation opens when the brand starts it or accepts your request.")
-        case "not_started_brand": return tr("The conversation opens once you start it or accept the request.")
+        case "not_started": return tr("You can write as soon as the brand begins the conversation or accepts your request.")
+        case "not_started_brand": return tr("You can write once you begin the conversation or accept the request.")
         case "closed": return tr("This conversation is closed.")
         default: return tr("You can’t send messages here right now.")
         }

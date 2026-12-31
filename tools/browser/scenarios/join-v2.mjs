@@ -70,6 +70,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await go(admin, '/admin/membership');
     await shot(admin, 'j-5-queue');
     await admin.getByRole('row', { name: /Elena Vasiljeva/ }).getByRole('link', { name: /Review/ }).click();
+    await shot(admin, 'join-admin-decision');
     await admin.getByRole('button', { name: /Approve and send the card/ }).click();
     await admin.getByText(/Approved\. The account is open/).waitFor();
     const number = last(/[Yy]our card number(?: is|:) (\d{4} ?\d{4})/g)?.replace(' ', '');
@@ -108,7 +109,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await member.getByLabel('Card number').pressSequentially('11112222');
     await member.waitForTimeout(1500);
     await shot(member, 'j-6a-wrong');
-    await member.getByText(/not waiting to be activated/).waitFor({ timeout: 4000 });
+    await member.getByText(/check your card number/).waitFor({ timeout: 4000 });
     await member.getByLabel('Card number').fill('');
     await member.getByLabel('Card number').pressSequentially(number);
     // Welcomed first (user decision 2026-12-30).

@@ -20,7 +20,7 @@ import { Similar } from './Similar';
  * (on a desktop a window with two columns). Its photo is a card with the title and
  * the tag on it, then the same four answers as on a booking (user decisions 2026-12-30).
  */
-export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOther }: { code: string; onBack: () => void; onBooked: (collaborationCode: string) => void; onOpenBrand?: (username: string) => void; /** Another invitation, from "You might also like". */ onOpenOther?: (code: string) => void }) {
+export function InvitationScreen({ code, onBack, onBooked, onAsked, onOpenBrand, onOpenOther }: { code: string; onBack: () => void; /** To the booking there is. */ onBooked: (collaborationCode: string) => void; /** Just asked or booked: to its conversation (user decision 2026-12-31). */ onAsked: (collaborationCode: string) => void; onOpenBrand?: (username: string) => void; /** Another invitation, from "You might also like". */ onOpenOther?: (code: string) => void }) {
   const api = useApi();
   const toast = useToast();
   const qc = useQueryClient();
@@ -49,7 +49,8 @@ export function InvitationScreen({ code, onBack, onBooked, onOpenBrand, onOpenOt
       void qc.invalidateQueries({ queryKey: ['invitation', code] });
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
       toast.show(t(c.status === 'confirmed' ? 'invitation.booked' : c.status === 'waitlisted' ? 'invitation.waitlisted' : 'invitation.requested'));
-      onBooked(c.code);
+      void qc.invalidateQueries({ queryKey: ['inbox'] });
+      onAsked(c.code);
     },
   });
 

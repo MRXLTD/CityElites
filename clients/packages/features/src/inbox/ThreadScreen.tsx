@@ -9,7 +9,7 @@ import { eventLabel, formatSlot } from '../format';
 import { shrink } from '../photo/shrink';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
-import { useThread, type ThreadMessage, type ThreadMeta } from './queries';
+import { useStartConversation, useThread, type ThreadMessage, type ThreadMeta } from './queries';
 
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const NEGATIVE = ['declined', 'cancelled', 'no_show', 'expired', 'reschedule_declined'];
@@ -129,9 +129,10 @@ export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage;
 }
 
 export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlocked, onOpenOther }: { code: string; onBack: () => void; onOpenBooking: () => void; onOpenProfile?: (username: string) => void; onBlocked: () => void; /** Another booking with them, to cancel before blocking. */ onOpenOther: (code: string) => void }) {
-  const { meta, messages, error, send, unsend, edit, older, hasOlder } = useThread(code);
+  const { askNow, meta, messages, error, send, unsend, edit, older, hasOlder } = useThread(code);
   useIncomingChime(code, meta ? messages : undefined);
   const toast = useToast();
+  const begin = useStartConversation(code, askNow);
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -331,7 +332,16 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
         ) : null}
         {meta && !meta.can_send ? (
           // A quiet centred line, well clear of the tab bar (user decision 2026-12-18).
-          <p className="px-6 pt-2 pb-6 text-center text-sm text-fg-muted">{t(`inbox.lock.${meta.lock_reason ?? 'closed'}` as MessageKey)}</p>
+          <div className="flex flex-col items-center gap-3 px-6 pt-2 pb-6 text-center text-sm text-fg-muted">
+            <p>{t(`inbox.lock.${meta.lock_reason ?? 'closed'}` as MessageKey)}</p>
+            {/* Only the brand begins (user decision 2026-12-18). */}
+            {meta.available_actions.includes('start_conversation') ? (
+              <Button variant="secondary" disabled={begin.isPending} onClick={() => begin.mutate(undefined, { onError: (e) => toast.show(errorMessage(e), 'error') })}>
+                <Icon name="chat" size="sm" />
+                {t('inbox.start')}
+              </Button>
+            ) : null}
+          </div>
         ) : meta ? (
           <form onSubmit={submit} className="glass flex items-end gap-2 rounded-xl p-1.5 shadow-md ring-1 ring-border">
             <input ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('inbox.attachPhoto')} onChange={(e) => void attach(e.target.files?.[0])} />

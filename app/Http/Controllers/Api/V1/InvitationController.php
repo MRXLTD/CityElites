@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Collaboration\AskingAgain;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Near;
@@ -30,7 +31,8 @@ class InvitationController extends Controller
      * Open invitations a creator can browse, each with the creator's own
      * eligibility (with reasons) and any collaboration they already have.
      * Higher statuses see new ones first; one that has yet to open to this
-     * creator is left out.
+     * creator is left out. So is one they have asked for, booked or been to: it
+     * comes back when it came to nothing, or when the brand lets them come again.
      */
     public function index(ListInvitationsRequest $request): AnonymousResourceCollection
     {
@@ -54,6 +56,10 @@ class InvitationController extends Controller
         $inputs = request()->attributes->get('eligibility_inputs');
         $mine = $this->mineByOffer($creator, $offers->pluck('id'));
         request()->attributes->set('collaborations_by_offer', $mine);
+
+        // Theirs already is in Bookings, not here (user decision 2026-12-31).
+        $before = request()->attributes->get('all_collaborations_by_offer');
+        $offers = $offers->filter(fn (Offer $o) => AskingAgain::mayAsk($o, $before->get($o->id, collect())))->values();
 
         if ($request->boolean('eligible')) {
             $offers = $offers->filter(fn (Offer $o) => $this->eligibility->isEligible($o, $inputs))->values();

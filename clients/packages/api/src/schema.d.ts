@@ -1530,7 +1530,8 @@ export interface paths {
          * @description Open invitations a creator can browse, each with the creator's own
          *     eligibility (with reasons) and any collaboration they already have.
          *     Higher statuses see new ones first; one that has yet to open to this
-         *     creator is left out.
+         *     creator is left out. So is one they have asked for, booked or been to: it
+         *     comes back when it came to nothing, or when the brand lets them come again.
          */
         get: operations["v1.invitations.index"];
         put?: never;
@@ -2099,10 +2100,12 @@ export interface paths {
         };
         /**
          * Inbox
-         * @description One row per conversation, newest activity first. Only those someone has
-         *     written in; a new one begins on the booking's page (user decision 2026-12-25).
+         * @description One row per conversation, newest activity first. Every request, invitation and
+         *     booking has one from the start, whether or not someone has written (user decision
+         *     2026-12-31): `last_message` is what was written last, or null when something
+         *     happened after it, which `last_event` names (`invited`: the brand asked first).
          *     `group` says where it belongs: `requests` (undecided), `upcoming` (agreed,
-         *     until it is over) or `past`. iPhone builds of 0.18 also get their requests
+         *     until it is over) or `past`; `recent`: something was said or done in the last week. iPhone builds of 0.18 also get their requests
          *     to Member Support here (`kind` support, `group` null).
          */
         get: operations["v1.inbox.index"];
@@ -9700,8 +9703,10 @@ export interface operations {
                                 elite: boolean;
                             };
                             last_message: string | null;
+                            last_event: string | null;
                             last_mine: boolean;
                             last_at: string | null;
+                            recent: boolean;
                             unread: number;
                         }[];
                     };
@@ -10802,7 +10807,7 @@ export interface operations {
                     /** @enum {string} */
                     theme_mode?: "auto" | "light" | "dark";
                     /** @enum {string} */
-                    accent_color?: "lime" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "indigo" | "gray";
+                    accent_color?: "lime" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "indigo" | "champagne" | "gray";
                     notification_sound_enabled?: boolean;
                     /** @enum {string} */
                     discover_view?: "list" | "grid";

@@ -101,7 +101,7 @@ class User extends Authenticatable
         return ! self::query()->where('card_number', $n)->exists() && ! CancelledCard::query()->where('card_number', $n)->exists();
     }
 
-    public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'gray'];
+    public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'champagne', 'gray'];
 
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;

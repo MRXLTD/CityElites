@@ -29,6 +29,8 @@ export const accents: readonly Accent[] = [
   a('green', 'Green', '#30d158', { fill: '#30d158', onFill: '#000000', text: '#30d158', soft: 'rgba(48,209,88,0.16)' }, { fill: '#1f9e40', onFill: '#000000', text: '#16732f', soft: 'rgba(52,199,89,0.16)' }),
   a('teal', 'Teal', '#64d2ff', { fill: '#64d2ff', onFill: '#000000', text: '#64d2ff', soft: 'rgba(100,210,255,0.16)' }, { fill: '#4fb8e8', onFill: '#000000', text: '#006a94', soft: 'rgba(90,200,250,0.18)' }),
   a('indigo', 'Indigo', '#5e5ce6', { fill: '#7d7aff', onFill: '#000000', text: '#7d7aff', soft: 'rgba(94,92,230,0.2)' }, { fill: '#4b49c9', onFill: '#ffffff', text: '#4442b8', soft: 'rgba(88,86,214,0.14)' }),
+  // The user's choice of six, 2026-12-31: twelve, two full rows on a phone.
+  a('champagne', 'Champagne', '#e3c598', { fill: '#e3c598', onFill: '#000000', text: '#e3c598', soft: 'rgba(227,197,152,0.16)' }, { fill: '#d2ab70', onFill: '#000000', text: '#735219', soft: 'rgba(210,171,112,0.22)' }),
   a('gray', 'Graphite', '#8e8e93', { fill: '#aeaeb2', onFill: '#000000', text: '#aeaeb2', soft: 'rgba(142,142,147,0.2)' }, { fill: '#5c5c60', onFill: '#ffffff', text: '#545458', soft: 'rgba(142,142,147,0.18)' }),
 ];
 

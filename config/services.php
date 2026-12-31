@@ -41,9 +41,9 @@ return [
         'fake' => (bool) env('LOCATIONIQ_FAKE', false),
     ],
 
-    // The iPhone app's URL schemes (comma-separated). A login link asked for
-    // from the app opens the app through one of these; any other scheme is
-    // refused, so the link signs in on the web instead.
+    // The iPhone app's URL schemes (comma-separated). A login link
+    // always offers the app through one of these (user decision 2026-12-31); any other scheme is
+    // refused; without any the link signs in on the web.
     'ios' => [
         'url_schemes' => env('IOS_URL_SCHEMES', ''),
     ],

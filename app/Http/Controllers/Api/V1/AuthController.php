@@ -165,7 +165,7 @@ class AuthController extends Controller
         ]);
         $ipMisses = 'card-activate-ip:'.sha1((string) $request->ip());
         $allMisses = 'card-activate-all:'.now()->format('YmdH');
-        $refused = fn () => response()->json(['error' => ['code' => 'invalid_card', 'message' => w('That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.')]], 422);
+        $refused = fn () => response()->json(['error' => ['code' => 'invalid_card', 'message' => w('Please check your card number. We sent it to you by e-mail.')]], 422);
         if ((int) Cache::get($ipMisses, 0) >= 5 || (int) Cache::get($allMisses, 0) >= self::GLOBAL_MISSES) {
             return $refused();
         }

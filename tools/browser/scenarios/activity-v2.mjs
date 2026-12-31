@@ -30,11 +30,13 @@ export default async function ({ as, shot, step, expect }) {
     await bell.waitFor();
     await shot(brand, 'activity-0-home');
     await brand.goto('/inbox');
-    await brand.getByText('See you on Sunday!').first().waitFor();
+    // The row says what happened last (user decision 2026-12-31).
+    const row = brand.getByRole('button').filter({ hasText: 'Mia Travels' }).filter({ hasText: 'Cancelled' });
+    await row.first().waitFor();
     const tabs = (await brand.getByRole('radio').allInnerTexts()).map((w) => w.trim().toLowerCase().replace(/\W?\d+$/, ''));
     expect(tabs.join('|') === 'all|unread|upcoming|requests', `four tabs to swipe, no Past (${tabs.join('|')})`);
     await brand.getByRole('radio', { name: /^Unread/ }).click();
-    await brand.getByText('See you on Sunday!').first().waitFor();
+    await row.first().waitFor();
     await shot(brand, 'activity-1-inbox');
 
     step('the bell: what waits for an answer first, then what happened');

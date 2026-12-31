@@ -272,7 +272,11 @@ struct ProfileScreen: View {
         .sheet(isPresented: $showsPlaces) { PlacesSheet(name: profile?.name ?? "", places: profile?.locations?.places ?? []) }
         .sheet(isPresented: $inviting) {
             if let profile {
-                InviteSheet(username: profile.username, name: profile.name) { code in invited = code }
+                InviteSheet(username: profile.username, name: profile.name) { code in
+                    invited = code
+                    // The conversation begins with it (user decision 2026-12-31).
+                    openRoute(.thread(code))
+                }
             }
         }
         .confirmationDialog(tr("Profile photo"), isPresented: $asksPhoto, titleVisibility: .hidden) {
@@ -483,7 +487,7 @@ private struct WorkRow: View {
     private func card(_ item: Profile.Item) -> some View {
         let day: String? = item.date.map { BookingText.day($0, anyTime: item.anyTime == true) }
         let photo = PhotoCard(.swipe, eyebrow: item.subtitle, title: item.title, facts: day.map { [.init($0, systemImage: "calendar")] } ?? [],
-                              seed: item.number, images: [item.coverUrl.url].compactMap { $0 })
+                              seed: item.number, image: item.coverUrl.url)
         if let to = route(item) { NavigationLink(value: to) { photo }.buttonStyle(.plain) } else { photo }
     }
 

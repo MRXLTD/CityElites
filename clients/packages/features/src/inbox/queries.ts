@@ -201,5 +201,20 @@ export function useThread(code: string) {
     },
   });
 
-  return { meta, messages, error, send, unsend, edit, older, hasOlder: hasOlder && first !== undefined };
+  const askNow = useCallback(() => hurry.current(), []);
+
+  return { askNow, meta, messages, error, send, unsend, edit, older, hasOlder: hasOlder && first !== undefined };
+}
+
+/** A brand writes before it has decided: the open conversation asks for the news at once. */
+export function useStartConversation(code: string, ask: () => void) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/collaborations/{collaboration}/conversation', { params: { path: { collaboration: code } } })),
+    onSuccess: () => {
+      ask();
+      void qc.invalidateQueries({ queryKey: ['collaboration', code] });
+    },
+  });
 }

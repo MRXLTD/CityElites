@@ -134,6 +134,9 @@ public extension Tokens {
     AccentTokens(name: "indigo", label: "Indigo", swatch: RGBA(0.3686, 0.3608, 0.902, 1.0),
       dark: AccentScheme(fill: RGBA(0.4902, 0.4784, 1.0, 1.0), onFill: RGBA(0.0, 0.0, 0.0, 1.0), text: RGBA(0.4902, 0.4784, 1.0, 1.0), soft: RGBA(0.3686, 0.3608, 0.902, 0.2)),
       light: AccentScheme(fill: RGBA(0.2941, 0.2863, 0.7882, 1.0), onFill: RGBA(1.0, 1.0, 1.0, 1.0), text: RGBA(0.2667, 0.2588, 0.7216, 1.0), soft: RGBA(0.3451, 0.3373, 0.8392, 0.14))),
+    AccentTokens(name: "champagne", label: "Champagne", swatch: RGBA(0.8902, 0.7725, 0.5961, 1.0),
+      dark: AccentScheme(fill: RGBA(0.8902, 0.7725, 0.5961, 1.0), onFill: RGBA(0.0, 0.0, 0.0, 1.0), text: RGBA(0.8902, 0.7725, 0.5961, 1.0), soft: RGBA(0.8902, 0.7725, 0.5961, 0.16)),
+      light: AccentScheme(fill: RGBA(0.8235, 0.6706, 0.4392, 1.0), onFill: RGBA(0.0, 0.0, 0.0, 1.0), text: RGBA(0.451, 0.3216, 0.098, 1.0), soft: RGBA(0.8235, 0.6706, 0.4392, 0.22))),
     AccentTokens(name: "gray", label: "Graphite", swatch: RGBA(0.5569, 0.5569, 0.5765, 1.0),
       dark: AccentScheme(fill: RGBA(0.6824, 0.6824, 0.698, 1.0), onFill: RGBA(0.0, 0.0, 0.0, 1.0), text: RGBA(0.6824, 0.6824, 0.698, 1.0), soft: RGBA(0.5569, 0.5569, 0.5765, 0.2)),
       light: AccentScheme(fill: RGBA(0.3608, 0.3608, 0.3765, 1.0), onFill: RGBA(1.0, 1.0, 1.0, 1.0), text: RGBA(0.3294, 0.3294, 0.3451, 1.0), soft: RGBA(0.5569, 0.5569, 0.5765, 0.18)))

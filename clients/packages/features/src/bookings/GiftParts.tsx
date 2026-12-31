@@ -83,13 +83,13 @@ export function GiftCard({ c, onPosted }: { c: C; /** Something was done that th
       ) : null}
       {arrived}
       <Sheet open={asking} onOpenChange={setAsking} title={t('gift.addressAdd')} description={t('gift.addressBody', { name })} closeLabel={t('common.close')}>
-        <AddressForm c={c} onDone={() => { setAsking(false); toast.show(t('gift.addressSaved')); }} />
+        <AddressForm c={c} onDone={(next) => { setAsking(false); toast.show(t('gift.addressSaved')); onPosted?.(next); }} />
       </Sheet>
     </Card>
   );
 }
 
-function AddressForm({ c, onDone }: { c: C; onDone: () => void }) {
+function AddressForm({ c, onDone }: { c: C; onDone: (next: C) => void }) {
   const save = useGiftAddress(c.code);
   const a = c.gift?.address;
   const [v, setV] = useState<Address>({ name: a?.name ?? c.creator.name ?? '', line1: a?.line1 ?? '', line2: a?.line2 ?? '', postal_code: a?.postal_code ?? '', city: a?.city ?? '', country: a?.country ?? '' });

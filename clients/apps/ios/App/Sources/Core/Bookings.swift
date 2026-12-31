@@ -243,8 +243,6 @@ struct Booking: Decodable, Sendable, Identifiable {
     var isRemote: Bool { remote == true }
     /// Nothing more comes of it: its conversation opens from here.
     var isOver: Bool { ["completed", "cancelled", "declined", "expired", "no_show", "not_delivered"].contains(status) }
-    /// Whatever the conversation shows leads there, where one can write (user decision 2026-12-30; the web's `posted`).
-    var leadsToConversation: Bool { ["confirmed", "checked_in", "delivered", "completed", "disputed"].contains(status) }
     /// The creator still has content to make, which counts as an ad.
     var isAd: Bool { !isBrandSide && !isAttendance && !isGift && ["confirmed", "checked_in"].contains(status) }
 

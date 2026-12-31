@@ -76,7 +76,7 @@ export function DeskScreen({
           ) : d.coming[0] ? (
             arrival(d.coming[0], 'hero')
           ) : top && onOpenInvitation ? (
-            <PhotoTile size="hero" src={top.cover_url} images={top.images} tag={t('house.topInvitation')} title={top.title} facts={[{ icon: 'calendar', text: t('house.noArrivals') }]} onClick={() => onOpenInvitation(top.code)} />
+            <PhotoTile size="hero" src={top.images[0] ?? top.cover_url} tag={t('house.topInvitation')} title={top.title} facts={[{ icon: 'calendar', text: t('house.noArrivals') }]} onClick={() => onOpenInvitation(top.code)} />
           ) : (
             <Card padding="none" className="ch-tile-hero">
               <EmptyState icon="calendar" title={t('house.noArrivals')} body="" />

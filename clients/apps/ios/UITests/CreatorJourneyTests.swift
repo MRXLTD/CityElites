@@ -74,8 +74,10 @@ final class CreatorJourneyTests: JourneyTestCase {
             allowLocationIfAsked()
             XCTAssertTrue(app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Harbour Kitchen'")).firstMatch.waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
-            // Another order: the cards glide to their new places (the brunch is
-            // four days older than the dinner), and nothing above them moves.
+            // Booked already: it is in Bookings, not here (user decision 2026-12-31).
+            XCTAssertNil(anyCard("Sunday Brunch Club"), "Discover should leave out what they have booked")
+            // Another order: the cards glide to their new places (the lunch is
+            // newer than the dinner, and later), and nothing above them moves.
             // A little only: the pill has to stay in reach.
             let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)), withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -83,7 +85,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             let order = button("Sort by")
             let place = order.frame.minY
             film("discover-sort") {
-                for (name, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near you", false)] {
+                for (name, dinnerFirst) in [("Latest", false), ("Earliest", true), ("Near you", true)] {
                     order.tap()
                     let choice = app.buttons.matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch
                     XCTAssertTrue(choice.waitForExistence(timeout: 5), "The menu should offer \(name)")
@@ -93,8 +95,8 @@ final class CreatorJourneyTests: JourneyTestCase {
                     XCTAssertEqual(order.frame.minY, place, accuracy: 1, "Sorting by \(name) should leave the page where it is")
                     // One card in a row: what is not there yet comes further down.
                     let dinner: CGFloat = anyCard("Tasting menu for two")?.frame.minY ?? 9999
-                    let brunch: CGFloat = anyCard("Sunday Brunch Club")?.frame.minY ?? 9999
-                    XCTAssertEqual(dinner < brunch, dinnerFirst, "\(name) should put the \(dinnerFirst ? "dinner" : "brunch") first")
+                    let lunch: CGFloat = anyCard("Ten euros for your next lunch")?.frame.minY ?? 9999
+                    XCTAssertEqual(dinner < lunch, dinnerFirst, "\(name) should put the \(dinnerFirst ? "dinner" : "lunch") first")
                 }
             }
             shot("04a-discover-sorted")
@@ -112,8 +114,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             film("discover-grid") {
                 thumbTap(button("Grid"))
                 sleep(1)
-                if let dinner = anyCard("Tasting menu for two"), let brunch = anyCard("Sunday Brunch Club") {
-                    XCTAssertEqual(dinner.frame.minY, brunch.frame.minY, accuracy: 2, "The grid puts two cards side by side")
+                if let dinner = anyCard("Tasting menu for two"), let lunch = anyCard("Ten euros for your next lunch") {
+                    XCTAssertEqual(dinner.frame.minY, lunch.frame.minY, accuracy: 2, "The grid puts two cards side by side")
                 }
                 shot("04d-discover-grid")
                 thumbTap(button("List"))
@@ -155,9 +157,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             XCTAssertTrue(request.isEnabled, "With a date and a location the request can be sent")
             request.tap()
-            // Asking leads to the booking itself, and the invitation says that there is one.
-            let booked = app.buttons.matching(NSPredicate(format: "label ==[c] 'Conversation' OR label ==[c] 'Withdraw request'")).firstMatch
-            XCTAssertTrue(booked.waitForExistence(timeout: 20), "Asking should open the booking")
+            // Asking begins the conversation and leads there (user decision 2026-12-31), and the invitation says that there is a booking.
+            XCTAssertTrue(text(containing: "You can write as soon as").waitForExistence(timeout: 20), "Asking should open the conversation")
             shot("06-requested")
             back()
             XCTAssertTrue(button("View booking").waitForExistence(timeout: 20), "The invitation should lead to the booking")

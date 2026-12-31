@@ -11465,7 +11465,7 @@
         "/invitations": {
             "get": {
                 "operationId": "v1.invitations.index",
-                "description": "Open invitations a creator can browse, each with the creator's own\neligibility (with reasons) and any collaboration they already have.\nHigher statuses see new ones first; one that has yet to open to this\ncreator is left out.",
+                "description": "Open invitations a creator can browse, each with the creator's own\neligibility (with reasons) and any collaboration they already have.\nHigher statuses see new ones first; one that has yet to open to this\ncreator is left out. So is one they have asked for, booked or been to: it\ncomes back when it came to nothing, or when the brand lets them come again.",
                 "summary": "List invitations",
                 "tags": [
                     "Invitation"
@@ -14831,7 +14831,7 @@
         "/inbox": {
             "get": {
                 "operationId": "v1.inbox.index",
-                "description": "One row per conversation, newest activity first. Only those someone has\nwritten in; a new one begins on the booking's page (user decision 2026-12-25).\n`group` says where it belongs: `requests` (undecided), `upcoming` (agreed,\nuntil it is over) or `past`. iPhone builds of 0.18 also get their requests\nto Member Support here (`kind` support, `group` null).",
+                "description": "One row per conversation, newest activity first. Every request, invitation and\nbooking has one from the start, whether or not someone has written (user decision\n2026-12-31): `last_message` is what was written last, or null when something\nhappened after it, which `last_event` names (`invited`: the brand asked first).\n`group` says where it belongs: `requests` (undecided), `upcoming` (agreed,\nuntil it is over) or `past`; `recent`: something was said or done in the last week. iPhone builds of 0.18 also get their requests\nto Member Support here (`kind` support, `group` null).",
                 "summary": "Inbox",
                 "tags": [
                     "Message"
@@ -14926,6 +14926,12 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "last_event": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "last_mine": {
                                                         "type": "boolean"
                                                     },
@@ -14934,6 +14940,9 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "recent": {
+                                                        "type": "boolean"
                                                     },
                                                     "unread": {
                                                         "type": "integer"
@@ -14951,8 +14960,10 @@
                                                     "any_time",
                                                     "other",
                                                     "last_message",
+                                                    "last_event",
                                                     "last_mine",
                                                     "last_at",
+                                                    "recent",
                                                     "unread"
                                                 ]
                                             }
@@ -17997,6 +18008,7 @@
                                             "green",
                                             "teal",
                                             "indigo",
+                                            "champagne",
                                             "gray"
                                         ]
                                     },

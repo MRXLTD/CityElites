@@ -63,8 +63,7 @@ function InvitationList({ scope, onOpen, onNew }: { scope: Scope; onOpen: (code:
           <PhotoCard
             key={inv.id}
             shape="large"
-            src={inv.cover_url}
-            images={inv.images.map((i) => i.url)}
+            src={inv.images[0]?.url ?? inv.cover_url}
             {...(inv.status !== 'active' ? { tag: t('invitations.paused'), tagState: 'warning' as const } : inv.counts.requests > 0 ? { tag: countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount') } : {})}
             title={inv.title}
             facts={[

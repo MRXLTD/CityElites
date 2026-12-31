@@ -276,8 +276,11 @@ final class BrandJourneyTests: JourneyTestCase {
             let send = button("Send invitation")
             scrollTo(send)
             send.tap()
-            XCTAssertTrue(button("Invitation sent").waitForExistence(timeout: 20))
+            // Inviting begins the conversation and leads there (user decision 2026-12-31).
+            XCTAssertTrue(button("Begin the conversation").waitForExistence(timeout: 20), "Inviting should open the conversation")
             shot("27-invited")
+            back()
+            XCTAssertTrue(button("Invitation sent").waitForExistence(timeout: 20))
         }
 
     }
@@ -298,10 +301,9 @@ final class BrandJourneyTests: JourneyTestCase {
         // 8. The Inbox: a message; then what happened, behind the bell.
         step("Inbox") {
             openTab("Inbox")
-            // Only conversations someone has written in (user decision 2026-12-25): Mia's, so the list is short.
+            // Every request and booking has its conversation (user decision 2026-12-31); Mia's was touched last.
             let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The Inbox should list the conversation with Mia")
-            XCTAssertFalse(app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'No messages yet'")).firstMatch.exists, "Nobody has written: not in the list")
             shot("28-inbox")
             shotScrolled("28b-inbox-scrolled", short: true)
             row.tap()

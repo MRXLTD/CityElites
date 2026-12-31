@@ -5,7 +5,7 @@ import { SaveButton } from '../house/SaveButton';
 import { mainFacts, tagOf } from './invitationTag';
 import { useSavedBrands, type Invitation } from './queries';
 
-/** An invitation as a creator meets it: large or small in Discover; in a row to swipe it shows its first photo alone. The heart keeps its brand. */
+/** An invitation as a creator meets it: large or small in Discover. The heart keeps its brand. */
 export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: { inv: Invitation; onOpen: () => void; shape?: 'large' | 'small' | 'swipe'; /** How far away it is. */ km?: number | null; className?: string }) {
   const saved = useSavedBrands().data;
   const small = shape === 'small';
@@ -17,8 +17,7 @@ export function InvitationCard({ inv, onOpen, shape = 'small', km, className }: 
     <PhotoCard
       className={className}
       shape={small ? 'small' : 'large'}
-      images={inv.images}
-      src={inv.cover_url}
+      src={inv.images[0] ?? inv.cover_url}
       muted={inv.eligibility ? !inv.eligibility.eligible : false}
       {...tagOf(inv)}
       title={inv.title}

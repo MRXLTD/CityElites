@@ -373,13 +373,21 @@ struct ThreadScreen: View {
                     .glassSurface(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 } else {
                     // A quiet centred line, well clear of the tab bar (user decision 2026-12-18).
-                    Text(InboxText.lock(thread.lockReason))
-                        .font(.footnote)
-                        .foregroundStyle(theme.fgMuted)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 20)
+                    VStack(spacing: 12) {
+                        Text(InboxText.lock(thread.lockReason))
+                            .font(.footnote)
+                            .foregroundStyle(theme.fgMuted)
+                            .multilineTextAlignment(.center)
+                        // Only the brand begins (user decision 2026-12-18).
+                        if thread.lockReason == "not_started_brand" {
+                            Button { Task { await begin() } } label: { Label(tr("Begin the conversation"), systemImage: "bubble.left.and.bubble.right") }
+                                .buttonStyle(.secondary)
+                                .disabled(sending)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 20)
                 }
             }
             .padding(.horizontal, 12)
@@ -464,6 +472,13 @@ struct ThreadScreen: View {
     }
 
     // MARK: - Sending
+
+    private func begin() async {
+        await run {
+            _ = try await BookingsAPI.post("conversation", on: code, body: Empty(), session: session)
+            return nil
+        }
+    }
 
     private func run(_ work: () async throws -> ThreadMessage?) async {
         sending = true

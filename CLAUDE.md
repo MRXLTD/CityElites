@@ -152,7 +152,7 @@ spec is not in the repo: ask the user.
   `member` for the card. Avatars are always circles, but a profile's own photos are
   rounded squares (U 2026-12-26): at its top on wide screens, in Your profile, the setup and while framing.
 - **The glow at the foot of a page is very faint (U 2026-12-30)**: 6% of the accent (`tokens`, the error pages, iOS). It was tried at 26% and 14%.
-- **Appearance belongs to the account (U):** auto/light/dark + 11 accents
+- **Appearance belongs to the account (U):** auto/light/dark + 12 accents
   (`PATCH /me/preferences`); nothing in the browser. `SpaController` writes the
   member's `<meta name="appearance">` for the first paint; signed out = dark
   lime. App Settings applies a pick at once and reverts if saving fails. **A change of accent fades, never cuts, and pages before the login
@@ -203,8 +203,7 @@ spec is not in the repo: ask the user.
   tick are checkboxes (U 2026-12-30)**, green like the switch on the iPhone, in the accent on the website (U). Red numbers are one component everywhere (`RedCount`).
 - **An invitation or a booking is a photo with its words on it (`PhotoCard`, U 2026-12-30)**, never higher than wide, in two sizes and no
   third: `large` (one in a row on phones: Discover, bookings, a brand's own Invitations; flat, 2:1) and `small` (8:5, words below; two in a row where
-  more must fit). **One design however many photos (U, picture F)**: the first fills the card, the others are small round previews on
-  glass at the bottom right (two and "+n"; three when there are exactly three), on every card that IS an invitation; bookings, requests and past ones keep the cover alone. A tag stands
+  more must fit). **Only the first photo stands on a card (U 2026-12-31; the small round previews are gone)**: the gallery is there once it is open. A tag stands
   top left on glass, a heart top right; never the other side's photo (U 2026-12-30). **People are squares of ONE size, City Elites a little larger (U)** (`PortraitCard`).
 - **A row of niches is one line that a round button unfolds (U 2026-12-30)** (`FoldChips`). **Fields with a least or most count along below (U)** (`Count`).
   **Several photos are switched by small round photos on glass (U)** (`PhotoDots`), never by thin lines.
@@ -410,7 +409,7 @@ spec is not in the repo: ask the user.
   never `->delete()`.
 - Server words mirror the client's: `Status::label()`, `Reputation::words()`,
   `Offer::REWARD_LABELS`, `Offer::COLLABORATION_TYPES`.
-- **A booking's own texts are plain blocks, no accordion; proposing another date, withdrawing and cancelling are buttons, on a desktop in the right column (U 2026-12-30).** Every action the conversation shows (delivering, a new date, changed terms, completing…) leads there, where it is open (`posted`).
+- **A booking's own texts are plain blocks, no accordion; proposing another date, withdrawing and cancelling are buttons, on a desktop in the right column (U 2026-12-30).** Every action the conversation shows (asking, inviting, a yes or a no, cancelling, delivering, a new date, changed terms, completing…) leads there (U 2026-12-31: always, also where nobody can write; `posted`, iOS `perform`; a rating and Scan stay where they are).
 - The name above the title of an opened invitation or booking opens that profile (web `NameLink`), **never on a card, where it would be tapped by mistake** (U 2026-12-30).
 - On a desktop a booking has the other side's card first in the sidebar, and its buttons under the photo, above the brief (U 2026-12-30).
 - **The photo of an opened invitation or booking (U 2026-12-30)** carries the tag at the top left, brand · kind, title and facts (`PhotoTop`, iOS `PhotoPage`); **no dates on phones** (`wide`), their tile stands below; with two photos or more the strip of small ones is at the right, halfway up. A brand's own invitation on phones opens the same way.
@@ -611,10 +610,11 @@ spec is not in the repo: ask the user.
 - **A notice that a list is empty stands on the plain background, never on a card (U 2026-12-30)** (Home's large tile stays one).
 - **No list stands straight on the background (U 2026-12-26)**: rows are on a rounded surface, on the
   iPhone an inset grouped `List` with `theme.surface` behind its rows.
-- Messages lists only conversations someone has written in (U 2026-12-25); older
-  ones load on scrolling up (`GET …/thread/older?before=`).
+- **Every request, invitation and booking has its conversation in the Inbox from the start (U 2026-12-31)**, whether or not somebody
+  has written: the row says what was written or what happened last (`last_event`); what is over leaves a week after the last thing in it. Older
+  messages load on scrolling up (`GET …/thread/older?before=`).
 - `ThreadService` decides who may write: nobody while a request is undecided
-  until the brand starts the conversation (which **opens the thread at once**,
+  until the brand starts the conversation (from the booking or in the conversation itself; which **opens the thread at once**,
   U); open once confirmed; closed after cancel/decline and 90 days after
   completion. Enter sends (`MessageField`), Shift or Ctrl with it begins a line. A picture is a bubble of its own; a brand's messages show the first name of who wrote. Edit/unsend 15 minutes. An open conversation asks briefly
   (`GET …/thread?after=&version=`): every 3 seconds, 6 and 15 when quiet, 20 in a hidden
@@ -653,6 +653,7 @@ spec is not in the repo: ask the user.
 
 ## Brand and creator pages
 
+- **Discover leaves out what is theirs already (U 2026-12-31)**: asked for, booked or completed is in Bookings; it comes back when it came to nothing, or when the brand lets them repeat and has another date (`AskingAgain::mayAsk()`).
 - **Discover** has a list and a grid button beside its title (U 2026-12-30; list first, it is the default): large cards or small ones side by side, `discover_view`, kept with the account. Cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the

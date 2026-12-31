@@ -2,8 +2,8 @@ import SwiftUI
 
 /// An invitation or a booking as a photo with its words (user decision
 /// 2026-12-30), the web's PhotoCard. There are these two alone, everywhere: large
-/// ones and small ones; people stand on squares. The cover fills it, the other photos are
-/// small round previews. `muted` greys the photos (an invitation the member is not eligible for).
+/// ones and small ones; people stand on squares. The first photo fills it, the others are there
+/// once it is open (user decision 2026-12-31). `muted` greys the photos (an invitation the member is not eligible for).
 public struct PhotoCard: View {
     /// `large`: one in a row, twice as wide as high, its words on the
     /// photo. `swipe`: the same, narrower and a little higher, one of a
@@ -29,12 +29,12 @@ public struct PhotoCard: View {
     private let tag: PhotoTag?
     private let initials: String
     private let seed: Int
-    private let images: [URL]
+    private let image: URL?
     private let muted: Bool
 
     /// `eyebrow`: a short line above the title, below it on small cards. `tag`:
     /// at the top left, on every card. `initialsOf`: whose initials stand there without a photo.
-    public init(_ shape: Shape, eyebrow: String = "", title: String, facts: [Fact] = [], tag: PhotoTag? = nil, initialsOf name: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false) {
+    public init(_ shape: Shape, eyebrow: String = "", title: String, facts: [Fact] = [], tag: PhotoTag? = nil, initialsOf name: String? = nil, seed: Int = 0, image: URL? = nil, muted: Bool = false) {
         self.shape = shape
         self.eyebrow = eyebrow
         self.title = title
@@ -42,7 +42,7 @@ public struct PhotoCard: View {
         self.tag = tag
         initials = (name ?? "").split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
         self.seed = seed
-        self.images = images
+        self.image = image
         self.muted = muted
     }
 
@@ -74,62 +74,26 @@ public struct PhotoCard: View {
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
 
-    /// The others, small and round at its foot, however many there are: nothing to swipe on a
-    /// card, all of them once it is open (user decision 2026-12-30).
-    @ViewBuilder
-    private var previews: some View {
-        let others: [URL] = Array(images.dropFirst())
-        if !others.isEmpty {
-            let size: CGFloat = isSmall ? 20 : 28
-            // A third one says more than "+1".
-            let shown: Int = others.count == 3 ? 3 : 2
-            HStack(spacing: 4) {
-                ForEach(Array(others.prefix(shown).enumerated()), id: \.offset) { at, url in
-                    RemotePhoto(url: url, seed: seed + at + 1)
-                        .saturation(muted ? 0 : 1)
-                        .frame(width: size, height: size)
-                        .clipShape(Circle())
-                }
-                if others.count > shown {
-                    Text("+\(others.count - shown)")
-                        .font(.system(size: isSmall ? 9 : 11, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(theme.onPhoto)
-                        .frame(width: size, height: size)
-                        .background(theme.onPhoto.opacity(0.15), in: Circle())
-                }
-            }
-            .padding(4)
-            .glassSurface(Capsule(), tint: Color.black.opacity(0.25))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-    }
-
     private func inside(_ size: CGSize) -> some View {
         cover
             .overlay { if !isSmall { shade } }
             .frame(width: size.width, height: size.height)
             .clipped()
             .overlay(alignment: .bottom) { if !isSmall { foot } }
-            .overlay(alignment: .bottomTrailing) { if isSmall { previews.padding(7) } }
             .background(theme.bg)
     }
 
     private var foot: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            largeWords.frame(maxWidth: .infinity, alignment: .leading)
-            previews
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
-        .padding(.bottom, 14)
+        largeWords
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
     }
 
     @ViewBuilder
     private var cover: some View {
-        if let first = images.first {
-            RemotePhoto(url: first, seed: seed).saturation(muted ? 0 : 1)
+        if let image {
+            RemotePhoto(url: image, seed: seed).saturation(muted ? 0 : 1)
         } else if !initials.isEmpty {
             theme.surfaceRaised.overlay {
                 Text(initials).displayFont(52).foregroundStyle(theme.fgSubtle).padding(.bottom, 36).accessibilityHidden(true)

@@ -328,6 +328,34 @@ class BookingRulesTest extends TestCase
         $this->getJson("/api/v1/collaborations/{$c->code}")->assertJsonPath('been_before', true);
     }
 
+    /** Discover shows what one can ask for: what is theirs already is in Bookings (user decision 2026-12-31). */
+    public function test_discover_leaves_out_what_a_creator_has_booked_until_they_may_come_again(): void
+    {
+        $c = $this->booked();
+        $later = $this->slot();
+        $listed = function (): bool {
+            Sanctum::actingAs($this->creator->user);
+
+            return in_array($this->offer->code, $this->getJson('/api/v1/invitations')->assertOk()->json('data.*.code'), true);
+        };
+        foreach ([Status::Requested, Status::Waitlisted, Status::Confirmed, Status::CheckedIn, Status::Delivered, Status::Completed] as $status) {
+            $c->forceFill(['status' => $status])->save();
+            $this->assertFalse($listed(), $status->value);
+        }
+
+        // Been there: again only if the brand allows it, and only with another date.
+        $this->offer->forceFill(['repeat_allowed' => true])->save();
+        $this->assertTrue($listed());
+        $later->delete();
+        $this->assertFalse($listed());
+
+        // Came to nothing: it can be asked for again.
+        foreach ([Status::Cancelled, Status::Expired, Status::Declined] as $status) {
+            $c->forceFill(['status' => $status])->save();
+            $this->assertTrue($listed(), $status->value);
+        }
+    }
+
     public function test_a_closed_date_takes_no_requests_and_keeps_its_bookings(): void
     {
         $c = $this->booked();
