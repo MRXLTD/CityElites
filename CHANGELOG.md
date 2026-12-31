@@ -19,6 +19,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Website, plans: Monthly or Yearly and the currency stand in the middle on one line, on phones with € and £, only the largest plan has the coloured background, and the plan a brand is on has an outline and the tag "Current plan".
 - iPhone app, from the next version on: every web link opens in a drawer over the app, with a round button to close it, the address, one to load it again and, behind three dots, "Open in external browser". After a payment on Stripe’s page it says that the plan is confirmed and closes by itself.
 - iPhone app, from the next version on: Your plan opens the website's plan page in that drawer, already logged in, where everything about plans and payments is done. The app's own plan page is gone.
+- Stripe's pages show an icon beside each plan: our crown on black, for the largest plan on lime.
 - A new film, one for the website and the iPhone app. On the website the login stands on it now, too, at the left on wide screens, as the welcome does; on a computer the forgotten password as well.
 
 ## 0.23.0

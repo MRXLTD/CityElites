@@ -94,6 +94,11 @@ class StripeTest extends TestCase
         $price = $this->stripe->get("prices/{$plus->stripe_price_id}");
         $this->assertSame([6900, 'eur', ['interval' => 'month'], 'exclusive', 'plan_plus'], [$price['unit_amount'], $price['currency'], $price['recurring'], $price['tax_behavior'], $price['lookup_key']]);
         $this->assertNull($this->plan('free')->stripe_product_id);
+        // Each has an icon, the largest one its own, and the picture is there.
+        foreach (['plus' => 'plan.png', 'pro' => 'plan-top.png'] as $slug => $icon) {
+            $this->assertSame([url('gfx/images/'.$icon)], $this->stripe->get('products/'.$this->plan($slug)->stripe_product_id)['images']);
+            $this->assertFileExists(public_path('gfx/images/'.$icon));
+        }
         $env = file_get_contents($this->envFile);
         $this->assertStringContainsString('STRIPE_SECRET=sk_test_abc', $env);
         $this->assertStringContainsString('STRIPE_WEBHOOK_SECRET='.config('services.stripe.webhook_secret'), $env);

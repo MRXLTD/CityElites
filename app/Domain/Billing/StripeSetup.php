@@ -93,7 +93,7 @@ class StripeSetup
     private function product(Plan $plan, Period $by): void
     {
         $kept = $by === Period::Year ? 'stripe_year_product_id' : 'stripe_product_id';
-        $product = array_filter(['name' => config('app.name').' '.$plan->name.($by === Period::Year ? ', a year' : ''), 'description' => $plan->tagline, 'metadata' => ['plan' => $plan->slug, 'period' => $by->value]]);
+        $product = array_filter(['name' => config('app.name').' '.$plan->name.($by === Period::Year ? ', a year' : ''), 'description' => $plan->tagline, 'images' => [self::icon($plan)], 'metadata' => ['plan' => $plan->slug, 'period' => $by->value]]);
         $known = false;
         if ($plan->{$kept}) {
             try {
@@ -112,6 +112,14 @@ class StripeSetup
         foreach (Currency::cases() as $in) {
             $this->price($plan, $in, $by);
         }
+    }
+
+    /** Beside the plan on Stripe's pages, which round its corners: our crown, the largest plan's on the accent as on our own page. */
+    private static function icon(Plan $plan): string
+    {
+        $top = $plan->price_cents >= (int) Plan::query()->max('price_cents');
+
+        return rtrim((string) config('app.url'), '/').'/gfx/images/'.($top ? 'plan-top.png' : 'plan.png');
     }
 
     /** One price for each currency, so that a subscription always says its own amount. */
