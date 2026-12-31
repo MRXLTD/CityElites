@@ -288,7 +288,7 @@ class BrowserSeed extends Command
         $booking($dinner, now()->subDay()->setTime(19, 30), Status::CheckedIn,
             ['checked_in_at' => now()->subDay()], ['requested', 'confirmed', 'checked_in']);
         $booking($brunch, now()->subDays(3)->setTime(11, 0), Status::Completed,
-            ['checked_in_at' => now()->subDays(3), 'completed_at' => now()->subDays(3)], ['requested', 'confirmed', 'checked_in', 'completed']);
+            ['checked_in_at' => now()->subDays(3), 'completed_at' => now()->subDays(3), 'rating_closes_at' => now()->addDays(4)], ['requested', 'confirmed', 'checked_in', 'completed']);
     }
 
     private function copyReferenceData(): void

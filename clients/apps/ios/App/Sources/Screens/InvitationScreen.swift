@@ -110,11 +110,13 @@ struct InvitationScreen: View {
                     .background(theme.surfaceRaised, in: Circle())
                     .accessibilityHidden(true)
                 Text(mine.byBrand == true ? "Your invitation" : "Your request").displayFont(18, relativeTo: .headline).foregroundStyle(theme.fg)
-                Spacer(minLength: 8)
+                Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 8) {
                     StatusPill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
                     NavigationLink(value: AppRoute.booking(mine.code)) { Text("View booking") }.buttonStyle(.secondaryCompact)
                 }
+                // Its words are never cut off: the title takes a second line instead.
+                .fixedSize()
             }
         }
     }

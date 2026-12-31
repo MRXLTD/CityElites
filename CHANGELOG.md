@@ -11,6 +11,10 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.21.1
+
+- iPhone app: "View booking" is no longer cut off on an invitation you asked for already.
+
 ## 0.21.0
 
 Everything planned for 0.20 and 0.21 in one, on the website and in the iPhone app.
