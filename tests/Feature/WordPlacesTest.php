@@ -38,7 +38,11 @@ class WordPlacesTest extends TestCase
     /** @param list<array{0: string, 1: list<int>, 2?: string}> $words */
     private function page(string $name, array $words, int $width = 390, string $title = 'Settings', string $path = '/settings'): void
     {
-        imagejpeg(imagecreatetruecolor($width, 844), "{$this->folder}/walk/$name.jpg");
+        $picture = imagecreatetruecolor($width, 844);
+        foreach (array_filter($words, fn (array $w) => ($w[2] ?? 'seen') === 'seen') as [, [$x, $y, $w, $h]]) {
+            imagefilledrectangle($picture, $x, $y, $x + intdiv($w, 2), $y + $h, 0xFFFFFF);
+        }
+        imagejpeg($picture, "{$this->folder}/walk/$name.jpg");
         file_put_contents("{$this->folder}/walk/$name.json", json_encode(['width' => $width, 'height' => 844, 'side' => 'influencer', 'title' => $title, 'path' => $path, 'picture' => "$name.jpg",
             'words' => array_map(fn (array $w) => ['text' => $w[0], 'box' => $w[1], 'how' => $w[2] ?? 'seen'], $words)]));
     }
@@ -49,8 +53,25 @@ class WordPlacesTest extends TestCase
         $this->assertSame(['Log out'], $match->ids(' Log  out '));
         $this->assertSame(['An audience of {1}'], $match->ids('An audience of 129K'));
         // The iPhone reads a row aloud as one.
-        $this->assertSame(['Your content', 'Everything creators delivered'], $match->ids('Your content, Everything creators delivered'));
+        $this->assertSame(['Your content', 'Everything creators delivered'], $match->ids('Your content, Everything creators delivered', true));
+        // A sentence is one text, whatever stands between its commas.
+        $this->assertSame([], $match->ids('It depends on your status, niches, languages or platforms.'));
+        $this->assertSame([[], ['{1} photos']], [$match->ids('Great photos'), $match->ids('3 photos')]);
         $this->assertSame([], $match->ids('Mia Travels'));
+    }
+
+    public function test_a_box_with_nothing_in_it_and_the_logo_count_for_nothing(): void
+    {
+        config(['app.name' => 'City Elites']);
+        $this->page('logo', [['City', [20, 10, 40, 20]], ['Elites', [64, 10, 50, 20]], ['Log out', [20, 700, 80, 20]]]);
+        $this->page('field', [['City', [20, 300, 40, 20]]], 390, 'Your profile', '/me/account');
+        // It had moved on before its picture was taken.
+        $this->page('moved', [['Discover', [100, 780, 60, 20]]]);
+        imagejpeg(imagecreatetruecolor(390, 844), "{$this->folder}/walk/moved.jpg");
+        $this->artisan('words:places', ['folder' => $this->folder.'/walk'])->assertSuccessful();
+        $this->assertSame([[20, 300, 40, 20]], array_column(Places::of('City')['phone'], 'box'));
+        $this->assertSame([], Places::of('Discover'));
+        $this->assertNotSame([], Places::of('Log out'));
     }
 
     public function test_the_sidebar_shows_the_pictures_a_walk_has_taken(): void
@@ -78,7 +99,8 @@ class WordPlacesTest extends TestCase
 
         // The iPhone's pictures come on their own and leave the website's alone.
         File::ensureDirectoryExists($this->folder.'/mac/journey-Creator');
-        imagepng(imagecreatetruecolor(1206, 2622), $this->folder.'/mac/journey-Creator/21-settings.png');
+        imagefilledrectangle($picture = imagecreatetruecolor(1206, 2622), 450, 2100, 550, 2160, 0xFFFFFF);
+        imagepng($picture, $this->folder.'/mac/journey-Creator/21-settings.png');
         file_put_contents($this->folder.'/mac/journey-Creator/words-21-settings.txt', json_encode(['width' => 402, 'height' => 874, 'words' => [
             ['texts' => ['Settings'], 'type' => 48, 'id' => 'page-title', 'box' => [20, 60, 200, 40]], ['texts' => ['Log out'], 'type' => 9, 'id' => '', 'box' => [150, 700, 90.4, 20]],
         ]]));

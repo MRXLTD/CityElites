@@ -802,6 +802,7 @@ iOS `AccentFolds`.
   **The website changes its language in place (U 2026-12-31)**: `changeWords()` and everything is drawn once more from the top (`main.tsx`), never a reload: so no
   `t()` in a constant, a `useMemo` or a `useState`.
   **Google Translate beside every translation (U)** (`GoogleTranslate`, `GOOGLE_TRANSLATE_KEY`): only fills the field.
+  Only what can be read on the picture gets a box (`tools/browser/words.mjs`, `Places::readable()`): after a new walk look at the boxes themselves, cut out in one sheet.
   A text that stands in one place alone is never kept as that place (`@name`), and nothing written may be hidden from the admin (`Words::tidy()`); what the
   site's pages borrow from the app is in `Catalogue::ALSO`.
   In code the English text is the key: PHP `w('… {name}', [...])`, web `t()` from `en.ts`, iPhone `tr("…")`, never a word built from pieces or

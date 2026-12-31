@@ -135,6 +135,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await go(admin, '/admin/subscriptions?state=paying');
     await admin.getByRole('link', { name: 'Rooftop 22' }).click();
     await admin.getByLabel('Plan', { exact: true }).selectOption({ label: 'Pro, €99 a month' });
+    await admin.getByLabel(/^Now, and they go on paying/).check();
     admin.once('dialog', (d) => d.accept());
     await admin.getByRole('button', { name: 'Change plan' }).click();
     await admin.getByText(/Rooftop 22 has Pro now/).waitFor();

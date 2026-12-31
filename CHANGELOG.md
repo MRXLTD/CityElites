@@ -19,6 +19,7 @@ between two builds: those lines stand first and move under the next build's numb
 
 - Admin, Texts: a sidebar shows where a text appears, in the iPhone app and on the website, with a box around it, and which emails it stands in.
 - Texts change with their number in every language ("1 pieejams", "3 pieejami"): Admin, Texts has a field for each form the language knows. Emails and the website know them at once, the iPhone app from this version on.
+- Admin, Texts: the pictures beside the texts show only words that can really be seen; all of them are new.
 - Another language changes the words in place: the page isn't loaded again.
 - Admin, Texts: a button beside every translation fills it in from Google Translate (with a key from Google Cloud in Settings, Services; without one it opens Google Translate). It stays editable, and nothing is saved before "Save and publish".
 - Admin, Texts: nothing that was written is hidden any more. Texts of the footer and of the Download page could not be changed a second time; what is saved stays in view under "Not written yet"; the search also finds what was written for one place; the button on Home is listed with Home.

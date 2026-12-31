@@ -72,8 +72,8 @@ const keep = (folder, page, found, name, side) => {
     if (seen.has(key)) return null;
     seen.add(key);
     for (const { text } of found.words) known.add(text);
-    writeFileSync(join(folder, `${key}.json`), JSON.stringify({ ...found, side, path: new URL(page.url()).pathname, name, picture: `${key}.jpg` }));
-    return join(folder, `${key}.jpg`);
+    writeFileSync(join(folder, `${key}.json`), JSON.stringify({ ...found, side, path: new URL(page.url()).pathname, name, picture: `${key}.png` }));
+    return join(folder, `${key}.png`);
 };
 const bare = (page, on) => page.evaluate((hide) => {
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.__bare);
@@ -94,8 +94,9 @@ const drawn = (a, b, [x, y, w, h]) => {
 /** The page as it stands, with the words that are really on the picture; null when it moved meanwhile. */
 const take = async (page) => {
     const png = { type: 'png', scale: 'css', animations: 'disabled' };
-    const picture = await page.screenshot({ type: 'jpeg', quality: 82, animations: 'disabled' });
     const found = await page.evaluate(look);
+    // The picture that is kept is the one the words are looked for on.
+    const picture = await page.screenshot({ ...png, scale: 'device' });
     const full = PNG.sync.read(await page.screenshot(png));
     let without;
     try {
