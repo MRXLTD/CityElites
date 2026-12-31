@@ -216,6 +216,10 @@ struct BookingScreen: View {
                 // A review is the creator's own opinion: only something agreed can be missing.
                 Button(c.contentApproval == true ? tr("Request changes") : tr("Something is missing")) { sendingBack = true }.buttonStyle(.secondary)
             }
+            // Over, and the brand lets creators come again (user decision 2026-12-31).
+            if c.mayAskAgain == true {
+                NavigationLink(value: AppRoute.invitation(c.offer.code)) { Text(tr("Request again")) }.buttonStyle(.primary)
+            }
             if let by = c.answerBy {
                 Text(c.can("accept") ? tr("Answer by \(BookingText.moment(by))") : tr("They answer by \(BookingText.moment(by))"))
                     .font(.subheadline)

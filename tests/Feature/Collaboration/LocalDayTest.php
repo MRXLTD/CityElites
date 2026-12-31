@@ -76,6 +76,12 @@ class LocalDayTest extends TestCase
         $this->assertTrue($c->fresh()->isVisitDay());
         app(CollaborationMachine::class)->sweep();
         $this->assertNull($c->fresh()->arrival_asked_at, 'Nobody is asked while the day still runs.');
+        $this->assertNotContains('arrived', $c->fresh()->availableActionsFor($c->brand->user));
+        // Once it is over the brand can say so, before anybody asks; the creator has to wait for its answer.
+        $this->travelTo(Carbon::parse('2026-12-05 00:30', 'America/Los_Angeles')->utc());
+        $this->assertSame('arrival', $c->fresh()->stageFor('influencer'));
+        $this->assertContains('arrived', $c->fresh()->availableActionsFor($c->brand->user));
+        $this->assertSame([], array_intersect(['arrived', 'cancel', 'pass'], $c->fresh()->availableActionsFor($c->influencer->user)));
         $this->travelTo(Carbon::parse('2026-12-05 15:00', 'UTC'));
         app(CollaborationMachine::class)->sweep();
         $this->assertNotNull($c->fresh()->arrival_asked_at);

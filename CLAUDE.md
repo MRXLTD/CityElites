@@ -355,7 +355,7 @@ spec is not in the repo: ask the user.
     requests take the new ones.
   - *Answers*: 7 days or the date, both ways, with reminders.
   - *Nobody scanned*: never a no-show by itself. After the day the brand is asked
-    (`arrived`/`not_arrived`), after 3 days the creator, after 7 more it expires.
+    (`arrived`/`not_arrived`), after 3 days the creator, after 7 more it expires. It may answer from the end of the day on; creators read "Waiting for the brand" until they are asked: a question never stands where nobody can answer it (U 2026-12-31).
     A no-show said by the brand can be objected to for 7 days: `disputed`, settled
     in the admin (attended or no-show).
   - *Content*: due 3/7/14/30 days after the visit (`deliver_by`), reminder the day
@@ -363,7 +363,7 @@ spec is not in the repo: ask the user.
   - *Reviews* complete after 3 days unless the brand says something agreed is
     missing; advertisements need approval (7 days of silence approve).
   - *Late cancellation* (< 24 h): three in 12 months weigh as one no-show.
-  - *Asking again* follows three rules (`ask` in the invitation's answer); a closed date is `is_blackout` (no new requests, bookings stay).
+  - *Asking again* follows three rules (`ask` in the invitation's answer); a booking that is over offers Request again by the same rules, only where the brand allows repeats (`may_ask_again`, U 2026-12-31); a closed date is `is_blackout` (no new requests, bookings stay).
   - *Deadlines* 3 to 90 days, or flexible (`deliver_days` 0: a soft end after 30). Three overdue: no new requests.
 - Tables `offer_slots`, `collaborations`, `collaboration_events`. An invitation
   is an `offers` row with its own brand, `status`, description and `offer_niches`

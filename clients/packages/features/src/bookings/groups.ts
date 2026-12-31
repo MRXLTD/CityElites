@@ -5,6 +5,7 @@ interface Listed {
   status: string;
   stage?: string | null;
   initiated_by?: string;
+  available_actions?: readonly string[];
   slot?: { starts_at: string; any_time: boolean } | null;
 }
 
@@ -29,7 +30,7 @@ export function groupBookings<T extends Listed>(items: readonly T[], scope: stri
   for (const one of items) {
     const key =
       scope === 'past' ? one.status
-      : scope === 'now' ? (one.stage ?? 'delivery')
+      : scope === 'now' ? stageOf(one)
       : scope === 'requests' ? (one.initiated_by === (brand ? 'brand' : 'influencer') ? 'sent' : 'incoming')
       : one.slot ? formatDay(one.slot.starts_at, one.slot.any_time) : '';
     const group = groups.get(key) ?? { key, items: [], ...(scope === 'upcoming' ? dayTitle(key, now) : { title: named(key, scope) }) };
@@ -41,6 +42,10 @@ export function groupBookings<T extends Listed>(items: readonly T[], scope: stri
   // What is going on always says how it stands.
   return all.length > 1 || scope === 'now' ? all : all.map(({ key, items: only }) => ({ key, items: only }));
 }
+
+/** A question only stands over what this side can answer (user report 2026-12-31): the brand is asked first. */
+const stageOf = (one: Listed): string =>
+  one.stage === 'arrival' && !['arrived', 'start'].some((a) => one.available_actions?.includes(a)) ? 'unanswered' : (one.stage ?? 'delivery');
 
 const dayTitle = (day: string, now: number): { title: string; note?: string } => {
   const on = (at: number) => formatDay(new Date(at).toISOString());

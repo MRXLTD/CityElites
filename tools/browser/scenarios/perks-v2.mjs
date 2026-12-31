@@ -31,7 +31,7 @@ export default async function ({ as, shot, step, expect }) {
     const place = mia.getByRole('dialog').getByRole('button', { name: /Rua do Porto/ });
     if (await place.count()) await place.first().click();
     await shot(mia, 'perks-11-book');
-    await mia.getByRole('button', { name: /^Book / }).click();
+    await mia.getByRole('button', { name: 'Book now' }).click();
     // Booking opens the conversation (user decision 2026-12-31); the calendar is on the booking.
     await mia.waitForURL(/inbox\/[A-Z]{5}$/);
     await mia.goto(`/bookings/${mia.url().split('/').pop()}`);

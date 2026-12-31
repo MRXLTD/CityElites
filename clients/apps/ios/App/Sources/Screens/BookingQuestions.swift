@@ -16,7 +16,11 @@ struct BookingQuestions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if booking.can("arrived") { arrival }
+            if booking.can("arrived") {
+                arrival
+            } else if booking.waitsForBrand {
+                Notice(tr("Nobody scanned your card on the day. \(name) tells us whether you came. If they don’t within 3 days, we ask you."), tone: .neutral)
+            }
             if booking.can("object") {
                 AskCard(tr("\(name) says you didn’t come"), tr("If that is wrong, tell us within 7 days. Our team looks into it and decides.")) {
                     Button(tr("I was there"), action: object).buttonStyle(.primary)

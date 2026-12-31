@@ -29,7 +29,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('button', { name: /20:00/ }).click();
     await page.getByRole('button', { name: /Rua do Porto/ }).click();
     await shot(page, 'v2-4-invitation');
-    await page.getByRole('button', { name: /^Request \d\d\./ }).click();
+    await page.getByRole('button', { name: 'Request', exact: true }).click();
     // Asking begins the conversation and leads there; so does taking it back (user decision 2026-12-31).
     await page.waitForURL(/inbox\/[A-Z]{5}$/);
     await page.getByText('Request sent').waitFor();

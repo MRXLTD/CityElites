@@ -3568,6 +3568,8 @@ export interface components {
              * @enum {string|null}
              */
             asked_before: "no_show" | "late_cancel" | "declined" | null;
+            /** @description Creators, on the booking's own page once it was completed, cancelled or a no-show: the brand lets creators come again and the invitation is still open to them, so they may request it again (at `offer.code`). */
+            may_ask_again: boolean;
             /** @description What the creator wrote when objecting to a no-show. */
             objection: string | null;
             brand: {

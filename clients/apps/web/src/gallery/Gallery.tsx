@@ -61,7 +61,7 @@ export function Gallery() {
           <div className="flex flex-col gap-10 lg:min-w-0 lg:flex-1">
             <Section title="Buttons">
               <div className="flex flex-wrap items-center gap-3">
-                <Button>Request a spot</Button>
+                <Button>Request</Button>
                 <Button variant="secondary">Decline</Button>
                 <Button variant="quiet">Not now</Button>
                 <Button size="sm">Small</Button>

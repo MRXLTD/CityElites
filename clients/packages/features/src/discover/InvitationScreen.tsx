@@ -85,15 +85,11 @@ export function InvitationScreen({ code, onBack, onBooked, onAsked, onOpenBrand,
   // Only the brand can ask them: no dates and no button that would lead nowhere.
   const closed = !fits && !inv.eligibility?.may_request;
 
-  // The button says for which day.
-  const day = slot && !gift ? formatDay(slot.starts_at, slot.any_time) : null;
+  // Without the day, which is marked above it (user decision 2026-12-31).
   const words = waits
     ? t('invitation.waitlist')
-    : gift
-      ? t(atOnce ? 'invitation.getGift' : 'invitation.askGift')
-      : day
-        ? t(atOnce ? 'invitation.bookDay' : 'invitation.requestDay', { date: day })
-        : t('invitation.request');
+    : gift ? t(atOnce ? 'invitation.getGift' : 'invitation.askGift')
+      : t(atOnce ? 'invitation.book' : 'invitation.request');
   const cta = closed || answered ? undefined : (
     <Button size="lg" disabled={!canSubmit || request.isPending} onClick={() => request.mutate()}>
       {request.isPending ? t(atOnce ? 'invitation.booking' : 'invitation.requesting') : words}
@@ -263,8 +259,8 @@ export function InvitationScreen({ code, onBack, onBooked, onAsked, onOpenBrand,
           <Column place="aside">
             <div className="pr-12">{brand}</div>
             {mine}
-            {tiles}
             {beenThere}
+            {tiles}
             {dates}
             {asks}
             <FoldRows rows={rows} />
@@ -277,9 +273,9 @@ export function InvitationScreen({ code, onBack, onBooked, onAsked, onOpenBrand,
           {brand}
           {notice}
           {mine}
+          {beenThere}
           {tiles}
           {description}
-          {beenThere}
           {dates}
           {about}
           {asks}

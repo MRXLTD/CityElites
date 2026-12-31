@@ -42,9 +42,10 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('dialog').getByRole('button', { name: /19:30/ }).click();
     const loc = mia.getByRole('dialog').getByRole('button', { name: /Rua do Porto/ });
     if (await loc.count()) await loc.click();
-    await mia.getByRole('dialog').getByRole('button', { name: /^Book / }).click();
-    await mia.waitForURL(/\/bookings\/[A-Z]{5}$/);
-    const code = mia.url().match(/bookings\/([A-Z]{5})/)[1];
+    await mia.getByRole('dialog').getByRole('button', { name: 'Book now' }).click();
+    await mia.waitForURL(/\/inbox\/[A-Z]{5}$/);
+    const code = mia.url().match(/inbox\/([A-Z]{5})/)[1];
+    await mia.goto(`/bookings/${code}`);
     expect(/^C[A-HJ-NP-Z]{4}$/.test(code), `the booking URL uses a C-code (${code})`);
     await mia.getByRole('button', { name: 'Propose another date' }).click();
     await mia.getByRole('dialog').getByRole('radio', { name: /20:00/ }).click();

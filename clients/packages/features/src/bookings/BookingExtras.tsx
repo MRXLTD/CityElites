@@ -94,6 +94,8 @@ export function BookingQuestions({ c, onPosted }: { c: C; /** Something was done
             <Button variant="secondary" disabled={arrival.isPending} onClick={() => arrival.mutate({ came: false }, { ...failed, onSuccess: onPosted })}>{t(c.remote ? 'bookings.arrivalNoRemote' : brand ? 'bookings.arrivalNoBrand' : 'bookings.arrivalNo')}</Button>
           </div>
         </Question>
+      ) : c.stage === 'arrival' && !brand && !actions.includes('start') ? (
+        <Banner tone="neutral">{t('bookings.arrivalWaits', { name })}</Banner>
       ) : null}
       {actions.includes('object') ? (
         <Question title={t('bookings.objectTitle', { name })} body={t('bookings.objectBody')}>

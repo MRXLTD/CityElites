@@ -401,9 +401,9 @@ export const en = {
     partySize: 'Additional guests',
     note: 'A note to the brand',
     notePlaceholder: 'Say hello, and why you would be a good fit.',
-    request: 'Request a spot',
-    requestDay: 'Request {date}',
-    bookDay: 'Book {date}',
+    /** Without the day, which is marked above it (user decision 2026-12-31). */
+    request: 'Request',
+    book: 'Book now',
     askGift: 'Request this gift',
     getGift: 'Accept this gift',
     datesCount: '{count} dates',
@@ -507,7 +507,7 @@ export const en = {
     captionsBrand: { now: 'What is going on', upcoming: 'Who is coming', requests: 'Waiting for your answer', sent: 'Waiting for their answer', today: 'At the door', delivery: 'Content on its way', past: 'Visits and their content' },
     scopes: { all: 'All', now: 'Now', upcoming: 'Upcoming', requests: 'Requests', incoming: 'Incoming', sent: 'Sent', today: 'Today', delivery: 'Delivery', past: 'Past' },
     /** The headings under Now, by where a booking stands (user decision 2026-12-30). */
-    stages: { happening: 'Happening now', arrival: 'Did it take place?', gift: 'Gifts on their way', delivery: 'In delivery', completed: 'Completed' },
+    stages: { happening: 'Happening now', arrival: 'Did it take place?', unanswered: 'Waiting for the brand', gift: 'Gifts on their way', delivery: 'In delivery', completed: 'Completed' },
     checkedInAt: 'Checked in at {time}',
     deliveredOn: 'Delivered {date}',
     contentDue: 'Content due by {date}',
@@ -597,6 +597,7 @@ export const en = {
     completedToast: 'Booking completed',
     writeFirst: 'Write to {name} first',
     openConversation: 'Open conversation',
+    askAgain: 'Request again',
     conversationUntil: 'Until {date}. Only the two of you see this page.',
     walkIn: 'A walk-in at {name}',
     before: { declined: 'You have declined {name} for this invitation before.', late_cancel: '{name} cancelled late the last time.', no_show: '{name} didn’t come the last time.' },
@@ -660,6 +661,8 @@ export const en = {
     arrivalNoRemote: 'It didn’t happen',
     newAddress: 'New address',
     arrivalBody: 'Nobody scanned the card on the day.',
+    /** To the creator, until the brand has answered (or three days have passed). */
+    arrivalWaits: 'Nobody scanned your card on the day. {name} tells us whether you came. If they don’t within 3 days, we ask you.',
     arrivalYesBrand: 'Yes, they came',
     arrivalNoBrand: 'No, they didn’t',
     arrivalYes: 'Yes, I was there',

@@ -356,6 +356,47 @@ class BookingRulesTest extends TestCase
         }
     }
 
+    /** The booking's button "Request again" (user decision 2026-12-31). */
+    public function test_a_booking_that_is_over_can_be_requested_again_where_the_brand_allows_it(): void
+    {
+        $c = $this->booked();
+        $later = $this->slot();
+        $again = function (Status $status) use ($c): bool {
+            $c->forceFill(['status' => $status])->save();
+            Sanctum::actingAs($this->creator->user);
+
+            return $this->getJson("/api/v1/collaborations/{$c->code}")->assertOk()->json('may_ask_again');
+        };
+        $over = [Status::Completed, Status::Cancelled, Status::NoShow];
+        foreach ($over as $status) {
+            $this->assertFalse($again($status), $status->value.' without the brand\'s leave');
+        }
+
+        $this->offer->forceFill(['repeat_allowed' => true])->save();
+        foreach ($over as $status) {
+            $this->assertTrue($again($status), $status->value);
+        }
+        foreach ([Status::Requested, Status::Confirmed, Status::Delivered, Status::Declined] as $status) {
+            $this->assertFalse($again($status), $status->value);
+        }
+        // The brand never sees it.
+        $c->forceFill(['status' => Status::Completed])->save();
+        Sanctum::actingAs($this->brand->user);
+        $this->getJson("/api/v1/collaborations/{$c->code}")->assertJsonPath('may_ask_again', false);
+
+        // One is under way already.
+        $other = $this->machine->request($this->creator, $this->offer->fresh(), $later);
+        $this->assertFalse($again(Status::Completed));
+        $other->delete();
+        $this->assertTrue($again(Status::Completed));
+        // The invitation has ended, or has no date left.
+        $this->offer->forceFill(['status' => 'ended'])->save();
+        $this->assertFalse($again(Status::Completed));
+        $this->offer->forceFill(['status' => 'active'])->save();
+        $later->delete();
+        $this->assertFalse($again(Status::Completed));
+    }
+
     public function test_a_closed_date_takes_no_requests_and_keeps_its_bookings(): void
     {
         $c = $this->booked();

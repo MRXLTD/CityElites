@@ -63,11 +63,12 @@ struct InvitationScreen: View {
         part { brand(inv) }
         part { eligibility(inv) }
         if let mine = inv.myCollaboration, !inv.canAsk { part { standing(inv, mine) } }
+        // Above the tiles (user decision 2026-12-31).
+        if inv.ask == "repeat" { Notice(tr("You have been here before. You can ask for another date."), tone: .warning) }
         part { tiles(inv) }
         if let description = inv.description, !description.isEmpty {
             Text(description).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity, alignment: .leading)
         }
-        if inv.ask == "repeat" { Notice(tr("You have been here before. You can ask for another date."), tone: .warning) }
         if asks(inv), inv.gift == nil { part { dates(inv) } }
         part { about(inv) }
         if asks(inv) { part { form(inv) } }
@@ -275,12 +276,11 @@ struct InvitationScreen: View {
         .background(.bar)
     }
 
-    /// The button says for which day.
+    /// Without the day, which is marked above it (user decision 2026-12-31).
     private func words(_ inv: Invitation) -> String {
         if waits(inv) { return tr("Join the waitlist") }
         if inv.gift != nil { return booksAtOnce(inv) ? tr("Accept this gift") : tr("Request this gift") }
-        guard let slot = chosen(inv) else { return tr("Request a spot") }
-        return booksAtOnce(inv) ? tr("Book \(slot.day)") : tr("Request \(slot.day)")
+        return booksAtOnce(inv) ? tr("Book now") : tr("Request")
     }
 
     private func canRequest(_ inv: Invitation) -> Bool {

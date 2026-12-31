@@ -447,7 +447,7 @@
     "Book at once": [
         "BuilderScreen.swift"
     ],
-    "Book {1}": [
+    "Book now": [
         "InvitationScreen.swift"
     ],
     "Booked": [
@@ -1963,6 +1963,9 @@
     "Nobody scanned the card on the day.": [
         "BookingQuestions.swift"
     ],
+    "Nobody scanned your card on the day. {1} tells us whether you came. If they don’t within 3 days, we ask you.": [
+        "BookingQuestions.swift"
+    ],
     "Nobody started it on the day.": [
         "BookingQuestions.swift"
     ],
@@ -2458,6 +2461,7 @@
         "BuilderScreen.swift"
     ],
     "Repeat password": [
+        "AuthScreens.swift",
         "PrivacyScreen.swift",
         "SetupScreen.swift"
     ],
@@ -2477,12 +2481,15 @@
     "Report {1}": [
         "ProfileScreen.swift"
     ],
-    "Request a spot": [
+    "Request": [
         "InvitationScreen.swift"
     ],
     "Request access": [
         "JoinScreen.swift",
         "LoginScreen.swift"
+    ],
+    "Request again": [
+        "BookingScreen.swift"
     ],
     "Request brand access": [
         "JoinScreen.swift"
@@ -2497,9 +2504,6 @@
         "Bookings.swift"
     ],
     "Request this gift": [
-        "InvitationScreen.swift"
-    ],
-    "Request {1}": [
         "InvitationScreen.swift"
     ],
     "Requested": [
@@ -2945,6 +2949,7 @@
         "BookingScreen.swift"
     ],
     "The passwords do not match.": [
+        "AuthScreens.swift",
         "PrivacyScreen.swift",
         "SetupScreen.swift"
     ],
@@ -3249,6 +3254,9 @@
     ],
     "Visit recorded": [
         "BookingQuestions.swift"
+    ],
+    "Waiting for the brand": [
+        "Bookings.swift"
     ],
     "Waiting for you": [
         "NotificationsScreen.swift"

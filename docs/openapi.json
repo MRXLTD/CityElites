@@ -24208,6 +24208,10 @@
                             null
                         ]
                     },
+                    "may_ask_again": {
+                        "type": "boolean",
+                        "description": "Creators, on the booking's own page once it was completed, cancelled or a no-show: the brand lets creators come again and the invitation is still open to them, so they may request it again (at `offer.code`)."
+                    },
                     "objection": {
                         "type": [
                             "string",
@@ -24831,6 +24835,7 @@
                     "cancels_late",
                     "been_before",
                     "asked_before",
+                    "may_ask_again",
                     "objection",
                     "brand",
                     "creator",

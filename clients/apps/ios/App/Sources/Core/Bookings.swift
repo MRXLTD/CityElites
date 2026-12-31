@@ -210,6 +210,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     let cancelsLate: Bool?
     /// Brands: this creator has been to them on this invitation before.
     let beenBefore: Bool?
+    /// Over, and the brand lets creators come again: they may request it once more.
+    var mayAskAgain: Bool? = nil
     /// Brands: how the last time they asked ended (declined, late_cancel, no_show).
     var askedBefore: String? = nil
     var gift: Gift? = nil
@@ -237,6 +239,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     var otherIsElite: Bool { isBrandSide && creator.isElite }
 
     func can(_ action: String) -> Bool { availableActions.contains(action) }
+    /// The day is over and nobody scanned the card: the brand is asked first, the creator only waits.
+    var waitsForBrand: Bool { stage == "arrival" && !isBrandSide && !can("arrived") && !can("start") }
 
     var isAttendance: Bool { offer.collaborationType == "attendance" }
     var isGift: Bool { offer.collaborationType == "gift" }
@@ -248,7 +252,7 @@ struct Booking: Decodable, Sendable, Identifiable {
 
     /// Something apart from the usual buttons waits for an answer, or should be known (`BookingQuestions`).
     var asks: Bool {
-        can("arrived") || can("object") || status == "disputed" || can("close_undelivered") || can("accept_terms")
+        can("arrived") || waitsForBrand || can("object") || status == "disputed" || can("close_undelivered") || can("accept_terms")
             || termsWaiting == true || (deliveryOverdue == true && !isBrandSide)
     }
 
@@ -301,7 +305,8 @@ struct BookingGroup: Identifiable {
     private static func key(of one: Booking, scope: String) -> String {
         switch scope {
         case "past": return one.status
-        case "now": return one.stage ?? "delivery"
+        // A question only stands over what this side can answer (user report 2026-12-31): the brand is asked first.
+        case "now": return one.waitsForBrand ? "unanswered" : one.stage ?? "delivery"
         // Asked by the other side, or by oneself.
         case "requests": return (one.initiatedBy == "brand") == one.isBrandSide ? "sent" : "incoming"
         default: return one.slot.map { BookingText.day($0.startsAt, anyTime: $0.anyTime) } ?? ""
@@ -320,6 +325,7 @@ struct BookingGroup: Identifiable {
         switch (scope, key) {
         case ("now", "happening"): return tr("Happening now")
         case ("now", "arrival"): return tr("Did it take place?")
+        case ("now", "unanswered"): return tr("Waiting for the brand")
         case ("now", "gift"): return tr("Gifts on their way")
         case ("now", "delivery"): return tr("In delivery")
         case ("requests", "incoming"): return tr("Incoming")

@@ -7,6 +7,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Content;
 use App\Domain\Collaboration\DeliveryItem;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Collaboration\Status;
 use App\Domain\Collaboration\Terms;
 use App\Domain\Collaboration\VisitCalendar;
 use App\Domain\Identity\Languages;
@@ -116,6 +117,8 @@ class CollaborationResource extends JsonResource
             'been_before' => $c->partyOf($user) === 'brand' && $c->hasBeenBefore(),
             /** Brands, for a request: what went wrong the last time this creator asked for the same invitation (declined, late_cancel or no_show), else null. */
             'asked_before' => $c->partyOf($user) === 'brand' && $c->status->value === 'requested' && $c->initiated_by === 'influencer' && $c->relationLoaded('events') ? $this->askedBefore($c) : null,
+            /** Creators, on the booking's own page once it was completed, cancelled or a no-show: the brand lets creators come again and the invitation is still open to them, so they may request it again (at `offer.code`). */
+            'may_ask_again' => (bool) $this->mayAskAgain($c, $c->partyOf($user)),
             /** What the creator wrote when objecting to a no-show. */
             'objection' => $c->objection_note === null ? null : (string) $c->objection_note,
             'brand' => [
@@ -257,6 +260,19 @@ class CollaborationResource extends JsonResource
             /** The brand's word with the parcel, such as a tracking link. */
             'note' => $c->gift_note === null ? null : (string) $c->gift_note,
         ];
+    }
+
+    /** The button "Request again" (user decision 2026-12-31): by the brand's leave, and by the same rules as in Discover. */
+    private function mayAskAgain(Collaboration $c, ?string $party): bool
+    {
+        if ($party !== 'influencer' || ! $c->relationLoaded('events') || ! in_array($c->status, [Status::Completed, Status::Cancelled, Status::NoShow], true)) {
+            return false;
+        }
+        $offer = Offer::query()->openToCreators((int) $c->influencer->user_id)->where('repeat_allowed', true)
+            ->with(['bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())])
+            ->find($c->offer_id);
+
+        return $offer !== null && AskingAgain::mayAsk($offer, Collaboration::query()->where('offer_id', $c->offer_id)->where('influencer_profile_id', $c->influencer_profile_id)->get());
     }
 
     private function askedBefore(Collaboration $c): ?string

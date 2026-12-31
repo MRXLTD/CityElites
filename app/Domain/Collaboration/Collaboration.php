@@ -289,10 +289,15 @@ class Collaboration extends Model
             && $this->slot->starts_at->lte(now()->addHours((int) config('collaboration.late_cancel_hours')));
     }
 
-    /** The visit's date is over and nobody was scanned: the question is whether the creator came. */
+    /**
+     * The visit's date is over and nobody was scanned: the question is whether the creator came. The
+     * brand may answer from the end of that day on (user report 2026-12-31: a question without a
+     * button), also before the sweep has asked it, which waits for a decent hour.
+     */
     public function awaitsArrivalAnswer(): bool
     {
-        return $this->status === Status::Confirmed && $this->arrival_asked_at !== null;
+        return $this->status === Status::Confirmed && ! $this->is_gift
+            && ($this->arrival_asked_at !== null || ($this->hasBegun() && ! $this->isVisitDay()));
     }
 
     /** With a brand that has no place of its own: nobody goes anywhere, no card is scanned. */
@@ -304,7 +309,7 @@ class Collaboration extends Model
     /** The creator says on the day that it begins. */
     public function mayStart(): bool
     {
-        return $this->status === Status::Confirmed && $this->isRemote() && $this->hasBegun() && ($this->isVisitDay() || $this->arrival_asked_at !== null);
+        return $this->status === Status::Confirmed && $this->isRemote() && $this->hasBegun() && ($this->isVisitDay() || $this->awaitsArrivalAnswer());
     }
 
     /** ... and the brand may confirm it or say that it did not happen, until there is content. */

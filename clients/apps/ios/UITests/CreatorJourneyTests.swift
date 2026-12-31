@@ -152,8 +152,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             shot("04b-discover-card")
             anyCard("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
-            // Some dates are booked at once: the button then says so, and which day once one is chosen.
-            let request = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Request ' OR label BEGINSWITH[c] 'Book '")).firstMatch
+            // Some dates are booked at once: the button then says so.
+            let request = app.buttons.matching(NSPredicate(format: "label ==[c] 'Request' OR label ==[c] 'Book now'")).firstMatch
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
             shot("05-invitation")
             let slot = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'left'")).firstMatch
@@ -171,7 +171,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(request.isEnabled, "With a date and a location the request can be sent")
             request.tap()
             // Asking begins the conversation and leads there (user decision 2026-12-31), and the invitation says that there is a booking.
-            XCTAssertTrue(text(containing: "You can write as soon as").waitForExistence(timeout: 20), "Asking should open the conversation")
+            // This date is booked at once, so writing is open already.
+            XCTAssertTrue(app.textFields["Write a message"].waitForExistence(timeout: 20), "Asking should open the conversation")
             shot("06-requested")
             back()
             XCTAssertTrue(button("View booking").waitForExistence(timeout: 20), "The invitation should lead to the booking")

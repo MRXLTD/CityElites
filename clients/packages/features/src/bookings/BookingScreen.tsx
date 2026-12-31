@@ -149,6 +149,10 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
     actions.includes('request_changes') ? (
       <Button key="changes" variant="secondary" onClick={() => setAsk('changes')}>{t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')}</Button>
     ) : null,
+    // Over, and the brand lets creators come again (user decision 2026-12-31).
+    c.may_ask_again && onOpenInvitation ? (
+      <Button key="again" onClick={() => onOpenInvitation(c.offer.code)}>{t('bookings.askAgain')}</Button>
+    ) : null,
   ].filter(Boolean);
   const buttons = main.length ? (
     <div className="flex flex-col gap-2.5">

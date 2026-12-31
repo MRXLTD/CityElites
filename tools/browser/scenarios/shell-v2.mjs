@@ -24,7 +24,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).click();
     const sheet = page.getByRole('dialog');
     await sheet.waitFor();
-    await sheet.getByRole('button', { name: 'Request a spot' }).waitFor();
+    await sheet.getByRole('button', { name: 'Request', exact: true }).waitFor();
     await page.waitForTimeout(500);
     await shot(page, 'shell-3-sheet');
     await sheet.getByRole('button', { name: 'Close' }).click();

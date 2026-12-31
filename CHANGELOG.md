@@ -36,6 +36,10 @@ between two builds: those lines stand first and move under the next build's numb
 - iPhone: after Log out the login screen fades in as one; its links no longer turn in from elsewhere.
 - Under review, declined and deactivated: the app and the website open by themselves within 10 seconds of our decision, not a minute.
 - iPhone: a profile with several accounts no longer freezes and closes the app. It happened when an account's name was almost exactly as wide as its space.
+- When nobody scanned the card, the brand can say whether the creator came as soon as the day is over. Until then creators read "Waiting for the brand" and what happens next, no longer a question they could not answer.
+- A completed or cancelled booking and a no-show have a button Request again, where the brand allows repeats and the invitation still has another date.
+- "You have been here before" stands above When, Where, You receive and You create.
+- An invitation's button says Book now or Request, without the date.
 - Discover: opening and closing the large map takes a swipe of its own, and a longer one. Throwing the list back to its top no longer opens it.
 - Discover: the row of niches fades out where there are more, instead of being cut off.
 - An answer from Member Support shows as a number on Me, not only a dot.
