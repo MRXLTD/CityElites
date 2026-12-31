@@ -40,7 +40,7 @@ export function DateField({ value, onChange, min, max, wrong, days, error, onBlu
       placeholder="dd.mm.yyyy"
       value={typed}
       error={error ?? (left && isWrong ? wrong : undefined)}
-      onType={(raw) => { setLeft(false); change(typeDate(raw)); }}
+      onType={(raw) => { const next = typeDate(raw); setLeft(false); change(next); return typedToIso(next) !== ''; }}
       onBlur={(e) => { setLeft(true); onBlur?.(e); }}
       // Another day begins anew at its own month.
       picker={(close) => <Calendar key={iso} iso={iso} min={min} max={max} days={days} onPick={(day) => { change(isoToTyped(day)); close(); }} />}

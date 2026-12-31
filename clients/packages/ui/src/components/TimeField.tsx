@@ -36,7 +36,7 @@ export function TimeField({ value, onChange, wrong, error, onBlur, ...rest }: Ti
       placeholder="hh:mm"
       value={typed}
       error={error ?? (left && isWrong ? wrong : undefined)}
-      onType={(raw) => { setLeft(false); change(typeTime(raw)); }}
+      onType={(raw) => { const next = typeTime(raw); setLeft(false); change(next); return typedToTime(next) !== ''; }}
       onBlur={(e) => { setLeft(true); if (isWrong && wholeTime(typed) !== typed) change(wholeTime(typed)); onBlur?.(e); }}
       picker={(close) => (
         <div className="flex flex-col gap-3">

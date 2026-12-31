@@ -4,7 +4,8 @@ import { TextField, type TextFieldProps } from './TextField';
 export interface PickerFieldProps extends Omit<TextFieldProps, 'value' | 'onChange' | 'type' | 'children' | 'ref'> {
   ref?: Ref<HTMLInputElement>;
   value: string;
-  onType: (raw: string) => void;
+  /** Says whether it is whole now: then the picker closes, so that nothing below stays covered. */
+  onType: (raw: string) => boolean;
   /** What opens below the field. `close` once something is chosen for good. */
   picker: (close: () => void) => ReactNode;
 }
@@ -19,7 +20,8 @@ function place(field: HTMLElement, panel: HTMLElement) {
   const bottom = top + (seen?.height ?? window.innerHeight);
   const below = bottom - at.bottom - GAP * 2;
   const above = at.top - top - GAP * 2;
-  const high = panel.scrollHeight;
+  // Its content's own height, whatever it is cut to at the moment.
+  const high = (panel.firstElementChild as HTMLElement).offsetHeight;
   const under = below >= high || below >= above;
   const height = Math.min(high, Math.max(under ? below : above, 0));
   panel.style.maxHeight = `${Math.max(under ? below : above, 0)}px`;
@@ -43,21 +45,11 @@ export function PickerField({ ref, value, onType, picker, disabled, onBlur, onKe
     if (!shown || !f || !p) return;
     // Over everything, a drawer's edges too.
     if (typeof p.showPopover === 'function') p.showPopover();
-    const move = () => place(f, p);
-    move();
-    const size = new ResizeObserver(move);
-    size.observe(p.firstElementChild ?? p);
-    window.addEventListener('scroll', move, true);
-    window.addEventListener('resize', move);
-    window.visualViewport?.addEventListener('resize', move);
-    window.visualViewport?.addEventListener('scroll', move);
-    return () => {
-      size.disconnect();
-      window.removeEventListener('scroll', move, true);
-      window.removeEventListener('resize', move);
-      window.visualViewport?.removeEventListener('resize', move);
-      window.visualViewport?.removeEventListener('scroll', move);
-    };
+    // It follows its field: a drawer still sliding in, a keyboard coming up, a line that appears above.
+    let frame = 0;
+    const follow = () => { place(f, p); frame = requestAnimationFrame(follow); };
+    follow();
+    return () => cancelAnimationFrame(frame);
   }, [shown]);
 
   useEffect(() => {
@@ -89,7 +81,7 @@ export function PickerField({ ref, value, onType, picker, disabled, onBlur, onKe
         value={value}
         disabled={disabled}
         opens
-        onChange={(e) => { setOpen(true); onType(e.target.value); }}
+        onChange={(e) => setOpen(!onType(e.target.value))}
         onClick={() => setOpen(true)}
         // Come to with Tab; a drawer that only sets the caret there opens nothing.
         onKeyUp={(e) => { if (e.key === 'Tab' || e.key === 'ArrowDown') setOpen(true); }}

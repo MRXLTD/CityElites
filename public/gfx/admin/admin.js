@@ -181,7 +181,7 @@
         field.addEventListener('keydown', (e) => { if (!box.hidden && (e.key === 'Escape' || e.key === 'Enter')) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } close(); } });
         field.addEventListener('blur', close);
         addEventListener('scroll', (e) => { if (!box.contains(e.target)) close(); }, true);
-        return () => { if (!box.hidden) draw(box, close); };
+        return (whole = false) => { if (whole) close(); else if (!box.hidden) draw(box, close); };
     };
     const cell = (text, on, off, pick) => {
         const b = document.createElement('button');
@@ -228,7 +228,7 @@
         });
         const draw = () => redraw();
         typed.addEventListener('click', () => { if (iso.value) { month = iso.value.slice(0, 7); years = false; } redraw(); });
-        typed.addEventListener('input', () => { iso.value = read(typed.value); check(); if (iso.value) { month = iso.value.slice(0, 7); years = false; } iso.dispatchEvent(new Event('change', { bubbles: true })); redraw(); });
+        typed.addEventListener('input', () => { iso.value = read(typed.value); check(); if (iso.value) { month = iso.value.slice(0, 7); years = false; } iso.dispatchEvent(new Event('change', { bubbles: true })); redraw(iso.value !== ''); });
     });
     all('input[type="time"]').forEach((el) => {
         const { value } = el;
@@ -241,7 +241,7 @@
                 grid(6, Array.from({ length: 12 }, (_, i) => cell(':' + two(i * 5), two(i * 5) === m, false, () => { set(`${h || '12'}:${two(i * 5)}`); close(); }))),
             );
         });
-        el.addEventListener('input', () => { if (/^\d{4}$/.test(el.value)) el.value = `${el.value.slice(0, 2)}:${el.value.slice(2)}`; redraw(); });
+        el.addEventListener('input', () => { if (/^\d{4}$/.test(el.value)) el.value = `${el.value.slice(0, 2)}:${el.value.slice(2)}`; redraw(/^\d\d:\d\d$/.test(el.value)); });
         el.addEventListener('blur', () => { const d = /^(\d{1,2})(?::(\d\d))?$/.exec(el.value.trim()); if (d) el.value = `${two(d[1])}:${d[2] ?? '00'}`; });
     });
 
