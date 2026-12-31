@@ -8,6 +8,8 @@ import { SiteLayout, type SiteNav } from '../site/SiteLayout';
 const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
 // Landing photography, served from the site's public folder.
+/** For browsers that can't read AVIF (OPENING_PHOTOS.home, half as large). */
+const HERO_FALLBACK = '/gfx/images/landing/hero-home.webp';
 const SELECTIVE_PHOTO = '/gfx/images/landing/nubelson-fernandes-iE71-TMrrkE-unsplash.webp';
 const STRIP_VIDEO = '/gfx/video/landing-strip.mp4';
 // Rawtracks artwork behind the two audience cards (placeholders until licensed art replaces them).
@@ -25,16 +27,17 @@ export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: Site
   const sale = usePriceList().data?.plans.some((p) => p.sale);
   return (
     <SiteLayout current="home" nav={nav} cta={false}>
-        {/* The hero photo runs up under the clear header and fades into the page behind the words. */}
+        {/* The hero photo runs up under the clear header. Both faces are free of the words at every width: above them up to tablets, beside them from there on (`.ch-home-photo`, user decision 2026-12-31). */}
         <div className="relative isolate -mt-16 overflow-hidden lg:-mt-20">
-          <img src={OPENING_PHOTOS.home} alt="" aria-hidden="true" decoding="sync" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/95 via-bg/60 to-transparent" />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-linear-to-t from-bg to-transparent" />
-        <section className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 pt-32 pb-24 md:px-8 md:pt-40 lg:pt-64 lg:pb-36">
+          <picture className="ch-home-photo -z-10">
+            <source srcSet={OPENING_PHOTOS.home} type="image/avif" />
+            <img src={HERO_FALLBACK} alt="" decoding="sync" fetchPriority="high" />
+          </picture>
+        <section className="mx-auto ch-home-words flex max-w-7xl flex-col items-start gap-5 px-5 pb-16 md:gap-8 md:px-8 md:pb-24 lg:pb-36">
           <Reveal><Pill tone="accent">{t('landing.eyebrow')}</Pill></Reveal>
-          <Reveal as="h1" delay={1} className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl">{t('landing.title')}</Reveal>
-          <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('landing.lead')}</Reveal>
-          <Reveal delay={3} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <Reveal as="h1" delay={1} className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl lg:max-w-md lg:text-6xl xl:max-w-4xl xl:text-7xl">{t('landing.title')}</Reveal>
+          <Reveal as="p" delay={2} className="max-w-xl text-base text-fg-muted md:text-lg lg:max-w-sm xl:max-w-xl">{t('landing.lead')}</Reveal>
+          <Reveal atOnce delay={3} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button size="lg" className="whitespace-nowrap" onClick={onJoin}>{t('auth.requestMembership')}</Button>
             <Button size="lg" variant="secondary" className="whitespace-nowrap" arrow={false} onClick={onJoinBrand}>{t('landing.forBrands')}</Button>
           </Reveal>

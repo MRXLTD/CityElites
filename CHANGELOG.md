@@ -17,6 +17,7 @@ Changelog shows this file.
 
 ### Changed
 
+- Website: a new photo on the home page, with both people in full view beside the words on a computer and above them on phones and tablets.
 - Website: the crown on the login leads to the home page.
 - Admin, Requests: a warning at the top names every account that already has one of the applicant's social media profiles, also one that still waits for approval.
 

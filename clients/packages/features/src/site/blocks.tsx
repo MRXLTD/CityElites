@@ -6,7 +6,7 @@ export const photo = (name: string) => `/gfx/images/site/${name}.webp`;
 
 /** The photo each page opens on, fetched ahead so a page change dissolves into it. */
 export const OPENING_PHOTOS = {
-  home: '/gfx/images/landing/marex-kai-dj-ella.webp',
+  home: '/gfx/images/landing/hero-home.avif',
   how: photo('hero-dining'),
   download: photo('hero-download'),
   about: photo('hero-bar'),
@@ -15,7 +15,7 @@ export const OPENING_PHOTOS = {
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Sets data-in on the element the first time it scrolls into view. */
-function useInView<T extends HTMLElement>() {
+function useInView<T extends HTMLElement>(atOnce = false) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
@@ -33,17 +33,17 @@ function useInView<T extends HTMLElement>() {
           }
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      { rootMargin: atOnce ? '0px 0px 100% 0px' : '0px 0px -8% 0px', threshold: 0.12 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [atOnce]);
   return ref;
 }
 
 /** A block that rises into place when it first scrolls into view (delay 0 to 4 staggers siblings). */
-export function Reveal({ as: Tag = 'div', delay, className, children }: { as?: ElementType; delay?: 0 | 1 | 2 | 3 | 4; className?: string; children: ReactNode }) {
-  const ref = useInView<HTMLElement>();
+export function Reveal({ as: Tag = 'div', delay, atOnce, className, children }: { as?: ElementType; delay?: 0 | 1 | 2 | 3 | 4; /** Without waiting for a scroll: the buttons of an opening reach over the edge of a small screen. */ atOnce?: boolean; className?: string; children: ReactNode }) {
+  const ref = useInView<HTMLElement>(atOnce);
   return (
     <Tag ref={ref} data-delay={delay || undefined} className={cx('ch-reveal', className)}>
       {children}

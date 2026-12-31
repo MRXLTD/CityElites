@@ -640,6 +640,20 @@ ul:last-child > .ch-plan-current:last-child { border-end-start-radius: var(--ch-
 @media (min-width: 48rem) {
   .ch-hero-photo { --ch-hero-top: 0.7; mask-image: linear-gradient(to top, transparent, rgb(0 0 0 / 0.1) 14%, rgb(0 0 0 / 0.9) 58%, rgb(0 0 0 / var(--ch-hero-top))), linear-gradient(to right, transparent, rgb(0 0 0 / 0.8) 50%, black); mask-composite: intersect; }
 }
+/* Home's own photo, two people. Up to tablets it lies above the words, as wide as the page; from 64rem on it is as high as
+   the opening and stands to the right of the words, moved so that both faces are free of them and in the page. */
+.ch-home-photo { --ch-home-high: max(22.5rem, 66.7vw); position: absolute; inset: 0 0 auto; height: var(--ch-home-high); mask-image: linear-gradient(to top, transparent, rgb(0 0 0 / 0.35) 32%, black 62%, rgb(0 0 0 / 0.75)); }
+.ch-home-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 0; }
+.ch-home-words { padding-top: calc(var(--ch-home-high, max(22.5rem, 66.7vw)) * 0.625); }
+@media (min-width: 64rem) {
+  .ch-home-photo { inset: 0 -17rem 0 auto; height: auto; min-width: 60%; aspect-ratio: 1527 / 1016; mask-image: linear-gradient(to top, transparent, black 45%, rgb(0 0 0 / 0.75)), linear-gradient(to right, transparent, rgb(0 0 0 / 0.2) 22%, black 43%); mask-composite: intersect; }
+  .ch-home-photo img { object-position: 50% 25%; }
+  .ch-home-words { padding-top: 10rem; }
+}
+@media (min-width: 80rem) {
+  .ch-home-photo { right: min(0px, calc(50% - 54.5rem)); }
+  .ch-home-words { padding-top: 16rem; }
+}
 /* Outlined display numbers. */
 @utility ch-outline { color: transparent; -webkit-text-stroke: 1px var(--ch-color-fg-subtle); }
 /* Blocks rise into place the first time they scroll into view (data-in set by Reveal). */
