@@ -62,7 +62,8 @@ spec is not in the repo: ask the user.
   after `bin/publish-app`.
 - **GitHub**: `MRXLTD/CityElites` (remote `origin`), working branch `master`,
   `main` synced now and then. CI `.github/workflows/ci.yml` (server + clients)
-  and `ios.yml`. History was rewritten 2026-12-17 to drop a leaked key.
+  and `ios.yml`. History was rewritten 2026-12-17 (a leaked key) and
+  2026-12-31 (a bought template; copies on this server in `/root/template-copy`, the old history in `/root/uploads-backup`).
 
 ## How to work
 
