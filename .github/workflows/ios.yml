@@ -143,7 +143,7 @@ jobs:
       matrix:
         side: [Creator, Brand]
     runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
       APP_ENV: local
