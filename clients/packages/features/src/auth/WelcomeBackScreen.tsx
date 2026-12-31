@@ -20,7 +20,7 @@ export function WelcomeScreen() {
   const name = brand ? me.display_name : ((me?.name ?? '').split(' ')[0] ?? '');
   return (
     <FilmPage>
-      <LogoMark className="h-10 w-auto self-start" />
+      <LogoMark className="ch-mark-alone self-start" />
       <div className="flex flex-col gap-4">
         <p className="ch-caps text-xs text-accent">{t('welcome.eyebrow')}</p>
         <h1 className="font-display ch-head text-6xl leading-none tracking-tight wrap-anywhere lg:text-8xl">{t('welcome.title', { name })}</h1>

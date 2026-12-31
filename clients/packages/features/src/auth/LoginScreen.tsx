@@ -1,5 +1,5 @@
 import { t } from "@collabhub/i18n";
-import { Banner, Button, CodeInput, TextField, useToast } from "@collabhub/ui";
+import { Banner, Button, CodeInput, LogoMark, TextField, useToast } from "@collabhub/ui";
 import { AuthHeading, AuthPage } from "./AuthPage";
 import {
     useCallback,
@@ -47,6 +47,8 @@ function useFilledOnLoad(form: RefObject<HTMLFormElement | null>) {
 export function LoginScreen(props: LoginProps) {
     return (
         <AuthPage film>
+            {/* The crown alone, above the title, as in the app; on no other page of these (user decision 2026-12-31). */}
+            <LogoMark className="ch-mark-alone mb-5" />
             <LoginForm {...props} />
         </AuthPage>
     );
