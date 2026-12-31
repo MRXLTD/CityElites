@@ -269,13 +269,19 @@ class JourneyTestCase: XCTestCase {
 
     /// iOS's sheet has a cross on some versions and is pulled down on others.
     func closeShareSheet() {
-        let close = app.buttons["Close"]
-        if close.waitForExistence(timeout: 3), close.isHittable {
-            close.tap()
-        } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        let sheet = app.otherElements["ActivityListView"]
+        // It is iOS's own, in a process of its own: a slow simulator loses a tap on it while it settles.
+        for attempt in 0 ..< 4 {
+            let close = app.buttons["Close"]
+            if attempt < 2, close.waitForExistence(timeout: 3), close.isHittable {
+                close.tap()
+            } else {
+                let grip = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.11))
+                grip.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.95)))
+            }
+            if sheet.waitForNonExistence(timeout: 5) { return }
         }
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 10), "The share sheet should close")
+        XCTFail("The share sheet should close")
     }
 
     func back() {
