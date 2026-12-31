@@ -743,7 +743,7 @@ from logged-out pages; Instagram and X go through Bright Data
 (`SOCIALS_BRIGHTDATA_API_KEY`, paid per record, reused for 168 h) or a proxy.
 `socials:refresh` daily 03:00; a new or changed handle is counted right after
 the response; blocks and errors leave the count unchanged. Always change
-handles with `InfluencerProfile::syncSocials()`. **A handle belongs to one approved member (U 2026-12-31, `TakenHandles`)**: refused, and said while it is typed; who had it before keeps it. The same for emails and phone numbers (`Identity\TakenContacts`; a number only among creators or among brands, U 2026-12-31, and the brands of the same people share theirs); the forms to join never say it. Audience = every platform
+handles with `InfluencerProfile::syncSocials()`. **A handle belongs to one approved member (U 2026-12-31, `TakenHandles`)**: refused, and said while it is typed; who had it before keeps it. The same for emails and phone numbers (`Identity\TakenContacts`; a number only among creators or among brands, U 2026-12-31, and the brands of the same people share theirs); the forms to join never say it, U: a warning on the request in the admin does. Audience = every platform
 added up; an invitation counts only the platforms it asks for, and one reaching the
 minimum is enough (U 2026-12-25). Checks without saving:
 `socials:brightdata-check`, `socials:proxy-check`. Off in tests

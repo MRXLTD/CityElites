@@ -18,6 +18,7 @@ Changelog shows this file.
 ### Changed
 
 - Website: the crown on the login leads to the home page.
+- Admin, Requests: a warning at the top names every account that already has one of the applicant's social media profiles, also one that still waits for approval.
 
 ## 0.24.0
 

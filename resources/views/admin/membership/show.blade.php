@@ -6,6 +6,21 @@
 
 @section('content')
 
+    @if ($taken->isNotEmpty())
+        <div class="alert warning" role="alert"><span class="ico"><i class="ti ti-alert-triangle" aria-hidden="true"></i></span><div class="body">
+            <strong>{{ $taken->count() === 1 ? 'Another account already has one of these social media profiles.' : 'Other accounts already have '.$taken->count().' of these social media profiles.' }}</strong>
+            <ul>
+                @foreach ($r->details['socials'] ?? [] as $s)
+                    @foreach ($taken[$s['platform']] ?? [] as $u)
+                        <li>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$s['platform']] ?? $s['platform'] }} {{ '@'.ltrim((string) $s['username'], '@') }}: <a href="{{ route('admin.users.edit', $u) }}">{{ $u->displayName() }}</a>, {{ $u->account_type === 'brand' ? 'a brand' : 'a creator' }}{{ $u->isSuspended() ? ', suspended' : ($u->isApproved() ? '' : ', not approved') }}</li>
+                    @endforeach
+                @endforeach
+            </ul>
+            @if (in_array($r->status, ['pending', 'waitlisted'], true) && $taken->flatten()->contains(fn ($u) => $u->isApproved()))
+                <div>If you approve this request, they are asked for another one in the first setup.</div>
+            @endif
+        </div></div>
+    @endif
 
     <div class="row">
         <div class="l7">
@@ -53,7 +68,7 @@
                             <thead><tr><th>Platform</th><th>Account</th><th>Followers</th></tr></thead>
                             <tbody>
                                 @foreach ($r->details['socials'] ?? [] as $s)
-                                    <tr><td>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$s['platform']] ?? $s['platform'] }}</td><td>@if ($url = \App\Domain\Social\Handle::profileUrl((string) $s['platform'], (string) $s['username']))<a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $s['username'] }}</a>@else{{ $s['username'] }} <span class="muted">(not a valid handle)</span>@endif @if ($has = \App\Domain\Social\TakenHandles::by((string) $s['platform'], (string) $s['username'], $r->user))<br><a class="bad small" href="{{ route('admin.users.edit', $has) }}">{{ $has->displayName() }} has it already</a>@endif</td><td>@php $l = $lookups[$s['platform']] ?? null; @endphp @if ($l?->status === 'ok'){{ number_format((int) $l->followers) }} <span class="muted small">{{ $l->checked_at->diffForHumans() }}</span>@elseif ($l?->status === 'not_found')<span class="bad">Not found or hidden</span>@else<span class="muted">Not counted yet</span>@endif</td></tr>
+                                    <tr><td>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$s['platform']] ?? $s['platform'] }}</td><td>@if ($url = \App\Domain\Social\Handle::profileUrl((string) $s['platform'], (string) $s['username']))<a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $s['username'] }}</a>@else{{ $s['username'] }} <span class="muted">(not a valid handle)</span>@endif @if (isset($taken[$s['platform']])) <span class="badge danger">Taken</span>@endif</td><td>@php $l = $lookups[$s['platform']] ?? null; @endphp @if ($l?->status === 'ok'){{ number_format((int) $l->followers) }} <span class="muted small">{{ $l->checked_at->diffForHumans() }}</span>@elseif ($l?->status === 'not_found')<span class="bad">Not found or hidden</span>@else<span class="muted">Not counted yet</span>@endif</td></tr>
                                 @endforeach
                             </tbody>
                         </table>

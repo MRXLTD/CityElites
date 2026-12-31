@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Membership\MembershipException;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Membership\MembershipService;
+use App\Domain\Social\TakenHandles;
 use App\Http\Controllers\Controller;
 use App\Models\ContentNiche;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +50,9 @@ class MembershipRequestController extends Controller
             'r' => $membershipRequest->load('reviewer'),
             'niches' => ContentNiche::query()->whereIn('id', $membershipRequest->details['niche_ids'] ?? [])->pluck('name'),
             'lookups' => $membershipRequest->lookups(),
+            'taken' => collect($membershipRequest->details['socials'] ?? [])
+                ->mapWithKeys(fn (array $s) => [(string) $s['platform'] => TakenHandles::accounts((string) $s['platform'], (string) $s['username'], $membershipRequest->user)])
+                ->filter->isNotEmpty(),
             'declineReasons' => config('membership.decline_reasons'),
             'waitlistReasons' => config('membership.waitlist_reasons'),
         ]);

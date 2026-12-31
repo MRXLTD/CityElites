@@ -110,6 +110,11 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     expect(await nora.getByText('Your code').count() === 0, 'nothing to show: the handle is enough');
     await nora.getByLabel('Instagram handle').fill('');
     expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'one account is needed');
+    // One that a member has is said while it is typed (user decision 2026-12-31).
+    await nora.getByLabel('Instagram handle').fill('MiaTravels');
+    await nora.getByText('Another member already uses @miatravels on Instagram').waitFor();
+    expect(await nora.getByRole('button', { name: 'Continue' }).isDisabled(), 'a taken profile stops the step');
+    await shot(nora, 'setup-taken');
     await nora.getByLabel('Instagram handle').fill('noralind');
     await settled(nora);
     await shot(nora, 'setup-4-accounts', { full: true });
@@ -134,7 +139,9 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('the last step: phone, and the terms');
     await at(nora, 'Your number');
     await nora.getByText('Last step').waitFor();
-    await phone(nora, 'Phone number').fill('912345678');
+    await phone(nora, 'Phone number').fill('+351920000000');
+    await nora.getByText('Another member already uses this phone number').waitFor();
+    await phone(nora, 'Phone number').fill('+351912345678');
     expect((await nora.getByRole('link', { name: 'terms of service' }).getAttribute('href')) === '/terms', 'the terms are linked');
     await settled(nora);
     await shot(nora, 'setup-8-phone');

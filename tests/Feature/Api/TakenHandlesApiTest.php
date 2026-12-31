@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Membership\MembershipRequest;
 use App\Domain\Membership\Setup;
 use App\Domain\Social\TakenHandles;
 use App\Models\User;
@@ -68,5 +69,22 @@ class TakenHandlesApiTest extends TestCase
         // But not in the first setup: there it has to be changed.
         $this->second->forceFill(['setup_completed_at' => null])->save();
         $this->check([['platform' => 'instagram', 'username' => 'mia.travels']])->assertJsonCount(1, 'problems');
+    }
+
+    /** Our team is warned while it reviews a request, whoever has the profile (user decision 2026-12-31). */
+    public function test_a_request_warns_the_admin(): void
+    {
+        $request = MembershipRequest::query()->forceCreate(['type' => 'creator', 'status' => 'pending', 'name' => 'Nora Lind', 'email' => 'nora@example.com', 'details' => ['socials' => [
+            ['platform' => 'instagram', 'username' => '@Mia.Travels'], ['platform' => 'x', 'username' => 'noralind'],
+        ]]]);
+        $page = fn () => $this->actingAs(User::factory()->create(['account_type' => 'admin', 'account_status' => 2]))->get(route('admin.membership.show', $request))->assertOk();
+        $page()->assertSee('Another account already has one of these')->assertSee('Instagram @Mia.Travels')->assertSee($this->first->displayName())->assertSee('asked for another one in the first setup');
+
+        // Somebody who waits for approval has it: nothing stops the new one, but our team knows.
+        $this->first->forceFill(['account_status' => 1])->save();
+        $page()->assertSee('Another account already has one of these')->assertSee('not approved')->assertDontSee('asked for another one in the first setup');
+
+        $this->first->influencerProfile->syncSocials([['platform' => 'instagram', 'username' => 'mia']]);
+        $page()->assertDontSee('already has one of these')->assertDontSee('>Taken<', false);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Domain\Social;
 use App\Models\BrandProfile;
 use App\Models\InfluencerSocial;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,12 +43,27 @@ final class TakenHandles
     /** The approved member who has it. */
     public static function by(string $platform, string $username, ?User $except = null): ?User
     {
-        $handle = self::clean($username);
-        $members = fn () => User::query()->where('account_status', '>=', 2)->when($except, fn ($q) => $q->whereKeyNot($except->id));
+        return self::accounts($platform, $username, $except)->first(fn (User $u) => $u->isApproved());
+    }
 
-        return $members()->whereHas('influencerProfile.socials', fn ($q) => $q->where('platform', $platform)->whereRaw("lower(ltrim(username, '@')) = ?", [$handle]))->first()
-            ?? $members()->whereIn('id', BrandProfile::query()->select('user_id')->whereRaw(
-                "EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(socials::jsonb, '[]'::jsonb)) s WHERE s->>'platform' = ? AND lower(ltrim(s->>'username', '@')) = ?)", [$platform, $handle]))->first();
+    /**
+     * Every account that has it, the ones that wait for approval too: our team reads about them
+     * while it reviews a request (user decision 2026-12-31).
+     *
+     * @return Collection<int, User>
+     */
+    public static function accounts(string $platform, string $username, ?User $except = null): Collection
+    {
+        $handle = self::clean($username);
+        if ($handle === '') {
+            return new Collection;
+        }
+
+        return User::query()->when($except, fn ($q) => $q->whereKeyNot($except->id))->where(fn ($w) => $w
+            ->whereHas('influencerProfile.socials', fn ($q) => $q->where('platform', $platform)->whereRaw("lower(ltrim(username, '@')) = ?", [$handle]))
+            ->orWhereIn('id', BrandProfile::query()->select('user_id')->whereRaw(
+                "EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(socials::jsonb, '[]'::jsonb)) s WHERE s->>'platform' = ? AND lower(ltrim(s->>'username', '@')) = ?)", [$platform, $handle])))
+            ->orderBy('id')->get();
     }
 
     /** @return array<string, string> platform => handle */
