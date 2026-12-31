@@ -1,5 +1,5 @@
 import { wordmarkParts } from '@collabhub/i18n';
-import { Film, Wordmark, cx } from '@collabhub/ui';
+import { Film, Wordmark, cx, useWide } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { FILM } from './FilmPage';
@@ -10,11 +10,15 @@ import { FILM } from './FilmPage';
  * top left, and a single centred column with no box around it. Short screens
  * sit in the middle of the page; long ones (join) start at the top. The pages between
  * the login and the app (suspended, welcome back) have no logo (user decision 2026-12-25).
- * `film`: the login and the forgotten password stand on the login's film, at the left on wide
- * screens and at the foot on phones, dark for everybody and without the logo (user decision 2026-12-31).
+ * `film`: the login stands on its film, at the left on wide screens and at the foot on phones, dark
+ * for everybody and without the logo. `wide`: the film beside it on a computer only, the forgotten and
+ * the new password; phones have the plain page (user decisions 2026-12-31).
  */
-export function AuthPage({ children, long = false, logo = true, corner, film = false }: { children: ReactNode; long?: boolean; film?: boolean; logo?: boolean; /** In the logo's place at the top left. */ corner?: ReactNode }) {
-  if (film) {
+export function AuthPage({ children, long = false, logo = true, corner, film = false }: { children: ReactNode; long?: boolean; film?: boolean | 'wide'; logo?: boolean; /** In the logo's place at the top left. */ corner?: ReactNode }) {
+  const wide = useWide();
+  /** On a computer alone; the fields keep what is typed when a window changes its width. */
+  const beside = film === 'wide' && wide;
+  if (film === true) {
     return (
       <main className="on-dark relative isolate flex min-h-dvh flex-col overflow-hidden px-6 pt-safe pb-safe md:px-12 lg:px-20">
         <Film {...FILM} />
@@ -25,16 +29,17 @@ export function AuthPage({ children, long = false, logo = true, corner, film = f
     );
   }
   return (
-    <main className="bg-auth flex min-h-dvh flex-col pt-safe pb-safe">
-      {logo ? (
+    <main className={cx('relative isolate flex min-h-dvh flex-col pt-safe pb-safe', beside ? 'on-dark' : 'bg-auth')}>
+      {beside ? <Film {...FILM} /> : null}
+      {beside ? null : logo ? (
         <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
           <Link to="/" className="outline-focus focus-visible:outline-2">
             <Wordmark {...wordmarkParts()} />
           </Link>
         </div>
       ) : corner !== undefined ? <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">{corner}</div> : null}
-      <div className={cx('flex flex-1 px-5 py-10 md:px-8 lg:px-10', long ? 'items-start' : 'items-center')}>
-        <div className="mx-auto w-full max-w-md">{children}</div>
+      <div className={cx('flex flex-1 py-10', beside ? 'px-20' : 'px-5 md:px-8 lg:px-10', long ? 'items-start' : 'items-center')}>
+        <div className={cx('w-full max-w-md', !beside && 'mx-auto')}>{children}</div>
       </div>
     </main>
   );

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, money } from '../format';
 import { useMe } from '../session';
-import { CurrencySwitch, PeriodSwitch, priced, type Period, type PricedPlan } from './CurrencySwitch';
+import { PriceSwitches, priced, type Period, type PricedPlan } from './CurrencySwitch';
 import { PlanPanel, topPlan } from './PlanPanel';
 import { useBillingPage, useChangePlan, useCheckout, useEndPlan, useHousePlan, useKeepPlan, useRefreshPlan, type HousePlan, type OurPlan as Offered } from './queries';
 
@@ -136,10 +136,7 @@ function Ours({ d }: { d: HousePlan }) {
 
       <section className="flex flex-col gap-3" aria-labelledby="plan-all">
         <h2 id="plan-all" className="ch-caps text-xs text-fg-muted">{t('plan.all')}</h2>
-        <div className="mb-2 flex flex-wrap justify-center gap-3 empty:hidden">
-          <PeriodSwitch plans={d.plans} currency={currency} value={per} onChange={setPer} />
-          <CurrencySwitch of={d.currencies} value={currency} onChange={setCurrency} />
-        </div>
+        <PriceSwitches plans={d.plans} currencies={d.currencies} currency={currency} per={per} onCurrency={setCurrency} onPer={setPer} />
         {d.open ? null : <p className="text-fg-muted">{t('plan.closed')}</p>}
         <PlanPanel plans={plans} currency={currency} same={d.same} accent={topPlan(d.plans)} current={d.current.slug} saleUntil={sub?.sale?.until} foot={(p, on) => foot(p as OurPlan, on)} />
         <p className="text-sm text-fg-muted">{t(per === 'year' ? 'plans.vatYear' : 'plans.vat')}{d.currencies.length > 1 ? ` ${t('plans.currencyStays')}` : ''}</p>

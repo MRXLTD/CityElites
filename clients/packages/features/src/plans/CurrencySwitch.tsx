@@ -26,14 +26,24 @@ export const priced = <P extends Plan>(plans: readonly P[], currency: string, pe
 /** What a year comes to a month. */
 export const aMonth = (p: PricedPlan, currency: string) => t('plans.yearIs', { price: money(Math.round((p.sale?.price_cents ?? p.price_cents) / 12), currency) });
 
-/** Euro or British Pound, by name (user decision 2026-12-30). Nothing while there is only one. */
-export function CurrencySwitch({ of: currencies, value, onChange }: { of: readonly string[]; value: string; onChange: (currency: string) => void }) {
+/** Euro or British Pound, by name (user decision 2026-12-30), on phones by the sign, to stay on one line (2026-12-31). Nothing while there is only one. */
+function CurrencySwitch({ of: currencies, value, onChange }: { of: readonly string[]; value: string; onChange: (currency: string) => void }) {
   if (currencies.length < 2) return null;
-  return <SegmentedControl label={t('plans.currency')} value={value} onValueChange={onChange} options={currencies.map((c) => ({ value: c, label: c === 'gbp' ? t('plans.gbp') : t('plans.eur') }))} />;
+  return <SegmentedControl label={t('plans.currency')} value={value} onValueChange={onChange} options={currencies.map((c) => (c === 'gbp' ? { value: c, label: t('plans.gbp'), short: '£' } : { value: c, label: t('plans.eur'), short: '€' }))} />;
 }
 
 /** Monthly or Yearly; nothing while no plan can be paid by the year. */
-export function PeriodSwitch({ plans, currency, value, onChange }: { plans: readonly Plan[]; currency: string; value: Period; onChange: (per: Period) => void }) {
+function PeriodSwitch({ plans, currency, value, onChange }: { plans: readonly Plan[]; currency: string; value: Period; onChange: (per: Period) => void }) {
   if (!hasYears(plans, currency)) return null;
   return <SegmentedControl label={t('plans.period')} value={value} onValueChange={onChange} options={[{ value: 'month', label: t('plans.monthly') }, { value: 'year', label: t('plans.yearly') }]} />;
+}
+
+/** Both side by side in the middle above the plans, always on one line (user decision 2026-12-31). */
+export function PriceSwitches({ plans, currencies, currency, per, onCurrency, onPer }: { plans: readonly Plan[]; currencies: readonly string[]; currency: string; per: Period; onCurrency: (currency: string) => void; onPer: (per: Period) => void }) {
+  return (
+    <div className="flex w-full justify-center gap-2 empty:hidden md:gap-3">
+      <PeriodSwitch plans={plans} currency={currency} value={per} onChange={onPer} />
+      <CurrencySwitch of={currencies} value={currency} onChange={onCurrency} />
+    </div>
+  );
 }

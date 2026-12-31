@@ -8,6 +8,8 @@ import type { IconName } from './icons';
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** What phones show in its place, a sign; its name stays for screen readers. */
+  short?: string;
   icon?: IconName;
   /** Shown as a round bubble when above zero. */
   count?: number;
@@ -60,11 +62,13 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
             // Shared across the width, but never narrower than the words: then the control scrolls.
             block ? 'min-w-fit flex-1 px-2' : 'px-4',
             iconsOnPhones && 'max-md:px-0',
+            o.short && 'max-md:min-w-10 max-md:px-2',
             o.locked && 'cursor-not-allowed opacity-45',
           )}
         >
           {o.icon ? <Icon name={o.icon} size="sm" /> : null}
-          {iconsOnPhones && o.icon ? <span className="max-md:sr-only">{o.label}</span> : o.label}
+          {o.short ? <span aria-hidden="true" className="md:hidden">{o.short}</span> : null}
+          {(iconsOnPhones && o.icon) || o.short ? <span className="max-md:sr-only">{o.label}</span> : o.label}
           {o.count && o.alert ? (
             <RedCount count={o.count} label={o.countLabel} className="-my-1 ml-0.5" />
           ) : o.count && o.count > 0 ? (

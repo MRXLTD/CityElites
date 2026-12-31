@@ -234,7 +234,7 @@ spec is not in the repo: ask the user.
   What a header loses in height it gives back below: a page never jumps (`tops-v2`).
 - **Titles name the open list (U 2026-12-23):** Now / Upcoming / Requests, Live / Ended / All invitations, on both sides, changing with the tab or swipe.
 - **Pages that stand alone** (`DoorPage`, U 2026-12-30: declined, deactivated, Welcome back): plain black (white in light mode), no logo, no photo, no icons,
-  on the iPhone the content at the bottom left, on the website one column in the middle like the login; "We’ll be right back" and "Something broke" are among them. The welcome after an approval and Under review (U 2026-12-31) stand on the film, dark for everybody (web `FilmPage`, iOS `LoginPage`), and so do the website's login and forgotten password (U 2026-12-31, `AuthPage film`): at the left on wide screens, at the foot on phones, without the logo; only the login has the crown above its title. One file for both sides (U: `public/gfx/video/welcome.mp4`, H.264 without sound, first picture `welcome.webp`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
+  on the iPhone the content at the bottom left, on the website one column in the middle like the login; "We’ll be right back" and "Something broke" are among them. The welcome after an approval and Under review (U 2026-12-31) stand on the film, dark for everybody (web `FilmPage`, iOS `LoginPage`), and so does the website's login (U 2026-12-31, `AuthPage film`): at the left on wide screens, at the foot on phones, without the logo, the crown above its title. Reset password and New password have the film on a computer only (`film="wide"`); on phones and in the app they and Request access are plain (U). One file for both sides (U: `public/gfx/video/welcome.mp4`, H.264 without sound, first picture `welcome.webp`). The server's own error pages (`resources/views/errors`) look the same, with the logo.
 
 ## Web app
 
@@ -595,7 +595,7 @@ spec is not in the repo: ask the user.
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new
   brands runs, the plans stand on the site's Home too. Visitors can't choose a plan, only "Request brand access" (U).
 - **The panel of plans (U 2026-12-31)**: the switches stand in the middle above it; only the largest plan is on the lime artwork (`topPlan`, by price, never by name), the one a brand is on has an outline in the accent and the tag "Current plan".
-- **Euro or British Pound (U 2026-12-30)**, by name on the switch, never by the sign: chosen with the first paid plan and kept
+- **Euro or British Pound (U 2026-12-30)**, by name on the switch, on phones by € and £, so that both switches stay on one line (U 2026-12-31, `PriceSwitches`): chosen with the first paid plan and kept
   (`Billing\Currency`, `Plans::currencyOf()`). A plan has a price of its own at Stripe per currency, an amount off a coupon per currency;
   pounds are offered once every plan on offer has a price in them. Stripe's own conversion on its page is off (`adaptive_pricing`).
 - **Paid by the year for less (U 2026-12-30)** (`Billing\Period`; per plan `year_off_kind` percent, amount or months): a product of its own at Stripe, so that

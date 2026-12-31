@@ -6,7 +6,7 @@ import { useMe } from '../session';
 import { Reveal } from '../site/blocks';
 import type { SiteNav } from '../site/SiteLayout';
 import { PlanPanel, topPlan } from './PlanPanel';
-import { CurrencySwitch, PeriodSwitch, priced, type Period } from './CurrencySwitch';
+import { PriceSwitches, priced, type Period } from './CurrencySwitch';
 import { usePriceList } from './queries';
 
 /**
@@ -31,10 +31,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
         <Reveal><Pill tone="accent">{t('plans.eyebrow')}</Pill></Reveal>
         <Reveal as="h2" delay={1} className="font-display ch-head text-4xl md:text-6xl"><span id="plans">{t('plans.title')}</span></Reveal>
         <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('plans.lead')}</Reveal>
-        <div className="mt-3 flex w-full flex-wrap justify-center gap-3 empty:hidden">
-          <PeriodSwitch plans={list.data?.plans ?? []} currency={currency} value={per} onChange={setPer} />
-          <CurrencySwitch of={list.data?.currencies ?? []} value={currency} onChange={setCurrency} />
-        </div>
+        <PriceSwitches plans={list.data?.plans ?? []} currencies={list.data?.currencies ?? []} currency={currency} per={per} onCurrency={setCurrency} onPer={setPer} />
       </div>
       {list.data ? (
         <Reveal delay={2}>
