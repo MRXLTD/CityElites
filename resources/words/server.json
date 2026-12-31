@@ -6668,7 +6668,7 @@
             "Mail/UnreadMessagesMail.php"
         ]
     },
-    "{1}, without VAT.": {
+    "{1}, VAT included.": {
         "names": [
             "price"
         ],
@@ -6676,7 +6676,7 @@
             "Domain/Billing/Billing.php"
         ]
     },
-    "{1}. From {2} it’s {3} a month. Prices are without VAT.": {
+    "{1}. From {2} it’s {3} a month. VAT is included.": {
         "names": [
             "price",
             "date",

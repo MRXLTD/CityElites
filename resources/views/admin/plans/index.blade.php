@@ -25,7 +25,7 @@
                         @endforeach
                     </tr>
                     <tr>
-                        <th>Price a month<div class="muted small">Without VAT. A new price is for those who choose the plan from now on. One plan can cost nothing.<div class="mt-1">{{ $pounds ? 'Brands choose Euro or British Pound with their first paid plan and stay with it.' : 'Once every plan on offer has a price in pounds, brands can choose between Euro and British Pound.' }}</div></div></th>
+                        <th>Price a month<div class="muted small">VAT included. A new price is for those who choose the plan from now on. One plan can cost nothing.<div class="mt-1">{{ $pounds ? 'Brands choose Euro or British Pound with their first paid plan and stay with it.' : 'Once every plan on offer has a price in pounds, brands can choose between Euro and British Pound.' }}</div></div></th>
                         @foreach ($plans as $plan)
                             <td>
                                     <div class="input-group"><span class="addon">€</span><input type="number" step="0.01" min="0" max="10000" name="plans[{{ $plan->id }}][price]" value="{{ old("plans.{$plan->id}.price", rtrim(rtrim(number_format($plan->price_cents / 100, 2, '.', ''), '0'), '.')) }}" required class="input" aria-label="{{ $plan->name }}: price a month"></div>
@@ -34,6 +34,16 @@
                                     @if ($plan->isFree())<div class="muted small mt-1">With a price, no plan is free any more: brands on it keep it for another month, then they have to choose one. Everything they have stays.</div>@endif
                             </td>
                         @endforeach
+                    </tr>
+                    <tr>
+                        <th>VAT in the price<div class="muted small">For the smaller price without VAT, below the large one. 0 leaves that line out.</div></th>
+                        <td colspan="{{ $plans->count() }}">
+                            <div class="flex">
+                                @foreach (\App\Domain\Billing\Currency::cases() as $in)
+                                    <div class="input-group" style="width: 150px;"><span class="addon">{{ $in->sign() }}</span><input type="number" step="0.1" min="0" max="40" name="vat[{{ $in->value }}]" value="{{ old('vat.'.$in->value, $in->vat()) }}" required class="input" aria-label="VAT in prices in {{ $in->label() }}, percent"><span class="addon">%</span></div>
+                                @endforeach
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <th>Paid by the year<div class="muted small">Twelve months at once, for less. Brands choose Monthly or Yearly once a plan has this. Discounts are for monthly payments.</div></th>

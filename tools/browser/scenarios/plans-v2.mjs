@@ -34,7 +34,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await main(brand).getByRole('button', { name: 'Choose Plus' }).click();
     await brand.getByText('You’re on Plus now').waitFor();
     await brand.waitForURL((u) => u.pathname === '/settings/plan' && u.search === '');
-    await main(brand).getByText(/^Until .* Then Plus for €69 a month, without VAT\.$/).waitFor();
+    await main(brand).getByText(/^Until .* Then Plus for €69 a month, VAT included\.$/).waitFor();
     await main(brand).getByText('Paid with Visa •••• 4242').waitFor();
     await settled(brand);
     await shot(brand, 'plans-3-subscribed', { full: true });
@@ -45,7 +45,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await settled(brand);
     await shot(brand, 'plans-4-change');
     await sheet(brand).getByRole('button', { name: 'Change to Pro' }).click();
-    await main(brand).getByText(/^Nothing to pay until .* Then €99 a month, without VAT\.$/).waitFor();
+    await main(brand).getByText(/^Nothing to pay until .* Then €99 a month, VAT included\.$/).waitFor();
     await main(brand).getByRole('button', { name: 'Change to Free' }).click();
     await sheet(brand).getByRole('button', { name: 'End it' }).click();
     await main(brand).getByText('Ends soon').waitFor();
@@ -59,7 +59,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     rooftop.setDefaultTimeout(8_000);
     await go(rooftop, '/settings/plan');
     await main(rooftop).getByText('CE-0012').waitFor();
-    await main(rooftop).getByText(/^€69 a month, without VAT\. The next payment is on /).waitFor();
+    await main(rooftop).getByText(/^€69 a month, VAT included\. The next payment is on /).waitFor();
     await settled(rooftop);
     await shot(rooftop, 'plans-6-invoices', { full: true });
 

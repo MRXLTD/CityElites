@@ -92,7 +92,7 @@ class StripeTest extends TestCase
         $this->connectStripe();
         $plus = $this->plan('plus');
         $price = $this->stripe->get("prices/{$plus->stripe_price_id}");
-        $this->assertSame([6900, 'eur', ['interval' => 'month'], 'exclusive', 'plan_plus'], [$price['unit_amount'], $price['currency'], $price['recurring'], $price['tax_behavior'], $price['lookup_key']]);
+        $this->assertSame([6900, 'eur', ['interval' => 'month'], 'inclusive', 'plan_plus'], [$price['unit_amount'], $price['currency'], $price['recurring'], $price['tax_behavior'], $price['lookup_key']]);
         $this->assertNull($this->plan('free')->stripe_product_id);
         // Each has an icon, the largest one its own, and the picture is there.
         foreach (['plus' => 'plan.png', 'pro' => 'plan-top.png'] as $slug => $icon) {
@@ -114,6 +114,21 @@ class StripeTest extends TestCase
         $this->assertCount(2, $this->stripe->get('products')['data']);
         $this->assertCount(2, $this->stripe->get('prices')['data']);
         $this->assertSame($plus->stripe_price_id, $this->plan('plus')->stripe_price_id);
+    }
+
+    /** Prices are what a brand pays, VAT included (user decision 2026-12-31); those from before are replaced, once. */
+    public function test_an_older_price_without_vat_is_replaced_by_one_that_includes_it(): void
+    {
+        $this->connectStripe();
+        $old = $this->stripe->post('prices', ['product' => $this->plan('plus')->stripe_product_id, 'currency' => 'eur', 'unit_amount' => 6900, 'recurring' => ['interval' => 'month'], 'tax_behavior' => 'exclusive'])['id'];
+        $this->plan('plus')->forceFill(['stripe_price_id' => $old])->save();
+        app(StripeSetup::class)->publish($this->plan('plus'));
+        $new = $this->plan('plus')->stripe_price_id;
+        $this->assertNotSame($old, $new);
+        $this->assertSame([6900, 'inclusive'], [$this->stripe->get("prices/{$new}")['unit_amount'], $this->stripe->get("prices/{$new}")['tax_behavior']]);
+        $this->assertFalse($this->stripe->get("prices/{$old}")['active']);
+        app(StripeSetup::class)->publish($this->plan('plus'));
+        $this->assertSame($new, $this->plan('plus')->stripe_price_id);
     }
 
     public function test_a_new_price_is_for_new_subscribers(): void

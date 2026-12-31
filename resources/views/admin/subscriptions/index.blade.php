@@ -7,7 +7,7 @@
 @section('content')
 
     <div class="kpi-grid">
-        @foreach ([['Brands paying', $income['paying'], $income['failing'] ? $income['failing'].' with a payment that failed' : 'Every payment went through', 'credit-card'], ['A month', $income['money'], 'Without VAT, a year counted as twelve', 'coins'], ['Pay later', $income['later'], 'Subscribed, in their free time', 'clock'], ['Free time', $counts['free'], 'New, brought in or a present', 'gift']] as [$text, $value, $small, $icon])
+        @foreach ([['Brands paying', $income['paying'], $income['failing'] ? $income['failing'].' with a payment that failed' : 'Every payment went through', 'credit-card'], ['A month', $income['money'], 'VAT included, a year counted as twelve', 'coins'], ['Pay later', $income['later'], 'Subscribed, in their free time', 'clock'], ['Free time', $counts['free'], 'New, brought in or a present', 'gift']] as [$text, $value, $small, $icon])
             <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">{{ $text }}</span><span class="kpi-icon"><i class="ti ti-{{ $icon }}" aria-hidden="true"></i></span></div><div class="kpi-value">{{ $value }}</div><div class="kpi-compare">{{ $small }}</div></div>
         @endforeach
     </div>

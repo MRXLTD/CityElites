@@ -6,7 +6,7 @@ import type { Plan } from './queries';
 export type Period = 'month' | 'year';
 
 /** A plan at the price it is shown for; paid by the year with what twelve months would cost. */
-export type PricedPlan = Plan & { per: Period };
+export type PricedPlan = Plan & { per: Period; vat: number };
 
 const priceOf = (p: Plan, currency: string) => p.prices.find((one) => one.currency === currency);
 
@@ -17,11 +17,18 @@ export const hasYears = (plans: readonly Plan[], currency: string) => plans.some
 export const priced = <P extends Plan>(plans: readonly P[], currency: string, per: Period): (P & PricedPlan)[] =>
   plans.map((p) => {
     const price = priceOf(p, currency);
+    const vat = price?.vat_percent ?? 0;
     const year = per === 'year' ? price?.year : null;
     // Its saving stands where a discount does: the old price struck through, what is off in a tag.
-    if (year) return { ...p, per: 'year' as const, price_cents: year.full_cents, sale: year.price_cents < year.full_cents ? { price_cents: year.price_cents, off: year.off ?? '', months: year.free_months, until: null } : null };
-    return { ...p, per: 'month' as const, ...(price ? { price_cents: price.price_cents, sale: price.sale } : {}) };
+    if (year) return { ...p, vat, per: 'year' as const, price_cents: year.full_cents, sale: year.price_cents < year.full_cents ? { price_cents: year.price_cents, off: year.off ?? '', months: year.free_months, until: null } : null };
+    return { ...p, vat, per: 'month' as const, ...(price ? { price_cents: price.price_cents, sale: price.sale } : {}) };
   });
+
+/** What they pay without the VAT that is in it (user decision 2026-12-31); null where there is nothing to say. */
+export const withoutVat = (p: PricedPlan, currency: string): string | null => {
+  const pays = p.sale?.price_cents ?? p.price_cents;
+  return pays > 0 && p.vat > 0 ? t('plans.net', { price: money(Math.round(pays / (1 + p.vat / 100)), currency) }) : null;
+};
 
 /** What a year comes to a month. */
 export const aMonth = (p: PricedPlan, currency: string) => t('plans.yearIs', { price: money(Math.round((p.sale?.price_cents ?? p.price_cents) / 12), currency) });

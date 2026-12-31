@@ -1262,8 +1262,10 @@ export const en = {
   /** What brands pay for, on the site and in their settings (user decision 2026-12-25). Names, prices and features come from the server. */
   plans: {
     month: 'a month',
-    vat: 'Prices are for a month and without VAT.',
-    vatYear: 'Yearly prices are paid at once for twelve months. Without VAT.',
+    vat: 'Prices are for a month, VAT included.',
+    /** Small below the price. */
+    net: '{price} without VAT',
+    vatYear: 'Yearly prices are paid at once for twelve months, VAT included.',
     year: 'a year',
     period: 'How you pay',
     monthly: 'Monthly',
@@ -1309,9 +1311,9 @@ export const en = {
     saleUntil: 'From {date} it’s {price} a month.',
     saleOne: 'After the first month it’s {price}.',
     saleMonths: 'After {months} months it’s {price}.',
-    renews: '{price}, without VAT. The next payment is on {date}.',
-    firstPayment: 'Nothing to pay until {date}. Then {price}, without VAT.',
-    then: 'Until {date}. Then {next} for {price}, without VAT.',
+    renews: '{price}, VAT included. The next payment is on {date}.',
+    firstPayment: 'Nothing to pay until {date}. Then {price}, VAT included.',
+    then: 'Until {date}. Then {next} for {price}, VAT included.',
     ending: 'Until {date}. After that you’re on {free}.',
     owed: 'Your last payment didn’t go through. We try again over the next days. Please look at your card.',
     tagFree: 'Free for now',

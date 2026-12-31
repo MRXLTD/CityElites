@@ -2407,7 +2407,7 @@ export interface paths {
         };
         /**
          * Plans for brands
-         * @description What each costs a month, without VAT, and what it includes: the same
+         * @description What each costs a month, VAT included, and what it includes: the same
          *     features in the same order in every plan. `welcome` is what a new brand
          *     starts with for free. With `from`, the code in the link
          *     of a brand that brings in another one, `referral` says whose it is and how
@@ -2417,6 +2417,7 @@ export interface paths {
          *     every currency in `currencies` (eur, gbp), the usual one first, and in `year`
          *     what a whole year costs when it is paid at once: `full_cents` is twelve
          *     months, and what it saves is `off` ("20%", "€100") or `free_months`.
+         *     `vat_percent` is the VAT that is in each of these prices (0 = not said).
          */
         get: operations["v1.plans"];
         put?: never;
@@ -10441,6 +10442,7 @@ export interface operations {
                             prices: {
                                 currency: string;
                                 price_cents: number;
+                                vat_percent: number;
                                 sale: {
                                     price_cents: number;
                                     off: string;
@@ -10554,6 +10556,7 @@ export interface operations {
                             prices: {
                                 currency: string;
                                 price_cents: number;
+                                vat_percent: number;
                                 sale: {
                                     price_cents: number;
                                     off: string;
@@ -10755,6 +10758,7 @@ export interface operations {
                             prices: {
                                 currency: string;
                                 price_cents: number;
+                                vat_percent: number;
                                 sale: {
                                     price_cents: number;
                                     off: string;

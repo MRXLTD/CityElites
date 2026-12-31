@@ -2,7 +2,7 @@
 
 @section('title', 'Payments')
 @section('page_title', 'Payments')
-@section('page_sub', 'Every invoice Stripe has made for a brand. Amounts are with VAT, once that is switched on.')
+@section('page_sub', 'Every invoice Stripe has made for a brand. VAT is included.')
 
 @section('content')
 

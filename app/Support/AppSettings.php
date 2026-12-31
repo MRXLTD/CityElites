@@ -28,7 +28,7 @@ final class AppSettings
         'SEVERAL_BRANDS' => ['label' => 'Several brands with one login', 'help' => 'Brands can open another brand and change between them (Your brands), and somebody can be in the teams of several. Off: one login, one brand.', 'type' => 'bool', 'default' => 'false'],
         'APP_STORE_URL' => ['label' => 'App Store link', 'help' => 'Where the Download page\'s App Store button leads. Empty: it says the app is coming.', 'type' => 'url', 'default' => ''],
         'GOOGLE_PLAY_URL' => ['label' => 'Google Play link', 'help' => 'The same for the Google Play button.', 'type' => 'url', 'default' => ''],
-        'STRIPE_TAX' => ['label' => 'Stripe adds VAT', 'help' => 'Set up Stripe Tax in the account first, or nobody can pay.', 'type' => 'bool', 'default' => 'false'],
+        'STRIPE_TAX' => ['label' => 'Stripe works out VAT', 'help' => 'Set up Stripe Tax in the account first, or nobody can pay. Prices stay the same: the invoice then says how much of them is VAT.', 'type' => 'bool', 'default' => 'false'],
     ];
 
     /**

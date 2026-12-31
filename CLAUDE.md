@@ -571,8 +571,8 @@ spec is not in the repo: ask the user.
   name in chats) asks `Acting`, never `user()`.
 - `AppNotification::send()` to a brand reaches its team (each a row and a push of their
   own); `toPerson()` one of them. Only whoever opened a brand pauses or cancels it.
-- **Plans** are rows (`plans`, `/admin/plans`): Free, Plus €69, Pro €99 a month without
-  VAT; every feature on or off, some with a limit (`Billing\Feature`). At the start
+- **Plans** are rows (`plans`, `/admin/plans`): Free, Plus €69, Pro €99 a month; every
+  feature on or off, some with a limit (`Billing\Feature`). At the start
   nothing is limited. What counts is the dearest of running free time (`plan_grants`)
   and a subscription that is paid (`Plans::of()`), else the free plan.
 - **Five features the plans tell apart (U 2026-12-31)**: How it's going, advertisements and an invitation's Results from the first paid plan on; invitations by
@@ -590,7 +590,7 @@ spec is not in the repo: ask the user.
   Connect takes the secret key and sets up products, prices and the webhook by itself.
   `plans:sweep` (daily) reads again what a webhook missed, warns a week before free time
   ends and says when it has ended. `STRIPE_FAKE=true` (sandbox) answers without Stripe.
-  VAT is off until the accountant says how (`STRIPE_TAX`).
+  **Every price includes VAT (U 2026-12-31)**, everywhere it is named, the price without it in small print below (`Currency::vat()`, 21% in euros, 20% in pounds, Admin → Plans); `STRIPE_TAX` only makes Stripe say how much of it is VAT, off until the accountant says how.
 - **Discounts (U 2026-12-30)** (`Billing\Discount(s)`, Admin → Plans): for new sign-ups, first upgrades or existing brands, each
   brand once; a Stripe coupon per length, made on demand (`<CODE>-<months>`). Months count payments: free time comes first
   (`Discount::lasts()`). The new price is the dominant one, the old one struck through beside the tag (U). While one for new

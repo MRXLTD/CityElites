@@ -20,7 +20,7 @@
             @endif
             <label class="field-label" for="stripe-secret">{{ $connected ? 'Another secret key' : 'Secret key' }}</label>
             <input id="stripe-secret" type="password" name="secret" class="input" placeholder="sk_test_…" autocomplete="off" @required(! $connected)>
-            <div class="field-help mt-2">Leave it out of messages and emails: whoever has it can move your money. VAT is only added once you have set up Stripe Tax there and switched it on under <a href="{{ route('admin.settings.index') }}#services">Settings, Services</a>.</div>
+            <div class="field-help mt-2">Leave it out of messages and emails: whoever has it can move your money. VAT is included in every price; invoices show how much it is once you have set up Stripe Tax there and switched it on under <a href="{{ route('admin.settings.index') }}#services">Settings, Services</a>.</div>
         </div>
         <div class="card-foot"><button type="submit" class="btn btn--primary">{{ $connected ? 'Set up again' : 'Connect Stripe' }}</button></div>
     </form>

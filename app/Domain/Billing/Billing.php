@@ -93,7 +93,7 @@ class Billing
         $full = (int) $plan->priceIn($in);
         $price = w('{money} a month from {date}', ['money' => $in->money($discount->price($full, $in)), 'date' => $first->format('d.m.Y')]);
 
-        return $discount->months === null ? w('{price}, without VAT.', ['price' => $price]) : w('{price}. From {date} it’s {money} a month. Prices are without VAT.', ['price' => $price, 'date' => $first->copy()->addMonthsNoOverflow($discount->months)->format('d.m.Y'), 'money' => $in->money($full)]);
+        return $discount->months === null ? w('{price}, VAT included.', ['price' => $price]) : w('{price}. From {date} it’s {money} a month. VAT is included.', ['price' => $price, 'date' => $first->copy()->addMonthsNoOverflow($discount->months)->format('d.m.Y'), 'money' => $in->money($full)]);
     }
 
     /** When the first month is paid: after the free time. Stripe wants at least two days' notice. */

@@ -47,6 +47,16 @@ class AdminPlansTest extends TestCase
         ], $changes[$p->slug] ?? [])])->all()];
     }
 
+    /** How much VAT is in the prices, for the one without it in small print (user decision 2026-12-31). */
+    public function test_the_vat_that_is_in_the_prices_is_set_here(): void
+    {
+        $this->getJson('/api/v1/plans')->assertJsonPath('plans.1.prices.0.vat_percent', 21);
+        $this->actingAs($this->admin)->get(route('admin.plans.index'))->assertOk()->assertSee('name="vat[eur]" value="21"', false)->assertSee('name="vat[gbp]" value="20"', false);
+        $this->post(route('admin.plans.update'), $this->form() + ['vat' => ['eur' => '25.5', 'gbp' => '0']])->assertSessionHas('admin_success');
+        $this->getJson('/api/v1/plans')->assertJsonPath('plans.1.prices.0.vat_percent', 25.5);
+        $this->post(route('admin.plans.update'), $this->form() + ['vat' => ['eur' => '90']])->assertSessionHasErrors('vat.eur');
+    }
+
     public function test_the_page_shows_what_plans_cost_and_include(): void
     {
         $this->actingAs($this->admin)->get(route('admin.plans.index'))->assertOk()

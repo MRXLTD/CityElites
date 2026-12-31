@@ -60,7 +60,7 @@ class BillingDesk
             PlanGrant::query()->create(['brand_profile_id' => $brand->id, 'plan_id' => $was->id, 'reason' => 'paid', 'starts_at' => now(), 'ends_at' => $until]);
         }
         $fresh = $this->billing->sync($brand) ?? $has;
-        $this->tell($brand, "Your plan is {$plan->name}", 'Our team set this up with you. It’s '.$in->money((int) $fresh->price_cents).' '.$by->words().', without VAT.');
+        $this->tell($brand, "Your plan is {$plan->name}", 'Our team set this up with you. It’s '.$in->money((int) $fresh->price_cents).' '.$by->words().', VAT included.');
 
         return $fresh;
     }

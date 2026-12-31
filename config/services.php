@@ -68,7 +68,7 @@ return [
     'stripe' => [
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-        // Stripe adds VAT by itself, once "Stripe Tax" is set up in the account.
+        // Stripe works out the VAT that is in our prices, once "Stripe Tax" is set up in the account.
         'tax' => (bool) env('STRIPE_TAX', false),
         // Sandbox only: an account that lives in the cache and pays at once (bin/browse).
         'fake' => (bool) env('STRIPE_FAKE', false),

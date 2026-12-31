@@ -11,6 +11,7 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+- Plan prices include VAT: what is shown is what a brand pays, on our pages, in emails and on Stripe's page. Below each price stands the one without VAT, in small print; how much VAT is in it (21% in euros, 20% in pounds) is set in Admin, Plans.
 - Brands join exactly as creators do: a short form (name, business, email, city and one social media profile), a code by email, Under review until we have answered, a welcome, and only then the password, photos, first location and phone number. A brand we couldn't take looks over the same form when it asks again. On the website now, in the iPhone app from the next version on; earlier versions show the same pages with the shorter form.
 - Admin, Requests: a brand's request shows its social media profiles with their followers, and deleting it deletes the account that waited, as for creators.
 - New, Public profile, a switch in Your profile: switched off, visitors who aren't logged in find a blurred page that asks them to log in. Members and brands always see every profile. On the website now, in the iPhone app from the next version on. An admin can set it, too.

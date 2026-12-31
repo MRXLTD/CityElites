@@ -30,7 +30,7 @@ If you join for a business, you confirm that you may act for it.
 
 Membership of {app} is free of charge for creators.
 
-Brands are on a plan, and one of the plans is free. What each one includes and costs is on our website and in your settings. Prices are for a month and without VAT, which is added where the law asks for it.
+Brands are on a plan, and one of the plans is free. What each one includes and costs is on our website and in your settings. Prices include VAT.
 
 - New brands get a better plan free for the time we say when they join. We don’t ask for a card, and nothing is charged when that time is over: the brand is on the free plan then, unless it has chosen another.
 - A paid plan runs from month to month and renews by itself. You can end it at any time in the settings. It then stays until the month you’ve paid for is over; we don’t refund part of a month.

@@ -3,7 +3,7 @@ import { Icon, Pill, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
 import { folds, type artwork } from '../folds';
 import { formatDay, money } from '../format';
-import { aMonth, type PricedPlan } from './CurrencySwitch';
+import { aMonth, withoutVat, type PricedPlan } from './CurrencySwitch';
 import type { Plan } from './queries';
 
 /** The largest plan: it alone stands on the artwork, whatever it is called (user decision 2026-12-31). */
@@ -32,15 +32,17 @@ export function saleFor(sale: NonNullable<Plan['sale']>, runsUntil?: string | nu
   return sale.months === 1 ? t('plans.offOne') : t('plans.offMonths', { months: sale.months });
 }
 
-/** What it costs, large; with a discount the old price small and struck through below it (user decision 2026-12-30). */
+/** What it costs, large, VAT included, and small below it without; with a discount the old price small and struck through below it (user decision 2026-12-30). */
 function Price({ of: p, on, small, currency, runsUntil }: { of: PricedPlan; on: boolean; small: boolean; currency: string; runsUntil?: string | null }) {
   const quiet = on ? undefined : 'text-fg-muted';
+  const net = withoutVat(p, currency);
   return (
     <div className="flex flex-col gap-3">
       <p className="flex items-baseline gap-2">
         <span className={cx('font-display leading-none tracking-tight tabular-nums', small ? 'text-6xl lg:text-5xl 2xl:text-6xl' : 'text-6xl')}>{money(p.sale?.price_cents ?? p.price_cents, currency)}</span>
         <span className={cx('whitespace-nowrap', quiet)}>{t(p.per === 'year' ? 'plans.year' : 'plans.month')}</span>
       </p>
+      {net ? <p className={cx('text-sm tabular-nums', quiet)}>{net}</p> : null}
       {p.sale ? (
         <p className={cx('flex flex-wrap items-center gap-x-3 gap-y-2 text-sm', quiet)}>
           <span><span className="sr-only">{t('plans.was')} </span><s className="font-display text-lg tabular-nums">{money(p.price_cents, currency)}</s></span>

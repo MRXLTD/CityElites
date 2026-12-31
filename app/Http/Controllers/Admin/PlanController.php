@@ -86,8 +86,10 @@ class PlanController extends Controller
             'plans' => ['required', 'array'],
             ...self::rules('plans.*.'),
             'plans.*.features' => ['nullable', 'array'],
+            'vat' => ['nullable', 'array'],
+            'vat.*' => ['nullable', 'numeric', 'min:0', 'max:40'],
             'plans.*.features.*.limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
-        ], attributes: ['plans.*.name' => 'name', 'plans.*.price' => 'price', 'plans.*.price_gbp' => 'price in pounds', 'plans.*.year_percent' => 'yearly percentage', 'plans.*.year_months' => 'free months', 'plans.*.year_amount' => 'yearly saving', 'plans.*.year_amount_gbp' => 'yearly saving in pounds', 'plans.*.tagline' => 'line below the name', 'plans.*.features.*.limit' => 'limit']);
+        ], attributes: ['vat.*' => 'VAT', 'plans.*.name' => 'name', 'plans.*.price' => 'price', 'plans.*.price_gbp' => 'price in pounds', 'plans.*.year_percent' => 'yearly percentage', 'plans.*.year_months' => 'free months', 'plans.*.year_amount' => 'yearly saving', 'plans.*.year_amount_gbp' => 'yearly saving in pounds', 'plans.*.tagline' => 'line below the name', 'plans.*.features.*.limit' => 'limit']);
 
         $plans = Plan::query()->whereKey(array_keys($data['plans']))->get();
         $price = fn (Plan $p) => (int) round(((float) ($data['plans'][$p->id]['price'] ?? $p->price_cents / 100)) * 100);
@@ -126,6 +128,12 @@ class PlanController extends Controller
                 ])->save();
             }
         });
+
+        foreach (Currency::cases() as $in) {
+            if (isset($data['vat'][$in->value])) {
+                Options::set('plans.vat_'.$in->value, (float) $data['vat'][$in->value]);
+            }
+        }
 
         $done = 'Plans saved. They apply to every brand from now on.';
         if ($wasFree !== null) {

@@ -16634,7 +16634,7 @@
         "/plans": {
             "get": {
                 "operationId": "v1.plans",
-                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it. `prices` has the same for\nevery currency in `currencies` (eur, gbp), the usual one first, and in `year`\nwhat a whole year costs when it is paid at once: `full_cents` is twelve\nmonths, and what it saves is `off` (\"20%\", \"\u20ac100\") or `free_months`.",
+                "description": "What each costs a month, VAT included, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get. `sale` is what a new brand pays instead: `off`\nis \"20%\" or \"\u20ac10\", `months` how many payments it is for (null = all of\nthem), `until` the last moment to choose it. `prices` has the same for\nevery currency in `currencies` (eur, gbp), the usual one first, and in `year`\nwhat a whole year costs when it is paid at once: `full_cents` is twelve\nmonths, and what it saves is `off` (\"20%\", \"\u20ac100\") or `free_months`.\n`vat_percent` is the VAT that is in each of these prices (0 = not said).",
                 "summary": "Plans for brands",
                 "tags": [
                     "Plan"
@@ -16754,6 +16754,9 @@
                                                                 "price_cents": {
                                                                     "type": "integer"
                                                                 },
+                                                                "vat_percent": {
+                                                                    "type": "number"
+                                                                },
                                                                 "sale": {
                                                                     "type": [
                                                                         "object",
@@ -16822,6 +16825,7 @@
                                                             "required": [
                                                                 "currency",
                                                                 "price_cents",
+                                                                "vat_percent",
                                                                 "sale",
                                                                 "year"
                                                             ]
@@ -17202,6 +17206,9 @@
                                                                 "price_cents": {
                                                                     "type": "integer"
                                                                 },
+                                                                "vat_percent": {
+                                                                    "type": "number"
+                                                                },
                                                                 "sale": {
                                                                     "type": [
                                                                         "object",
@@ -17270,6 +17277,7 @@
                                                             "required": [
                                                                 "currency",
                                                                 "price_cents",
+                                                                "vat_percent",
                                                                 "sale",
                                                                 "year"
                                                             ]
@@ -17859,6 +17867,9 @@
                                                                 "price_cents": {
                                                                     "type": "integer"
                                                                 },
+                                                                "vat_percent": {
+                                                                    "type": "number"
+                                                                },
                                                                 "sale": {
                                                                     "type": [
                                                                         "object",
@@ -17927,6 +17938,7 @@
                                                             "required": [
                                                                 "currency",
                                                                 "price_cents",
+                                                                "vat_percent",
                                                                 "sale",
                                                                 "year"
                                                             ]

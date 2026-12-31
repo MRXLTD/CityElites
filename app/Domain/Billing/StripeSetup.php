@@ -128,7 +128,7 @@ class StripeSetup
         [$id, $cents] = Plan::stripeColumns($in, $by);
         $old = $plan->{$id};
         $wanted = $plan->priceIn($in, $by);
-        if ($old === null ? $wanted === null : $plan->{$cents} === $wanted) {
+        if ($old === null ? $wanted === null : $plan->{$cents} === $wanted && ($wanted === null || $this->includesVat($old))) {
             return;
         }
 
@@ -137,14 +137,24 @@ class StripeSetup
             'currency' => $in->value,
             'unit_amount' => $wanted,
             'recurring' => ['interval' => $by->value],
-            // Shown and agreed without VAT.
-            'tax_behavior' => 'exclusive',
+            // What we show is what they pay, VAT included (user decision 2026-12-31).
+            'tax_behavior' => 'inclusive',
             'lookup_key' => 'plan_'.$plan->slug.($by === Period::Year ? '_year' : '').($in === Currency::Eur ? '' : '_'.$in->value),
             'transfer_lookup_key' => true,
         ])['id'];
         $plan->forceFill([$id => $new, $cents => $wanted])->save();
         if ($old !== null) {
             $this->stripe->post("prices/{$old}", ['active' => false]);
+        }
+    }
+
+    /** Prices from before 2026-12-31 were without; Stripe never changes that of a price, so another one takes its place. */
+    private function includesVat(string $price): bool
+    {
+        try {
+            return $this->stripe->get("prices/{$price}")['tax_behavior'] === 'inclusive';
+        } catch (StripeException $e) {
+            return $e->isMissing() ? false : throw $e;
         }
     }
 

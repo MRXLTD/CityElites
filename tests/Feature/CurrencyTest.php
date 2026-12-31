@@ -59,9 +59,9 @@ class CurrencyTest extends TestCase
         $this->getJson('/api/v1/plans')->assertJsonPath('currencies', ['eur']);
         $this->pounds();
         $this->getJson('/api/v1/plans')->assertJsonPath('currencies', ['eur', 'gbp'])
-            ->assertJsonPath('plans.0.prices.1', ['currency' => 'gbp', 'price_cents' => 0, 'sale' => null, 'year' => null])
+            ->assertJsonPath('plans.0.prices.1', ['currency' => 'gbp', 'price_cents' => 0, 'vat_percent' => 20, 'sale' => null, 'year' => null])
             ->assertJsonPath('plans.1.price_cents', 6900)
-            ->assertJsonPath('plans.1.prices.1', ['currency' => 'gbp', 'price_cents' => 5900, 'sale' => null, 'year' => null]);
+            ->assertJsonPath('plans.1.prices.1', ['currency' => 'gbp', 'price_cents' => 5900, 'vat_percent' => 20, 'sale' => null, 'year' => null]);
         // Each has a price of its own at Stripe, and saving again makes no other.
         $plus = $this->plan('plus');
         $this->assertSame(['gbp', 5900], array_values(array_intersect_key($this->stripe->get("prices/{$plus->stripe_gbp_price_id}"), ['currency' => 1, 'unit_amount' => 1])));
