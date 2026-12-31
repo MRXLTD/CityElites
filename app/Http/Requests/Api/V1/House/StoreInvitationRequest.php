@@ -46,6 +46,6 @@ class StoreInvitationRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['gift_details.required_if' => 'Add the code or the link.', 'gift_by.required_if' => 'Choose how the gift reaches the creator.', 'brief.required' => 'Say what you would like the creator to make or show.'];
+        return ['gift_details.required_if' => w('Add the code or the link.'), 'gift_by.required_if' => w('Choose how the gift reaches the creator.'), 'brief.required' => w('Say what you would like the creator to make or show.')];
     }
 }

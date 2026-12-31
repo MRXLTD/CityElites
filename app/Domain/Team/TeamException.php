@@ -15,51 +15,51 @@ class TeamException extends RuntimeException
 
     public static function invalidInvite(): self
     {
-        return new self('invalid_invite', 'This invitation has been used or has expired. Ask for a new one.', 404);
+        return new self('invalid_invite', w('This invitation has been used or has expired. Ask for a new one.'), 404);
     }
 
     public static function alreadyInTeam(): self
     {
-        return new self('already_in_team', 'They are in the team already.');
+        return new self('already_in_team', w('They are in the team already.'));
     }
 
     public static function full(int $max): self
     {
-        return new self('team_full', "A team has room for {$max} people.");
+        return new self('team_full', w('A team has room for {max} people.', ['max' => $max]));
     }
 
     public static function mainStays(): self
     {
-        return new self('main_stays', 'The owner of a brand stays in its team.');
+        return new self('main_stays', w('The owner of a brand stays in its team.'));
     }
 
     public static function onlyMain(string $name): self
     {
-        return new self('only_main', "Only {$name} can do this: they own the brand.", 403);
+        return new self('only_main', w('Only {name} can do this: they own the brand.', ['name' => $name]), 403);
     }
 
     public static function managersOnly(): self
     {
-        return new self('managers_only', 'Only a manager of your team can do this.', 403);
+        return new self('managers_only', w('Only a manager of your team can do this.'), 403);
     }
 
     public static function tooManyBrands(int $max): self
     {
-        return new self('too_many_brands', "One login can hold up to {$max} brands.");
+        return new self('too_many_brands', w('One login can hold up to {max} brands.', ['max' => $max]));
     }
 
     public static function oneBrand(): self
     {
-        return new self('one_brand', 'One login is for one brand at the moment.', 403);
+        return new self('one_brand', w('One login is for one brand at the moment.'), 403);
     }
 
     public static function otherBrand(string $code, string $name): self
     {
-        return new self('other_brand', "This belongs to {$name}.", 409, ['brand' => $code, 'name' => $name]);
+        return new self('other_brand', w('This belongs to {name}.', ['name' => $name]), 409, ['brand' => $code, 'name' => $name]);
     }
 
     public static function brandGone(): self
     {
-        return new self('brand_gone', 'You are no longer in this team.', 409);
+        return new self('brand_gone', w('You are no longer in this team.'), 409);
     }
 }

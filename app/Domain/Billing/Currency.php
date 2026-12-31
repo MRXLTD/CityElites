@@ -14,8 +14,8 @@ enum Currency: string
     public function label(): string
     {
         return match ($this) {
-            self::Eur => 'Euro',
-            self::Gbp => 'British Pound',
+            self::Eur => w('Euro'),
+            self::Gbp => w('British Pound'),
         };
     }
 

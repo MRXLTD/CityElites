@@ -47,7 +47,7 @@ final class SuggestedCreators
                         'name' => (string) ($p->known_as ?: $p->user->name),
                         'image_url' => $p->profileImageUrl(),
                         'city' => $cities->first(),
-                        'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+                        'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->label())->filter()->values()->all(),
                         'audience' => (int) $p->audience(),
                         'badge' => $standing['badge'] ? ['tier' => (string) $standing['badge']['tier'], 'label' => (string) $standing['badge']['label']] : null,
                     ],

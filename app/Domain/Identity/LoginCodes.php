@@ -2,6 +2,7 @@
 
 namespace App\Domain\Identity;
 
+use App\Domain\Words\Words;
 use App\Mail\LoginCodeMail;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,7 +49,7 @@ class LoginCodes
         $scheme = $appScheme && in_array($appScheme, self::appSchemes(), true) ? $appScheme : null;
         $url = url('/login/link/'.$token).($scheme ? '?app='.rawurlencode($scheme) : '');
 
-        Mail::to($user->email)->send(new LoginCodeMail($user, $code, $url));
+        Mail::to($user->email)->locale(Words::ofEmail((string) $user->email))->send(new LoginCodeMail($user, $code, $url));
     }
 
     /** A new code for the member (with the link's token), ending the last one. */

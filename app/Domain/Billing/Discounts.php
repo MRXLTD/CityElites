@@ -149,7 +149,7 @@ class Discounts
                     1 => 'your next payment',
                     default => "your next {$discount->months} payments",
                 };
-                AppNotification::send($has->brand->user, 'plan_gift', $discount->off($has->in()).' off '.$has->plan->name, $discount->name.': '.$discount->off($has->in()).' off '.$time.'. There’s nothing you need to do.', '/settings/plan');
+                AppNotification::send($has->brand->user, 'plan_gift', w('{off} off {plan}', ['off' => $discount->off($has->in()), 'plan' => $has->plan->name]), w('{discount}: {off} off {time}. There’s nothing you need to do.', ['discount' => $discount->name, 'off' => $discount->off($has->in()), 'time' => $time]), '/settings/plan');
             } catch (Throwable $e) {
                 report($e);
             }

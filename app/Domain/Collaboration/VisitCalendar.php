@@ -101,7 +101,7 @@ final class VisitCalendar
     {
         $guests = max(0, (int) $c->party_size - 1);
 
-        return implode("\n", array_filter([$c->slot?->any_from === null ? null : ucfirst($c->slot->anyTimeWords()), $guests > 0 ? 'With '.$guests.($guests === 1 ? ' guest' : ' guests') : null, $url]));
+        return implode("\n", array_filter([$c->slot?->any_from === null ? null : ucfirst($c->slot->anyTimeWords()), $guests > 0 ? ($guests === 1 ? w('With 1 guest') : w('With {guests} guests', ['guests' => $guests])) : null, $url]));
     }
 
     private static function text(string $value): string

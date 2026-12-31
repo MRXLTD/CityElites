@@ -127,10 +127,10 @@ class SecurityController extends Controller
                 // iPhone builds before 0.18.0 ask for a login code here.
                 || (AppVersion::isBefore(request(), AppVersion::ASKS_FOR_CONFIRM_CODES) && app(LoginCodes::class)->verifyCode((string) $user->email, (string) $code)?->is($user) === true);
             if (! $right) {
-                throw ValidationException::withMessages(['code' => 'That code is not right.']);
+                throw ValidationException::withMessages(['code' => w('That code is not right.')]);
             }
         } elseif (! Hash::check((string) $password, (string) $user->password)) {
-            throw ValidationException::withMessages([$field => 'That password is not right.']);
+            throw ValidationException::withMessages([$field => w('That password is not right.')]);
         }
     }
 }

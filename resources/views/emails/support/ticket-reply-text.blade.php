@@ -1,11 +1,11 @@
-Hello {!! $name !!},
+{!! w('Hello {name},', ['name' => $name]) !!}
 
-{!! \App\Domain\SupportDesk\SupportDesk::NAME !!} replied to your request "{!! $ticket->subject !!}":
+{!! w('{team} replied to your request “{subject}”:', ['team' => w(\App\Domain\SupportDesk\SupportDesk::NAME), 'subject' => $ticket->subject]) !!}
 
-{!! $m->body ?? '(an attachment)' !!}
+{!! $m->body ?? w('We sent you an attachment.') !!}
 
 @if ($url)
-Open the conversation: {!! $url !!}
+{!! w('Open the conversation') !!}: {!! $url !!}
 @else
-Reply to this email to carry on the conversation.
+{!! w('Reply to this email to carry on the conversation.') !!}
 @endif

@@ -466,7 +466,7 @@ class UserController extends Controller
 
         // Takes effect now, not at the next login: a member's app shows only that they are
         // suspended (EnsureNotSuspended), an admin is out.
-        if (! $user->mayLogIn()) {
+        if ($user->account_type === 'admin' && $user->isSuspended()) {
             $user->signOutEverywhere();
         }
 

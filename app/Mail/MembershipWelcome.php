@@ -22,7 +22,7 @@ class MembershipWelcome extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Welcome to '.config('app.name').', '.$this->firstName());
+        return new Envelope(subject: w('Welcome to {app}, {firstName}', ['firstName' => $this->firstName()]));
     }
 
     public function content(): Content

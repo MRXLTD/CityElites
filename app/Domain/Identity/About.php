@@ -81,13 +81,13 @@ final class About
     /** @return array<string, string> */
     public static function questions(User $user): array
     {
-        return self::QUESTIONS[$user->account_type] ?? [];
+        return array_map(w(...), self::QUESTIONS[$user->account_type] ?? []);
     }
 
     /** @return array<string, array{string, string}> */
     public static function details(User $user): array
     {
-        return self::DETAILS[$user->account_type] ?? [];
+        return array_map(fn (array $d) => array_map(w(...), $d), self::DETAILS[$user->account_type] ?? []);
     }
 
     public static function of(User $user): ProfileAbout
@@ -120,7 +120,7 @@ final class About
         }
         if (array_key_exists('languages', $data)) {
             $given = $set['details'] ?? (array_key_exists('details', $set) ? [] : self::of($user)->details ?? []);
-            $given['languages'] = Languages::named($data['languages'] ?? []);
+            $given['languages'] = Languages::written($data['languages'] ?? []);
             $given = array_filter($given, fn ($v) => $v !== null);
             $set['details'] = collect(self::details($user))->intersectByKeys($given)->map(fn ($x, string $key) => $given[$key])->all() ?: null;
         }
@@ -181,7 +181,7 @@ final class About
         $answers = [];
         foreach ($about->answers ?? [] as $a) {
             if (isset($questions[$a['key']])) {
-                $answers[] = ['key' => (string) $a['key'], 'question' => $questions[$a['key']], 'answer' => (string) $a['answer']];
+                $answers[] = ['key' => (string) $a['key'], 'question' => (string) $questions[$a['key']], 'answer' => (string) $a['answer']];
             }
         }
 
@@ -195,7 +195,7 @@ final class About
         $facts = [];
         foreach (self::details($user) as $key => [$label]) {
             if (isset($given[$key])) {
-                $facts[] = ['key' => $key, 'label' => $label, 'value' => (string) $given[$key]];
+                $facts[] = ['key' => $key, 'label' => $label, 'value' => $key === 'languages' ? (Languages::named(Languages::read((string) $given[$key])) ?? (string) $given[$key]) : (string) $given[$key]];
             }
         }
 
@@ -207,7 +207,7 @@ final class About
     {
         $words = Languages::words($user->influencerProfile);
 
-        return $words === null ? [] : [['key' => 'languages', 'label' => 'Languages', 'value' => $words]];
+        return $words === null ? [] : [['key' => 'languages', 'label' => w('Languages'), 'value' => $words]];
     }
 
     /** Whether they have written anything themselves (their languages alone don't fill a page). */
@@ -238,7 +238,7 @@ final class About
     {
         $rows = [];
         foreach ($week as $h) {
-            $time = $h['opens'] === null ? 'Closed' : $h['opens'].' – '.$h['closes'];
+            $time = $h['opens'] === null ? w('Closed') : $h['opens'].' – '.$h['closes'];
             $last = array_key_last($rows);
             if ($last !== null && $rows[$last]['time'] === $time && $rows[$last]['to'] === $h['day'] - 1) {
                 $rows[$last]['to'] = $h['day'];
@@ -249,10 +249,10 @@ final class About
 
         return array_map(fn (array $r) => [
             'days' => match ($r['to'] - $r['from']) {
-                0 => self::DAYS[$r['from']][1],
-                1 => self::DAYS[$r['from']][0].' and '.self::DAYS[$r['to']][0],
-                6 => 'Every day',
-                default => self::DAYS[$r['from']][0].' to '.self::DAYS[$r['to']][0],
+                0 => w(self::DAYS[$r['from']][1]),
+                1 => w('{from} and {to}', ['from' => w(self::DAYS[$r['from']][0]), 'to' => w(self::DAYS[$r['to']][0])]),
+                6 => w('Every day'),
+                default => w('{from} to {to}', ['from' => w(self::DAYS[$r['from']][0]), 'to' => w(self::DAYS[$r['to']][0])]),
             },
             'time' => $r['time'],
         ], $rows);

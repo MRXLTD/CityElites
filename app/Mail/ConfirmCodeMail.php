@@ -16,36 +16,37 @@ class ConfirmCodeMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->code.' is your code to '.$this->words());
+        return new Envelope(subject: w('{code} is your code to {words}', ['code' => $this->code, 'words' => $this->words()]));
     }
 
     public function content(): Content
     {
         return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
-            'heading' => match ($this->what) { 'leave' => 'Confirm that you’re leaving', 'handover' => 'Confirm the new owner', default => 'Confirm your new password' },
-            'intro' => 'Enter this code to '.$this->words().'.',
+            'heading' => match ($this->what) { 'leave' => w('Confirm that you’re leaving'), 'handover' => w('Confirm the new owner'), default => w('Confirm your new password') },
+            'intro' => w('Enter this code to {words}.', ['words' => $this->words()]),
             'minutes' => ConfirmCodes::MINUTES,
             'action' => null,
-            'note' => 'Didn’t ask for this? Then don’t share the code: '.match ($this->what) {
-                'leave' => 'nothing is cancelled without it.',
-                'handover' => 'your brand stays yours without it.',
-                default => 'your password stays as it is without it.',
-            }
-                .' Somebody may be using a device where you’re logged in, so check Privacy & security.',
-            'sent' => 'Sent because someone logged in as '.$this->user->email.' asked to '.$this->words(false).'.',
+            'note' => match ($this->what) {
+                'leave' => w('Didn’t ask for this? Then don’t share the code: nothing is cancelled without it. Somebody may be using a device where you’re logged in, so check Privacy & security.'),
+                'handover' => w('Didn’t ask for this? Then don’t share the code: your brand stays yours without it. Somebody may be using a device where you’re logged in, so check Privacy & security.'),
+                default => w('Didn’t ask for this? Then don’t share the code: your password stays as it is without it. Somebody may be using a device where you’re logged in, so check Privacy & security.'),
+            },
+            'sent' => w('Sent because someone logged in as {email} asked to {words}.', ['email' => $this->user->email, 'words' => $this->words(false)]),
         ]);
     }
 
     private function words(bool $yours = true): string
     {
         if ($this->what === 'handover') {
-            return $yours ? 'hand your brand on' : 'hand the brand on';
+            return $yours ? w('hand your brand on') : w('hand the brand on');
         }
         if ($this->what !== 'leave') {
-            return $yours ? 'change your password' : 'change the password';
+            return $yours ? w('change your password') : w('change the password');
         }
-        $what = $this->user->account_type === 'influencer' ? 'card' : 'membership';
+        if ($this->user->account_type === 'influencer') {
+            return $yours ? w('cancel your card') : w('cancel the card');
+        }
 
-        return $yours ? "cancel your {$what}" : "cancel the {$what}";
+        return $yours ? w('cancel your membership') : w('cancel the membership');
     }
 }

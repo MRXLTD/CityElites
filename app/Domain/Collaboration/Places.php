@@ -40,11 +40,13 @@ final class Places
             // The first of the other kind changes the brand over.
             if ($others->contains(fn (BrandLocation $l) => $l->isInUse())
                 || ($others->isNotEmpty() && Offer::query()->where('brand_profile_id', $brand->id)->where('status', 'active')->where('collaboration_type', '!=', 'gift')->bookable()->exists())) {
-                throw ValidationException::withMessages(['location' => 'Live invitations or open bookings still use '.($others->first()->remote ? 'your cities' : 'your locations').'. You can switch once they are over.']);
+                throw ValidationException::withMessages(['location' => $others->first()->remote
+                    ? w('Live invitations or open bookings still use your cities. You can switch once they are over.')
+                    : w('Live invitations or open bookings still use your locations. You can switch once they are over.')]);
             }
             $others->each(fn (BrandLocation $l) => $this->retire($l));
             if ($brand->locations()->count() >= BrandProfile::MAX_LOCATIONS) {
-                throw ValidationException::withMessages(['location' => 'You can add up to '.BrandProfile::MAX_LOCATIONS.' locations.']);
+                throw ValidationException::withMessages(['location' => w('You can add up to {max_locations} locations.', ['max_locations' => BrandProfile::MAX_LOCATIONS])]);
             }
             Plans::require($brand, Feature::Locations);
             $new = $brand->locations()->create($attributes);
@@ -61,7 +63,7 @@ final class Places
         $city = Location::query()->whereNotNull('latitude')->findOrFail($cityId);
 
         return [
-            'remote' => true, 'radius_km' => $radius, 'formatted_address' => 'Remote', 'address_line1' => null, 'city' => $city->name,
+            'remote' => true, 'radius_km' => $radius, 'formatted_address' => w('Remote'), 'address_line1' => null, 'city' => $city->name,
             'admin_area' => null, 'country' => null, 'country_code' => $city->country_code, 'postal_code' => null,
             'latitude' => (float) $city->latitude, 'longitude' => (float) $city->longitude, 'provider' => 'city', 'external_id' => (string) $city->id,
         ];

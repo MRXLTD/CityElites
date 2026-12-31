@@ -29,11 +29,14 @@ class UnreadMessagesMail extends Mailable
 
     private function heading(): string
     {
-        $to = $this->brand ?? 'you';
+        $of = $this->conversations[0];
+        $in = ['from' => $of['name'], 'to' => $this->brand, 'count' => $of['count'], 'conversations' => count($this->conversations)];
 
-        return count($this->conversations) === 1
-            ? $this->conversations[0]['name'].($this->conversations[0]['count'] === 1 ? " wrote to {$to}" : " sent {$to} ".$this->conversations[0]['count'].' messages')
-            : ($this->brand === null ? 'You have' : "{$to} has").' messages in '.count($this->conversations).' conversations';
+        return match (true) {
+            count($this->conversations) > 1 => $this->brand === null ? w('You have messages in {conversations} conversations', $in) : w('{to} has messages in {conversations} conversations', $in),
+            $of['count'] === 1 => $this->brand === null ? w('{from} wrote to you', $in) : w('{from} wrote to {to}', $in),
+            default => $this->brand === null ? w('{from} sent you {count} messages', $in) : w('{from} sent {to} {count} messages', $in),
+        };
     }
 
     public function content(): Content
@@ -43,7 +46,7 @@ class UnreadMessagesMail extends Mailable
         return new Content(html: 'emails.unread', text: 'emails.unread-text', with: [
             'heading' => $this->heading(),
             'conversations' => $this->conversations,
-            'action' => ['label' => $one ? 'Answer' : 'Open the Inbox', 'url' => AppLink::to($one ? '/inbox/'.$this->conversations[0]['code'] : '/inbox')],
+            'action' => ['label' => $one ? w('Answer') : w('Open the Inbox'), 'url' => AppLink::to($one ? '/inbox/'.$this->conversations[0]['code'] : '/inbox')],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

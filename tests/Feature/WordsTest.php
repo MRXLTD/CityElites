@@ -1,0 +1,207 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Words\Catalogue;
+use App\Domain\Words\Collector;
+use App\Domain\Words\Language;
+use App\Domain\Words\Samples;
+use App\Domain\Words\Words;
+use App\Mail\LoginCodeMail;
+use App\Models\AppNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\BuildsMarketplace;
+use Tests\TestCase;
+
+/** Languages and every text, written in the admin (user decision 2026-12-30). */
+class WordsTest extends TestCase
+{
+    use BuildsMarketplace;
+    use RefreshDatabase;
+
+    private function latvian(array $texts = [], bool $active = true): void
+    {
+        Language::query()->create(['code' => 'lv', 'name' => 'Latviešu', 'is_active' => $active]);
+        Words::publish('lv', $texts, null);
+    }
+
+    public function test_the_lists_of_texts_are_fresh(): void
+    {
+        $this->assertSame(File::get(resource_path('words/server.json')), Collector::json(Collector::server()), 'Run: php artisan words:collect');
+        $this->assertSame(File::get(resource_path('words/iphone.json')), Collector::json(Collector::phone()), 'Run: php artisan words:collect');
+        foreach (Catalogue::groups() as $part => $groups) {
+            $this->assertNotSame([], $groups, $part);
+        }
+        $shown = collect(Catalogue::groups())->flatten(1)->flatMap(fn (array $g) => $g['ids'])->unique();
+        $this->assertEqualsCanonicalizing(array_map('strval', array_keys(Catalogue::all())), $shown->values()->all(), 'every text can be found in a group');
+    }
+
+    public function test_swift_texts_are_read_with_what_is_filled_in(): void
+    {
+        $this->assertSame(['Hello {1}, “{2}”', "You have {1} on {app}\nnow", 'It’s "{1}"'], Collector::swift(<<<'SWIFT'
+            Text(tr("Hello \(name(of: me, or: "you (all)")), “\(title)”"))
+            let x = tr( "You have \(n) on \(AppConfig.displayName)\nnow"); str("no")
+            tr("It\u{2019}s \"\(what ?? "a (b")\"")
+            SWIFT));
+    }
+
+    public function test_one_text_is_changed_everywhere_at_once(): void
+    {
+        $this->assertSame('Anna invited you', w('{brand} invited you', ['brand' => 'Anna']));
+        $before = Language::query()->find('en')->version;
+        $this->assertSame(1, Words::publish('en', ['{1} invited you' => 'You are asked over by {1}'], null));
+        $this->assertSame('You are asked over by Anna', w('{brand} invited you', ['brand' => 'Anna']));
+        $this->assertSame('You are asked over by Anna', w('{who} invited you', ['who' => 'Anna']));
+        $this->assertSame($before + 1, Language::query()->find('en')->version);
+        // The same again changes nothing; the original or nothing takes it away.
+        $this->assertSame(0, Words::publish('en', ['{1} invited you' => 'You are asked over by {1}'], null));
+        $this->assertSame(1, Words::publish('en', ['{1} invited you' => '{1} invited you'], null));
+        $this->assertSame(0, DB::table('wordings')->count());
+    }
+
+    public function test_another_language_falls_back_to_the_english_an_admin_wrote(): void
+    {
+        $this->latvian(['Unread messages' => 'Nelasītas ziņas']);
+        Words::publish('en', ['Your booking' => 'Your visit'], null);
+        app()->setLocale('lv');
+        $this->assertSame('Your visit', w('Your booking'));
+        $this->assertSame('Something nobody wrote', w('Something nobody wrote'));
+    }
+
+    public function test_a_notice_reaches_everybody_in_their_own_language(): void
+    {
+        $this->latvian(['{1} invited you' => '{1} tevi aicina', 'Look at it' => 'Apskatīt']);
+        $creator = $this->makeInfluencer()->user;
+        $creator->forceFill(['language' => 'lv'])->save();
+        $row = AppNotification::send($creator, 'v2_requested', w('{brand} invited you', ['brand' => 'Anna']), 'Lunch');
+        $this->assertSame('Anna tevi aicina', $row->title);
+        $this->assertSame('Lunch', $row->body);
+
+        $english = $this->makeInfluencer()->user;
+        $this->assertSame('Anna invited you', AppNotification::send($english, 'v2_requested', w('{brand} invited you', ['brand' => 'Anna']))->title);
+    }
+
+    public function test_an_email_is_written_in_the_language_of_its_reader(): void
+    {
+        $this->latvian(['Your login code' => 'Tavs kods', '{1} is your {app} login code' => '{1} ir tavs kods']);
+        $user = $this->makeInfluencer()->user;
+        $user->forceFill(['language' => 'lv'])->save();
+        Mail::fake();
+        $this->postJson('/api/v1/auth/login-code', ['email' => $user->email])->assertSuccessful();
+        Mail::assertSent(LoginCodeMail::class, function (LoginCodeMail $mail) {
+            return $mail->locale === 'lv' && str_contains((string) $mail->render(), 'Tavs kods');
+        });
+        $this->assertSame('en', app()->getLocale());
+    }
+
+    public function test_the_choice_belongs_to_the_account_and_stays_on_the_device(): void
+    {
+        $this->latvian(['Home' => 'Sākums']);
+        $user = $this->makeInfluencer()->user;
+
+        // Chosen before logging in: the account takes it over.
+        $this->withUnencryptedCookie('language', 'lv')->get('/')->assertOk()->assertSee('<html lang="lv">', false)->assertSee('"language":"lv"', false);
+        $this->actingAs($user)->withHeader('X-Language', 'lv')->getJson('/api/v1/me')->assertOk()
+            ->assertJsonPath('language', 'lv')->assertJsonPath('languages', [['code' => 'en', 'name' => 'English'], ['code' => 'lv', 'name' => 'Latviešu']]);
+        $this->assertSame('lv', $user->fresh()->language);
+
+        // The account's own wins from then on, whatever the phone says.
+        $this->patchJson('/api/v1/me/preferences', ['language' => 'en'])->assertOk()->assertJsonPath('language', 'en');
+        $this->withHeader('X-Language', 'lv')->getJson('/api/v1/me')->assertJsonPath('language', 'en');
+        $this->patchJson('/api/v1/me/preferences', ['language' => 'fr'])->assertStatus(422);
+
+        // Switched off: everybody who had it reads English, and has it back when it returns.
+        $this->patchJson('/api/v1/me/preferences', ['language' => 'lv'])->assertOk();
+        Language::query()->find('lv')->update(['is_active' => false]);
+        $this->getJson('/api/v1/me')->assertJsonPath('language', 'en')->assertJsonCount(1, 'languages');
+        Language::query()->find('lv')->update(['is_active' => true]);
+        $this->getJson('/api/v1/me')->assertJsonPath('language', 'lv');
+    }
+
+    public function test_answers_and_forms_speak_it_too(): void
+    {
+        $this->latvian(['The {1} field is required.' => 'Lauks “{1}” ir jāaizpilda.', 'The email or password is not correct.' => 'E-pasts vai parole nav pareiza.']);
+        $this->withHeader('X-Language', 'lv')->postJson('/api/v1/auth/login', [])->assertStatus(422)->assertJsonPath('errors.email.0', 'Lauks “email” ir jāaizpilda.');
+        $this->flushHeaders()->postJson('/api/v1/auth/login', [])->assertJsonPath('errors.email.0', 'The email field is required.');
+    }
+
+    public function test_the_apps_hear_what_is_new(): void
+    {
+        $this->latvian();
+        $phone = collect(Catalogue::phone())->keys()->first(fn (string $id) => str_contains($id, '{1}'));
+        Words::publish('lv', [$phone => 'Pa latviski {1}'], null);
+        $version = Language::query()->find('lv')->version;
+        $this->getJson('/api/v1/words/lv')->assertOk()->assertJsonPath('version', $version)->assertJson(['texts' => [$phone => 'Pa latviski {1}']])->assertHeaderMissing('X-Words');
+        $this->withHeader('X-Language', 'lv')->withToken('none')->getJson('/api/v1/words/xx')->assertJsonPath('language', 'en')->assertHeader('X-Words', "lv.$version");
+    }
+
+    public function test_the_page_carries_only_what_was_changed(): void
+    {
+        Words::publish('en', ['@landing.title' => 'Good company </script>'], null);
+        $html = (string) $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('"texts":{"landing.title":"Good company \\u003C\/script\\u003E"}}</script>', $html);
+        Words::publish('en', ['@landing.title' => ''], null);
+        $this->assertStringContainsString('"texts":{}}</script>', (string) $this->get('/')->getContent());
+    }
+
+    public function test_the_admin_writes_and_publishes(): void
+    {
+        $admin = $this->makeUser('admin', ['admin_role' => 'owner']);
+        $this->actingAs($admin)->get(route('admin.texts.index'))->assertOk()->assertSee('Notices and answers')->assertSee('Login code');
+        foreach (Catalogue::groups() as $part => $groups) {
+            foreach (array_keys($groups) as $group) {
+                $this->get(route('admin.texts.page', [$part, $group]))->assertOk()->assertSee('Save and publish');
+            }
+        }
+        $field = fn (string $key) => substr(sha1($key), 0, 14);
+        $this->get(route('admin.texts.search', ['q' => 'invited you']))->assertOk()->assertSee('{brand} invited you');
+        $this->post(route('admin.texts.publish'), ['language' => 'en', 'texts' => [$field('{1} invited you') => 'Come over, says {brand}']])->assertSessionHas('admin_success');
+        $this->assertSame('Come over, says Anna', w('{brand} invited you', ['brand' => 'Anna']));
+        $this->get(route('admin.texts.search', ['show' => 'changed']))->assertSee('Come over, says {brand}')->assertSee('Came as: {brand} invited you');
+        $this->post(route('admin.texts.publish'), ['language' => 'en', 'texts' => [$field('{1} invited you') => 'Come over, says {somebody}']])->assertSessionHasErrors('texts.'.$field('{1} invited you'));
+        $this->post(route('admin.texts.publish'), ['language' => 'en', 'texts' => [$field('{1} invited you') => 'Come over']])->assertSessionHasErrors();
+
+        // A language: added, hidden, switched on, taken away.
+        $this->post(route('admin.texts.languages.store'), ['code' => 'lv'])->assertSessionHas('admin_success');
+        $this->assertSame('Latviešu', Language::query()->find('lv')->name);
+        $this->assertCount(1, Language::choices());
+        $this->post(route('admin.texts.languages.update', 'lv'), ['name' => 'Latviski', 'is_active' => 1])->assertSessionHas('admin_success');
+        $this->assertCount(2, Language::choices());
+        $this->get(route('admin.texts.page', ['emails', 'logincodemail', 'language' => 'lv']))->assertOk()->assertSee('How it looks');
+        $this->post(route('admin.texts.languages.update', 'en'), ['name' => 'English'])->assertSessionHas('admin_success');
+        $this->assertTrue(Language::query()->find('en')->is_active);
+
+        // Out to a translator and back.
+        $csv = $this->get(route('admin.texts.export', 'lv'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Come over, says {brand}', $csv);
+        $rows = "Key;Where;English;Text\n".$field('{1} invited you').";x;y;\"{brand} tevi aicina\"\n".$field('Look at it').";x;y;\"{nobody} skatās\"\n";
+        $this->post(route('admin.texts.import', 'lv'), ['file' => UploadedFile::fake()->createWithContent('lv.csv', $rows)])->assertSessionHas('admin_success', fn (string $m) => str_starts_with($m, 'Published 1 text. Left out 1'));
+        $this->assertSame(['{1} invited you' => '{1} tevi aicina'], Words::written('lv'));
+
+        $this->delete(route('admin.texts.languages.destroy', 'lv'))->assertSessionHas('admin_success');
+        $this->delete(route('admin.texts.languages.destroy', 'en'))->assertStatus(422);
+        $this->assertSame(['en'], Language::query()->pluck('code')->all());
+        $this->assertSame(0, DB::table('wordings')->where('language', 'lv')->count());
+    }
+
+    public function test_every_email_can_be_looked_at_and_sent_to_oneself(): void
+    {
+        $admin = $this->makeUser('admin', ['admin_role' => 'owner']);
+        $this->latvian(['Turn these emails off' => 'Izslēgt šos e-pastus']);
+        $this->actingAs($admin);
+        foreach (array_keys(Samples::NAMES) as $name) {
+            $this->get(route('admin.texts.email', [$name, 'language' => 'lv']))->assertOk()->assertSee('<html lang="lv"', false);
+        }
+        $this->get(route('admin.texts.email', ['NoticeMail', 'language' => 'lv']))->assertSee('Izslēgt šos e-pastus');
+        $this->get(route('admin.texts.email', 'Nothing'))->assertNotFound();
+        Mail::fake();
+        $this->post(route('admin.texts.email.send', 'LoginCodeMail'), ['language' => 'lv'])->assertSessionHas('admin_success');
+        Mail::assertSent(LoginCodeMail::class, fn (LoginCodeMail $m) => $m->hasTo($admin->email));
+
+        $this->actingAs($this->makeUser('admin', ['admin_role' => 'manager']))->get(route('admin.texts.index'))->assertForbidden();
+    }
+}

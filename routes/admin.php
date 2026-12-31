@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ErrorController;
 use App\Http\Controllers\Admin\HealthController;
 use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\MembershipRequestController;
 use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\DiscountController;
@@ -30,8 +31,15 @@ use App\Http\Middleware\LogAdminAction;
 use Illuminate\Support\Facades\Route;
 
 /*
- * EnsureAdminConfinement (bootstrap/app.php) answers 404 here to anybody who is not an admin.
+ * EnsureAdminConfinement (bootstrap/app.php) shows the login at /admin to anybody who is not an admin.
  */
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::post('/login', [LoginController::class, 'login'])->name('login');
+    Route::post('/login/code', [LoginController::class, 'code'])->middleware('throttle:login-code')->name('login.code');
+    Route::post('/login/verify', [LoginController::class, 'verify'])->name('login.verify');
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+});
+
 Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminAction::class])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -168,8 +176,16 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/reports/{report}/remove', [ReportController::class, 'remove'])->name('reports.remove');
     Route::post('/reports/{report}/suspend', [ReportController::class, 'suspend'])->name('reports.suspend');
     Route::get('/texts', [TextController::class, 'index'])->name('texts.index');
-    Route::get('/texts/website/{page}', [TextController::class, 'page'])->name('texts.page');
-    Route::post('/texts/website/{page}', [TextController::class, 'updatePage'])->name('texts.page.update');
+    Route::post('/texts', [TextController::class, 'publish'])->name('texts.publish');
+    Route::get('/texts/all', [TextController::class, 'page'])->name('texts.search');
+    Route::get('/texts/of/{part}/{group}', [TextController::class, 'page'])->name('texts.page');
+    Route::post('/texts/languages', [TextController::class, 'addLanguage'])->name('texts.languages.store');
+    Route::post('/texts/languages/{code}', [TextController::class, 'updateLanguage'])->name('texts.languages.update');
+    Route::delete('/texts/languages/{code}', [TextController::class, 'removeLanguage'])->name('texts.languages.destroy');
+    Route::get('/texts/languages/{code}/export', [TextController::class, 'export'])->name('texts.export');
+    Route::post('/texts/languages/{code}/import', [TextController::class, 'import'])->name('texts.import');
+    Route::get('/texts/emails/{name}', [TextController::class, 'email'])->name('texts.email');
+    Route::post('/texts/emails/{name}', [TextController::class, 'sendEmail'])->name('texts.email.send');
     Route::get('/texts/{page}', [TextController::class, 'edit'])->name('texts.edit');
     Route::post('/texts/{page}', [TextController::class, 'update'])->name('texts.update');
     Route::get('/messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact.show');

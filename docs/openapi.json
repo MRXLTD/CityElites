@@ -1819,13 +1819,6 @@
                                             "type": [
                                                 "string",
                                                 "null"
-                                            ],
-                                            "enum": [
-                                                "Use at least 3 characters.",
-                                                "Use at most 30 characters.",
-                                                "Use letters, numbers and single hyphens.",
-                                                "This username is taken.",
-                                                null
                                             ]
                                         }
                                     },
@@ -6867,19 +6860,7 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Your card has been deactivated.",
-                                                                "Your membership has been deactivated.",
-                                                                "Your account has been deactivated."
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -6913,8 +6894,7 @@
                                                     "const": "too_many_attempts"
                                                 },
                                                 "message": {
-                                                    "type": "string",
-                                                    "const": "Too many attempts. Wait a minute and try again."
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -7103,19 +7083,7 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Your card has been deactivated.",
-                                                                "Your membership has been deactivated.",
-                                                                "Your account has been deactivated."
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -7229,19 +7197,7 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Your card has been deactivated.",
-                                                                "Your membership has been deactivated.",
-                                                                "Your account has been deactivated."
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -7355,19 +7311,7 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Your card has been deactivated.",
-                                                                "Your membership has been deactivated.",
-                                                                "Your account has been deactivated."
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -7650,19 +7594,7 @@
                                                     "const": "account_suspended"
                                                 },
                                                 "message": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Your card has been deactivated.",
-                                                                "Your membership has been deactivated.",
-                                                                "Your account has been deactivated."
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -8935,10 +8867,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "Only creators can request invitations."
-                                            ]
+                                            "description": "Error overview."
                                         }
                                     },
                                     "required": [
@@ -9647,10 +9576,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "Pictures go with your content, after the visit."
-                                            ]
+                                            "description": "Error overview."
                                         }
                                     },
                                     "required": [
@@ -15672,15 +15598,7 @@
                                                         "type": "boolean"
                                                     },
                                                     "button": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "Look at it",
-                                                            "Give your address",
-                                                            "Answer",
-                                                            "View delivery",
-                                                            "Decide",
-                                                            "Deliver content"
-                                                        ]
+                                                        "type": "string"
                                                     },
                                                     "url": {
                                                         "type": "string"
@@ -17962,7 +17880,7 @@
         "/me/preferences": {
             "patch": {
                 "operationId": "v1.me.preferences",
-                "description": "Appearance (auto/light/dark), accent colour, the message chime, Discover's\ncards (`discover_view`: large ones as a list, or a grid of tall ones) and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`), and which emails and push notifications\nthey want (`notifications`, the kinds of GET /me).\nSend only the fields that change.",
+                "description": "Appearance (auto/light/dark), accent colour, the message chime, Discover's\ncards (`discover_view`: large ones as a list, or a grid of tall ones) and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`), and which emails and push notifications\nthey want (`notifications`, the kinds of GET /me), and the `language`\nthey read (one of GET /me's `languages`).\nSend only the fields that change.",
                 "summary": "Update preferences",
                 "tags": [
                     "Preferences"
@@ -18006,6 +17924,11 @@
                                             "list",
                                             "grid"
                                         ]
+                                    },
+                                    "language": {
+                                        "type": "string",
+                                        "description": "Which there are is the admin's to say, so the description of the API names none.",
+                                        "maxLength": 8
                                     },
                                     "card_finish": {
                                         "type": "string",
@@ -23178,6 +23101,96 @@
                 },
                 "security": []
             }
+        },
+        "/words/{language}": {
+            "get": {
+                "operationId": "v1.words",
+                "description": "Every text of the iPhone app that an admin has written, in one language, by\nthe English the app was built with (`{1}`, `{2}`: what is filled in). One that\nis not there is shown as built. A language that is switched off answers in\nEnglish. Every other answer names the newest in `X-Words` (\"lv.3\").",
+                "summary": "The app's texts",
+                "tags": [
+                    "Words"
+                ],
+                "parameters": [
+                    {
+                        "name": "language",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "language": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "texts": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "language",
+                                        "version",
+                                        "languages",
+                                        "texts"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
         }
     },
     "components": {
@@ -26741,6 +26754,29 @@
                         "type": "string",
                         "description": "Discover's invitations: `list` (large cards) or `grid` (tall ones side by side)."
                     },
+                    "language": {
+                        "type": "string",
+                        "description": "What they read the app and their emails in."
+                    },
+                    "languages": {
+                        "type": "array",
+                        "description": "Those to choose from, English first; one alone is no choice.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "code": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "code",
+                                "name"
+                            ]
+                        }
+                    },
                     "card_finish": {
                         "type": "string",
                         "description": "The member's pick; the card shows it while their status allows (GET /me/card)."
@@ -26859,6 +26895,8 @@
                     "accent_color",
                     "notification_sound_enabled",
                     "discover_view",
+                    "language",
+                    "languages",
                     "card_finish",
                     "card_shimmer",
                     "image_url",

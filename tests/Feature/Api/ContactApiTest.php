@@ -101,7 +101,7 @@ class ContactApiTest extends TestCase
     {
         $this->postJson('/api/v1/contact', $this->payload());
         $creator = $this->makeInfluencer();
-        $this->actingAs($creator->user)->get(route('admin.inbox.index'))->assertNotFound();
+        $this->actingAs($creator->user)->get(route('admin.inbox.index'))->assertRedirect('/admin');
     }
 
     public function test_the_public_pages_are_served_and_reserved(): void

@@ -21,27 +21,27 @@ class PlanException extends RuntimeException
 
     public static function notOpen(): self
     {
-        return new self('payments_closed', 'Paying for a plan opens soon.');
+        return new self('payments_closed', w('Paying for a plan opens soon.'));
     }
 
     public static function notOffered(): self
     {
-        return new self('plan_not_offered', 'This plan is no longer offered.');
+        return new self('plan_not_offered', w('This plan is no longer offered.'));
     }
 
     public static function noSubscription(): self
     {
-        return new self('no_subscription', 'There is no subscription to change.');
+        return new self('no_subscription', w('There is no subscription to change.'));
     }
 
     public static function alreadySubscribed(): self
     {
-        return new self('already_subscribed', 'You have a plan already. Change it instead.');
+        return new self('already_subscribed', w('You have a plan already. Change it instead.'));
     }
 
     /** Stripe said no, or nothing at all. */
     public static function provider(): self
     {
-        return new self('payment_provider', 'We can’t reach our payment provider right now. Please try again in a minute.', 502);
+        return new self('payment_provider', w('We can’t reach our payment provider right now. Please try again in a minute.'), 502);
     }
 }

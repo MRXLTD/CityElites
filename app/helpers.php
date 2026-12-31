@@ -30,3 +30,18 @@ if (! function_exists('asset_v')) {
         return asset($path).'?v='.$version;
     }
 }
+
+/**
+ * One of the app's own texts, as the admin wrote it, in the language of whoever
+ * reads it (Domain\Words\Words). The English text is its name; `{x}` is filled
+ * in from $vars. Never put a sentence together from parts: a language may need
+ * them in another order.
+ *
+ * @param  array<string, mixed>  $vars
+ */
+if (! function_exists('w')) {
+    function w(string $text, array $vars = []): string
+    {
+        return App\Domain\Words\Words::say($text, $vars);
+    }
+}

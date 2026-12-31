@@ -76,7 +76,7 @@ class ProfileController extends Controller
                 /** The profile opens on About; else, with nothing they wrote themselves, on their collaborations. */
                 'about_first' => About::isWritten($about),
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
-                'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+                'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->label())->filter()->values()->all(),
                 /** `followers` null: a brand's account, which is only a link. */
                 'socials' => self::socials($p),
                 /** Followers on all their platforms together, as in the Club and the Desk. */
@@ -128,7 +128,7 @@ class ProfileController extends Controller
             $open = EarlyAccess::scope($open, $viewer?->influencerProfile ? Reputation::forCreator($viewer->influencerProfile)['status'] : 'member');
         }
         $offers = (clone $open)->with(['niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $wants === 'items' ? $page : 1);
-        $niches = $p->niches()->with('contentNiche')->orderBy('id')->get()->map(fn (BrandNiche $n) => (string) $n->contentNiche?->name)->filter()->values()->all();
+        $niches = $p->niches()->with('contentNiche')->orderBy('id')->get()->map(fn (BrandNiche $n) => (string) $n->contentNiche?->label())->filter()->values()->all();
         $topics = (clone $open)->with('niches.contentNiche')->latest('id')->limit(50)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
         $socials = self::socials($p);
@@ -149,7 +149,7 @@ class ProfileController extends Controller
             'about_first' => About::isWritten($about),
             'place' => $cities ? implode(' · ', $cities) : (($first = $p->locations->first())?->remote ? $first->label() : $first?->formatted_address),
             /** What the brand is about; until it says so, what its open invitations are about. */
-            'niches' => $niches ?: $topics->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
+            'niches' => $niches ?: $topics->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->label()))->filter()->unique()->values()->all(),
             'socials' => $socials,
             /** Followers on all its platforms together (null: none counted yet, or it has no accounts). */
             'audience' => $counted->isEmpty() ? null : (int) $counted->sum('followers'),

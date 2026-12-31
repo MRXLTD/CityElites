@@ -16,6 +16,7 @@ final class Film {
 
     func prepare() {
         guard looper == nil, let url = Bundle.main.url(forResource: "welcome", withExtension: "mp4") else { return }
+        Chime.leaveOthersPlaying()
         player.isMuted = true
         // Whatever plays on the phone goes on playing.
         player.allowsExternalPlayback = false

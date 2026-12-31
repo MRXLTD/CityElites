@@ -69,7 +69,7 @@ class Report extends Model
 
     public function reporterName(): string
     {
-        return (string) ($this->reporter?->displayName() ?? $this->reporter_name ?? 'A former member');
+        return (string) ($this->reporter?->displayName() ?? $this->reporter_name ?? w('A former member'));
     }
 
     public function reporterEmail(): ?string
@@ -81,9 +81,9 @@ class Report extends Model
     public function thing(string $whose): string
     {
         return match ($this->subject) {
-            'invitation' => "{$whose} invitation “{$this->about}”",
-            'conversation' => $whose === 'your' ? 'your messages about “'.$this->about.'”' : 'the conversation about “'.$this->about.'”',
-            default => $whose === 'your' ? 'your profile' : "the profile of {$this->about}",
+            'invitation' => $whose === 'your' ? w('your invitation “{about}”', ['about' => $this->about]) : w('the invitation “{about}”', ['about' => $this->about]),
+            'conversation' => $whose === 'your' ? w('your messages about “{about}”', ['about' => $this->about]) : w('the conversation about “{about}”', ['about' => $this->about]),
+            default => $whose === 'your' ? w('your profile') : w('the profile of {about}', ['about' => $this->about]),
         };
     }
 }

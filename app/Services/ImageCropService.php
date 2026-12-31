@@ -34,7 +34,7 @@ class ImageCropService
     {
         $sourceImage = @imagecreatefromstring(file_get_contents($file->getRealPath()));
 
-        abort_unless((bool) $sourceImage, 422, 'That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.');
+        abort_unless((bool) $sourceImage, 422, w('That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.'));
 
         $sourceWidth = imagesx($sourceImage);
         $sourceHeight = imagesy($sourceImage);
@@ -129,9 +129,9 @@ class ImageCropService
     {
         $bytes = (string) file_get_contents($file->getRealPath());
         $size = @getimagesizefromstring($bytes) ?: [0, 0];
-        abort_if($size[0] * $size[1] > self::MAX_PIXELS, 422, 'That picture is too large. Please choose a smaller one.');
+        abort_if($size[0] * $size[1] > self::MAX_PIXELS, 422, w('That picture is too large. Please choose a smaller one.'));
         $source = @imagecreatefromstring($bytes);
-        abort_unless((bool) $source, 422, 'That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.');
+        abort_unless((bool) $source, 422, w('That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.'));
 
         $source = $this->upright($source, $file);
         $scale = min(1, $longest / max(imagesx($source), imagesy($source)));

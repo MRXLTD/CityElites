@@ -40,7 +40,7 @@ class AppearanceTest extends TestCase
 
         $page = $this->actingAs($member)->get('/discover')->assertOk();
 
-        $page->assertSee('<meta name="appearance" data-mode="light" data-accent="purple" /></head>', false);
+        $page->assertSee('<meta name="appearance" data-mode="light" data-accent="purple" />', false);
         $this->assertStringContainsString('private', (string) $page->headers->get('Cache-Control'));
         $page->assertSee('status-bar-style" content="default"', false);
     }

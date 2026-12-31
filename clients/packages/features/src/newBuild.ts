@@ -1,7 +1,9 @@
+import { words } from '@collabhub/i18n';
+
 /**
  * A new version was published while this page was open (user decision
  * 2026-12-30: pages update by themselves). Every answer of the server names the
- * build it has now; ours is the name of the script this page began with. The
+ * build and the texts it has now; ours are those this page began with. The
  * next page a member goes to is then loaded anew instead of drawn by the old
  * files: never in the middle of a page, where something may be half written.
  */
@@ -11,7 +13,9 @@ const JUST_SAVED = 4000;
 
 const nameOf = (src: string | null | undefined) => src?.split('/').pop() ?? null;
 let own: string | null | undefined;
-const ours = () => (own ??= nameOf(document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src));
+/** `index-abc.js~en.4`: the script, the language and how often its texts were published (Admin → Texts). */
+export const ownBuild = (script: string | null) => (script === null ? null : `${script}~${words().language}.${words().version}`);
+const ours = () => (own ??= ownBuild(nameOf(document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src)));
 
 let published: string | null = null;
 export const heardBuild = (build: string): void => {

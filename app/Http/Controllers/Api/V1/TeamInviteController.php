@@ -59,7 +59,7 @@ class TeamInviteController extends Controller
         ]);
         $invite = $this->team->invitation($data['token']);
         if (blank($data['name'] ?? null) && User::findByEmail($invite->email) === null) {
-            throw ValidationException::withMessages(['name' => 'Add your name.']);
+            throw ValidationException::withMessages(['name' => w('Add your name.')]);
         }
         $user = $this->team->accept($data['token'], $data['name'] ?? null);
 

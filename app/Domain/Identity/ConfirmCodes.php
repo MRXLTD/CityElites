@@ -2,6 +2,7 @@
 
 namespace App\Domain\Identity;
 
+use App\Domain\Words\Words;
 use App\Mail\ConfirmCodeMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -29,7 +30,7 @@ class ConfirmCodes extends LoginCodes
     public function mail(User $user): void
     {
         if (! $this->throttled($user)) {
-            Mail::to($user->email)->send(new ConfirmCodeMail($user, $this->issue($user, Str::random(48)), $this->what));
+            Mail::to($user->email)->locale(Words::ofEmail((string) $user->email))->send(new ConfirmCodeMail($user, $this->issue($user, Str::random(48)), $this->what));
         }
     }
 

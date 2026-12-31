@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { shouldRenew } from '../src/newBuild';
+import { setWords } from '@collabhub/i18n';
+import { ownBuild, shouldRenew } from '../src/newBuild';
+
+describe('ownBuild', () => {
+  it('names the language and its texts too, as the server does (TellWebBuild)', () => {
+    expect(ownBuild(null)).toBe(null);
+    expect(ownBuild('index-a.js')).toBe('index-a.js~en.1');
+    setWords({ language: 'lv', version: 4 });
+    expect(ownBuild('index-a.js')).toBe('index-a.js~lv.4');
+    setWords({});
+  });
+});
 
 describe('shouldRenew (a page opened before a new version was published)', () => {
   const s = { ours: 'index-a.js', published: 'index-b.js', triedFor: null, from: '/', to: '/inbox', action: 'PUSH', lastSaved: 0, now: 100_000 };

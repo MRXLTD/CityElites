@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Domain\Notices\Announcement;
 use App\Domain\Ops\EmailCount;
 use App\Domain\Ops\JobRuns;
-use App\Domain\Site\SiteWords;
 use App\Domain\SupportDesk\AdminInbox;
 use App\Mail\NoticeMail;
 use App\Models\AppNotification;
@@ -130,34 +129,5 @@ class AdminInboxAndHealthTest extends TestCase
         $this->actingAs($admin)->get(route('admin.health.index'))->assertOk()->assertSee('Follower counts')->assertSee('1 refused');
         $this->actingAs($admin)->post(route('admin.health.email'))->assertSessionHas('admin_success');
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('did not run as they should');
-    }
-
-    public function test_the_websites_texts_are_changed_in_the_admin(): void
-    {
-        $admin = $this->admin();
-        foreach (array_keys(SiteWords::PAGES) as $page) {
-            $this->assertNotSame([], SiteWords::of($page));
-            $this->actingAs($admin)->get(route('admin.texts.page', $page))->assertOk();
-        }
-        $this->assertSame(count(SiteWords::originals()), collect(SiteWords::PAGES)->keys()->sum(fn ($page) => count(SiteWords::of($page))), 'each text on one page');
-
-        $texts = array_values(SiteWords::of('home'));
-        $title = array_search('landing.title', array_keys(SiteWords::of('home')), true);
-        $texts[$title] = 'Good company </script>';
-        $this->actingAs($admin)->post(route('admin.texts.page.update', 'home'), ['texts' => $texts])->assertSessionHas('admin_success');
-        $this->assertSame(['landing.title' => 'Good company </script>'], SiteWords::changed());
-
-        $this->app['auth']->forgetGuards();
-        $html = (string) $this->get('/')->assertOk()->getContent();
-        $this->assertStringContainsString('id="site-texts">{"landing.title":"Good company \\u003C\/script\\u003E"}</script>', $html);
-
-        // A name nobody fills in, and the way back.
-        $texts[$title] = 'Good {company}';
-        $this->actingAs($admin)->post(route('admin.texts.page.update', 'home'), ['texts' => $texts])->assertSessionHasErrors("texts.{$title}");
-        $texts[$title] = '';
-        $this->actingAs($admin)->post(route('admin.texts.page.update', 'home'), ['texts' => $texts])->assertSessionHas('admin_success');
-        $this->assertSame([], SiteWords::changed());
-        $this->app['auth']->forgetGuards();
-        $this->assertStringNotContainsString('site-texts', (string) $this->get('/')->getContent());
     }
 }

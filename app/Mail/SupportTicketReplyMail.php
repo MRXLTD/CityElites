@@ -24,7 +24,7 @@ class SupportTicketReplyMail extends Mailable
     {
         $from = new Address((string) config('app.support_email'), (string) config('app.name'));
 
-        return new Envelope(from: $from, subject: SupportDesk::NAME.' replied');
+        return new Envelope(from: $from, subject: w('{name} replied', ['name' => w(SupportDesk::NAME)]));
     }
 
     public function content(): Content

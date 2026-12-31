@@ -5,7 +5,7 @@
     [$markLead, $markAccent] = \App\Mail\LoginCodeMail::wordmark((string) config('app.name'));
 @endphp
 <!doctype html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="{{ app()->getLocale() }}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,7 +37,7 @@
   </table>
   <p style="max-width:520px;margin:18px auto 0;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#7a7a7a;text-align:center;">@hasSection('sent')@yield('sent')<br>@endif
 
-    @hasSection('off')<a href="@yield('off')" style="color:#9a9a9a;text-decoration:underline;">Turn these emails off</a><br>@endif
+    @hasSection('off')<a href="@yield('off')" style="color:#9a9a9a;text-decoration:underline;">{{ w('Turn these emails off') }}</a><br>@endif
 
     {{ config('app.name') }}</p>
 </td></tr>

@@ -189,7 +189,7 @@ class TeamController extends Controller
         SecurityController::confirmIsMember($acting->login, $codes->to('handover'), $data['password'] ?? null, $data['code'] ?? null);
 
         $stays = $this->team->handOver($seat)->is($acting->login);
-        AppNotification::toPerson($seat->user, 'team_owner', 'You own '.$seat->brand->business_name.' now', $acting->login->name.' has handed the brand on to you.', '/house/team', $seat->brand);
+        AppNotification::toPerson($seat->user, 'team_owner', w('You own {brand} now', ['brand' => $seat->brand->business_name]), w('{login} has handed the brand on to you.', ['login' => $acting->login->name]), '/house/team', $seat->brand);
         if (! $stays && $request->hasSession()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();

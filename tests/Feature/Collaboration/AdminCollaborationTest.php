@@ -46,8 +46,8 @@ class AdminCollaborationTest extends TestCase
         $creator = $this->makeInfluencer();
         $c = app(CollaborationMachine::class)->request($creator, $offer, OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 2, 'party_size_max' => 1]));
 
-        $this->actingAs($brand->user)->get('/admin/collaborations')->assertNotFound();
-        $this->actingAs($creator->user)->post("/admin/collaborations/{$c->code}/cancel", ['reason' => 'x y z'])->assertNotFound();
+        $this->actingAs($brand->user)->get('/admin/collaborations')->assertRedirect('/admin');
+        $this->actingAs($creator->user)->post("/admin/collaborations/{$c->code}/cancel", ['reason' => 'x y z'])->assertRedirect('/admin');
 
         $this->expectException(\App\Domain\Collaboration\CollaborationException::class);
         app(CollaborationMachine::class)->adminCancel($c, $brand->user, 'nope');

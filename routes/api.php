@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\StripeWebhookController;
 use App\Http\Controllers\Api\V1\SupportController;
 use App\Http\Controllers\Api\V1\TeamInviteController;
+use App\Http\Controllers\Api\V1\WordsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -44,6 +45,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('health', HealthController::class)->name('api.v1.health');
+Route::get('words/{language}', WordsController::class)->middleware('throttle:60,1')->name('api.v1.words');
 Route::get('session', SessionController::class)->name('api.v1.session');
 // Profiles are public (user decision 2026-12-18): guests see them on the web.
 Route::get('profiles/{username}', [ProfileController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.profiles.show');

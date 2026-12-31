@@ -39,10 +39,10 @@ final class Username
         }
 
         return match (true) {
-            strlen($username) < self::MIN => 'Use at least '.self::MIN.' characters.',
-            strlen($username) > self::MAX => 'Use at most '.self::MAX.' characters.',
-            ! preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $username) => 'Use letters, numbers and single hyphens.',
-            self::isReserved($username), User::query()->where('username', $username)->exists() => 'This username is taken.',
+            strlen($username) < self::MIN => w('Use at least {min} characters.', ['min' => self::MIN]),
+            strlen($username) > self::MAX => w('Use at most {max} characters.', ['max' => self::MAX]),
+            ! preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $username) => w('Use letters, numbers and single hyphens.'),
+            self::isReserved($username), User::query()->where('username', $username)->exists() => w('This username is taken.'),
             default => null,
         };
     }

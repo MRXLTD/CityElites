@@ -116,7 +116,7 @@ class LocationController extends Controller
         abort_unless($location->brand_profile_id === $brand->id && ! $location->one_off, 404);
         $new = $this->picked($request, $brand);
         if ((bool) ($new['remote'] ?? false) !== (bool) $location->remote) {
-            throw ValidationException::withMessages(['location' => 'Add it as a new one instead.']);
+            throw ValidationException::withMessages(['location' => w('Add it as a new one instead.')]);
         }
         $places->change($location, $new, $request->user());
 
@@ -140,14 +140,14 @@ class LocationController extends Controller
         $others = $brand->locations()->whereKeyNot($location->id)->get();
 
         if ($others->isEmpty()) {
-            throw ValidationException::withMessages(['location' => 'You need at least one business location.']);
+            throw ValidationException::withMessages(['location' => w('You need at least one business location.')]);
         }
         // The nearest of a remote brand's other cities takes over by itself.
         $instead = $location->remote
             ? $others->sortBy(fn (BrandLocation $l) => Near::km((float) $l->latitude, (float) $l->longitude, (float) $location->latitude, (float) $location->longitude))->first()
             : $others->firstWhere('id', $instead);
         if ($instead === null && $location->isInUse()) {
-            throw ValidationException::withMessages(['location' => 'An invitation or an open booking uses this location. Choose another one for them.']);
+            throw ValidationException::withMessages(['location' => w('An invitation or an open booking uses this location. Choose another one for them.')]);
         }
         $places->remove($location, $instead, $request->user());
 
@@ -163,7 +163,7 @@ class LocationController extends Controller
         }
         $found = Cache::get(BrandLocation::searchKey($brand, $data['place_id']));
         if (! is_array($found)) {
-            throw ValidationException::withMessages(['place_id' => 'Search for the address again, then pick it from the list.']);
+            throw ValidationException::withMessages(['place_id' => w('Search for the address again, then pick it from the list.')]);
         }
 
         return BrandLocation::attributesFrom($found);

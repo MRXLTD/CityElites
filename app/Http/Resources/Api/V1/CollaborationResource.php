@@ -152,7 +152,7 @@ class CollaborationResource extends JsonResource
             'calendar' => $c->status->value === 'confirmed' && ! $c->is_gift && $c->slot && $c->relationLoaded('events') && $c->partyOf($user) ? VisitCalendar::of($c, (string) $c->partyOf($user)) : null,
             'location' => $c->location ? [
                 'id' => $c->location->id,
-                'label' => $c->location->remote ? 'Remote' : $c->location->label(),
+                'label' => $c->location->remote ? w('Remote') : $c->location->label(),
                 'address' => $c->location->formatted_address,
                 'lat' => (float) $c->location->latitude,
                 'lng' => (float) $c->location->longitude,
@@ -241,7 +241,7 @@ class CollaborationResource extends JsonResource
 
         return [
             'by' => $by,
-            'label' => (string) (Offer::GIFT_BY[$by] ?? ''),
+            'label' => w(Offer::GIFT_BY[$by] ?? ''),
             'details' => $theirs && ($agreed['gift_details'] ?? null) !== null ? (string) $agreed['gift_details'] : null,
             /** Where to send it; gone 30 days after the gift arrived. */
             'address' => $address === null ? null : [

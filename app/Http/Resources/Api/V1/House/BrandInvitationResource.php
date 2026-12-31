@@ -58,8 +58,8 @@ class BrandInvitationResource extends JsonResource
              */
             'languages' => Languages::shown($offer->languages),
             /** A gift: how it reaches the creator, whether the first to ask gets it, and what only its owner sees. */
-            'gift' => $offer->isGift() ? ['by' => (string) $offer->gift_by, 'label' => (string) (Offer::GIFT_BY[$offer->gift_by] ?? ''), 'first_come' => (bool) $offer->gift_first_come, 'details' => $offer->gift_details === null ? null : (string) $offer->gift_details] : null,
-            'niches' => $offer->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+            'gift' => $offer->isGift() ? ['by' => (string) $offer->gift_by, 'label' => w(Offer::GIFT_BY[$offer->gift_by] ?? ''), 'first_come' => (bool) $offer->gift_first_come, 'details' => $offer->gift_details === null ? null : (string) $offer->gift_details] : null,
+            'niches' => $offer->niches->map(fn ($n) => (string) $n->contentNiche?->label())->filter()->values()->all(),
             'niche_ids' => $offer->niches->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all(),
             'allow_ineligible_to_apply' => (bool) $offer->allow_ineligible_to_apply,
             'guests_allowed' => (int) $offer->guests_allowed,

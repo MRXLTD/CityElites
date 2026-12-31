@@ -22,7 +22,7 @@ trait CanBeSwitchedOff
     private function foot(User $user, string $kind): array
     {
         return [
-            'sent' => 'You get this because emails about “'.NoticeKind::LABELS[$kind].'” are on.',
+            'sent' => w('You get this because emails about “{labels}” are on.', ['labels' => w(NoticeKind::LABELS[$kind])]),
             'off' => EmailSwitch::url($user, $kind),
         ];
     }

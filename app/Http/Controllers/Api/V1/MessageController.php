@@ -61,7 +61,7 @@ class MessageController extends Controller
         $rows = $collabs->map(function (Collaboration $c) use ($user, $unread, $last, $elite) {
             $m = $last->get($c->id);
             $brandSide = $user->account_type === 'brand';
-            $preview = $m ? ($m->isGone() ? 'Message removed' : ($m->body ?: 'Photo')) : null;
+            $preview = $m ? ($m->isGone() ? w('Message removed') : ($m->body ?: w('Photo'))) : null;
 
             return [
                 'kind' => 'booking',
@@ -118,7 +118,7 @@ class MessageController extends Controller
                     'starts_at' => null,
                     'any_time' => false,
                     'other' => ['name' => SupportDesk::NAME, 'image_url' => null, 'elite' => false],
-                    'last_message' => $last ? mb_strimwidth((string) ($last->body ?? $last->attachment_name ?? 'Photo'), 0, 120, '…') : null,
+                    'last_message' => $last ? mb_strimwidth((string) ($last->body ?? $last->attachment_name ?? w('Photo')), 0, 120, '…') : null,
                     'last_mine' => $last !== null && ! $last->staff,
                     'last_at' => ($t->last_message_at ?? $t->created_at)->toIso8601String(),
                     'unread' => $last?->staff ? $t->unreadForMember() : 0,

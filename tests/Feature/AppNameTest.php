@@ -41,8 +41,8 @@ class AppNameTest extends TestCase
         $this->getJson('/api/v1/session')->assertHeaderMissing('X-Web-Build');
 
         file_put_contents($this->spa.'/index.html', '<script type="module" crossorigin src="/app/assets/index-C3NUwhVa.js"></script>');
-        $this->getJson('/api/v1/session')->assertOk()->assertHeader('X-Web-Build', 'index-C3NUwhVa.js');
-        $this->getJson('/api/v1/session', ['Authorization' => 'Bearer 1|x'])->assertHeaderMissing('X-Web-Build');
+        $this->getJson('/api/v1/session')->assertOk()->assertHeader('X-Web-Build', 'index-C3NUwhVa.js~en.1');
+        $this->getJson('/api/v1/session', ['Authorization' => 'Bearer 1|x'])->assertHeaderMissing('X-Web-Build')->assertHeader('X-Words', 'en.1');
     }
 
     public function test_the_manifest_follows_app_name(): void

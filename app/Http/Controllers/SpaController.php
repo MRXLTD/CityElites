@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Site\LinkPreview;
-use App\Domain\Site\SiteWords;
 use App\Domain\Stats\Usage;
+use App\Domain\Words\Words;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -34,7 +34,8 @@ class SpaController extends Controller
         // application-name meta the client reads), so APP_NAME in .env renames
         // it without a rebuild.
         $html = str_replace('%APP_NAME%', e((string) config('app.name')), (string) file_get_contents($index));
-        $html = str_replace('</head>', LinkPreview::tags(request()).self::appearanceMeta().self::storeMeta().SiteWords::tag().'</head>', $html);
+        $html = str_replace('</head>', LinkPreview::tags(request()).self::appearanceMeta().self::storeMeta().Words::tag().'</head>', $html);
+        $html = str_replace('<html lang="en">', '<html lang="'.e(app()->getLocale()).'">', $html);
         if ($status === 200) {
             Usage::visit(request());
         }

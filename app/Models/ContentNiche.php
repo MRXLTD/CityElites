@@ -20,6 +20,12 @@ class ContentNiche extends Model
         ];
     }
 
+    /** Its name as members read it: the admin's words, in their language. */
+    public function label(): string
+    {
+        return w((string) $this->name);
+    }
+
     public function influencerNiches(): HasMany
     {
         return $this->hasMany(InfluencerNiche::class);

@@ -1,0 +1,6510 @@
+{
+    "+ {1} more": {
+        "names": [
+            "more"
+        ],
+        "files": [
+            "emails/unread-text.blade.php",
+            "emails/unread.blade.php"
+        ]
+    },
+    "1 Facebook Live": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Facebook Reel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Facebook Story": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Facebook album": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Facebook photo": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Instagram Live": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Instagram carousel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Instagram photo": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Reel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 Story": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 TikTok": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 TikTok LIVE": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 TikTok Story": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 TikTok carousel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 YouTube Short": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 YouTube live stream": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 YouTube video": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 booking a month": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "1 carousel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 live invitation": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "1 live stream": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 location": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "1 long video": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 new invitation for you this week": {
+        "names": [],
+        "files": [
+            "Mail/WeeklyInvitationsMail.php"
+        ]
+    },
+    "1 photo": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 piece": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 post on X": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 short video": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "1 video on X": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "3 days after the visit": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "5 minutes from the station": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "A booking has a new date": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A booking has closed": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A booking is confirmed": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A brand answers your request or invites you.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "A browser": {
+        "names": [],
+        "files": [
+            "Domain/Membership/SignIns.php"
+        ]
+    },
+    "A creator asks for a spot or answers your invitation.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "A creator is booked at a location you are removing. Keep it until that visit is over.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "A former member": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "A free month": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Referrals.php"
+        ]
+    },
+    "A gift has gone to somebody else": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A gift has one date: until when it can be asked for.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/InvitationController.php"
+        ]
+    },
+    "A gift is free again": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A lot can change in a while. If you’d still like to be part of it, we’d be happy to look at your request again.": {
+        "names": [],
+        "files": [
+            "Mail/AskAgainMail.php"
+        ]
+    },
+    "A message cannot be empty.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "A message from our team": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Reports.php",
+            "Mail/ReportMail.php"
+        ]
+    },
+    "A new date, new terms, a cancellation, content and ratings.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "A payment didn’t go through": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Billing.php",
+            "Mail/PlanMail.php"
+        ]
+    },
+    "A perfect visit looks like": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "A place I keep going back to": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "A scam or spam": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "A spot opened up for you": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A team has room for {1} people.": {
+        "names": [
+            "max"
+        ],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "A team of {1}": {
+        "names": [
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "A visit is recorded": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "A {1} is required.": {
+        "names": [
+            "what"
+        ],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "About {1}. We sent you the details by email.": {
+        "names": [
+            "thing"
+        ],
+        "files": [
+            "Domain/Trust/Reports.php"
+        ]
+    },
+    "Accept them, or keep what you agreed on.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Activate your card": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Add a cover photo.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/InvitationController.php"
+        ]
+    },
+    "Add a photo first.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Add at least one of your accounts.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Add it as a new one instead.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/LocationController.php"
+        ]
+    },
+    "Add the code or the link.": {
+        "names": [],
+        "files": [
+            "Http/Requests/Api/V1/House/StoreInvitationRequest.php"
+        ]
+    },
+    "Add your date of birth.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Add your first location.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Add your name and a phone number.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Add your name and the city you live in.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Add your name.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/TeamInviteController.php"
+        ]
+    },
+    "Add your phone number.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Advertisement": {
+        "names": [],
+        "files": [
+            "Models/Offer.php"
+        ]
+    },
+    "After that you’re on {1}, unless you choose a plan.": {
+        "names": [
+            "free"
+        ],
+        "files": [
+            "Domain/Billing/PlanSweep.php"
+        ]
+    },
+    "Agree to it, or keep the one you know.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Agree to the invitation and you are checked in. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Album": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "All your locations": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Amount": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "An account with this email address already exists.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipException.php"
+        ]
+    },
+    "An invitation expired": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "An invitation keeps at least one date. Add another date first, or pause it.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "An invitation or an open booking uses this location. Choose another one for them.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/LocationController.php"
+        ]
+    },
+    "And 1 more.": {
+        "names": [],
+        "files": [
+            "emails/invitations-text.blade.php",
+            "emails/invitations.blade.php"
+        ]
+    },
+    "And {1} more.": {
+        "names": [
+            "more"
+        ],
+        "files": [
+            "emails/invitations-text.blade.php",
+            "emails/invitations.blade.php"
+        ]
+    },
+    "Answer": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php",
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "Answer in the app: the conversation is under Settings, Member Support.": {
+        "names": [],
+        "files": [
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "Answer now": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php"
+        ]
+    },
+    "Answer the invitation": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php"
+        ]
+    },
+    "Answer the request": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php"
+        ]
+    },
+    "Apply again": {
+        "names": [],
+        "files": [
+            "Mail/AskAgainMail.php"
+        ]
+    },
+    "Arabic": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Armenian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "As many bookings as you like": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "As many live invitations as you like": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Ask me about": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Attendance": {
+        "names": [],
+        "files": [
+            "Models/Offer.php"
+        ]
+    },
+    "Azerbaijani": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Basque": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Belarusian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Bengali": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Best days": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Black": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Booking": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Booking cancelled": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Bordeaux": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Bosnian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Both welcome": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Brand": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "British Pound": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Currency.php"
+        ]
+    },
+    "Bulgarian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "By post": {
+        "names": [],
+        "files": [
+            "Models/Offer.php"
+        ]
+    },
+    "Camera, drone, two lights": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Cancelled": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Invoice.php",
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Cannot {1} a collaboration that is {2}.": {
+        "names": [
+            "action",
+            "value"
+        ],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "Card and status": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Card number": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome-text.blade.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Carousel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Catalan": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Changes and cancellations": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "Changes requested": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Checked in": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Chinese": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Choose a city from the list.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Countries.php"
+        ]
+    },
+    "Choose a date in the future.": {
+        "names": [],
+        "files": [
+            "Http/Requests/Api/V1/House/SlotInput.php"
+        ]
+    },
+    "Choose a password first.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Choose a plan before that date to go on.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanSweep.php"
+        ]
+    },
+    "Choose a plan to go on. Confirmed bookings and live invitations stay as they are.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanSweep.php"
+        ]
+    },
+    "Choose how the gift reaches the creator.": {
+        "names": [],
+        "files": [
+            "Http/Requests/Api/V1/House/StoreInvitationRequest.php"
+        ]
+    },
+    "Choose one of the languages.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/PreferencesController.php"
+        ]
+    },
+    "City Elite": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reputation.php"
+        ]
+    },
+    "City Elite only": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reputation.php"
+        ]
+    },
+    "Closed": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Closed as not delivered": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Club": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reputation.php"
+        ]
+    },
+    "Code or link": {
+        "names": [],
+        "files": [
+            "Models/Offer.php"
+        ]
+    },
+    "Collaboration completed": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Come by when": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Completed": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Confirm it, or tell us if it didn’t happen. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Confirm that you’re leaving": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Confirm the new owner": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Confirm your email": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmEmailMail.php",
+            "Mail/JoinCodeMail.php"
+        ]
+    },
+    "Confirm your new email": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmEmailMail.php"
+        ]
+    },
+    "Confirm your new password": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Confirmed": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Content": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Content delivered": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Conversation": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Couples and small groups": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Create your first invitation": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Creator": {
+        "names": [],
+        "files": [
+            "Mail/facts",
+            "Models/User.php"
+        ]
+    },
+    "Creators love us for": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Creators suggested for your invitations": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Creator’s choice": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Croatian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Czech": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Danish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Date": {
+        "names": [],
+        "files": [
+            "Mail/facts",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Decide": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Declined": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Deliver content": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Delivered": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php"
+        ]
+    },
+    "Desert": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Did you visit {1}?": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Did your collaboration with {1} take place?": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Did {1} come?": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php",
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Didn’t ask for this? Then don’t share the code: nothing is cancelled without it. Somebody may be using a device where you’re logged in, so check Privacy & security.": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Didn’t ask for this? Then don’t share the code: your brand stays yours without it. Somebody may be using a device where you’re logged in, so check Privacy & security.": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Didn’t ask for this? Then don’t share the code: your password stays as it is without it. Somebody may be using a device where you’re logged in, so check Privacy & security.": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Didn’t ask for this? You can ignore it: no account is opened without the code.": {
+        "names": [],
+        "files": [
+            "Mail/JoinCodeMail.php"
+        ]
+    },
+    "Didn’t ask for this? You can ignore it: nobody can log in without the code or the button. Never share them, not even with us.": {
+        "names": [],
+        "files": [
+            "Mail/LoginCodeMail.php"
+        ]
+    },
+    "Didn’t ask for this? You can ignore it: nothing changes without the code.": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmEmailMail.php"
+        ]
+    },
+    "Didn’t ask for this? You can ignore it: your password stays as it is. Never share the code or the link, not even with us.": {
+        "names": [],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Dogs and children": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Don’t forget your content for {1}": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Dress code": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Dutch": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Early access": {
+        "names": [],
+        "files": [
+            "Console/Commands/AnnounceInvitations.php"
+        ]
+    },
+    "Electric": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Elite": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/CardController.php"
+        ]
+    },
+    "Emerald": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "English": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "English, Portuguese": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Enter this code in the app or on the website.": {
+        "names": [],
+        "files": [
+            "Mail/LoginCodeMail.php"
+        ]
+    },
+    "Enter this code in your account to start using this address.": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmEmailMail.php"
+        ]
+    },
+    "Enter this code to confirm your address.": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmEmailMail.php"
+        ]
+    },
+    "Enter this code to open your brand account.": {
+        "names": [],
+        "files": [
+            "Mail/JoinCodeMail.php"
+        ]
+    },
+    "Enter this code to send us your request.": {
+        "names": [],
+        "files": [
+            "Mail/JoinCodeMail.php"
+        ]
+    },
+    "Enter this code to {1}.": {
+        "names": [
+            "words"
+        ],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Enter this code where you asked to reset your password.": {
+        "names": [],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Estonian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Euro": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Currency.php"
+        ]
+    },
+    "Every day": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Expired": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "False or misleading": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "Filming": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Finish or cancel your open bookings first.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "Finish setting up your account first.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "Finnish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "For new invitations and bookings, choose a plan whenever you like.": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Free after 18:00, in our street": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "French": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Fri": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Friday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Galician": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Georgian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "German": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Getting here": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Gift": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php",
+            "Models/Offer.php"
+        ]
+    },
+    "Give more time, or close the booking.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Give your address": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Given up": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Invoice.php"
+        ]
+    },
+    "Glacier": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Glitter": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Gold": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Good for": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Greek": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Hand in the content you still owe first. After that you can request new invitations again.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "Harassment or hate": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "Has your gift arrived?": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Hebrew": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Hello {1}": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Mail/AskAgainMail.php",
+            "Mail/MembershipDecision.php",
+            "emails/support/reply.blade.php",
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "Hello {1},": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Mail/NoticeMail.php",
+            "emails/support/reply-text.blade.php",
+            "emails/support/ticket-reply-text.blade.php"
+        ]
+    },
+    "Hello {1}, these invitations suit you.": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Mail/WeeklyInvitationsMail.php"
+        ]
+    },
+    "Hello {1}, this invitation suits you.": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Mail/WeeklyInvitationsMail.php"
+        ]
+    },
+    "Hello {1}, your membership has been paused for almost a year. It will be cancelled on {2}.": {
+        "names": [
+            "name",
+            "on"
+        ],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Hindi": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Holo": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "How it all began": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "How was it? Rate {1} within 7 days.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Hungarian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "I always bring": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "I usually bring": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Icelandic": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "If creators choose the platform": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reach.php"
+        ]
+    },
+    "If it happens again, we may deactivate your card.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "If it happens again, we may deactivate your membership.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "If that is wrong, tell us within 7 days.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "If you do nothing, your account is closed for good.": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "If you do nothing, your account is closed for good. A new application would be reviewed at our discretion.": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "If you see it differently, write to {app}.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "If you think we got this wrong, write to {app} and we’ll look at it again.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "In any language": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reach.php"
+        ]
+    },
+    "In review": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "In your request: {1}": {
+        "names": [
+            "subject"
+        ],
+        "files": [
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "Indonesian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Insider": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reputation.php"
+        ]
+    },
+    "Instagram, TikTok, YouTube, Facebook": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Instant Book": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Invitation": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php",
+            "Mail/facts"
+        ]
+    },
+    "Invite 1 creator a month": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Invite as many creators as you like": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Invite {1} creators a month": {
+        "names": [
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Irish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "It never got an address. {1} · {2}": {
+        "names": [
+            "brand",
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "It works for {1} minutes and only once.": {
+        "names": [
+            "minutes"
+        ],
+        "files": [
+            "emails/auth/code-text.blade.php",
+            "emails/auth/code.blade.php"
+        ]
+    },
+    "Italian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "It’s yours": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "It’s yours: where shall we send it?": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Japanese": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Join the team": {
+        "names": [],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "Just you, without a team": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Kazakh": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Korean": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Languages": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Latvian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Lithuanian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Live invitations or open bookings still use your cities. You can switch once they are over.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Places.php"
+        ]
+    },
+    "Live invitations or open bookings still use your locations. You can switch once they are over.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Places.php"
+        ]
+    },
+    "Live stream": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Log in before then to keep it: your membership comes back at once.": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Log in to {app}": {
+        "names": [],
+        "files": [
+            "Mail/LoginCodeMail.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Login and security": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Long video": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Look at it": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Look at the card your plan is paid with.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Billing.php"
+        ]
+    },
+    "Look at your plan": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Luxembourgish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Macedonian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Mains from €18": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Malay": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Maltese": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Mark your content as an ad first, then tick the box.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/CollaborationController.php"
+        ]
+    },
+    "Matte": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Member": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reputation.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Member Support": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Message removed": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/MessageController.php"
+        ]
+    },
+    "Messages": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "Messages can only be changed for {1} minutes.": {
+        "names": [
+            "edit_window_minutes"
+        ],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "Mon": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Monday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "My equipment": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "My ideal evening": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "My style in three words": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "New Message": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "New for you this week": {
+        "names": [],
+        "files": [
+            "Mail/WeeklyInvitationsMail.php"
+        ]
+    },
+    "New invitation": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "New invitations": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "News": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "No pending email change was found.": {
+        "names": [],
+        "files": [
+            "Services/EmailChangeService.php"
+        ]
+    },
+    "No plan": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Plan.php"
+        ]
+    },
+    "No-show": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php",
+            "Models/AppNotification.php"
+        ]
+    },
+    "Nobody scanned their card. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Nobody scanned your card. Tell us whether you were there.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Nobody started it. Tell us whether it took place.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Nobody told us whether the visit took place. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Nobody told us whether the visit took place. {1} · {2}": {
+        "names": [
+            "creator",
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Norwegian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Not delivered": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php"
+        ]
+    },
+    "Not expecting this? Ignore it, and nothing happens.": {
+        "names": [],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "Not paid": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Invoice.php"
+        ]
+    },
+    "Nothing changes for now: we try again over the next days. Please check that the card is still valid, or add another one.": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Notification": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Now you can send it. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Nudity or violence": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "On my wish list": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "One friend who helps me film": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "One login can hold up to {1} brands.": {
+        "names": [
+            "max"
+        ],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "One login is for one brand at the moment.": {
+        "names": [],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "Only a manager of your team can do this.": {
+        "names": [],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "Only creators can browse invitations.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/InvitationController.php"
+        ]
+    },
+    "Only creators can request invitations.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/CollaborationController.php"
+        ]
+    },
+    "Only the brand can start the conversation.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "Only {1} can do this: they own the brand.": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "Open the Inbox": {
+        "names": [],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "Open the conversation": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php",
+            "emails/support/ticket-reply-text.blade.php",
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "Open the gift": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php"
+        ]
+    },
+    "Open to every niche": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reach.php"
+        ]
+    },
+    "Open to every status": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Reach.php"
+        ]
+    },
+    "Open {app}": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php",
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "Or choose a new password with this link. It works for {1} minutes:": {
+        "names": [
+            "linkMinutes"
+        ],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Or log in with one tap:": {
+        "names": [],
+        "files": [
+            "Mail/LoginCodeMail.php"
+        ]
+    },
+    "Our best-kept secret": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Our place in three words": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Our team looks into it and decides.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Our team removed the invitation": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Reports.php"
+        ]
+    },
+    "Paid": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Invoice.php"
+        ]
+    },
+    "Parking": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Partly refunded": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Invoice.php"
+        ]
+    },
+    "Paying for a plan opens soon.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanException.php"
+        ]
+    },
+    "People follow me for": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Persian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Photo": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php",
+            "Domain/Words/Samples.php",
+            "Http/Controllers/Api/V1/MessageController.php",
+            "Http/Resources/Api/V1/SupportTicketResource.php"
+        ]
+    },
+    "Photo carousel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Photos and carousels": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Pick-up": {
+        "names": [],
+        "files": [
+            "Models/Offer.php"
+        ]
+    },
+    "Pictures go with your content, after the visit.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/CollaborationController.php"
+        ]
+    },
+    "Plan and payment": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Platinum": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Please add another photo. You’re asked for it when you open the app.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Please change this. If it happens again, we may remove it or deactivate your card.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Please change this. If it happens again, we may remove it or deactivate your membership.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Please wait before requesting another code.": {
+        "names": [],
+        "files": [
+            "Services/EmailChangeService.php"
+        ]
+    },
+    "Please wait before retrying.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "Polish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Portuguese": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Post": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Posts": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Pretends to be someone else": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "Prices": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Profile": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Push at most twice a day, and one email a week.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "Ratings": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Ratings are in": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Re: your message to {app}": {
+        "names": [],
+        "files": [
+            "Mail/SupportReplyMail.php",
+            "emails/support/reply.blade.php"
+        ]
+    },
+    "Reactivate my card": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Reactivate my membership": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Ready within": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Reason": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "Reel": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Reels, Stories, TikToks, YouTube": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Reels, photos, live sets": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Refunded": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Invoice.php"
+        ]
+    },
+    "Reminder": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Reminders": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "Remote": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Places.php",
+            "Http/Resources/Api/V1/CollaborationResource.php",
+            "Models/BrandLocation.php"
+        ]
+    },
+    "Reply to this email to carry on the conversation.": {
+        "names": [],
+        "files": [
+            "emails/support/reply.blade.php",
+            "emails/support/ticket-reply-text.blade.php",
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "Reported as": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "Request": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Requested": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php"
+        ]
+    },
+    "Requests and answers": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "Reset password": {
+        "names": [],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Reset your password": {
+        "names": [],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Review": {
+        "names": [],
+        "files": [
+            "Models/Offer.php"
+        ]
+    },
+    "Romanian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Rose gold": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Russian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Sapphire": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Sat": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Saturday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Say what you would like the creator to make or show.": {
+        "names": [],
+        "files": [
+            "Http/Requests/Api/V1/House/StoreInvitationRequest.php"
+        ]
+    },
+    "Search for the address again, then pick it from the list.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/InvitationController.php",
+            "Http/Controllers/Api/V1/House/LocationController.php"
+        ]
+    },
+    "See how {1} rated the visit": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "See how {1} rated your visit": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "See the booking": {
+        "names": [],
+        "files": [
+            "Mail/NoticeMail.php"
+        ]
+    },
+    "See the invoice": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "See the plans": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "See them in Discover": {
+        "names": [],
+        "files": [
+            "Mail/WeeklyInvitationsMail.php"
+        ]
+    },
+    "Send {1} their gift": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Sent a file": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "Sent a photo": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "Sent an attachment": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Sent because a member asked to use {1} for their account.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/ConfirmEmailMail.php"
+        ]
+    },
+    "Sent because someone asked to join with {1}.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/JoinCodeMail.php"
+        ]
+    },
+    "Sent because someone asked to log in as {1}.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/LoginCodeMail.php"
+        ]
+    },
+    "Sent because someone asked to reset the password of {1}.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "Sent because someone logged in as {1} asked to {2}.": {
+        "names": [
+            "email",
+            "words"
+        ],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "Sent once to {1}, because you asked to join.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/AskAgainMail.php"
+        ]
+    },
+    "Sent to confirm {1}.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/ConfirmEmailMail.php"
+        ]
+    },
+    "Sent to {1} about your membership request.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "Sent to {1} because your request to join was approved.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Sent to {1} because {2} invited it.": {
+        "names": [
+            "email",
+            "brand"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "Sent to {1}, the address of your paused membership.": {
+        "names": [
+            "email"
+        ],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Serbian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Shared a location": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "Sheen": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CardStyle.php"
+        ]
+    },
+    "Short": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Short video": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Slovak": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Slovenian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Smart casual": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Some time ago you asked to join {app}, and we couldn’t offer you a membership then.": {
+        "names": [],
+        "files": [
+            "Mail/AskAgainMail.php"
+        ]
+    },
+    "Someone reported {1}. A person on our team looked at it.": {
+        "names": [
+            "thing"
+        ],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Something else": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php",
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "Something illegal": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "Something isn’t working": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Spanish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Start with + and the country code.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AccountController.php"
+        ]
+    },
+    "Story": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Sun": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Sunday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Support": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Swahili": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Swedish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Tagalog": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Tamil": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Team and locations": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Team member": {
+        "names": [],
+        "files": [
+            "Models/User.php"
+        ]
+    },
+    "Tell us a little more (at least {1} characters).": {
+        "names": [
+            "first_min"
+        ],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "Tell us what is wrong.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/ReportController.php"
+        ]
+    },
+    "Terms": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Thai": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Thank you for asking to join {app}. It means a lot that you’d like to be part of it, and we’re sorry that we can’t offer you a membership right now.": {
+        "names": [],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "Thank you for asking to join {app}. We have placed your request on our waitlist.": {
+        "names": [],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "Thank you for telling us about {1}. A person on our team looks at every report. We’ll email you what we decide.": {
+        "names": [
+            "thing"
+        ],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Thank you. This is the invoice for the plan of {1}. It’s paid, so there’s nothing left to do.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AuthController.php"
+        ]
+    },
+    "That code is not right or has expired.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AuthController.php",
+            "Http/Controllers/Api/V1/JoinController.php"
+        ]
+    },
+    "That code is not right.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/SecurityController.php"
+        ]
+    },
+    "That date already has bookings, so it cannot be changed or removed.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.": {
+        "names": [],
+        "files": [
+            "Services/ImageCropService.php"
+        ]
+    },
+    "That is already your email address.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AccountController.php"
+        ]
+    },
+    "That link isn’t complete. Copy it once more.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/CollaborationController.php"
+        ]
+    },
+    "That password is not right.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/SecurityController.php"
+        ]
+    },
+    "That photo is no longer available. Add it again.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/InvitationController.php"
+        ]
+    },
+    "That picture is too large. Please choose a smaller one.": {
+        "names": [],
+        "files": [
+            "Services/ImageCropService.php"
+        ]
+    },
+    "That slot has no places left.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "The Club, with every creator": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "The best seat in the house": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "The best thing I’ve ever been served": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "The confirmation code is incorrect.": {
+        "names": [],
+        "files": [
+            "Services/EmailChangeService.php"
+        ]
+    },
+    "The conversation opens by itself once the request is accepted.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "The date stays as it was": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "The day before a visit, and before your content is due.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "The day before a visit, and what waits for your answer.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "The email comes once, when a message has waited for an hour.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "The email or password is not correct.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AuthController.php"
+        ]
+    },
+    "The free time of {1} is over": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "The free time of {1} is over. Confirmed bookings and live invitations stay as they are.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "The given {1} has appeared in a data leak. Please choose a different {1}.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The link works for {1} days. Not expecting this? Ignore it, and nothing happens.": {
+        "names": [
+            "invite_days"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "The membership was deactivated": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Reports.php"
+        ]
+    },
+    "The owner of a brand stays in its team.": {
+        "names": [],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "The password is incorrect.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The provided password is incorrect.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The same email address has a newer request in the queue.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipException.php"
+        ]
+    },
+    "The same link is there twice.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/CollaborationController.php"
+        ]
+    },
+    "The selected {1} is invalid.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The time for rating this collaboration is over.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "The time to object is over.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "The {1} failed to upload.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field and {2} must be different.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field confirmation does not match.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field contains an unauthorized value.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field format is invalid.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field has a duplicate value.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field has invalid image dimensions.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is invalid.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is missing a required value.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is prohibited unless {2} is in {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is prohibited when {2} is accepted.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is prohibited when {2} is declined.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is prohibited when {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is prohibited.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required unless {2} is in {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when none of {2} are present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when {2} are present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when {2} is accepted.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when {2} is declined.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when {2} is not present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when {2} is present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required when {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field is required.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a date after or equal to {2}.": {
+        "names": [
+            "attribute",
+            "date"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a date after {2}.": {
+        "names": [
+            "attribute",
+            "date"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a date before or equal to {2}.": {
+        "names": [
+            "attribute",
+            "date"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a date before {2}.": {
+        "names": [
+            "attribute",
+            "date"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a date equal to {2}.": {
+        "names": [
+            "attribute",
+            "date"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a file of type: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a file.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a list.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a multiple of {2}.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a number.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a string.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid Base64 string.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid IP address.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid IPv4 address.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid IPv6 address.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid JSON string.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid MAC address.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid ULID.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid URL.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid UUID.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid date.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid email address.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid hexadecimal color.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be a valid timezone.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be accepted when {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be accepted.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be an array.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be an image.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be an integer.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be at least {2} characters.": {
+        "names": [
+            "attribute",
+            "min"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be at least {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "min"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be at least {2}.": {
+        "names": [
+            "attribute",
+            "min"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be between {2} and {3} characters.": {
+        "names": [
+            "attribute",
+            "min",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be between {2} and {3} digits.": {
+        "names": [
+            "attribute",
+            "min",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be between {2} and {3} kilobytes.": {
+        "names": [
+            "attribute",
+            "min",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be between {2} and {3}.": {
+        "names": [
+            "attribute",
+            "min",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be declined when {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be declined.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be encoded in {2}.": {
+        "names": [
+            "attribute",
+            "encoding"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be greater than or equal to {2} characters.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be greater than or equal to {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be greater than or equal to {2}.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be greater than {2} characters.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be greater than {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be greater than {2}.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be less than or equal to {2} characters.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be less than or equal to {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be less than or equal to {2}.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be less than {2} characters.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be less than {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be less than {2}.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be lowercase.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be missing unless {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be missing when {2} are present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be missing when {2} is present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be missing when {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be missing.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be present unless {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be present when {2} are present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be present when {2} is present.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be present when {2} is {3}.": {
+        "names": [
+            "attribute",
+            "other",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be present.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be true or false.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be uppercase.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be {2} characters.": {
+        "names": [
+            "attribute",
+            "size"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be {2} digits.": {
+        "names": [
+            "attribute",
+            "digits"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "size"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must be {2}.": {
+        "names": [
+            "attribute",
+            "size"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain at least one letter.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain at least one number.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain at least one of the following keys: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain at least one symbol.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain at least one uppercase and one lowercase letter.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain entries for: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must contain {2} items.": {
+        "names": [
+            "attribute",
+            "size"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must end with one of the following: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must exist in {2}.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have a value.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have at least {2} digits.": {
+        "names": [
+            "attribute",
+            "min"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have at least {2} items.": {
+        "names": [
+            "attribute",
+            "min"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have between {2} and {3} items.": {
+        "names": [
+            "attribute",
+            "min",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have less than {2} items.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have more than {2} items.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have one of the following extensions: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have {2} decimal places.": {
+        "names": [
+            "attribute",
+            "decimal"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must have {2} items or more.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must match the format {2}.": {
+        "names": [
+            "attribute",
+            "format"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must match {2}.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not be greater than {2} characters.": {
+        "names": [
+            "attribute",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not be greater than {2} kilobytes.": {
+        "names": [
+            "attribute",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not be greater than {2}.": {
+        "names": [
+            "attribute",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not contain any of the following: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not end with one of the following: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not have more than {2} digits.": {
+        "names": [
+            "attribute",
+            "max"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not have more than {2} items.": {
+        "names": [
+            "attribute",
+            "value"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must not start with one of the following: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must only contain letters and numbers.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must only contain letters, numbers, dashes, and underscores.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must only contain letters.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must only contain single-byte alphanumeric characters and symbols.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must only contain the following keys: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field must start with one of the following: {2}.": {
+        "names": [
+            "attribute",
+            "values"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} field prohibits {2} from being present.": {
+        "names": [
+            "attribute",
+            "other"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "The {1} has already been taken.": {
+        "names": [
+            "attribute"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "There is no subscription to change.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanException.php"
+        ]
+    },
+    "These credentials do not match our records.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "They are in the team already.": {
+        "names": [],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "They cancelled late the last time. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "They didn’t come the last time. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "They haven’t started it. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "They want you on the team of {1} on {app}, where they host creators.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "They want you on the team of {1} on {app}.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "This account has no profile.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AboutController.php",
+            "Http/Controllers/Api/V1/AccountController.php"
+        ]
+    },
+    "This address already has an account of its own, and one login is for one account. Ask them to invite another address of yours.": {
+        "names": [],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "This belongs to {1}.": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "This brand is waiting for an answer. Approve or decline it first.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipException.php"
+        ]
+    },
+    "This card cannot be used: {1}.": {
+        "names": [
+            "why"
+        ],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "This confirmation code has expired.": {
+        "names": [],
+        "files": [
+            "Services/EmailChangeService.php"
+        ]
+    },
+    "This invitation cannot be booked.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "This invitation has been used or has expired. Ask for a new one.": {
+        "names": [],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "This invitation isn’t open to you yet.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "This is not available for your account type.": {
+        "names": [],
+        "files": [
+            "Http/Middleware/EnsureAccountType.php"
+        ]
+    },
+    "This is your own.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/ReportController.php"
+        ]
+    },
+    "This isn’t a web address.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AboutController.php"
+        ]
+    },
+    "This isn’t possible while your brand is without a plan.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Plan.php"
+        ]
+    },
+    "This kind of content isn’t offered there.": {
+        "names": [],
+        "files": [
+            "Http/Requests/Api/V1/House/ContentInput.php"
+        ]
+    },
+    "This link does not work. Log in and turn the emails off in App settings.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/EmailsOffController.php"
+        ]
+    },
+    "This link has been used or has expired. Ask for a new code.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AuthController.php"
+        ]
+    },
+    "This message was already removed.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "This message was removed": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "This one is by personal invitation from the brand. There’s more waiting for you in Discover.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "This password reset token is invalid.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "This plan is no longer offered.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanException.php"
+        ]
+    },
+    "This report has already been decided.": {
+        "names": [],
+        "files": [
+            "Domain/Trust/ReportException.php"
+        ]
+    },
+    "This request has already been dealt with.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipException.php"
+        ]
+    },
+    "This request is closed.": {
+        "names": [],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "This reset link is invalid or has expired. Ask for a new one.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/AuthController.php"
+        ]
+    },
+    "This username is taken.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Username.php"
+        ]
+    },
+    "Thu": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Thursday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Thursday to Sunday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "To begin, open this link: on your phone it opens the app, on a computer the website. Or choose “Activate your card” when you log in and enter your card number.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome-text.blade.php"
+        ]
+    },
+    "To begin, tap the button below: on your phone it opens the app, on a computer the website. Or choose “Activate your card” when you log in and enter your card number.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "To invite somebody to come by, add a business location first.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/InvitationController.php"
+        ]
+    },
+    "Too many attempts. Wait a minute and try again.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php",
+            "Http/Controllers/Api/V1/AuthController.php"
+        ]
+    },
+    "Too many incorrect attempts. Please request a new code.": {
+        "names": [],
+        "files": [
+            "Services/EmailChangeService.php"
+        ]
+    },
+    "Too many login attempts. Please try again in {1} seconds.": {
+        "names": [
+            "seconds"
+        ],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "Tripods welcome, no flash": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Try this first": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Tue": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Tuesday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Turkish": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Turn these emails off": {
+        "names": [],
+        "files": [
+            "emails/layout.blade.php",
+            "emails/partials/foot-text.blade.php"
+        ]
+    },
+    "Ukrainian": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Unauthenticated.": {
+        "names": [],
+        "files": [
+            "Http/Middleware/EnsureNotSuspended.php"
+        ]
+    },
+    "Until then nothing changes for you, and nothing is charged by itself. Choose a plan before that date to go on.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Plans.php"
+        ]
+    },
+    "Urdu": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Use at least {1} characters.": {
+        "names": [
+            "min"
+        ],
+        "files": [
+            "Domain/Membership/Username.php"
+        ]
+    },
+    "Use at most {1} characters.": {
+        "names": [
+            "max"
+        ],
+        "files": [
+            "Domain/Membership/Username.php"
+        ]
+    },
+    "Use letters, numbers and single hyphens.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Username.php"
+        ]
+    },
+    "Uzbek": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Video": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Videos": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "Vietnamese": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "View delivery": {
+        "names": [],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Visit reminder": {
+        "names": [],
+        "files": [
+            "Console/Commands/SendBookingReminders.php"
+        ]
+    },
+    "Visit today": {
+        "names": [],
+        "files": [
+            "Console/Commands/SendBookingReminders.php"
+        ]
+    },
+    "Visit tomorrow: {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Console/Commands/SendBookingReminders.php"
+        ]
+    },
+    "Waitlisted": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Status.php"
+        ]
+    },
+    "We can't find a user with that email address.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "We can’t reach our payment provider right now. Please try again in a minute.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanException.php"
+        ]
+    },
+    "We couldn’t collect {1} for the plan of {2}.": {
+        "names": [
+            "money",
+            "brand"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "We got your report": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "We have emailed your password reset link.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "We looked at {1} and found nothing that breaks our terms, so nothing changes.": {
+        "names": [
+            "thing"
+        ],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "We looked at {1} and took action. To protect everybody’s privacy we don’t say which.": {
+        "names": [
+            "thing"
+        ],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "We looked into it: the no-show stands": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "We removed your invitation": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "We removed your messages": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "We removed your photo": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "We sent you an attachment.": {
+        "names": [],
+        "files": [
+            "emails/support/ticket-reply-text.blade.php",
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "We will email you as soon as a place opens up.": {
+        "names": [],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "Wed": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Wednesday": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "Welcome to the club, {1}": {
+        "names": [
+            "first"
+        ],
+        "files": [
+            "emails/membership/welcome-text.blade.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Welcome to {1}": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Welcome to {app}": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Welcome to {app}, {1}": {
+        "names": [
+            "firstName"
+        ],
+        "files": [
+            "Mail/MembershipWelcome.php"
+        ]
+    },
+    "Welsh": {
+        "names": [],
+        "files": [
+            "Domain/Identity/Languages.php"
+        ]
+    },
+    "Were you at {1}?": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "We’ll be right back. The club is closed for a short moment.": {
+        "names": [],
+        "files": [
+            "Http/Middleware/ClosedForNow.php"
+        ]
+    },
+    "We’re still looking at your brand. You can publish and invite once it’s approved.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "We’ve looked at your brand and approved it. You can publish invitations and invite creators now.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome-text.blade.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "What I make": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "What I make best": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "What is new here, now and then.": {
+        "names": [],
+        "files": [
+            "Domain/Notices/NoticeKind.php"
+        ]
+    },
+    "What we care about": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "What we’re known for": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "What you wrote": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "When": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "Where": {
+        "names": [],
+        "files": [
+            "Mail/facts"
+        ]
+    },
+    "With 1 guest": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/VisitCalendar.php"
+        ]
+    },
+    "With {1}": {
+        "names": [
+            "andUp"
+        ],
+        "files": [
+            "Domain/Collaboration/Reach.php"
+        ]
+    },
+    "With {1} guests": {
+        "names": [
+            "guests"
+        ],
+        "files": [
+            "Domain/Collaboration/VisitCalendar.php"
+        ]
+    },
+    "With {1} too": {
+        "names": [
+            "names"
+        ],
+        "files": [
+            "Domain/Collaboration/Reach.php"
+        ]
+    },
+    "Write something or attach a photo.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php",
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "You already have an active request for this invitation.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "You are no longer in this team.": {
+        "names": [],
+        "files": [
+            "Domain/Team/TeamException.php"
+        ]
+    },
+    "You can add up to {1} locations.": {
+        "names": [
+            "max_locations"
+        ],
+        "files": [
+            "Domain/Collaboration/Places.php"
+        ]
+    },
+    "You can choose a plan again whenever you like.": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "You can hand in up to {1} links.": {
+        "names": [
+            "max"
+        ],
+        "files": [
+            "Http/Controllers/Api/V1/CollaborationController.php"
+        ]
+    },
+    "You can hand in up to {1} pictures.": {
+        "names": [
+            "max"
+        ],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "You can only change your own messages.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "You can publish invitations and invite creators now.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipService.php"
+        ]
+    },
+    "You can still log in to write to us.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "You cannot write in this conversation right now.": {
+        "names": [],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "You can’t ask again yet.": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipException.php"
+        ]
+    },
+    "You can’t publish or invite yet. We will email you as soon as a place opens up.": {
+        "names": [],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "You decide, and nothing is charged by itself. Whatever happens, your confirmed bookings stay as they are.": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "You declined them before. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "You get this because emails about “{1}” are on.": {
+        "names": [
+            "labels"
+        ],
+        "files": [
+            "Mail/Concerns/CanBeSwitchedOff.php"
+        ]
+    },
+    "You get this because invoices of {1} go to this address. Change it under Your plan, Card and billing.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "You get this because it is about the plan of {1}.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "You get this because it is about your account.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "You get this because you sent us a report.": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "You have a plan already. Change it instead.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanException.php"
+        ]
+    },
+    "You have already rated this collaboration.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "You have an upcoming booking together. Cancel it first.": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/CollaborationException.php"
+        ]
+    },
+    "You have messages in {1} conversations": {
+        "names": [
+            "conversations"
+        ],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "You have to be {1} or older to join.": {
+        "names": [
+            "age"
+        ],
+        "files": [
+            "Domain/Membership/Setup.php"
+        ]
+    },
+    "You have {1} photos. Remove one to add another.": {
+        "names": [
+            "max"
+        ],
+        "files": [
+            "Domain/Identity/ProfilePhotos.php"
+        ]
+    },
+    "You joined through {1}, so you both get this.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Billing/Referrals.php"
+        ]
+    },
+    "You look after their invitations, requests and bookings, write with creators, and scan their cards when they arrive.": {
+        "names": [],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "You manage the brand with them: its profile, team, locations and plan, and everything about its invitations and bookings.": {
+        "names": [],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "You need at least one business location.": {
+        "names": [],
+        "files": [
+            "Http/Controllers/Api/V1/House/LocationController.php"
+        ]
+    },
+    "You own {1} now": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Http/Controllers/Api/V1/House/TeamController.php"
+        ]
+    },
+    "You wrote on {1}": {
+        "names": [
+            "date"
+        ],
+        "files": [
+            "emails/support/reply-text.blade.php",
+            "emails/support/reply.blade.php"
+        ]
+    },
+    "You're checked in at {1}": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your account has been deactivated.": {
+        "names": [],
+        "files": [
+            "Models/User.php"
+        ]
+    },
+    "Your booking has a new date": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your booking with {1} is confirmed": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your brand is approved": {
+        "names": [],
+        "files": [
+            "Domain/Membership/MembershipService.php"
+        ]
+    },
+    "Your card has been deactivated": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Your card has been deactivated.": {
+        "names": [],
+        "files": [
+            "Models/User.php"
+        ]
+    },
+    "Your card number activates your membership once. After that you log in with a code we email you. Keep this email to yourself until then.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome-text.blade.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Your card will be cancelled in 7 days": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Your code is {1}. It works for {2} minutes.": {
+        "names": [
+            "code",
+            "minutes"
+        ],
+        "files": [
+            "emails/auth/code.blade.php"
+        ]
+    },
+    "Your content for {1}": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "Your content is due tomorrow": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your content is overdue": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your entire team": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "Your free time is over": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanSweep.php"
+        ]
+    },
+    "Your free time is over. Confirmed bookings and live invitations stay as they are.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/PlanSweep.php"
+        ]
+    },
+    "Your free time on {1} ends on {2}": {
+        "names": [
+            "plan",
+            "date"
+        ],
+        "files": [
+            "Domain/Billing/PlanSweep.php",
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Your gift needs an address": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your invitation expired": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your invoice": {
+        "names": [],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Your invoice {1}": {
+        "names": [
+            "number"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Your login code": {
+        "names": [],
+        "files": [
+            "Mail/LoginCodeMail.php"
+        ]
+    },
+    "Your membership has been deactivated": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Your membership has been deactivated.": {
+        "names": [],
+        "files": [
+            "Models/User.php"
+        ]
+    },
+    "Your membership has not been approved yet.": {
+        "names": [],
+        "files": [
+            "Http/Middleware/EnsureApprovedMember.php"
+        ]
+    },
+    "Your membership is approved.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Your membership is approved. Log in with this email address: we will send you a code each time.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome-text.blade.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Your membership is approved. This is your card: show it when you arrive at a brand, and it is how they check you in.": {
+        "names": [],
+        "files": [
+            "emails/membership/welcome-text.blade.php",
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Your membership is approved. Your card number is {1}.": {
+        "names": [
+            "number"
+        ],
+        "files": [
+            "emails/membership/welcome.blade.php"
+        ]
+    },
+    "Your membership will be cancelled in 7 days": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Your password has been reset.": {
+        "names": [],
+        "files": [
+            "lang/forms"
+        ]
+    },
+    "Your photos have changed since. Please try again.": {
+        "names": [],
+        "files": [
+            "Domain/Identity/ProfilePhotos.php"
+        ]
+    },
+    "Your plan is over": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Billing.php"
+        ]
+    },
+    "Your profile needs a photo. Change it instead.": {
+        "names": [],
+        "files": [
+            "Domain/Identity/ProfilePhotos.php"
+        ]
+    },
+    "Your report has been looked at": {
+        "names": [],
+        "files": [
+            "Mail/ReportMail.php"
+        ]
+    },
+    "Your request expired": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your request goes on with the new terms. {1}": {
+        "names": [
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your subscription is over. Confirmed bookings stay as they are.": {
+        "names": [],
+        "files": [
+            "Domain/Billing/Billing.php"
+        ]
+    },
+    "Your time on a paid plan is over, so {1} is on {2}. Confirmed bookings and live invitations stay as they are.": {
+        "names": [
+            "brand",
+            "now"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "Your visit": {
+        "names": [],
+        "files": [
+            "Models/AppNotification.php"
+        ]
+    },
+    "Your visit is today. Show your Member card when you arrive.": {
+        "names": [],
+        "files": [
+            "Console/Commands/SendBookingReminders.php"
+        ]
+    },
+    "Your visit to {1} is recorded": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "Your {app} card will be cancelled in 7 days": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "Your {app} membership request": {
+        "names": [],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "Your {app} membership will be cancelled in 7 days": {
+        "names": [],
+        "files": [
+            "Mail/PausedCardWarningMail.php"
+        ]
+    },
+    "You’ll get on with me if": {
+        "names": [],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "You’re on {1} now": {
+        "names": [
+            "now"
+        ],
+        "files": [
+            "Domain/Billing/Billing.php",
+            "Domain/Billing/PlanSweep.php"
+        ]
+    },
+    "You’re warmly welcome to apply again from {1}. We’ll remind you when the day has come.": {
+        "names": [
+            "date"
+        ],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "You’re warmly welcome to apply again.": {
+        "names": [],
+        "files": [
+            "Mail/MembershipDecision.php"
+        ]
+    },
+    "You’re welcome to apply again": {
+        "names": [],
+        "files": [
+            "Mail/AskAgainMail.php"
+        ]
+    },
+    "any time": {
+        "names": [],
+        "files": [
+            "Domain/Collaboration/OfferSlot.php"
+        ]
+    },
+    "any time between {1} and {2}": {
+        "names": [
+            "from",
+            "until"
+        ],
+        "files": [
+            "Domain/Collaboration/OfferSlot.php"
+        ]
+    },
+    "cancel the card": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "cancel the membership": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "cancel your card": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "cancel your membership": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "change the password": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "change your password": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "hand the brand on": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "hand your brand on": {
+        "names": [],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "the conversation about “{1}”": {
+        "names": [
+            "about"
+        ],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "the invitation “{1}”": {
+        "names": [
+            "about"
+        ],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "the profile of {1}": {
+        "names": [
+            "about"
+        ],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "your invitation “{1}”": {
+        "names": [
+            "about"
+        ],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "your messages about “{1}”": {
+        "names": [
+            "about"
+        ],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "your profile": {
+        "names": [],
+        "files": [
+            "Domain/Trust/Report.php"
+        ]
+    },
+    "{1} Facebook Lives": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Facebook Reels": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Facebook Stories": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Facebook albums": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Facebook photos": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Instagram Lives": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Instagram carousels": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Instagram photos": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Reels": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} Stories": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} TikTok LIVEs": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} TikTok Stories": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} TikTok carousels": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} TikToks": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} YouTube Shorts": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} YouTube live streams": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} YouTube videos": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} a month from {2}": {
+        "names": [
+            "money",
+            "date"
+        ],
+        "files": [
+            "Domain/Billing/Billing.php"
+        ]
+    },
+    "{1} accepted the new date": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} accepted the new terms": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} agreed and is checked in": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} and up": {
+        "names": [
+            "labels"
+        ],
+        "files": [
+            "Domain/Collaboration/Reputation.php"
+        ]
+    },
+    "{1} and {2}": {
+        "names": [
+            "from",
+            "to"
+        ],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "{1} asked for changes": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} bookings a month": {
+        "names": [
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} carousels": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} changed the invitation": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} changed the terms": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php",
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "{1} closed your request": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php"
+        ]
+    },
+    "{1} comes with {2} status.": {
+        "names": [
+            "labels",
+            "labels2"
+        ],
+        "files": [
+            "Http/Controllers/Api/V1/PreferencesController.php"
+        ]
+    },
+    "{1} confirmed your booking": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} confirmed your start": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} corrected their address": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} costs {2} a month from {3}": {
+        "names": [
+            "was",
+            "money",
+            "until"
+        ],
+        "files": [
+            "Domain/Billing/Plans.php"
+        ]
+    },
+    "{1} dates from {2}": {
+        "names": [
+            "count",
+            "day"
+        ],
+        "files": [
+            "Console/Commands/EmailWeeklyInvitations.php",
+            "Domain/Words/Samples.php"
+        ]
+    },
+    "{1} declined your invitation": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} declined your request": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} delivered": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "{1} delivered their content": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} doesn’t include Instant Book.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include a team.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include another location.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include bookings.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include inviting creators.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include live invitations.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include suggested creators.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include the Club.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} doesn’t include this.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} for you": {
+        "names": [
+            "time"
+        ],
+        "files": [
+            "Domain/Billing/Referrals.php"
+        ]
+    },
+    "{1} free months": {
+        "names": [
+            "months"
+        ],
+        "files": [
+            "Domain/Billing/Referrals.php"
+        ]
+    },
+    "{1} gave no address. {2}": {
+        "names": [
+            "creator",
+            "offer"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} gave their address": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} gives you more time": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} has a gift for you": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "{1} has a new invitation for you": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Console/Commands/AnnounceInvitations.php"
+        ]
+    },
+    "{1} has another address for your booking": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} has handed the brand on to you.": {
+        "names": [
+            "login"
+        ],
+        "files": [
+            "Http/Controllers/Api/V1/House/TeamController.php"
+        ]
+    },
+    "{1} has messages in {2} conversations": {
+        "names": [
+            "to",
+            "conversations"
+        ],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "{1} has received your gift": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} has sent your gift": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} has started": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} has your gift": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} has {2} for free until {3}. After that it’s on {4}, unless you choose a plan.": {
+        "names": [
+            "brand",
+            "plan",
+            "day",
+            "then"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "{1} has {2} for free until {3}. Choose a plan before that date to go on.": {
+        "names": [
+            "brand",
+            "plan",
+            "day"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "{1} hasn't delivered": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} includes 1 booking a month, and you’ve reached that.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes 1 live invitation at a time.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes 1 location.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes a team of {2}.": {
+        "names": [
+            "plan",
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes inviting 1 creator a month, and you’ve reached that.": {
+        "names": [
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes inviting {2} creators a month, and you’ve reached that.": {
+        "names": [
+            "plan",
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes {2} bookings a month, and you’ve reached that.": {
+        "names": [
+            "plan",
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes {2} live invitations at a time.": {
+        "names": [
+            "plan",
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} includes {2} locations.": {
+        "names": [
+            "plan",
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} invited you": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php",
+            "Domain/Words/Samples.php"
+        ]
+    },
+    "{1} invites you": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "{1} invites you to its team": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "{1} is booked in": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} is on {2} now": {
+        "names": [
+            "brand",
+            "now"
+        ],
+        "files": [
+            "Mail/PlanMail.php"
+        ]
+    },
+    "{1} is waiting for your answer": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} is waiting for your gift": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} is your code to {2}": {
+        "names": [
+            "code",
+            "words"
+        ],
+        "files": [
+            "Mail/ConfirmCodeMail.php"
+        ]
+    },
+    "{1} is your {app} confirmation code": {
+        "names": [
+            "code"
+        ],
+        "files": [
+            "Mail/JoinCodeMail.php"
+        ]
+    },
+    "{1} is your {app} login code": {
+        "names": [
+            "code"
+        ],
+        "files": [
+            "Mail/LoginCodeMail.php"
+        ]
+    },
+    "{1} is your {app} password reset code": {
+        "names": [
+            "code"
+        ],
+        "files": [
+            "Mail/PasswordResetMail.php"
+        ]
+    },
+    "{1} joined through your link and is on a plan now. Thank you.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Billing/Referrals.php"
+        ]
+    },
+    "{1} keeps the agreed terms": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} live invitations at a time": {
+        "names": [
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} live streams": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} locations": {
+        "names": [
+            "limit"
+        ],
+        "files": [
+            "Domain/Billing/Feature.php"
+        ]
+    },
+    "{1} long videos": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} moved up from the waitlist": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} new invitations for you this week": {
+        "names": [
+            "total"
+        ],
+        "files": [
+            "Mail/WeeklyInvitationsMail.php"
+        ]
+    },
+    "{1} now decides whether to give you more time.": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} off {2}": {
+        "names": [
+            "off",
+            "plan"
+        ],
+        "files": [
+            "Domain/Billing/Discounts.php"
+        ]
+    },
+    "{1} on {2}": {
+        "names": [
+            "browser",
+            "device"
+        ],
+        "files": [
+            "Domain/Membership/SignIns.php"
+        ]
+    },
+    "{1} opened the conversation": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Messaging/ThreadService.php"
+        ]
+    },
+    "{1} photos": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} pieces": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} posts on X": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} proposed another date": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} proposes another time": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "{1} replied": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/SupportDesk/SupportDesk.php",
+            "Mail/SupportTicketReplyMail.php",
+            "emails/support/ticket-reply.blade.php"
+        ]
+    },
+    "{1} replied to your request “{2}”:": {
+        "names": [
+            "team",
+            "subject"
+        ],
+        "files": [
+            "emails/support/ticket-reply-text.blade.php"
+        ]
+    },
+    "{1} requested a spot": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} requests a spot": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    },
+    "{1} resubmitted their content": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} says something is missing": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} says they didn't come": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} says they were there": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} says you didn't come": {
+        "names": [
+            "brand"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} sent you {2} messages": {
+        "names": [
+            "from",
+            "count"
+        ],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "{1} sent {2} {3} messages": {
+        "names": [
+            "from",
+            "to",
+            "count"
+        ],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "{1} short videos": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} to {2}": {
+        "names": [
+            "from",
+            "to"
+        ],
+        "files": [
+            "Domain/Identity/About.php"
+        ]
+    },
+    "{1} videos on X": {
+        "names": [
+            "count"
+        ],
+        "files": [
+            "Domain/Collaboration/Content.php"
+        ]
+    },
+    "{1} wants you on the team of {2} on {app}, where they host creators.": {
+        "names": [
+            "by",
+            "brand"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "{1} wants you on the team of {2} on {app}.": {
+        "names": [
+            "by",
+            "brand"
+        ],
+        "files": [
+            "Mail/TeamInviteMail.php"
+        ]
+    },
+    "{1} would like your gift": {
+        "names": [
+            "creator"
+        ],
+        "files": [
+            "Domain/Collaboration/Listeners/NotifyParties.php"
+        ]
+    },
+    "{1} wrote to you": {
+        "names": [
+            "from"
+        ],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "{1} wrote to {2}": {
+        "names": [
+            "from",
+            "to"
+        ],
+        "files": [
+            "Mail/UnreadMessagesMail.php"
+        ]
+    },
+    "{1}, without VAT.": {
+        "names": [
+            "price"
+        ],
+        "files": [
+            "Domain/Billing/Billing.php"
+        ]
+    },
+    "{1}. From {2} it’s {3} a month. Prices are without VAT.": {
+        "names": [
+            "price",
+            "date",
+            "money"
+        ],
+        "files": [
+            "Domain/Billing/Billing.php"
+        ]
+    },
+    "{1}: {2} off {3}. There’s nothing you need to do.": {
+        "names": [
+            "discount",
+            "off",
+            "time"
+        ],
+        "files": [
+            "Domain/Billing/Discounts.php"
+        ]
+    },
+    "{1}’s content is overdue": {
+        "names": [
+            "name"
+        ],
+        "files": [
+            "Domain/Notices/Waiting.php"
+        ]
+    }
+}

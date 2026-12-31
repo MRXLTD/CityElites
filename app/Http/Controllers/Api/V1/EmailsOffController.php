@@ -30,10 +30,10 @@ class EmailsOffController extends Controller
         ]);
         $user = EmailSwitch::matches($data['member'], $data['kind'], $data['signature']) ? User::query()->where('code', $data['member'])->first() : null;
         if (! $user || ! in_array($data['kind'], NoticeKind::for($user), true)) {
-            return response()->json(['error' => ['code' => 'invalid_link', 'message' => 'This link does not work. Log in and turn the emails off in App settings.', 'context' => (object) []]], 422);
+            return response()->json(['error' => ['code' => 'invalid_link', 'message' => w('This link does not work. Log in and turn the emails off in App settings.'), 'context' => (object) []]], 422);
         }
         NoticeKind::save($user, [$data['kind'] => ['email' => false]]);
 
-        return response()->json(['kind' => (string) $data['kind'], 'label' => (string) (NoticeKind::LABELS + NoticeKind::ADMIN_LABELS)[$data['kind']]]);
+        return response()->json(['kind' => (string) $data['kind'], 'label' => w((NoticeKind::LABELS + NoticeKind::ADMIN_LABELS)[$data['kind']])]);
     }
 }

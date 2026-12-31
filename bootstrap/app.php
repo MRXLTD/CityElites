@@ -64,7 +64,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
 
-        $middleware->api(append: [TellWebBuild::class, ClosedForNow::class]);
+        $middleware->encryptCookies(except: [\App\Http\Middleware\SpeakTheirLanguage::COOKIE]);
+        $middleware->api(append: [\App\Http\Middleware\SpeakTheirLanguage::class, TellWebBuild::class, ClosedForNow::class]);
+        // Before `auth`, which would send whoever asks for /admin to the members' login.
+        $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: EnsureAdminConfinement::class);
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();
         // Reports of what broke must arrive whatever broke; they change nothing for anybody.
@@ -79,10 +82,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'manager' => \App\Http\Middleware\EnsureManager::class,
         ]);
 
-        // Runs on every request, not just /admin routes — it's the
-        // thing that bounces an admin AWAY from the rest of the app too,
-        // so it can't be scoped to an admin-only route group.
+        // The admin's session is one of its own: before anything reads a cookie.
+        $middleware->web(prepend: [\App\Http\Middleware\AdminSession::class]);
         $middleware->web(append: [
+            \App\Http\Middleware\SpeakTheirLanguage::class,
             ClosedForNow::class,
             EnsureNotSuspended::class,
             EnsureAdminConfinement::class,

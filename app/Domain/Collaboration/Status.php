@@ -22,11 +22,18 @@ enum Status: string
     public function label(): string
     {
         return match ($this) {
-            self::CheckedIn => 'Checked in',
-            self::NoShow => 'No-show',
-            self::NotDelivered => 'Not delivered',
-            self::Disputed => 'In review',
-            default => ucfirst($this->value),
+            self::CheckedIn => w('Checked in'),
+            self::NoShow => w('No-show'),
+            self::NotDelivered => w('Not delivered'),
+            self::Disputed => w('In review'),
+            self::Requested => w('Requested'),
+            self::Waitlisted => w('Waitlisted'),
+            self::Confirmed => w('Confirmed'),
+            self::Delivered => w('Delivered'),
+            self::Completed => w('Completed'),
+            self::Declined => w('Declined'),
+            self::Cancelled => w('Cancelled'),
+            self::Expired => w('Expired'),
         };
     }
 

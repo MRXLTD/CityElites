@@ -1,10 +1,10 @@
-Hello {!! $m->name !!},
+{!! w('Hello {name},', ['name' => $m->name]) !!}
 
 {!! $m->reply !!}
 
 {!! config('app.name') !!}
 
 ---
-You wrote on {!! $m->created_at->format('d.m.Y') !!}:
+{!! w('You wrote on {date}', ['date' => $m->created_at->format('d.m.Y')]) !!}:
 
 {!! $m->message !!}

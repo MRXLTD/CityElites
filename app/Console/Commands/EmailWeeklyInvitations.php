@@ -8,6 +8,7 @@ use App\Domain\Notices\Outbox;
 use App\Mail\WeeklyInvitationsMail;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
+use App\Domain\Words\Words;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -42,7 +43,7 @@ class EmailWeeklyInvitations extends Command
                         return;
                     }
                     $creator->user->forceFill(['digest_sent_at' => now()])->save();
-                    $shown = $suiting->take((int) config('notices.weekly_shown'))->map(fn (Offer $o) => self::row($o))->values()->all();
+                    $shown = $suiting->take((int) config('notices.weekly_shown'))->map(fn (Offer $o) => Words::to($creator->user, fn () => self::row($o)))->values()->all();
                     Outbox::send($creator->user, new WeeklyInvitationsMail($creator->user, $shown, $suiting->count()));
                     $sent++;
                 });
@@ -65,7 +66,7 @@ class EmailWeeklyInvitations extends Command
             'title' => (string) $offer->displayName(),
             'brand' => (string) $offer->brandProfile->business_name,
             'place' => $places->pluck('city')->filter()->unique()->take(3)->implode(', '),
-            'dates' => $slots->count() > 1 ? "{$slots->count()} dates from {$day}" : $day,
+            'dates' => $slots->count() > 1 ? w('{count} dates from {day}', ['count' => $slots->count(), 'day' => $day]) : $day,
             'image' => $image ? url($image) : null,
             'url' => url('/discover/'.$offer->code),
         ];

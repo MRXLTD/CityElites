@@ -39,7 +39,7 @@ class ReportController extends Controller
             'details' => ['required_if:reason,other', 'nullable', 'string', 'max:2000'],
             'name' => [Rule::requiredIf($by === null), 'nullable', 'string', 'max:255'],
             'email' => [Rule::requiredIf($by === null), 'nullable', 'email', 'max:255'],
-        ], ['details.required_if' => 'Tell us what is wrong.']);
+        ], ['details.required_if' => w('Tell us what is wrong.')]);
         abort_if($by === null && $data['subject'] !== 'profile', 401);
 
         $offer = $data['subject'] === 'invitation' ? Offer::query()->where('code', $data['code'])->firstOrFail() : null;
@@ -50,7 +50,7 @@ class ReportController extends Controller
             $c !== null => $by->id === $c->influencerUserId() ? $c->brand->user : $c->influencer->user,
             default => User::query()->where('username', strtolower((string) $data['username']))->whereIn('account_type', ['influencer', 'brand'])->firstOrFail(),
         };
-        abort_if($by?->is($reported) ?? false, 422, 'This is your own.');
+        abort_if($by?->is($reported) ?? false, 422, w('This is your own.'));
 
         $report = $this->reports->file(
             $by,

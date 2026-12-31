@@ -2,6 +2,7 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Words\Words;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Identity\Languages;
 use App\Domain\Notices\AdminAlerts;
@@ -171,8 +172,8 @@ class MembershipService
         $user->brandProfile->forceFill(['approved_at' => now(), 'declined_at' => null, 'decline_reason' => null])->save();
         $user->forceFill(['greet_at' => now()])->save();
         $request->forceFill(['accepted_at' => now()])->save();
-        AppNotification::send($user, 'brand_approved', 'Your brand is approved', 'You can publish invitations and invite creators now.', '/invitations/new');
-        Mail::to($user->mailbox()?->email)->send(new MembershipWelcome($user));
+        AppNotification::send($user, 'brand_approved', w('Your brand is approved'), w('You can publish invitations and invite creators now.'), '/invitations/new');
+        Mail::to($user->mailbox()?->email)->locale(Words::ofEmail((string) $user->mailbox()?->email))->send(new MembershipWelcome($user));
 
         return $user;
     }
@@ -194,7 +195,7 @@ class MembershipService
     public function waitlist(MembershipRequest $request, User $admin, string $reason, ?string $note = null): void
     {
         $this->review($request, $admin, 'waitlisted', config("membership.waitlist_reasons.$reason", $reason), $note);
-        Mail::to($request->email)->send(new MembershipDecision($request));
+        Mail::to($request->email)->locale(Words::ofEmail((string) $request->email))->send(new MembershipDecision($request));
     }
 
     /** @param string $reason  a key from config('membership.decline_reasons') or free text */
@@ -204,7 +205,7 @@ class MembershipService
         $request->forceFill(['ask_again_at' => now()->addMonthsNoOverflow(config('membership.ask_again_months')), 'welcomed_again_at' => null])->save();
         // A brand that is here already gets the page that says so (`/me` → declined).
         $request->user?->brandProfile?->forceFill(['declined_at' => now(), 'decline_reason' => $request->decision_reason])->save();
-        Mail::to($request->email)->send(new MembershipDecision($request));
+        Mail::to($request->email)->locale(Words::ofEmail((string) $request->email))->send(new MembershipDecision($request));
     }
 
     /**
@@ -296,7 +297,7 @@ class MembershipService
         }
         // The card number activates for 30 days from the latest welcome email.
         $request->forceFill(['invited_at' => now()])->save();
-        Mail::to($user->email)->send(new MembershipWelcome($user));
+        Mail::to($user->email)->locale(Words::ofEmail((string) $user->email))->send(new MembershipWelcome($user));
 
         return $user;
     }

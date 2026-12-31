@@ -137,7 +137,7 @@ class InvitationController extends Controller
     private function creator(Request $request): InfluencerProfile
     {
         $profile = $request->user()?->account_type === 'influencer' ? $request->user()->influencerProfile : null;
-        abort_unless($profile, 403, 'Only creators can browse invitations.');
+        abort_unless($profile, 403, w('Only creators can browse invitations.'));
 
         return $profile;
     }

@@ -87,7 +87,7 @@ final class Reputation
     /** "Club members and City Elite", for what a brand keeps for a status and above. */
     public static function andUp(string $status): string
     {
-        return $status === 'city_elite' ? 'City Elite only' : self::LABELS[$status].' and up';
+        return $status === 'city_elite' ? w('City Elite only') : w('{labels} and up', ['labels' => w(self::LABELS[$status])]);
     }
 
     /**
@@ -130,7 +130,7 @@ final class Reputation
         $status = $fixed ? $override : $earned;
 
         return ['status' => $status, 'earned' => $earned, 'set_by_admin' => $fixed] + array_merge($standing, [
-            'badge' => $status === 'member' ? null : ['tier' => $status, 'label' => self::LABELS[$status]],
+            'badge' => $status === 'member' ? null : ['tier' => $status, 'label' => w(self::LABELS[$status])],
         ]);
     }
 
@@ -214,7 +214,7 @@ final class Reputation
 
     public static function words(array $standing): string
     {
-        return $standing['label'] ?? self::LABELS[$standing['status'] ?? 'member'] ?? 'Member';
+        return $standing['label'] ?? w(self::LABELS[$standing['status'] ?? 'member'] ?? 'Member');
     }
 
     /**
@@ -245,7 +245,7 @@ final class Reputation
             'partners' => $partners,
             'completed' => $completed,
             // The seal beside a name: from Insider up.
-            'badge' => $status === 'member' ? null : ['tier' => $status, 'label' => self::LABELS[$status]],
+            'badge' => $status === 'member' ? null : ['tier' => $status, 'label' => w(self::LABELS[$status])],
         ];
     }
 
@@ -271,7 +271,7 @@ final class Reputation
             $parts[] = $way > 0 ? ($now[$what] - $begin[$what]) / $way : 1;
         }
 
-        return ['from' => self::LABELS[$now['status']], 'to' => self::LABELS[$to], 'share' => (int) round(max(0, min(0.95, ...$parts)) * 100)];
+        return ['from' => w(self::LABELS[$now['status']]), 'to' => w(self::LABELS[$to]), 'share' => (int) round(max(0, min(0.95, ...$parts)) * 100)];
     }
 
     /** True when $status is at least $min. */

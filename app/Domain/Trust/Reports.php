@@ -58,7 +58,7 @@ class Reports
     {
         $this->decide($report, $admin, 'warned', $note, function () use ($report) {
             if ($report->reported) {
-                AppNotification::send($report->reported, 'warning', 'A message from our team', 'About '.$report->thing('your').'. We sent you the details by email.');
+                AppNotification::send($report->reported, 'warning', w('A message from our team'), w('About {thing}. We sent you the details by email.', ['thing' => $report->thing('your')]));
             }
         });
     }
@@ -72,7 +72,7 @@ class Reports
     {
         $this->decide($report, $admin, 'removed', $note, function () use ($report, $admin, $what) {
             match ($report->subject) {
-                'invitation' => $report->offer ? $this->removal->offer($report->offer, $admin, 'Our team removed the invitation') : null,
+                'invitation' => $report->offer ? $this->removal->offer($report->offer, $admin, w('Our team removed the invitation')) : null,
                 'conversation' => CollabMessage::query()->where('collaboration_id', $report->collaboration_id)->where('sender_user_id', $report->reported_user_id)
                     ->whereNull('deleted_at')->whereNull('removed_by_admin_at')->get()->each(fn (CollabMessage $m) => $this->threads->adminRemove($m)),
                 default => $this->clearProfile($report->reported, $what),
@@ -91,7 +91,7 @@ class Reports
             $member->forceFill(['suspended_at' => $member->suspended_at ?? now()])->save();
             if ($cancelBookings) {
                 foreach (Removal::live($member) as $c) {
-                    $this->machine->adminCancel($c, $admin, 'The membership was deactivated');
+                    $this->machine->adminCancel($c, $admin, w('The membership was deactivated'));
                 }
             }
         });

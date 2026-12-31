@@ -34,7 +34,7 @@ final class EarlyAccess
     public static function ladder(): array
     {
         return array_values(array_filter(array_map(
-            fn (string $s) => ['status' => $s, 'label' => Reputation::LABELS[$s], 'hours' => self::hours($s)],
+            fn (string $s) => ['status' => $s, 'label' => w(Reputation::LABELS[$s]), 'hours' => self::hours($s)],
             array_slice(Reputation::STATUSES, 1),
         ), fn (array $row) => $row['hours'] > 0));
     }

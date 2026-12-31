@@ -38,7 +38,7 @@ class NoticeMail extends Mailable
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
             'heading' => $title,
             // An announcement may have paragraphs.
-            'lines' => array_values(array_filter(['Hello '.$this->user->displayName().',', ...preg_split('/\R\s*\R/', $body) ?: []])),
+            'lines' => array_values(array_filter([w('Hello {name},', ['name' => $this->user->displayName()]), ...preg_split('/\R\s*\R/', $body) ?: []])),
             'facts' => $this->facts,
             'action' => ['label' => $this->button(), 'url' => AppLink::to((string) ($this->notice->url ?: ($this->notice->type === 'announcement' ? '/' : '/notifications')))],
             ...$this->foot($this->user, $this->kind),
@@ -48,13 +48,13 @@ class NoticeMail extends Mailable
     private function button(): string
     {
         return match (true) {
-            str_starts_with((string) $this->notice->url, '/inbox/') => 'Open the conversation',
-            $this->notice->type === 'announcement' => 'Open '.config('app.name'),
-            $this->notice->type === 'v2_requested' && $this->user->account_type === 'influencer' => 'Answer the invitation',
-            $this->user->isBrandSide() && in_array($this->notice->type, ['v2_requested', 'v2_waitlisted', 'v2_promoted', 'v2_answer_reminder'], true) => 'Answer the request',
-            in_array($this->notice->type, ['v2_terms_proposed', 'v2_reschedule_requested', 'v2_arrival_asked', 'v2_delivery_overdue'], true) => 'Answer now',
-            in_array($this->notice->type, ['v2_gift_address_reminder', 'v2_gift_address', 'v2_gift_send_reminder', 'v2_gift_sent', 'v2_gift_arrived_reminder'], true) => 'Open the gift',
-            default => 'See the booking',
+            str_starts_with((string) $this->notice->url, '/inbox/') => w('Open the conversation'),
+            $this->notice->type === 'announcement' => w('Open {app}'),
+            $this->notice->type === 'v2_requested' && $this->user->account_type === 'influencer' => w('Answer the invitation'),
+            $this->user->isBrandSide() && in_array($this->notice->type, ['v2_requested', 'v2_waitlisted', 'v2_promoted', 'v2_answer_reminder'], true) => w('Answer the request'),
+            in_array($this->notice->type, ['v2_terms_proposed', 'v2_reschedule_requested', 'v2_arrival_asked', 'v2_delivery_overdue'], true) => w('Answer now'),
+            in_array($this->notice->type, ['v2_gift_address_reminder', 'v2_gift_address', 'v2_gift_send_reminder', 'v2_gift_sent', 'v2_gift_arrived_reminder'], true) => w('Open the gift'),
+            default => w('See the booking'),
         };
     }
 }

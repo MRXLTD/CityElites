@@ -44,29 +44,42 @@ export function wordmarkParts(): { lead: string; accent: string } {
   return { lead: full, accent: '' };
 }
 
-let written: Record<string, string> | undefined;
-
-/** The website's texts an admin wrote anew (Admin → Texts): the server puts them into the page. */
-function rewritten(): Record<string, string> {
-  if (written === undefined) {
-    const node = typeof document === 'undefined' ? null : document.getElementById('site-texts');
-    try {
-      written = node?.textContent ? (JSON.parse(node.textContent) as Record<string, string>) : {};
-    } catch {
-      written = {};
-    }
-  }
-  return written;
+export interface Words {
+  /** What this page speaks. */
+  language: string;
+  /** Counts what was published in it. */
+  version: number;
+  /** Those to choose from, English first; one alone is no choice. */
+  languages: { code: string; name: string }[];
+  /** Only what differs from the texts this app was built with. */
+  texts: Record<string, string>;
 }
 
-/** For tests. */
-export function setSiteTexts(texts: Record<string, string>): void {
-  written = texts;
+let given: Words | undefined;
+
+/** The language and the texts an admin wrote (Admin → Texts): the server puts them into the page. */
+export function words(): Words {
+  if (given === undefined) {
+    const node = typeof document === 'undefined' ? null : document.getElementById('words');
+    let sent: Partial<Words> = {};
+    try {
+      sent = node?.textContent ? (JSON.parse(node.textContent) as Partial<Words>) : {};
+    } catch {
+      // As built, then.
+    }
+    setWords(sent);
+  }
+  return given as Words;
+}
+
+/** For the start and for tests. */
+export function setWords(sent: Partial<Words>): void {
+  given = { language: 'en', version: 1, languages: [{ code: 'en', name: 'English' }], texts: {}, ...sent };
 }
 
 export function createT(catalogue: Catalogue = en) {
   return (key: MessageKey, vars?: Vars): string => {
-    let node: unknown = rewritten()[key] ?? catalogue;
+    let node: unknown = words().texts[key] ?? catalogue;
     if (typeof node !== 'string') for (const part of key.split('.')) node = (node as Record<string, unknown> | undefined)?.[part];
     const raw = typeof node === 'string' ? node : key;
     const all: Vars = { app: appName(), ...vars };
@@ -74,6 +87,5 @@ export function createT(catalogue: Catalogue = en) {
   };
 }
 
-/** English only for now. */
 export const t = createT(en);
 export { en, type Catalogue };

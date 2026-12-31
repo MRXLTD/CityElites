@@ -96,7 +96,7 @@ class InvitationController extends Controller
         $data = $request->validated() + ['collaboration_type' => 'review', 'niche_ids' => [], 'location_mode' => 'all'];
         $gift = $data['collaboration_type'] === 'gift';
         if ($data['collaboration_type'] === 'attendance' && ($data['place_id'] ?? null) === null && Places::isRemote($brand)) {
-            throw ValidationException::withMessages(['collaboration_type' => 'To invite somebody to come by, add a business location first.']);
+            throw ValidationException::withMessages(['collaboration_type' => w('To invite somebody to come by, add a business location first.')]);
         }
         if ($gift) {
             // One date, the last day to ask for it; whoever has it needs no place at a table.
@@ -113,7 +113,7 @@ class InvitationController extends Controller
         }
 
         // The photos were cropped and uploaded first (POST /house/covers); they must be this brand's.
-        $paths = array_map(fn (string $token) => $this->stagedPath($token, $brand) ?? $this->copyOfOwn($token, $brand) ?? throw ValidationException::withMessages(['cover' => 'Add a cover photo.']), $data['images'] ?? [$data['cover']]);
+        $paths = array_map(fn (string $token) => $this->stagedPath($token, $brand) ?? $this->copyOfOwn($token, $brand) ?? throw ValidationException::withMessages(['cover' => w('Add a cover photo.')]), $data['images'] ?? [$data['cover']]);
         $cover = ['path' => $paths[0]];
         $gallery = array_slice($paths, 1);
 
@@ -184,7 +184,7 @@ class InvitationController extends Controller
         }
         $found = Cache::get(BrandLocation::searchKey($brand, $placeId));
         if (! is_array($found)) {
-            throw ValidationException::withMessages(['place_id' => 'Search for the address again, then pick it from the list.']);
+            throw ValidationException::withMessages(['place_id' => w('Search for the address again, then pick it from the list.')]);
         }
 
         return BrandLocation::attributesFrom($found) + ['one_off' => true];
@@ -372,7 +372,7 @@ class InvitationController extends Controller
         $paths = [];
         foreach ($data['images'] as $i => $key) {
             $paths[] = $current->get($key) ?? $this->stagedPath($key, $brand)
-                ?? throw ValidationException::withMessages(["images.$i" => 'That photo is no longer available. Add it again.']);
+                ?? throw ValidationException::withMessages(["images.$i" => w('That photo is no longer available. Add it again.')]);
         }
         $offer->forceFill(['feature_image' => $paths[0], 'gallery' => array_slice($paths, 1) ?: null])->save();
 
@@ -454,7 +454,7 @@ class InvitationController extends Controller
     public function addSlot(SlotRequest $request, Offer $offer): JsonResponse
     {
         $this->owned($request, $offer);
-        abort_if($offer->isGift(), 422, 'A gift has one date: until when it can be asked for.');
+        abort_if($offer->isGift(), 422, w('A gift has one date: until when it can be asked for.'));
         // A new date brings an ended invitation back: one more that is live.
         if (! $offer->isBookable() && $offer->status === 'active') {
             Plans::require($this->brand($request), Feature::LiveInvitations);

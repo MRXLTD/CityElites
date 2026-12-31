@@ -21,17 +21,19 @@ class WeeklyInvitationsMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->total === 1 ? '1 new invitation for you this week' : $this->total.' new invitations for you this week');
+        return new Envelope(subject: $this->total === 1 ? w('1 new invitation for you this week') : w('{total} new invitations for you this week', ['total' => $this->total]));
     }
 
     public function content(): Content
     {
         return new Content(html: 'emails.invitations', text: 'emails.invitations-text', with: [
-            'heading' => 'New for you this week',
-            'line' => 'Hello '.$this->user->displayName().', '.($this->total === 1 ? 'this invitation suits you.' : 'these invitations suit you.'),
+            'heading' => w('New for you this week'),
+            'line' => $this->total === 1
+                ? w('Hello {name}, this invitation suits you.', ['name' => $this->user->displayName()])
+                : w('Hello {name}, these invitations suit you.', ['name' => $this->user->displayName()]),
             'invitations' => $this->invitations,
             'more' => $this->total - count($this->invitations),
-            'action' => ['label' => 'See them in Discover', 'url' => AppLink::to('/discover')],
+            'action' => ['label' => w('See them in Discover'), 'url' => AppLink::to('/discover')],
             ...$this->foot($this->user, $this->kind),
         ]);
     }

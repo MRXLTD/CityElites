@@ -84,22 +84,22 @@ final class Reach
         $tries = [];
         if ($this->minStatus !== null) {
             $below = Reputation::STATUSES[max(0, Reputation::rank($this->minStatus) - 1)];
-            $tries[] = ['status', $below === 'member' ? null : $below, $below === 'member' ? 'Open to every status' : 'With '.Reputation::andUp($below), $this->with(minStatus: $below === 'member' ? null : $below)];
+            $tries[] = ['status', $below === 'member' ? null : $below, $below === 'member' ? w('Open to every status') : w('With {andUp}', ['andUp' => Reputation::andUp($below)]), $this->with(minStatus: $below === 'member' ? null : $below)];
         }
         if ($this->languages !== []) {
             // The language most of the others make content in, and no language at all.
             $more = $this->with(languages: [])->creators()->whereNotNull('languages')->pluck('languages')->flatMap(fn ($l) => (array) $l)
                 ->diff($this->languages)->countBy()->sortDesc()->keys()->first();
             if ($more !== null && isset(Languages::NAMES[$more])) {
-                $tries[] = ['language', (string) $more, 'With '.Languages::NAMES[$more].' too', $this->with(languages: [...$this->languages, (string) $more])];
+                $tries[] = ['language', (string) $more, w('With {names} too', ['names' => Languages::NAMES[$more]]), $this->with(languages: [...$this->languages, (string) $more])];
             }
-            $tries[] = ['languages', null, 'In any language', $this->with(languages: [])];
+            $tries[] = ['languages', null, w('In any language'), $this->with(languages: [])];
         }
         if ($this->niches !== []) {
-            $tries[] = ['niches', null, 'Open to every niche', $this->with(niches: [])];
+            $tries[] = ['niches', null, w('Open to every niche'), $this->with(niches: [])];
         }
         if ($this->platforms !== []) {
-            $tries[] = ['platforms', null, 'If creators choose the platform', $this->with(platforms: [])];
+            $tries[] = ['platforms', null, w('If creators choose the platform'), $this->with(platforms: [])];
         }
 
         $now = $this->count();

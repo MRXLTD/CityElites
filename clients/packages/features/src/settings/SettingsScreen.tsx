@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { AccentPicker, Card, Column, Columns, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
+import { LanguageChips, hasLanguages } from '../language';
 import { useMe } from '../session';
 import { NoticeColumns, NoticeSwitches } from './NoticeSwitches';
 import { usePush } from './push';
@@ -84,6 +85,17 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
             </div>
           </Card>
         </Section>
+
+        {/* The page is loaded anew as soon as the account says so (useAccountLanguage). */}
+        {hasLanguages() ? (
+          <Section title={t('settings.language')}>
+            <Card tone="list" padding="none">
+              <div className="p-4">
+                <LanguageChips onPick={(language) => save.mutate({ language }, { onError: saved.onError })} />
+              </div>
+            </Card>
+          </Section>
+        ) : null}
 
         <Section title={t('settings.notifications')}>
           <Card tone="list" padding="none">

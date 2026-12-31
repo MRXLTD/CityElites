@@ -41,7 +41,7 @@ const PAGES = {
     brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/notifications', '/scan', '/me', '/me/account', '/house/team', '/house/locations',
         '/settings', '/settings/plan', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/leo-eats'],
     influencer: ['/', '/discover', '/bookings', '/inbox', '/notifications', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/harbour-kitchen'],
-    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/collaborations', '/admin/plans', '/admin/plans/discounts', '/admin/plans/free-months', '/admin/plans/stripe', '/admin/subscriptions', '/admin/payments', '/admin/statistics', '/admin/errors', '/admin/reports', '/admin/inbox', '/admin/inbox?filter=all', '/admin/announcements', '/admin/health', '/admin/texts/website/home', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
+    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/collaborations', '/admin/plans', '/admin/plans/discounts', '/admin/plans/free-months', '/admin/plans/stripe', '/admin/subscriptions', '/admin/payments', '/admin/statistics', '/admin/errors', '/admin/reports', '/admin/inbox', '/admin/inbox?filter=all', '/admin/announcements', '/admin/health', '/admin/texts/of/site/home', '/admin/texts/of/emails/logincodemail', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
 };
 
 // ---------------------------------------------------------------- args
@@ -124,6 +124,16 @@ class Session {
             await ctx.addCookies(saved.cookies);
             if (await landed()) return;
             await ctx.clearCookies();
+        }
+
+        if (role === 'admin') {
+            // A login of its own, with a session of its own.
+            const token = (await (await page.request.get('/admin')).text()).match(/name="_token" value="([^"]+)"/)?.[1] ?? '';
+            await page.request.post('/admin/login', { form: { _token: token, email, password: PASSWORD } });
+            if (!(await landed())) throw new Error('Login as admin failed: sandbox not seeded, or 5 logins a minute (wait a minute).');
+            mkdirSync(dirname(authFile), { recursive: true });
+            writeFileSync(authFile, JSON.stringify(await ctx.storageState()));
+            return;
         }
 
         // Only the page, not its scripts: an answer of theirs could bring the old session's cookie back after the login.

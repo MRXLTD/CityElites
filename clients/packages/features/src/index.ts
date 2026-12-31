@@ -7,6 +7,7 @@ export { useMe, useAway, useLogin, useLogout } from './session';
 export { setBuild, useKeepForOffline, useMissing, useOnline } from './offline';
 export { AwayScreen } from './AwayScreen';
 export { errorMessage } from './errors';
+export { useAccountLanguage } from './language';
 export { LoginScreen } from './auth/LoginScreen';
 export { ActivateScreen } from './auth/ActivateScreen';
 export { LoginLinkScreen } from './auth/LoginLinkScreen';

@@ -46,6 +46,7 @@ import {
   WelcomeBackScreen,
   WelcomeScreen,
   AwayScreen,
+  useAccountLanguage,
   useAway,
   useMe,
   useLogout,
@@ -245,14 +246,6 @@ function Splash() {
   );
 }
 
-/** Admins have their own app at /admin (server-rendered): a full page load hands them over, as a reload would. */
-function AdminHandoff() {
-  useEffect(() => {
-    window.location.replace('/admin');
-  }, []);
-  return <Splash />;
-}
-
 /** The public pages' links: the menu, the join buttons and log in. AppRouter dissolves one page into the next. */
 function useSiteNav(): SiteNav {
   const navigate = useNavigate();
@@ -329,7 +322,6 @@ function RequireAuth({ children }: { children: ReactNode }) {
     if (past) return <GuestPast code={past.toUpperCase()} />;
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
-  if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
   // Another brand of the same login begins with fresh pages: nothing of the last one stays.
   return <Fragment key={shownBrand() ?? ''}><Door>{children}</Door></Fragment>;
 }
@@ -907,6 +899,11 @@ function PassRoute() {
   return <Navigate to="/card" replace />;
 }
 
+function FollowsLanguage() {
+  useAccountLanguage();
+  return null;
+}
+
 export function App() {
   const navigate = useNavigate();
   const back = useBack();
@@ -914,6 +911,7 @@ export function App() {
     <LinksProvider go={navigate}>
       <AppearanceFollowsAccount />
       <FollowsBrand />
+      <FollowsLanguage />
       <WorksOffline />
       <Routes>
         <Route path="/login" element={<Login />} />

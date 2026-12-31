@@ -89,7 +89,7 @@
                             </form>
                             <div class="dd-divider"></div>
                         @endif
-                        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="dd-menu-item"><i class="ti ti-logout" aria-hidden="true"></i>Log out</button></form>
+                        <form method="POST" action="{{ route('admin.logout') }}">@csrf<button type="submit" class="dd-menu-item"><i class="ti ti-logout" aria-hidden="true"></i>Log out</button></form>
                     </div>
                 </div>
             </div>

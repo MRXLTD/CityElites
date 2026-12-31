@@ -34,7 +34,7 @@ class SupportTicketResource extends JsonResource
             /** Who closed it: `you` or `support`; null while open. */
             'closed_by' => $t->isClosed() ? ($t->closed_by_staff ? 'support' : 'you') : null,
             'closed_at' => $t->closed_at?->toIso8601String(),
-            'last_message' => $last ? ($last->body ?? ($last->attachment_name ?? 'Photo')) : null,
+            'last_message' => $last ? ($last->body ?? ($last->attachment_name ?? w('Photo'))) : null,
             'last_from_support' => (bool) ($last?->staff ?? false),
             'last_at' => ($t->last_message_at ?? $t->created_at)->toIso8601String(),
             'unread' => (int) $t->unreadForMember(),

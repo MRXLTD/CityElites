@@ -2,6 +2,6 @@
 {!! $sent !!}
 @endif
 @if ($off ?? null)
-Turn these emails off: {!! $off !!}
+{!! w('Turn these emails off') !!}: {!! $off !!}
 
 @endif

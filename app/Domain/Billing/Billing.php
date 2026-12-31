@@ -91,9 +91,9 @@ class Billing
     private static function agreed(Plan $plan, Discount $discount, Carbon $first, Currency $in): string
     {
         $full = (int) $plan->priceIn($in);
-        $price = $in->money($discount->price($full, $in)).' a month from '.$first->format('d.m.Y');
+        $price = w('{money} a month from {date}', ['money' => $in->money($discount->price($full, $in)), 'date' => $first->format('d.m.Y')]);
 
-        return $discount->months === null ? "{$price}, without VAT." : "{$price}. From ".$first->copy()->addMonthsNoOverflow($discount->months)->format('d.m.Y').' it’s '.$in->money($full).' a month. Prices are without VAT.';
+        return $discount->months === null ? w('{price}, without VAT.', ['price' => $price]) : w('{price}. From {date} it’s {money} a month. Prices are without VAT.', ['price' => $price, 'date' => $first->copy()->addMonthsNoOverflow($discount->months)->format('d.m.Y'), 'money' => $in->money($full)]);
     }
 
     /** When the first month is paid: after the free time. Stripe wants at least two days' notice. */
@@ -425,14 +425,14 @@ class Billing
     private function failed(BrandProfile $brand, array $invoice): void
     {
         $kept = $this->keep($brand, $invoice);
-        AppNotification::send($brand->user, 'plan_payment', 'A payment didn’t go through', 'Look at the card your plan is paid with.', '/settings/plan');
+        AppNotification::send($brand->user, 'plan_payment', w('A payment didn’t go through'), w('Look at the card your plan is paid with.'), '/settings/plan');
         Outbox::to($this->address($brand, $invoice), PlanMail::failed($brand, $kept));
     }
 
     private function over(BrandProfile $brand): void
     {
         $now = Plans::of($brand)->plan;
-        AppNotification::send($brand->user, 'plan_ended', $now->isNone() ? 'Your plan is over' : "You’re on {$now->name} now", 'Your subscription is over. Confirmed bookings stay as they are.', '/settings/plan');
+        AppNotification::send($brand->user, 'plan_ended', $now->isNone() ? w('Your plan is over') : w('You’re on {now} now', ['now' => $now->name]), w('Your subscription is over. Confirmed bookings stay as they are.'), '/settings/plan');
     }
 
     /** @param array<string, mixed> $invoice */

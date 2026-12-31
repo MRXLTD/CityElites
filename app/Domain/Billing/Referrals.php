@@ -53,10 +53,10 @@ class Referrals
 
         foreach ([[$new, $by], [$by, $new]] as [$gets, $other]) {
             $this->billing->giveMonths($gets, $gift['plan'], $gift['months'], 'referral', fromBrandId: $other->id);
-            $time = $gift['months'] === 1 ? 'A free month' : $gift['months'].' free months';
-            AppNotification::send($gets->user, 'plan_gift', "{$time} for you", $gets->is($by)
-                ? "{$other->business_name} joined through your link and is on a plan now. Thank you."
-                : "You joined through {$other->business_name}, so you both get this.", '/settings/plan', $other->profileImageUrl(), $other->user);
+            $time = $gift['months'] === 1 ? w('A free month') : w('{months} free months', ['months' => $gift['months']]);
+            AppNotification::send($gets->user, 'plan_gift', w('{time} for you', ['time' => $time]), $gets->is($by)
+                ? w('{brand} joined through your link and is on a plan now. Thank you.', ['brand' => $other->business_name])
+                : w('You joined through {brand}, so you both get this.', ['brand' => $other->business_name]), '/settings/plan', $other->profileImageUrl(), $other->user);
         }
     }
 

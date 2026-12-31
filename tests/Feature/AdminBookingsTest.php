@@ -151,7 +151,7 @@ class AdminBookingsTest extends TestCase
         $c = $this->confirmed();
 
         $this->actingAs($this->admin)->post(route('admin.collaborations.attended', $c), [])->assertSessionHasErrors('reason');
-        $this->actingAs($this->brand->user)->post(route('admin.collaborations.attended', $c), ['reason' => 'Trying'])->assertNotFound();
+        $this->actingAs($this->brand->user)->post(route('admin.collaborations.attended', $c), ['reason' => 'Trying'])->assertRedirect('/admin');
         $this->assertSame(Status::Confirmed, $c->fresh()->status);
     }
 
@@ -327,7 +327,7 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('https://example.test/reel')->assertSee($url);
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Last opened');
-        $this->actingAs($this->brand->user)->get($url)->assertNotFound();
+        $this->actingAs($this->brand->user)->get($url)->assertRedirect('/admin');
     }
 
     public function test_an_old_invitation_without_dates_comes_back_with_its_first_one(): void

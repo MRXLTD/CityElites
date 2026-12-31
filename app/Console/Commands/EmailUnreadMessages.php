@@ -8,6 +8,7 @@ use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
 use App\Mail\UnreadMessagesMail;
 use App\Models\User;
+use App\Domain\Words\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ class EmailUnreadMessages extends Command
             foreach ($this->readers($user, $unread) as [$person, $theirs]) {
                 if (NoticeKind::wants($person, 'messages', 'email')) {
                     $brand = Acting::hasSeveral($person) ? (string) $user->displayName() : null;
-                    Outbox::send($person, new UnreadMessagesMail($person, $this->conversations($user, $theirs->sortByDesc('last_id')->all()), $brand));
+                    Outbox::send($person, new UnreadMessagesMail($person, Words::to($person, fn () => $this->conversations($user, $theirs->sortByDesc('last_id')->all())), $brand));
                     $sent++;
                 }
             }

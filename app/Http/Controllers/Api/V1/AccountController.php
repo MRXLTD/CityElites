@@ -52,7 +52,7 @@ class AccountController extends Controller
     {
         return ['date_format:Y-m-d', 'after:1900-01-01', function (string $attribute, mixed $value, \Closure $fail) {
             if (strtotime((string) $value) !== false && ! Setup::isOldEnough((string) $value)) {
-                $fail(Setup::TOO_YOUNG);
+                $fail(Setup::tooYoung());
             }
         }];
     }
@@ -101,7 +101,7 @@ class AccountController extends Controller
             'own_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:120'],
             // Theirs to choose until the first setup is done.
             'username' => [Rule::excludeIf(! Username::isOpen($user)), 'sometimes', 'required', 'string', Username::rule($user)],
-        ], ['phone.regex' => 'Start with + and the country code.', 'contact_phone.regex' => 'Start with + and the country code.']);
+        ], ['phone.regex' => w('Start with + and the country code.'), 'contact_phone.regex' => w('Start with + and the country code.')]);
         if (isset($data['username'])) {
             $user->username = $data['username'];
         }
@@ -247,7 +247,7 @@ class AccountController extends Controller
 
     private function withProfile(Request $request): User
     {
-        abort_unless(ProfilePhotos::profile($request->user()) !== null, 422, 'This account has no profile.');
+        abort_unless(ProfilePhotos::profile($request->user()) !== null, 422, w('This account has no profile.'));
 
         return $request->user();
     }
@@ -393,7 +393,7 @@ class AccountController extends Controller
         $user = Acting::login($request);
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)]]);
         if (strtolower($data['email']) === strtolower($user->email)) {
-            throw ValidationException::withMessages(['email' => 'That is already your email address.']);
+            throw ValidationException::withMessages(['email' => w('That is already your email address.')]);
         }
         $emails->requestChange($user, $data['email']);
 
@@ -536,7 +536,7 @@ class AccountController extends Controller
                 ])->values()->all() : [],
             'max_cities' => self::MAX_CITIES,
             /** Every niche to choose from, and the ones this member has (a brand may have none). */
-            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->values()->all(),
+            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => $n->label()])->values()->all(),
             /** @var list<int> */
             'niche_ids' => ($creator ?? $brand)?->niches()->orderBy('id')->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all() ?? [],
             'max_niches' => InfluencerProfile::MAX_NICHES,

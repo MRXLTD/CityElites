@@ -43,7 +43,7 @@ class EnsureNotSuspended
 
         // An iPhone build without the page that says so: logged out, and refused at the next login.
         if ($login->currentAccessToken() instanceof PersonalAccessToken && ! AppVersion::atLeast($request, AppVersion::SAYS_SUSPENDED)) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+            return response()->json(['message' => w('Unauthenticated.')], 401);
         }
 
         if ($request->routeIs('logout', 'api.v1.auth.logout') || ($user->mayLogIn() && $request->routeIs(self::OPEN))) {
@@ -65,6 +65,6 @@ class EnsureNotSuspended
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login');
+        return redirect(AdminSession::isAdmin($request) ? '/admin' : '/login');
     }
 }

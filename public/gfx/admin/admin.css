@@ -274,3 +274,18 @@ dialog.modal::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
 .save-bar .btn{flex:none;margin-inline-start:auto}
 .row>.stack>.card+.card{margin-top:0}
 .btn:disabled{color:var(--t-muted);opacity:.7}
+
+/* Texts */
+.text-groups{columns:2;column-gap:24px}.text-groups .list-item{break-inside:avoid}
+@media (max-width:760px){.text-groups{columns:1}}
+.text-about{margin-bottom:6px;gap:16px;align-items:baseline}.text-about>:last-child:not(:first-child){text-align:end}
+.text-places{margin-top:6px}.text-places>summary{cursor:pointer;width:fit-content}
+.text-own{field-sizing:content;min-height:0}
+.text-foot{position:sticky;bottom:0;background:var(--bg-card);padding-bottom:14px;margin-bottom:-14px}
+.text-email{position:sticky;top:84px}.text-email iframe{display:block;width:100%;height:640px;border:1px solid var(--border);border-radius:12px;background:#0b0b0b}
+
+/* The admins' own login */
+.admin-door{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg-body)}
+.admin-door main{width:100%;max-width:380px;display:grid;gap:22px;justify-items:center}
+.admin-door .card{width:100%;padding:24px}.admin-door .btn{justify-content:center;width:100%}
+.admin-door .brand{display:flex;align-items:center;gap:12px}.admin-door .brand svg{width:38px}

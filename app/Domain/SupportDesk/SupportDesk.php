@@ -2,6 +2,7 @@
 
 namespace App\Domain\SupportDesk;
 
+use App\Domain\Words\Words;
 use App\Domain\Notices\AdminAlerts;
 use App\Domain\Team\Acting;
 use App\Mail\SupportTicketReplyMail;
@@ -50,7 +51,7 @@ class SupportDesk
         $topics = [];
         foreach (self::TOPICS as $key => [$label, $sides]) {
             if (in_array($side, $sides, true)) {
-                $topics[] = ['key' => $key, 'label' => $label];
+                $topics[] = ['key' => $key, 'label' => w($label)];
             }
         }
 
@@ -59,14 +60,14 @@ class SupportDesk
 
     public static function topicLabel(?string $topic): ?string
     {
-        return self::TOPICS[$topic ?? ''][0] ?? null;
+        return isset(self::TOPICS[$topic ?? '']) ? w(self::TOPICS[$topic][0]) : null;
     }
 
     public function open(User $member, string $body, ?UploadedFile $photo = null, ?UploadedFile $file = null, ?string $topic = null): SupportTicket
     {
         $body = trim($body);
         if (mb_strlen($body) < self::FIRST_MIN) {
-            throw new SupportDeskException('too_short', 'Tell us a little more (at least '.self::FIRST_MIN.' characters).');
+            throw new SupportDeskException('too_short', w('Tell us a little more (at least {first_min} characters).', ['first_min' => self::FIRST_MIN]));
         }
 
         [$ticket, $message] = DB::transaction(function () use ($member, $body, $photo, $file, $topic) {
@@ -91,11 +92,11 @@ class SupportDesk
     public function write(SupportTicket $ticket, User $author, bool $staff, ?string $body, ?UploadedFile $photo = null, ?UploadedFile $file = null): SupportMessage
     {
         if ($ticket->isClosed()) {
-            throw new SupportDeskException('ticket_closed', 'This request is closed.', 409);
+            throw new SupportDeskException('ticket_closed', w('This request is closed.'), 409);
         }
         $body = $body !== null ? trim($body) : null;
         if (($body === null || $body === '') && ! $photo && ! $file) {
-            throw new SupportDeskException('empty', 'Write something or attach a photo.');
+            throw new SupportDeskException('empty', w('Write something or attach a photo.'));
         }
 
         $message = $this->store($ticket, $author, $staff, $body === '' ? null : $body, $photo, $file);
@@ -118,7 +119,7 @@ class SupportDesk
             AppNotification::toPerson(
                 $ticket->user,
                 'support_closed',
-                self::NAME.' closed your request',
+                w('{name} closed your request', ['name' => w(self::NAME)]),
                 $ticket->subject,
                 self::path($ticket),
                 $ticket->brand,
@@ -209,13 +210,13 @@ class SupportDesk
         AppNotification::toPerson(
             $member,
             'support_reply',
-            self::NAME.' replied',
-            Str::limit((string) ($message->body ?? 'Sent an attachment'), 140),
+            w('{name} replied', ['name' => w(self::NAME)]),
+            Str::limit((string) ($message->body ?? w('Sent an attachment')), 140),
             self::path($ticket),
             $ticket->brand,
         );
         if (! $member->paused_at) {
-            Mail::to((string) $member->email, (string) $member->displayName())->send(new SupportTicketReplyMail($ticket, $message));
+            Mail::to((string) $member->email, (string) $member->displayName())->locale(Words::ofEmail((string) $member->email))->send(new SupportTicketReplyMail($ticket, $message));
         }
     }
 }

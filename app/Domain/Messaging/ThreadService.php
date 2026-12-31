@@ -64,10 +64,10 @@ class ThreadService
     public function start(Collaboration $c, User $user): Collaboration
     {
         if ($c->partyOf($user) !== 'brand') {
-            throw new MessagingException('brand_only', 'Only the brand can start the conversation.', 403);
+            throw new MessagingException('brand_only', w('Only the brand can start the conversation.'), 403);
         }
         if (! in_array($c->status, [Status::Requested, Status::Waitlisted], true)) {
-            throw new MessagingException('not_undecided', 'The conversation opens by itself once the request is accepted.', 422);
+            throw new MessagingException('not_undecided', w('The conversation opens by itself once the request is accepted.'), 422);
         }
         if ($c->conversation_opened_at === null) {
             $c->forceFill(['conversation_opened_at' => now()])->save();
@@ -75,7 +75,7 @@ class ThreadService
             AppNotification::send(
                 $c->influencer->user,
                 'v2_conversation_opened',
-                $brand->displayName().' opened the conversation',
+                w('{name} opened the conversation', ['name' => $brand->displayName()]),
                 $c->offer?->displayName(),
                 '/inbox/'.$c->code,
                 $brand->brandProfile?->profileImageUrl(),
@@ -94,10 +94,10 @@ class ThreadService
     {
         $body = $body !== null ? trim($body) : null;
         if (($body === null || $body === '') && ! $photo && ! $file && ! $location) {
-            throw new MessagingException('empty', 'Write something or attach a photo.');
+            throw new MessagingException('empty', w('Write something or attach a photo.'));
         }
         if ($reason = $this->lockReason($c, $sender)) {
-            throw new MessagingException($reason, 'You cannot write in this conversation right now.', 409);
+            throw new MessagingException($reason, w('You cannot write in this conversation right now.'), 409);
         }
 
         $path = null;
@@ -135,7 +135,7 @@ class ThreadService
         $this->assertOwnAndFresh($message, $user);
         $body = trim($body);
         if ($body === '') {
-            throw new MessagingException('empty', 'A message cannot be empty.');
+            throw new MessagingException('empty', w('A message cannot be empty.'));
         }
         $message->forceFill(['body' => $body, 'edited_at' => now()])->save();
 
@@ -165,12 +165,12 @@ class ThreadService
     {
         $c = $message->collaboration;
         AppNotification::query()->where('type', 'message')->where('url', "/inbox/{$c->code}")->where('user_id', '!=', $message->sender_user_id)
-            ->where('body', $preview)->update(['body' => 'This message was removed']);
+            ->where('body', $preview)->update(['body' => w('This message was removed')]);
     }
 
     public static function preview(CollabMessage $message): string
     {
-        return $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? 'Shared a location' : ($message->attachment_name ? 'Sent a file' : 'Sent a photo'));
+        return $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? w('Shared a location') : ($message->attachment_name ? w('Sent a file') : w('Sent a photo')));
     }
 
     public function markRead(Collaboration $c, User $user, ?int $upTo = null): void
@@ -290,13 +290,13 @@ class ThreadService
     private function assertOwnAndFresh(CollabMessage $message, User $user): void
     {
         if (! $message->isBy($user)) {
-            throw new MessagingException('forbidden', 'You can only change your own messages.', 403);
+            throw new MessagingException('forbidden', w('You can only change your own messages.'), 403);
         }
         if ($message->isGone()) {
-            throw new MessagingException('gone', 'This message was already removed.', 409);
+            throw new MessagingException('gone', w('This message was already removed.'), 409);
         }
         if ($message->created_at->lt(now()->subMinutes(self::EDIT_WINDOW_MINUTES))) {
-            throw new MessagingException('edit_window', 'Messages can only be changed for '.self::EDIT_WINDOW_MINUTES.' minutes.', 409);
+            throw new MessagingException('edit_window', w('Messages can only be changed for {edit_window_minutes} minutes.', ['edit_window_minutes' => self::EDIT_WINDOW_MINUTES]), 409);
         }
     }
 

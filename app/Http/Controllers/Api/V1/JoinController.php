@@ -41,7 +41,7 @@ class JoinController extends Controller
             'countries' => Countries::choices(),
             'languages' => Languages::choices(),
             'max_languages' => Languages::MAX,
-            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->all(),
+            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => $n->label()])->all(),
             'max_niches' => InfluencerProfile::MAX_NICHES,
             'platforms' => AccountController::PLATFORMS,
             'min_platforms' => (int) config('membership.min_platforms'),
@@ -134,7 +134,7 @@ class JoinController extends Controller
         ]);
         $user = $signup->verify($data['email'], $data['code']);
         if (! $user || $user->isSuspended()) {
-            return response()->json(['error' => ['code' => 'invalid_code', 'message' => 'That code is not right or has expired.']], 422);
+            return response()->json(['error' => ['code' => 'invalid_code', 'message' => w('That code is not right or has expired.')]], 422);
         }
 
         return response()->json(['user' => new UserResource($user), 'token' => self::startSession($user, $request)]);

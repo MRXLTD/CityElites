@@ -15,7 +15,7 @@ class AskAgainMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'You’re welcome to apply again');
+        return new Envelope(subject: w('You’re welcome to apply again'));
     }
 
     public function content(): Content
@@ -23,13 +23,13 @@ class AskAgainMail extends Mailable
         $here = $this->request->user_id !== null;
 
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
-            'heading' => 'Hello '.$this->request->name,
+            'heading' => w('Hello {name}', ['name' => $this->request->name]),
             'lines' => [
-                'Some time ago you asked to join '.config('app.name').', and we couldn’t offer you a membership then.',
-                'A lot can change in a while. If you’d still like to be part of it, we’d be happy to look at your request again.',
+                w('Some time ago you asked to join {app}, and we couldn’t offer you a membership then.'),
+                w('A lot can change in a while. If you’d still like to be part of it, we’d be happy to look at your request again.'),
             ],
-            'action' => ['label' => 'Apply again', 'url' => $here ? AppLink::to('/') : url($this->request->isCreator() ? '/join' : '/join/brand')],
-            'sent' => 'Sent once to '.$this->request->email.', because you asked to join.',
+            'action' => ['label' => w('Apply again'), 'url' => $here ? AppLink::to('/') : url($this->request->isCreator() ? '/join' : '/join/brand')],
+            'sent' => w('Sent once to {email}, because you asked to join.', ['email' => $this->request->email]),
         ]);
     }
 }

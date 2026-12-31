@@ -29,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(TierResolver::class, BasicTierResolver::class);
+        // What a form says about a field goes through the admin's texts as well.
+        $this->app->extend('translator', function ($original, $app) {
+            $words = new \App\Domain\Words\FormWords($app['translation.loader'], $app->getLocale());
+            $words->setFallback($app->getFallbackLocale());
+
+            return $words;
+        });
         // The sandbox pays with an account that isn't there.
         $this->app->singleton(Stripe::class, fn () => config('services.stripe.fake') ? new FakeStripe : new Stripe);
     }

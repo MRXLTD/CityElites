@@ -119,7 +119,7 @@ class BrandLocation extends Model
     public function label(): string
     {
         if ($this->remote) {
-            return trim('Remote · '.$this->city, ' ·');
+            return trim(w('Remote').' · '.$this->city, ' ·');
         }
         $parts = array_values(array_filter(array_map('trim', explode(',', (string) $this->formatted_address)), fn ($p) => $p !== ''));
         $street = trim((string) $this->address_line1);

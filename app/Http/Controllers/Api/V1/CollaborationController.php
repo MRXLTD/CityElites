@@ -171,7 +171,7 @@ class CollaborationController extends Controller
     {
         $user = $request->user();
         $profile = $user->account_type === 'influencer' ? $user->influencerProfile : null;
-        abort_unless($profile, 403, 'Only creators can request invitations.');
+        abort_unless($profile, 403, w('Only creators can request invitations.'));
         Setup::require($user);
 
         $slot = $request->filled('slot_id') ? OfferSlot::query()->where('offer_id', $offer->id)->find($request->integer('slot_id')) : null;
@@ -233,7 +233,7 @@ class CollaborationController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
             // Older iPhone builds don't send it.
             'ad_labelled' => ['sometimes', 'accepted'],
-        ], ['ad_labelled.accepted' => 'Mark your content as an ad first, then tick the box.', 'links.*.url' => 'That link isn’t complete. Copy it once more.', 'links.*.distinct' => 'The same link is there twice.', 'links.max' => 'You can hand in up to '.DeliveryItem::MAX.' links.']);
+        ], ['ad_labelled.accepted' => w('Mark your content as an ad first, then tick the box.'), 'links.*.url' => w('That link isn’t complete. Copy it once more.'), 'links.*.distinct' => w('The same link is there twice.'), 'links.max' => w('You can hand in up to {max} links.', ['max' => DeliveryItem::MAX])]);
         $links = array_values($data['links'] ?? array_filter([$data['url'] ?? null]));
 
         return $this->present($request, $this->machine->deliver($this->owned($request, $collaboration), $request->user(), $links, $data['note'] ?? null, isset($data['ad_labelled'])));
@@ -250,7 +250,7 @@ class CollaborationController extends Controller
     {
         $request->validate(['picture' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360']]);
         $c = $this->owned($request, $collaboration);
-        abort_unless(in_array('deliver', $c->availableActionsFor($request->user()), true), 409, 'Pictures go with your content, after the visit.');
+        abort_unless(in_array('deliver', $c->availableActionsFor($request->user()), true), 409, w('Pictures go with your content, after the visit.'));
         $path = $images->saveWhole($request->file('picture'), DeliveryItem::folder((int) $c->id), 2000);
         try {
             $this->machine->addPicture($c, $request->user(), $path);

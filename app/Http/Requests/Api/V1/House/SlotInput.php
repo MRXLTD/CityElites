@@ -14,7 +14,7 @@ final class SlotInput
                 $anyTime = filter_var(request()->input(preg_replace('/starts_at$/', 'any_time', $attribute)), FILTER_VALIDATE_BOOLEAN);
                 $at = \Illuminate\Support\Carbon::parse((string) $value);
                 if ($anyTime ? $at->copy()->startOfDay()->lt(today()) : $at->lte(now())) {
-                    $fail('Choose a date in the future.');
+                    $fail(w('Choose a date in the future.'));
                 }
             }],
             /** No time of day: the date is shown as "Any time". */

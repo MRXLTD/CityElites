@@ -110,15 +110,15 @@ final class Waiting
     private static function words(string $kind, string $name, bool $brand): array
     {
         return match ($kind) {
-            'request' => $brand ? ["{$name} requests a spot", 'Look at it'] : ["{$name} invites you", 'Look at it'],
-            'address' => ["{$name} has a gift for you", 'Give your address'],
-            'send' => ["Send {$name} their gift", 'Look at it'],
-            'visit' => $brand ? ["Did {$name} come?", 'Answer'] : ["Were you at {$name}?", 'Answer'],
-            'date' => ["{$name} proposes another time", 'Look at it'],
-            'content' => ["{$name} delivered", 'View delivery'],
-            'overdue' => ["{$name}’s content is overdue", 'Decide'],
-            'deliver' => ["Your content for {$name}", 'Deliver content'],
-            default => ["{$name} changed the terms", 'Look at it'],
+            'request' => $brand ? [w('{name} requests a spot', ['name' => $name]), w('Look at it')] : [w('{name} invites you', ['name' => $name]), w('Look at it')],
+            'address' => [w('{name} has a gift for you', ['name' => $name]), w('Give your address')],
+            'send' => [w('Send {name} their gift', ['name' => $name]), w('Look at it')],
+            'visit' => $brand ? [w('Did {name} come?', ['name' => $name]), w('Answer')] : [w('Were you at {name}?', ['name' => $name]), w('Answer')],
+            'date' => [w('{name} proposes another time', ['name' => $name]), w('Look at it')],
+            'content' => [w('{name} delivered', ['name' => $name]), w('View delivery')],
+            'overdue' => [w('{name}’s content is overdue', ['name' => $name]), w('Decide')],
+            'deliver' => [w('Your content for {name}', ['name' => $name]), w('Deliver content')],
+            default => [w('{name} changed the terms', ['name' => $name]), w('Look at it')],
         };
     }
 }

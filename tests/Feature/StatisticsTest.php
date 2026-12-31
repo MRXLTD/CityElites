@@ -134,6 +134,6 @@ class StatisticsTest extends TestCase
             }
         }
         $this->app['auth']->forgetGuards();
-        $this->actingAs($this->makeInfluencer()->user)->get('/admin/statistics')->assertNotFound();
+        $this->actingAs($this->makeInfluencer()->user)->get('/admin/statistics')->assertRedirect('/admin');
     }
 }

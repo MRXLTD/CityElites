@@ -24,12 +24,12 @@ class ConfirmEmailMail extends Mailable
     public function content(): Content
     {
         return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
-            'heading' => $this->change ? 'Confirm your new email' : 'Confirm your email',
-            'intro' => $this->change ? 'Enter this code in your account to start using this address.' : 'Enter this code to confirm your address.',
+            'heading' => $this->change ? w('Confirm your new email') : w('Confirm your email'),
+            'intro' => $this->change ? w('Enter this code in your account to start using this address.') : w('Enter this code to confirm your address.'),
             'minutes' => self::MINUTES,
             'action' => null,
-            'note' => 'Didn’t ask for this? You can ignore it: nothing changes without the code.',
-            'sent' => $this->change ? 'Sent because a member asked to use '.$this->email.' for their account.' : 'Sent to confirm '.$this->email.'.',
+            'note' => w('Didn’t ask for this? You can ignore it: nothing changes without the code.'),
+            'sent' => $this->change ? w('Sent because a member asked to use {email} for their account.', ['email' => $this->email]) : w('Sent to confirm {email}.', ['email' => $this->email]),
         ]);
     }
 }

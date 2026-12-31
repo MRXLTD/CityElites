@@ -74,7 +74,7 @@ class PlanSweep
             if (! $now->isFreeTime() || $now->until?->ne($grant->ends_at) || Plans::subscription($grant->brand)?->counts() || $grant->starts_at->diffInDays($grant->ends_at) < 27) {
                 continue;
             }
-            $this->tell($grant->brand, 'plan_ending', "Your free time on {$grant->plan->name} ends on ".$grant->ends_at->format('d.m.Y'), Plans::free()->isNone() ? 'Choose a plan before that date to go on.' : 'After that you’re on '.Plans::free()->name.', unless you choose a plan.', PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
+            $this->tell($grant->brand, 'plan_ending', w('Your free time on {plan} ends on {date}', ['plan' => $grant->plan->name, 'date' => $grant->ends_at->format('d.m.Y')]), Plans::free()->isNone() ? w('Choose a plan before that date to go on.') : w('After that you’re on {free}, unless you choose a plan.', ['free' => Plans::free()->name]), PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
             $n++;
         }
 
@@ -91,7 +91,7 @@ class PlanSweep
             if ($now->source !== 'free' || $grant->ends_at->lt(now()->subDays(7))) {
                 continue;
             }
-            $this->tell($grant->brand, 'plan_ended', $now->plan->isNone() ? 'Your free time is over' : "You’re on {$now->plan->name} now", $now->plan->isNone() ? 'Choose a plan to go on. Confirmed bookings and live invitations stay as they are.' : 'Your free time is over. Confirmed bookings and live invitations stay as they are.', PlanMail::ended($grant->brand, $now->plan));
+            $this->tell($grant->brand, 'plan_ended', $now->plan->isNone() ? w('Your free time is over') : w('You’re on {plan} now', ['plan' => $now->plan->name]), $now->plan->isNone() ? w('Choose a plan to go on. Confirmed bookings and live invitations stay as they are.') : w('Your free time is over. Confirmed bookings and live invitations stay as they are.'), PlanMail::ended($grant->brand, $now->plan));
             $n++;
         }
 

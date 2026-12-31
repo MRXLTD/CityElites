@@ -111,7 +111,7 @@ class ClubController extends Controller
                 /** The same picture as large as we have it. */
                 'photo_url' => ($large = ImageCropService::largest($p->profile_image)) ? asset($large) : null,
                 'city' => $p->locations->first()?->location?->name,
-                'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+                'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->label())->filter()->values()->all(),
                 'platforms' => $p->socials->pluck('platform')->map(fn ($s) => (string) $s)->unique()->values()->all(),
                 'audience' => (int) $p->getAttribute('audience'),
                 'saved' => in_array($p->id, $mine, false),

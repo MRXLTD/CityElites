@@ -2,6 +2,7 @@ import { t, wordmarkParts } from '@collabhub/i18n';
 import { Button, HeaderGlass, Icon, Wordmark, cx, dissolve } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ARTWORK } from '../folds';
+import { LanguageButton, hasLanguages } from '../language';
 import { useMe } from '../session';
 import { OPENING_PHOTOS } from './blocks';
 
@@ -113,7 +114,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
     </Button>
   ) : (
     <>
-      <Button variant="quiet" size="site" className="whitespace-nowrap" onClick={nav.onLogin}>
+      <Button variant="quiet" size="site" className={cx('whitespace-nowrap', hasLanguages() && 'max-lg:px-4!')} onClick={nav.onLogin}>
         {t('auth.submit')}
       </Button>
     </>
@@ -124,7 +125,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       <header className="sticky top-0 z-30 pt-safe">
         <HeaderGlass shown={scrolled} />
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
-          <SiteLink path="/" onNavigate={nav.onNavigate} className="ch-menu-logo outline-focus focus-visible:outline-2">
+          <SiteLink path="/" onNavigate={nav.onNavigate} className="ch-menu-logo shrink-0 outline-focus focus-visible:outline-2">
             <Wordmark {...wordmarkParts()} />
           </SiteLink>
 
@@ -158,6 +159,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
 
           <div className="flex items-center gap-2">
             {actions}
+            {member ? null : <LanguageButton />}
             <button
               ref={menuButtonRef}
               type="button"

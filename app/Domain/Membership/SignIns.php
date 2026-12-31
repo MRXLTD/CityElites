@@ -71,9 +71,9 @@ final class SignIns
             str_contains($agent, 'Firefox') || str_contains($agent, 'FxiOS') => 'Firefox',
             str_contains($agent, 'Chrome') || str_contains($agent, 'CriOS') => 'Chrome',
             str_contains($agent, 'Safari') => 'Safari',
-            default => 'A browser',
+            default => w('A browser'),
         };
 
-        return $device ? "{$browser} on {$device}" : $browser;
+        return $device ? w('{browser} on {device}', ['browser' => $browser, 'device' => $device]) : $browser;
     }
 }

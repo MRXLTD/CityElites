@@ -17,7 +17,7 @@ class EnsureApprovedMember
         $user = $request->user();
 
         if ($user && $user->account_type !== 'admin' && ! $user->isApproved()) {
-            return response()->json(['error' => ['code' => 'membership_pending', 'message' => 'Your membership has not been approved yet.']], 403);
+            return response()->json(['error' => ['code' => 'membership_pending', 'message' => w('Your membership has not been approved yet.')]], 403);
         }
 
         return $next($request);

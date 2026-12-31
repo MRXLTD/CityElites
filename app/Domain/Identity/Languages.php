@@ -30,7 +30,7 @@ final class Languages
     /** @return list<array{code: string, name: string}> */
     public static function choices(): array
     {
-        return array_map(fn (string $code, string $name) => ['code' => $code, 'name' => $name], array_keys(self::NAMES), self::NAMES);
+        return array_map(fn (string $code, string $name) => ['code' => $code, 'name' => w($name)], array_keys(self::NAMES), self::NAMES);
     }
 
     /** @return list<string> their codes, in the order they were chosen */
@@ -45,10 +45,16 @@ final class Languages
         return self::named(self::of($profile));
     }
 
+    /** Kept in words, in English, by brands (About): "English, Latvian". @param list<string> $codes */
+    public static function written(array $codes): ?string
+    {
+        return implode(', ', array_map(fn (string $code) => self::NAMES[$code], $codes)) ?: null;
+    }
+
     /** @param list<string> $codes */
     public static function named(array $codes): ?string
     {
-        return implode(', ', array_map(fn (string $code) => self::NAMES[$code], $codes)) ?: null;
+        return implode(', ', array_map(fn (string $code) => w(self::NAMES[$code]), $codes)) ?: null;
     }
 
     /** What somebody typed once, as codes: "English, Latvian and a little Spanish". @return list<string> */
@@ -69,6 +75,6 @@ final class Languages
     /** Codes with their names, for an invitation. @param list<string>|null $codes @return list<array{code: string, name: string}> */
     public static function shown(?array $codes): array
     {
-        return array_values(array_map(fn (string $code) => ['code' => $code, 'name' => self::NAMES[$code]], array_filter($codes ?? [], fn ($code) => isset(self::NAMES[$code]))));
+        return array_values(array_map(fn (string $code) => ['code' => $code, 'name' => w(self::NAMES[$code])], array_filter($codes ?? [], fn ($code) => isset(self::NAMES[$code]))));
     }
 }

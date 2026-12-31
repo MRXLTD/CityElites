@@ -2,50 +2,57 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Site\Maintenance;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Keeps the admin environment and the brand/influencer app completely
- * separate, in both directions — the ONLY thing they share is the login
- * form itself (see LoginResponse, which routes an admin straight to
- * /admin on success). Registered globally in bootstrap/app.php since it
- * needs to run on every request regardless of which app a URL belongs to.
+ * Admins in the admin, members on the website, each with a session of their own
+ * (AdminSession). Signed out, /admin is the admins' login and every page below
+ * it leads there. Registered for every page in bootstrap/app.php.
  */
 class EnsureAdminConfinement
 {
+    /** An admin's way past the closed door (ClosedForNow): the website doesn't know them otherwise. */
+    public const PASS = 'open-for-admin';
+
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $isAdmin = $request->user()?->account_type === 'admin';
 
-        if (! $user) {
+        if (! AdminSession::isAdmin($request)) {
+            if ($isAdmin && ! $request->routeIs('logout')) {
+                // Logged in on the website before the admin had a login of its own.
+                Auth::guard('web')->logoutCurrentDevice();
+                $request->session()->invalidate();
+            }
+
             return $next($request);
         }
 
-        // Logout stays reachable regardless of account type — same
-        // allowlist precedent as EnsureEmailVerified's own "/menu/main, so
-        // logout stays reachable" exception. Without this, an admin
-        // submitting the logout form gets redirected straight back to
-        // /admin.dashboard by the check below (this middleware runs before
-        // the logout controller ever destroys the session), so the button
-        // silently never logged them out.
-        if ($request->routeIs('logout')) {
+        if ($isAdmin) {
+            if (Maintenance::isOn()) {
+                Cookie::queue(self::PASS, (string) $request->user()->id, 12 * 60, '/');
+            }
+
             return $next($request);
         }
-
-        $isAdminRoute = $request->is('admin') || $request->is('admin/*');
-
-        if ($user->account_type === 'admin' && ! $isAdminRoute) {
-            return redirect()->route('admin.dashboard');
+        if ($request->routeIs('admin.login', 'admin.login.*')) {
+            return $next($request);
+        }
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+        if ($request->isMethod('GET')) {
+            if ($request->is('admin')) {
+                return response()->view('admin.login')->header('Cache-Control', 'no-store');
+            }
+            $request->session()->put('url.intended', $request->fullUrl());
         }
 
-        // 404, not 403 — a non-admin hitting /admin/* shouldn't learn
-        // this area even exists.
-        if ($user->account_type !== 'admin' && $isAdminRoute) {
-            abort(404);
-        }
-
-        return $next($request);
+        return redirect()->route('admin.dashboard');
     }
 }

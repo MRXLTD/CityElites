@@ -31,7 +31,7 @@ class AdminSearchTest extends TestCase
 
     public function test_members_cannot_search_there(): void
     {
-        $this->actingAs($this->makeInfluencer()->user)->get(route('admin.search', ['q' => 'harbour']))->assertNotFound();
+        $this->actingAs($this->makeInfluencer()->user)->get(route('admin.search', ['q' => 'harbour']))->assertRedirect('/admin');
     }
 
     public function test_an_admin_chooses_dark_light_or_the_computers_own(): void

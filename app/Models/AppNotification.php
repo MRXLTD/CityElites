@@ -8,6 +8,7 @@ use App\Domain\Notices\NoticeKind;
 use App\Domain\Notices\Push;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
+use App\Domain\Words\Words;
 use App\Support\AppVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -139,6 +140,7 @@ class AppNotification extends Model
     {
         // A paused or suspended brand: the row is kept, its people hear nothing.
         $shut = $brand !== null && ($brand->user->paused_at !== null || $brand->user->isSuspended());
+        [$title, $body] = [Words::again($title, Words::of($recipient)), $body === null ? null : Words::again($body, Words::of($recipient))];
         $subject = ['subject_user_id' => $about?->id, 'subject_name' => $about && str_starts_with($title, (string) $about->displayName()) ? $about->displayName() : null];
 
         if ($type === 'message') {
@@ -216,30 +218,30 @@ class AppNotification extends Model
     public function category(): string
     {
         return match ($this->type) {
-            'message' => 'New Message',
+            'message' => w('New Message'),
             // The booking flow (Listeners\NotifyParties, reminders).
-            'v2_requested', 'v2_waitlisted', 'v2_promoted' => 'Request',
-            'v2_confirmed' => 'Confirmed',
-            'v2_declined' => 'Declined',
-            'v2_cancelled' => 'Cancelled',
-            'v2_expired' => 'Expired',
-            'v2_no_show' => 'No-show',
-            'v2_checked_in' => 'Checked in',
-            'v2_gift_address', 'v2_gift_sent', 'v2_gift_lapsed', 'v2_received' => 'Gift',
-            'v2_delivered' => 'Content delivered',
-            'v2_changes_requested' => 'Changes requested',
-            'v2_completed', 'v2_auto_released' => 'Completed',
-            'support_reply', 'support_closed' => 'Support',
-            'v2_reschedule_requested', 'v2_rescheduled', 'v2_reschedule_declined' => 'Date',
-            'v2_ratings_revealed' => 'Ratings',
-            'v2_reminder', 'v2_today', 'v2_answer_reminder', 'v2_delivery_reminder', 'v2_gift_address_reminder', 'v2_gift_send_reminder', 'v2_gift_arrived_reminder' => 'Reminder',
-            'v2_conversation_opened' => 'Conversation',
-            'new_invitation' => 'New invitation',
-            'v2_arrival_asked', 'v2_unresolved' => 'Your visit',
-            'v2_disputed' => 'In review',
-            'v2_terms_updated', 'v2_terms_proposed', 'v2_terms_accepted', 'v2_terms_kept' => 'Terms',
-            'v2_delivery_overdue', 'v2_delivery_extended', 'v2_not_delivered' => 'Content',
-            default => 'Notification',
+            'v2_requested', 'v2_waitlisted', 'v2_promoted' => w('Request'),
+            'v2_confirmed' => w('Confirmed'),
+            'v2_declined' => w('Declined'),
+            'v2_cancelled' => w('Cancelled'),
+            'v2_expired' => w('Expired'),
+            'v2_no_show' => w('No-show'),
+            'v2_checked_in' => w('Checked in'),
+            'v2_gift_address', 'v2_gift_sent', 'v2_gift_lapsed', 'v2_received' => w('Gift'),
+            'v2_delivered' => w('Content delivered'),
+            'v2_changes_requested' => w('Changes requested'),
+            'v2_completed', 'v2_auto_released' => w('Completed'),
+            'support_reply', 'support_closed' => w('Support'),
+            'v2_reschedule_requested', 'v2_rescheduled', 'v2_reschedule_declined' => w('Date'),
+            'v2_ratings_revealed' => w('Ratings'),
+            'v2_reminder', 'v2_today', 'v2_answer_reminder', 'v2_delivery_reminder', 'v2_gift_address_reminder', 'v2_gift_send_reminder', 'v2_gift_arrived_reminder' => w('Reminder'),
+            'v2_conversation_opened' => w('Conversation'),
+            'new_invitation' => w('New invitation'),
+            'v2_arrival_asked', 'v2_unresolved' => w('Your visit'),
+            'v2_disputed' => w('In review'),
+            'v2_terms_updated', 'v2_terms_proposed', 'v2_terms_accepted', 'v2_terms_kept' => w('Terms'),
+            'v2_delivery_overdue', 'v2_delivery_extended', 'v2_not_delivered' => w('Content'),
+            default => w('Notification'),
         };
     }
 }

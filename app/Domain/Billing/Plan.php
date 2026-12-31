@@ -54,7 +54,7 @@ class Plan extends Model
             $features[$f->value] = ['on' => $one, 'limit' => $one ? 1 : null];
         }
 
-        return new self(['slug' => self::NONE, 'name' => 'No plan', 'price_cents' => 0, 'features' => $features, 'offered' => false]);
+        return new self(['slug' => self::NONE, 'name' => w('No plan'), 'price_cents' => 0, 'features' => $features, 'offered' => false]);
     }
 
     public function isNone(): bool
@@ -78,7 +78,7 @@ class Plan extends Model
     /** Why something more isn't possible. */
     public function refusal(Feature $feature): string
     {
-        return $this->isNone() ? 'This isn’t possible while your brand is without a plan.' : $feature->refusal((string) $this->name, $this->limit($feature));
+        return $this->isNone() ? w('This isn’t possible while your brand is without a plan.') : $feature->refusal((string) $this->name, $this->limit($feature));
     }
 
     /** Whether it leaves nothing out. */

@@ -16,28 +16,26 @@ class PausedCardWarningMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your '.config('app.name').' '.$this->what().' will be cancelled in 7 days');
+        return new Envelope(subject: $this->user->account_type === 'brand' ? w('Your {app} membership will be cancelled in 7 days') : w('Your {app} card will be cancelled in 7 days'));
     }
 
     /** Brands have no card. */
-    private function what(): string
-    {
-        return $this->user->account_type === 'brand' ? 'membership' : 'card';
-    }
-
     public function content(): Content
     {
         $on = $this->on->format('d.m.Y');
+        $card = $this->user->account_type !== 'brand';
 
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
-            'heading' => 'Your '.$this->what().' will be cancelled in 7 days',
+            'heading' => $card ? w('Your card will be cancelled in 7 days') : w('Your membership will be cancelled in 7 days'),
             'lines' => [
-                'Hello '.$this->user->displayName().', your membership has been paused for almost a year. It will be cancelled on '.$on.'.',
-                'Log in before then to keep it: your membership comes back at once.',
+                w('Hello {name}, your membership has been paused for almost a year. It will be cancelled on {on}.', ['name' => $this->user->displayName(), 'on' => $on]),
+                w('Log in before then to keep it: your membership comes back at once.'),
             ],
-            'action' => ['label' => 'Reactivate my '.$this->what(), 'url' => AppLink::to('/')],
-            'note' => 'If you do nothing, your account is closed for good.'.($this->what() === 'card' ? ' A new application would be reviewed at our discretion.' : ''),
-            'sent' => 'Sent to '.$this->user->mailbox()?->email.', the address of your paused membership.',
+            'action' => ['label' => $card ? w('Reactivate my card') : w('Reactivate my membership'), 'url' => AppLink::to('/')],
+            'note' => $card
+                ? w('If you do nothing, your account is closed for good. A new application would be reviewed at our discretion.')
+                : w('If you do nothing, your account is closed for good.'),
+            'sent' => w('Sent to {email}, the address of your paused membership.', ['email' => $this->user->mailbox()?->email]),
         ]);
     }
 }

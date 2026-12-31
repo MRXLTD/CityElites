@@ -9,7 +9,7 @@
 
 @endforeach
 @if ($more > 0)
-And {{ $more }} more.
+{{ $more === 1 ? w('And 1 more.') : w('And {more} more.', ['more' => $more]) }}
 
 @endif
 {!! $action['label'] !!}: {!! $action['url'] !!}

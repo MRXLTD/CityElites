@@ -21,19 +21,18 @@ class SecurityTest extends TestCase
         $this->assertNotSame('new@example.test', $user->fresh()->email);
     }
 
-    public function test_admin_area_is_hidden_from_non_admins_and_admins_are_confined(): void
+    public function test_the_admin_and_the_website_are_apart(): void
     {
-        $this->actingAs($this->makeUser('brand'))->get('/admin')->assertNotFound();
+        $this->actingAs($this->makeUser('brand'))->get('/admin')->assertOk()->assertSee('Email me a code instead');
 
         $admin = $this->makeUser('admin');
-        $this->actingAs($admin)->get('/discover')->assertRedirect('/admin');
-        $this->actingAs($admin)->post(route('logout'))->assertRedirect();
+        $this->actingAs($admin)->get('/discover')->assertOk();
         $this->assertGuest();
     }
 
     public function test_an_unverified_account_gets_no_admin_page(): void
     {
         $this->actingAs($this->makeUser('influencer', ['account_status' => 0]))
-            ->get('/admin')->assertNotFound();
+            ->get('/admin')->assertOk()->assertSee('Email me a code instead')->assertDontSee('Dashboard');
     }
 }

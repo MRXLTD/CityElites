@@ -111,7 +111,7 @@ class FirstSetupTest extends TestCase
         $this->step($user, 'socials')->assertOk()->assertJsonPath('setup', ['birthday', 'phone']);
 
         Sanctum::actingAs($user->fresh());
-        $this->patchJson('/api/v1/account', ['born_on' => now()->subYears(18)->addDay()->toDateString()])->assertStatus(422)->assertJsonPath('errors.born_on.0', Setup::TOO_YOUNG);
+        $this->patchJson('/api/v1/account', ['born_on' => now()->subYears(18)->addDay()->toDateString()])->assertStatus(422)->assertJsonPath('errors.born_on.0', Setup::tooYoung());
         $this->patchJson('/api/v1/account', ['born_on' => '14.03.1995'])->assertStatus(422);
         $this->patchJson('/api/v1/account', ['born_on' => now()->subYears(18)->toDateString()])->assertOk();
         $this->step($user, 'birthday')->assertOk();
@@ -225,7 +225,7 @@ class FirstSetupTest extends TestCase
     public function test_someone_under_eighteen_cannot_apply(): void
     {
         $this->postJson('/api/v1/join', ['name' => 'Kid', 'email' => 'kid@example.test', 'city' => 'Riga', 'born_on' => now()->subYears(17)->toDateString(), 'socials' => [['platform' => 'instagram', 'username' => 'kid']], 'niche_ids' => []])
-            ->assertStatus(422)->assertJsonPath('errors.born_on.0', Setup::TOO_YOUNG);
+            ->assertStatus(422)->assertJsonPath('errors.born_on.0', Setup::tooYoung());
     }
 
     private function assertProfile(User $viewer, User $of, int $status): void

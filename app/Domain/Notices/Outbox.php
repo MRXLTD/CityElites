@@ -3,6 +3,7 @@
 namespace App\Domain\Notices;
 
 use App\Domain\Ops\EmailCount;
+use App\Domain\Words\Words;
 use App\Models\User;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
@@ -32,9 +33,11 @@ final class Outbox
         if ($email === '' || ! self::reachable($email)) {
             return;
         }
-        $send = function () use ($email, $name, $mail) {
+        $asked = app()->getLocale();
+        $send = function () use ($email, $name, $mail, $asked) {
             try {
-                Mail::to($email, $name)->send($mail);
+                // A member reads it in their language, anybody else in the one of the page they are on.
+                Mail::to($email, $name)->locale(Words::ofEmail($email) ?? $asked)->send($mail);
             } catch (Throwable $e) {
                 report($e);
                 EmailCount::failed();

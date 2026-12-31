@@ -179,8 +179,8 @@ class MembershipTest extends TestCase
     {
         $r = $this->request();
 
-        $this->actingAs($this->makeUser('brand'))->get('/admin/membership')->assertNotFound();
-        $this->actingAs($this->makeUser('influencer'))->post("/admin/membership/{$r->id}/approve")->assertNotFound();
+        $this->actingAs($this->makeUser('brand'))->get('/admin/membership')->assertRedirect('/admin');
+        $this->actingAs($this->makeUser('influencer'))->post("/admin/membership/{$r->id}/approve")->assertRedirect('/admin');
         $this->assertSame('pending', $r->fresh()->status);
     }
 
@@ -193,7 +193,7 @@ class MembershipTest extends TestCase
         $this->actingAs($admin)->get('/admin/membership')->assertOk()->assertSee('Elena Vasiljeva');
         $this->actingAs($admin)->get("/admin/membership/{$r->id}")->assertOk()->assertSee('elena.v')->assertDontSee('12,400')->assertSee('Food');
         $this->actingAs($admin)->get("/admin/membership/{$r->id}/proof")->assertOk();
-        $this->actingAs($this->makeUser('influencer'))->get("/admin/membership/{$r->id}/proof")->assertNotFound();
+        $this->actingAs($this->makeUser('influencer'))->get("/admin/membership/{$r->id}/proof")->assertRedirect('/admin');
     }
 
     public function test_declining_and_waitlisting_email_the_applicant_and_close_the_review(): void

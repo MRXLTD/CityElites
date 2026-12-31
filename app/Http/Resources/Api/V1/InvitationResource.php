@@ -80,7 +80,7 @@ class InvitationResource extends JsonResource
             /** A gift: how it reaches the creator, whether it is theirs at once, and until when it can be asked for. */
             'gift' => $offer->isGift() ? [
                 'by' => (string) $offer->gift_by,
-                'label' => (string) (Offer::GIFT_BY[$offer->gift_by] ?? ''),
+                'label' => w(Offer::GIFT_BY[$offer->gift_by] ?? ''),
                 'first_come' => (bool) $offer->gift_first_come,
                 'until' => (string) $offer->bookingSlots->first()?->starts_at?->toIso8601String(),
                 'left' => (int) $places,
@@ -114,7 +114,7 @@ class InvitationResource extends JsonResource
                 /** Of a remote brand's city: how far around it they work. */
                 'radius_km' => $l->radius_km === null ? null : (int) $l->radius_km,
             ])->values()->all(),
-            'niches' => $offer->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+            'niches' => $offer->niches->map(fn ($n) => (string) $n->contentNiche?->label())->filter()->values()->all(),
             'created_at' => (string) $offer->created_at?->toIso8601String(),
             'slots' => $offer->bookingSlots->map(fn ($s) => [
                 'id' => (int) $s->id,

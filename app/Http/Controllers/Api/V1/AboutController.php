@@ -37,7 +37,7 @@ class AboutController extends Controller
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless(About::questions($user) !== [], 422, 'This account has no profile.');
+        abort_unless(About::questions($user) !== [], 422, w('This account has no profile.'));
         $data = $request->validate([
             'intro' => ['sometimes', 'nullable', 'string', 'max:'.About::INTRO],
             'answers' => ['sometimes', 'nullable', 'array', 'max:'.About::ANSWERS],
@@ -58,7 +58,7 @@ class AboutController extends Controller
             'more' => ['sometimes', 'nullable', 'string', 'max:'.About::MORE],
         ]);
         foreach ($data['links'] ?? [] as $i => $link) {
-            $data['links'][$i]['url'] = About::url($link['url']) ?? throw ValidationException::withMessages(["links.{$i}.url" => 'This isn’t a web address.']);
+            $data['links'][$i]['url'] = About::url($link['url']) ?? throw ValidationException::withMessages(["links.{$i}.url" => w('This isn’t a web address.')]);
         }
         About::save($user, $data);
 

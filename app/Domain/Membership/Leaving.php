@@ -2,6 +2,7 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Words\Words;
 use App\Domain\Billing\Billing;
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
@@ -95,7 +96,7 @@ class Leaving
         User::query()->whereNotNull('paused_at')->whereNull('pause_warned_at')->where('paused_at', '<=', $warnBefore)
             ->each(function (User $user) use (&$warned) {
                 if ($box = $user->mailbox()) {
-                    Mail::to($box->email)->send(new PausedCardWarningMail($user, $user->paused_at->copy()->addDays(self::PAUSE_DAYS)));
+                    Mail::to($box->email)->locale(Words::ofEmail((string) $box->email))->send(new PausedCardWarningMail($user, $user->paused_at->copy()->addDays(self::PAUSE_DAYS)));
                 }
                 $user->forceFill(['pause_warned_at' => now()])->saveQuietly();
                 $warned++;

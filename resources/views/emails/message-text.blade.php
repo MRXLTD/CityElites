@@ -6,7 +6,7 @@
 @endforeach
 @if ($facts ?? [])
 @foreach ($facts as $label => $value)
-{!! $label !!}: {!! $value !!}
+{!! w($label) !!}: {!! $value !!}
 @endforeach
 
 @endif

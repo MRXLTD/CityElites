@@ -5,7 +5,7 @@
 @section('heading', $heading)
 @section('body')
       @foreach ($conversations as $c)
-      @include('emails.partials.quote', ['label' => $c['name'].' · '.$c['title'], 'slot' => $c['preview'].($c['count'] > 1 ? "\n+ ".($c['count'] - 1).' more' : ''), 'top' => $loop->first ? 8 : 0])
+      @include('emails.partials.quote', ['label' => $c['name'].' · '.$c['title'], 'slot' => $c['preview'].($c['count'] > 1 ? "\n".w('+ {more} more', ['more' => $c['count'] - 1]) : ''), 'top' => $loop->first ? 8 : 0])
       @endforeach
       @include('emails.partials.button', $action)
 @endsection

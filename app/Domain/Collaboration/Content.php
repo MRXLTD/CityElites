@@ -62,11 +62,11 @@ final class Content
             foreach (self::FORMATS[$kind] as $platform => $formats) {
                 $choices[] = [
                     'platform' => $platform === '' ? null : $platform,
-                    'label' => $platform === '' ? 'Creator’s choice' : self::PLATFORMS[$platform],
-                    'formats' => array_map(fn (string $f, array $words) => ['format' => $f, 'label' => $words[0]], array_keys($formats), array_values($formats)),
+                    'label' => $platform === '' ? w('Creator’s choice') : self::PLATFORMS[$platform],
+                    'formats' => array_map(fn (string $f, array $words) => ['format' => $f, 'label' => w($words[0])], array_keys($formats), array_values($formats)),
                 ];
             }
-            $kinds[] = ['kind' => $kind, 'label' => $label, 'hint' => $hint, 'choices' => $choices];
+            $kinds[] = ['kind' => $kind, 'label' => w($label), 'hint' => w($hint), 'choices' => $choices];
         }
 
         return $kinds;
@@ -125,7 +125,8 @@ final class Content
         $kind = self::kindOf($piece['platform'], $piece['format']);
         [, $one, $many] = $kind === null ? ['', 'piece', 'pieces'] : self::FORMATS[$kind][(string) $piece['platform']][$piece['format']];
 
-        return $piece['count'].' '.((int) $piece['count'] === 1 ? $one : $many);
+        // The number stands in the text: another language may put it elsewhere.
+        return (int) $piece['count'] === 1 ? w('1 '.$one) : w('{count} '.$many, ['count' => (int) $piece['count']]);
     }
 
     /** "1 Reel, 3 Stories"; null when nothing is asked for. @param list<Piece>|null $pieces */

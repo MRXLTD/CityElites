@@ -46,7 +46,7 @@ class OfferSlot extends Model
     /** "any time between 10:00 and 18:00", or "any time". */
     public function anyTimeWords(): string
     {
-        return $this->any_from === null ? 'any time' : "any time between {$this->any_from} and {$this->any_until}";
+        return $this->any_from === null ? w('any time') : w('any time between {from} and {until}', ['from' => $this->any_from, 'until' => $this->any_until]);
     }
 
     /** Places currently taken (confirmed and beyond). */

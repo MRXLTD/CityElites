@@ -40,7 +40,7 @@ class LookupController extends Controller
         $hours = OpeningHours::ofBrand($brand);
 
         return response()->json([
-            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->all(),
+            'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => $n->label()])->all(),
             'platforms' => ClubController::PLATFORMS,
             /** No place of its own: `locations` are the cities it works in, and nobody can be invited to come by. */
             'remote' => (bool) $brand->locations->contains('remote', true),
@@ -56,7 +56,7 @@ class LookupController extends Controller
             ],
             'content' => Content::catalogue(),
             'languages' => Languages::choices(),
-            'gift_by' => array_map(fn (string $by, string $label) => ['by' => $by, 'label' => $label], array_keys(Offer::GIFT_BY), array_values(Offer::GIFT_BY)),
+            'gift_by' => array_map(fn (string $by, string $label) => ['by' => $by, 'label' => w($label)], array_keys(Offer::GIFT_BY), array_values(Offer::GIFT_BY)),
             'deliver_days' => ['standard' => Terms::DELIVER_DAYS, 'min' => Terms::DELIVER_DAYS_MIN, 'max' => Terms::DELIVER_DAYS_MAX],
             'statuses' => array_map(fn (string $s) => ['status' => $s, 'label' => Reputation::andUp($s)], Offer::PERK_STATUSES),
             'plan' => [

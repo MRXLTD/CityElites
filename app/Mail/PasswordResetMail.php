@@ -18,18 +18,18 @@ class PasswordResetMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->code.' is your '.config('app.name').' password reset code');
+        return new Envelope(subject: w('{code} is your {app} password reset code', ['code' => $this->code]));
     }
 
     public function content(): Content
     {
         return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
-            'heading' => 'Reset your password',
-            'intro' => 'Enter this code where you asked to reset your password.',
+            'heading' => w('Reset your password'),
+            'intro' => w('Enter this code where you asked to reset your password.'),
             'minutes' => ResetCodes::MINUTES,
-            'action' => ['intro' => 'Or choose a new password with this link. It works for '.ResetCodes::linkMinutes().' minutes:', 'label' => 'Reset password', 'url' => $this->url],
-            'note' => 'Didn’t ask for this? You can ignore it: your password stays as it is. Never share the code or the link, not even with us.',
-            'sent' => 'Sent because someone asked to reset the password of '.$this->user->email.'.',
+            'action' => ['intro' => w('Or choose a new password with this link. It works for {linkMinutes} minutes:', ['linkMinutes' => ResetCodes::linkMinutes()]), 'label' => w('Reset password'), 'url' => $this->url],
+            'note' => w('Didn’t ask for this? You can ignore it: your password stays as it is. Never share the code or the link, not even with us.'),
+            'sent' => w('Sent because someone asked to reset the password of {email}.', ['email' => $this->user->email]),
         ]);
     }
 }

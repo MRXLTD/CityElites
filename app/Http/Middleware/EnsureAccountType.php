@@ -12,7 +12,7 @@ class EnsureAccountType
     public function handle(Request $request, Closure $next, string $type): Response
     {
         if ($request->user()?->account_type !== $type) {
-            return response()->json(['error' => ['code' => 'forbidden', 'message' => 'This is not available for your account type.', 'context' => (object) ['why' => 'account_type']]], 403);
+            return response()->json(['error' => ['code' => 'forbidden', 'message' => w('This is not available for your account type.'), 'context' => (object) ['why' => 'account_type']]], 403);
         }
 
         return $next($request);

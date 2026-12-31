@@ -2574,7 +2574,8 @@ export interface paths {
          *     cards (`discover_view`: large ones as a list, or a grid of tall ones) and the
          *     member card's finish and shimmer (a creator's status must have unlocked
          *     them: GET /me/card `unlocked`), and which emails and push notifications
-         *     they want (`notifications`, the kinds of GET /me).
+         *     they want (`notifications`, the kinds of GET /me), and the `language`
+         *     they read (one of GET /me's `languages`).
          *     Send only the fields that change.
          */
         patch: operations["v1.me.preferences"];
@@ -3283,6 +3284,29 @@ export interface paths {
          *     bearer token): later they log in with their email.
          */
         post: operations["v1.team.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/words/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The app's texts
+         * @description Every text of the iPhone app that an admin has written, in one language, by
+         *     the English the app was built with (`{1}`, `{2}`: what is filled in). One that
+         *     is not there is shown as built. A language that is switched off answers in
+         *     English. Every other answer names the newest in `X-Words` ("lv.3").
+         */
+        get: operations["v1.words"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4155,6 +4179,13 @@ export interface components {
             notification_sound_enabled: boolean;
             /** @description Discover's invitations: `list` (large cards) or `grid` (tall ones side by side). */
             discover_view: string;
+            /** @description What they read the app and their emails in. */
+            language: string;
+            /** @description Those to choose from, English first; one alone is no choice. */
+            languages: {
+                code: string;
+                name: string;
+            }[];
             /** @description The member's pick; the card shows it while their status allows (GET /me/card). */
             card_finish: string;
             card_shimmer: string;
@@ -4765,8 +4796,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         username: string;
-                        /** @enum {string|null} */
-                        problem: "Use at least 3 characters." | "Use at most 30 characters." | "Use letters, numbers and single hyphens." | "This username is taken." | null;
+                        problem: string | null;
                     };
                 };
             };
@@ -6250,7 +6280,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
+                            message: string;
                         };
                     };
                 };
@@ -6265,8 +6295,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "too_many_attempts";
-                            /** @constant */
-                            message: "Too many attempts. Wait a minute and try again.";
+                            message: string;
                         };
                     };
                 };
@@ -6358,7 +6387,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
+                            message: string;
                         };
                     };
                 };
@@ -6414,7 +6443,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
+                            message: string;
                         };
                     };
                 };
@@ -6470,7 +6499,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
+                            message: string;
                         };
                     };
                 };
@@ -6616,7 +6645,7 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            message: string | ("Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.");
+                            message: string;
                         };
                     };
                 };
@@ -7142,10 +7171,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example Only creators can request invitations.
-                         */
+                        /** @description Error overview. */
                         message: string;
                     };
                 };
@@ -7452,10 +7478,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example Pictures go with your content, after the visit.
-                         */
+                        /** @description Error overview. */
                         message: string;
                     };
                 };
@@ -9940,8 +9963,7 @@ export interface operations {
                             invitation: string;
                             starts_at: string | null;
                             any_time: boolean;
-                            /** @enum {string} */
-                            button: "Look at it" | "Give your address" | "Answer" | "View delivery" | "Decide" | "Deliver content";
+                            button: string;
                             url: string;
                             name: string;
                             image_url: string | null;
@@ -10715,6 +10737,8 @@ export interface operations {
                     notification_sound_enabled?: boolean;
                     /** @enum {string} */
                     discover_view?: "list" | "grid";
+                    /** @description Which there are is the admin's to say, so the description of the API names none. */
+                    language?: string;
                     /** @enum {string} */
                     card_finish?: "standard" | "rose" | "desert" | "glacier" | "emerald" | "bordeaux" | "sapphire" | "black" | "gold" | "platinum";
                     /** @enum {string} */
@@ -12623,6 +12647,49 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        language: string;
+                        version: number;
+                        languages: {
+                            code: string;
+                            name: string;
+                        }[];
+                        texts: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {

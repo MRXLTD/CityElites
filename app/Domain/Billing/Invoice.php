@@ -38,12 +38,12 @@ class Invoice extends Model
     public function state(): array
     {
         return match (true) {
-            $this->status === 'paid' && $this->refunded_cents >= $this->total_cents && $this->total_cents > 0 => ['Refunded', ''],
-            $this->status === 'paid' && $this->refunded_cents > 0 => ['Partly refunded', 'info'],
-            $this->status === 'paid' => ['Paid', 'success'],
-            $this->status === 'open' => ['Not paid', 'danger'],
-            $this->status === 'uncollectible' => ['Given up', 'warning'],
-            $this->status === 'void' => ['Cancelled', ''],
+            $this->status === 'paid' && $this->refunded_cents >= $this->total_cents && $this->total_cents > 0 => [w('Refunded'), ''],
+            $this->status === 'paid' && $this->refunded_cents > 0 => [w('Partly refunded'), 'info'],
+            $this->status === 'paid' => [w('Paid'), 'success'],
+            $this->status === 'open' => [w('Not paid'), 'danger'],
+            $this->status === 'uncollectible' => [w('Given up'), 'warning'],
+            $this->status === 'void' => [w('Cancelled'), ''],
             default => [ucfirst($this->status), ''],
         };
     }

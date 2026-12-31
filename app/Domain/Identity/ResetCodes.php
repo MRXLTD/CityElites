@@ -2,6 +2,7 @@
 
 namespace App\Domain\Identity;
 
+use App\Domain\Words\Words;
 use App\Mail\PasswordResetMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -32,7 +33,7 @@ class ResetCodes extends LoginCodes
         $code = $this->issue($user, $token);
         $url = url('/password/reset/'.$token).'?email='.urlencode($user->email);
 
-        Mail::to($user->email)->send(new PasswordResetMail($user, $code, $url));
+        Mail::to($user->email)->locale(Words::ofEmail((string) $user->email))->send(new PasswordResetMail($user, $code, $url));
     }
 
     /** A reset token for the right code, else null (a wrong try counts). */

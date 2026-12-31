@@ -19,7 +19,7 @@ final class ContentInput
             'content' => ['sometimes', 'nullable', 'array', 'max:30'],
             'content.*' => ['array', function (string $attribute, mixed $piece, Closure $fail) {
                 if (! is_array($piece) || Content::kindOf($piece['platform'] ?? null, (string) ($piece['format'] ?? '')) === null) {
-                    $fail('This kind of content isn’t offered there.');
+                    $fail(w('This kind of content isn’t offered there.'));
                 }
             }],
             'content.*.platform' => ['nullable', 'string', 'in:'.implode(',', array_keys(Content::PLATFORMS))],

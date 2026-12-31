@@ -17,7 +17,7 @@ use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer', 'discover_view'])]
+#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer', 'discover_view', 'language'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -207,8 +207,8 @@ class User extends Authenticatable
     public function typeLabel(): string
     {
         return match ($this->account_type) {
-            'influencer' => 'Creator',
-            'team' => 'Team member',
+            'influencer' => w('Creator'),
+            'team' => w('Team member'),
             default => ucfirst((string) $this->account_type),
         };
     }
@@ -267,22 +267,23 @@ class User extends Authenticatable
     }
 
     /**
-     * A suspended member still gets codes, sets a new password and logs in: they
-     * then only see that they are suspended (user decision 2026-12-25,
-     * EnsureNotSuspended). A suspended admin does not.
+     * On the website and in the app: members only, admins have a login of their own
+     * at /admin (user decision 2026-12-31). A suspended member still gets codes, sets a
+     * new password and logs in: they then only see that they are suspended (user
+     * decision 2026-12-25, EnsureNotSuspended).
      */
     public function mayLogIn(): bool
     {
-        return ! $this->isSuspended() || $this->account_type !== 'admin';
+        return $this->account_type !== 'admin';
     }
 
     /** What a suspended member reads: never "suspended", which is the admin's word (user decision 2026-12-25). */
     public function suspendedMessage(): string
     {
         return match ($this->account_type) {
-            'influencer' => 'Your card has been deactivated.',
-            'brand' => 'Your membership has been deactivated.',
-            default => 'Your account has been deactivated.',
+            'influencer' => w('Your card has been deactivated.'),
+            'brand' => w('Your membership has been deactivated.'),
+            default => w('Your account has been deactivated.'),
         };
     }
 

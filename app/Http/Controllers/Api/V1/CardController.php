@@ -57,7 +57,7 @@ class CardController extends Controller
             'image_url' => $p->profileImageUrl(),
             'member_since' => (string) $user->created_at->toIso8601String(),
             'tier' => $status,
-            'tier_label' => $status === 'city_elite' ? 'Elite' : Reputation::LABELS[$status],
+            'tier_label' => $status === 'city_elite' ? w('Elite') : w(Reputation::LABELS[$status]),
             'badge' => $badge,
             'completed' => (int) $standing['completed'],
             'finish' => $shown['finish'],
@@ -89,7 +89,7 @@ class CardController extends Controller
             'brand' => (string) $c->brand->business_name,
             'title' => (string) $c->offer->displayName(),
             'cover_url' => $c->offer->featureImageUrl(),
-            'content_summary' => Content::summary($c->agreed()['content'] ?? []) ?? ($c->offer->collaboration_type === 'attendance' ? null : Offer::COLLABORATION_TYPES[$c->offer->collaboration_type]),
+            'content_summary' => Content::summary($c->agreed()['content'] ?? []) ?? ($c->offer->collaboration_type === 'attendance' ? null : w(Offer::COLLABORATION_TYPES[$c->offer->collaboration_type])),
             'reward' => ($words = $c->agreed()['rewards'][0]['details'] ?? null) === null ? null : (string) $words,
         ]];
     }

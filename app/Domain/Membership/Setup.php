@@ -25,8 +25,6 @@ final class Setup
 
     public const MIN_AGE = 18;
 
-    public const TOO_YOUNG = 'You have to be '.self::MIN_AGE.' or older to join.';
-
     /** Older iPhone builds show the reason of a refused request as it is. */
     private const MISSING = [
         'password' => 'Choose a password first.',
@@ -65,7 +63,7 @@ final class Setup
     {
         $user->refresh();
         if (! self::filled($user, $step)) {
-            throw ValidationException::withMessages(['step' => self::MISSING[$step]]);
+            throw ValidationException::withMessages(['step' => w(self::MISSING[$step])]);
         }
         $user->forceFill(['setup_done' => array_values(array_intersect($user->account_type === 'brand' ? self::BRAND : self::CREATOR, [...(array) $user->setup_done, $step]))])->save();
 
@@ -84,11 +82,16 @@ final class Setup
     public static function require(User $user): void
     {
         if (self::open($user) !== []) {
-            throw CollaborationException::forbidden('setup_open', 'Finish setting up your account first.');
+            throw CollaborationException::forbidden('setup_open', w('Finish setting up your account first.'));
         }
         if ($user->account_type === 'brand' && ! $user->brandProfile?->isApproved()) {
-            throw CollaborationException::forbidden('brand_not_approved', 'We’re still looking at your brand. You can publish and invite once it’s approved.');
+            throw CollaborationException::forbidden('brand_not_approved', w('We’re still looking at your brand. You can publish and invite once it’s approved.'));
         }
+    }
+
+    public static function tooYoung(): string
+    {
+        return w('You have to be {age} or older to join.', ['age' => self::MIN_AGE]);
     }
 
     public static function isOldEnough(string $birthday): bool

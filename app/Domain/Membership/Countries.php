@@ -34,7 +34,7 @@ final class Countries
         return ['required', 'integer', function (string $field, mixed $value, \Closure $fail) {
             $city = Location::query()->find((int) $value);
             if ($city === null || ! self::open($city->country_code)) {
-                $fail('Choose a city from the list.');
+                $fail(w('Choose a city from the list.'));
             }
         }];
     }

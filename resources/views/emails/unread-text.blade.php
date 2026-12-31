@@ -4,7 +4,7 @@
 {!! $c['name'] !!} · {!! $c['title'] !!}
 {!! $c['preview'] !!}
 @if ($c['count'] > 1)
-+ {{ $c['count'] - 1 }} more
+{{ w('+ {more} more', ['more' => $c['count'] - 1]) }}
 @endif
 
 @endforeach

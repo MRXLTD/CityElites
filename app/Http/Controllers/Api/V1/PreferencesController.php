@@ -6,6 +6,7 @@ use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Team\Acting;
+use App\Domain\Words\Language;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
@@ -22,7 +23,8 @@ class PreferencesController extends Controller
      * cards (`discover_view`: large ones as a list, or a grid of tall ones) and the
      * member card's finish and shimmer (a creator's status must have unlocked
      * them: GET /me/card `unlocked`), and which emails and push notifications
-     * they want (`notifications`, the kinds of GET /me).
+     * they want (`notifications`, the kinds of GET /me), and the `language`
+     * they read (one of GET /me's `languages`).
      * Send only the fields that change.
      */
     public function __invoke(Request $request): UserResource
@@ -32,6 +34,8 @@ class PreferencesController extends Controller
             'accent_color' => ['sometimes', 'string', Rule::in(User::ACCENT_COLORS)],
             'notification_sound_enabled' => ['sometimes', 'boolean'],
             'discover_view' => ['sometimes', 'string', Rule::in(['list', 'grid'])],
+            // Which there are is the admin's to say, so the description of the API names none.
+            'language' => ['sometimes', 'string', 'max:8', fn (string $a, mixed $value, \Closure $fail) => isset(Language::active()[$value]) || $fail(w('Choose one of the languages.'))],
             'card_finish' => ['sometimes', 'string', Rule::in(User::CARD_FINISHES)],
             'card_shimmer' => ['sometimes', 'string', Rule::in(User::CARD_SHIMMERS)],
             'notifications' => ['sometimes', 'array', 'max:10'],
@@ -47,7 +51,7 @@ class PreferencesController extends Controller
             foreach (['card_finish' => CardStyle::finishesFor($status), 'card_shimmer' => CardStyle::shimmersFor($status)] as $field => $open) {
                 if (isset($data[$field]) && ! in_array($data[$field], $open, true)) {
                     $needs = CardStyle::statusFor($data[$field]);
-                    throw ValidationException::withMessages([$field => CardStyle::LABELS[$data[$field]].' comes with '.Reputation::LABELS[$needs].' status.']);
+                    throw ValidationException::withMessages([$field => w('{labels} comes with {labels2} status.', ['labels' => w(CardStyle::LABELS[$data[$field]]), 'labels2' => w(Reputation::LABELS[$needs])])]);
                 }
             }
         }

@@ -32,14 +32,14 @@ final class ProfilePhotos
     public function add(User $user, UploadedFile $photo, ?UploadedFile $original, ?array $frame): void
     {
         if (($count = $this->all($user)->count()) >= self::MAX) {
-            throw ValidationException::withMessages(['photo' => 'You have '.self::MAX.' photos. Remove one to add another.']);
+            throw ValidationException::withMessages(['photo' => w('You have {max} photos. Remove one to add another.', ['max' => self::MAX])]);
         }
         $files = $this->files($user, $photo, $original, $frame);
         $this->change($user, function () use ($user, $files) {
             // Two at once: the second is refused here, its files go with the daily clean-up.
             $now = $this->all($user);
             if ($now->count() >= self::MAX) {
-                throw ValidationException::withMessages(['photo' => 'You have '.self::MAX.' photos. Remove one to add another.']);
+                throw ValidationException::withMessages(['photo' => w('You have {max} photos. Remove one to add another.', ['max' => self::MAX])]);
             }
             ProfilePhoto::query()->create(['user_id' => $user->id, 'position' => $now->isEmpty() ? 0 : $now->max('position') + 1, ...$files]);
         });
@@ -82,7 +82,7 @@ final class ProfilePhotos
         $this->change($user, function () use ($user, $ids) {
             $photos = $this->all($user)->keyBy('id');
             if ($photos->count() !== count($ids) || $photos->only($ids)->count() !== count($ids)) {
-                throw ValidationException::withMessages(['ids' => 'Your photos have changed since. Please try again.']);
+                throw ValidationException::withMessages(['ids' => w('Your photos have changed since. Please try again.')]);
             }
             foreach ($ids as $i => $id) {
                 $photos[$id]->update(['position' => $i]);
@@ -95,7 +95,7 @@ final class ProfilePhotos
     {
         $this->change($user, function () use ($user, $photo, $last) {
             if (! $last && $this->all($user)->count() < 2) {
-                throw ValidationException::withMessages(['photo' => 'Your profile needs a photo. Change it instead.']);
+                throw ValidationException::withMessages(['photo' => w('Your profile needs a photo. Change it instead.')]);
             }
             $photo->delete();
             $this->all($user)->values()->each(fn (ProfilePhoto $p, int $i) => $p->update(['position' => $i]));

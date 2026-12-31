@@ -21,7 +21,7 @@ class SupportReplyMail extends Mailable
     {
         $from = new Address((string) config('app.support_email'), (string) config('app.name'));
 
-        return new Envelope(from: $from, replyTo: [$from], subject: 'Re: your message to '.config('app.name'));
+        return new Envelope(from: $from, replyTo: [$from], subject: w('Re: your message to {app}'));
     }
 
     public function content(): Content

@@ -24,30 +24,29 @@ class TeamInviteMail extends Mailable
 
     private function heading(): string
     {
-        return $this->invite->brand->business_name.' invites you to its team';
+        return w('{brand} invites you to its team', ['brand' => $this->invite->brand->business_name]);
     }
 
     public function content(): Content
     {
         $brand = (string) $this->invite->brand->business_name;
         $by = $this->invite->inviter?->name;
-        $app = (string) config('app.name');
 
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
             'heading' => $this->heading(),
             'lines' => $this->token !== null ? [
-                ($by ? "{$by} wants you" : 'They want you')." on the team of {$brand} on {$app}, where they host creators.",
+                $by ? w('{by} wants you on the team of {brand} on {app}, where they host creators.', ['by' => $by, 'brand' => $brand]) : w('They want you on the team of {brand} on {app}, where they host creators.', ['brand' => $brand]),
                 $this->invite->role === TeamMember::STAFF
-                    ? 'You look after their invitations, requests and bookings, write with creators, and scan their cards when they arrive.'
-                    : 'You manage the brand with them: its profile, team, locations and plan, and everything about its invitations and bookings.',
+                    ? w('You look after their invitations, requests and bookings, write with creators, and scan their cards when they arrive.')
+                    : w('You manage the brand with them: its profile, team, locations and plan, and everything about its invitations and bookings.'),
             ] : [
-                ($by ? "{$by} wants you" : 'They want you')." on the team of {$brand} on {$app}.",
-                'This address already has an account of its own, and one login is for one account. Ask them to invite another address of yours.',
+                $by ? w('{by} wants you on the team of {brand} on {app}.', ['by' => $by, 'brand' => $brand]) : w('They want you on the team of {brand} on {app}.', ['brand' => $brand]),
+                w('This address already has an account of its own, and one login is for one account. Ask them to invite another address of yours.'),
             ],
             'facts' => [],
-            'action' => $this->token !== null ? ['label' => 'Join the team', 'url' => url('/team/'.$this->token)] : ['label' => 'Open '.$app, 'url' => url('/')],
-            'note' => $this->token !== null ? 'The link works for '.Team::INVITE_DAYS.' days. Not expecting this? Ignore it, and nothing happens.' : 'Not expecting this? Ignore it, and nothing happens.',
-            'sent' => 'Sent to '.$this->invite->email.' because '.$brand.' invited it.',
+            'action' => $this->token !== null ? ['label' => w('Join the team'), 'url' => url('/team/'.$this->token)] : ['label' => w('Open {app}'), 'url' => url('/')],
+            'note' => $this->token !== null ? w('The link works for {invite_days} days. Not expecting this? Ignore it, and nothing happens.', ['invite_days' => Team::INVITE_DAYS]) : w('Not expecting this? Ignore it, and nothing happens.'),
+            'sent' => w('Sent to {email} because {brand} invited it.', ['email' => $this->invite->email, 'brand' => $brand]),
         ]);
     }
 }

@@ -8,6 +8,6 @@ class ReportException extends RuntimeException
 {
     public static function decided(): self
     {
-        return new self('This report has already been decided.');
+        return new self(w('This report has already been decided.'));
     }
 }

@@ -233,7 +233,7 @@ final class Plans
             }
             $until = self::grant($brand, $was, 1, 'notice')->ends_at->format('d.m.Y');
             $in = self::currencyOf($brand) ?? Currency::Eur;
-            AppNotification::send($brand->user, 'plan_ending', "{$was->name} costs ".$in->money($was->priceIn($in) ?? $was->price_cents)." a month from {$until}", 'Until then nothing changes for you, and nothing is charged by itself. Choose a plan before that date to go on.', '/settings/plan');
+            AppNotification::send($brand->user, 'plan_ending', w('{was} costs {money} a month from {until}', ['was' => $was->name, 'money' => $in->money($was->priceIn($in) ?? $was->price_cents), 'until' => $until]), w('Until then nothing changes for you, and nothing is charged by itself. Choose a plan before that date to go on.'), '/settings/plan');
             $n++;
         }
 

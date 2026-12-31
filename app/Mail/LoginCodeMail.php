@@ -15,11 +15,11 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class LoginCodeMail extends Mailable
 {
-    public function __construct(public User $user, public string $code, public string $url) {}
+    public function __construct(public User $user, public string $code, public ?string $url) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->code.' is your '.config('app.name').' login code');
+        return new Envelope(subject: w('{code} is your {app} login code', ['code' => $this->code]));
     }
 
     public function content(): Content
@@ -27,12 +27,12 @@ class LoginCodeMail extends Mailable
         $app = (string) config('app.name');
 
         return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
-            'heading' => 'Your login code',
-            'intro' => 'Enter this code in the app or on the website.',
+            'heading' => w('Your login code'),
+            'intro' => w('Enter this code in the app or on the website.'),
             'minutes' => LoginCodes::MINUTES,
-            'action' => ['intro' => 'Or log in with one tap:', 'label' => 'Log in to '.$app, 'url' => $this->url],
-            'note' => 'Didn’t ask for this? You can ignore it: nobody can log in without the code or the button. Never share them, not even with us.',
-            'sent' => 'Sent because someone asked to log in as '.$this->user->email.'.',
+            'action' => $this->url === null ? null : ['intro' => w('Or log in with one tap:'), 'label' => w('Log in to {app}'), 'url' => $this->url],
+            'note' => w('Didn’t ask for this? You can ignore it: nobody can log in without the code or the button. Never share them, not even with us.'),
+            'sent' => w('Sent because someone asked to log in as {email}.', ['email' => $this->user->email]),
         ]);
     }
 

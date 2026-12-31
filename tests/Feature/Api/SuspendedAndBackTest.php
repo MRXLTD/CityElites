@@ -105,11 +105,11 @@ class SuspendedAndBackTest extends TestCase
     public function test_a_suspended_admin_gets_nothing(): void
     {
         $admin = $this->suspend($this->makeUser('admin'));
-        $this->postJson('/api/v1/auth/login', ['email' => $admin->email, 'password' => 'password'])->assertForbidden()->assertJsonPath('error.code', 'account_suspended');
+        $this->postJson('/api/v1/auth/login', ['email' => $admin->email, 'password' => 'password'])->assertStatus(422)->assertJsonPath('error.code', 'invalid_credentials');
         $this->actingAs($admin, 'sanctum')->getJson('/api/v1/me')->assertForbidden();
         $this->getJson('/api/v1/session')->assertOk()->assertJsonPath('user', null);
         $this->app['auth']->forgetGuards();
-        $this->actingAs($admin, 'web')->get('/admin')->assertRedirect('/login');
+        $this->actingAs($admin, 'web')->get('/admin')->assertRedirect('/admin');
         $this->assertGuest('web');
     }
 

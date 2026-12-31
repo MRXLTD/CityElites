@@ -76,8 +76,8 @@ class AnnounceInvitations extends Command
             AppNotification::send(
                 $creator->user,
                 'new_invitation',
-                $brand->user->displayName().' has a new invitation for you',
-                implode(' · ', array_filter([(string) $offer->displayName(), (string) $city, $first ? 'Early access' : null])),
+                w('{brand} has a new invitation for you', ['brand' => $brand->user->displayName()]),
+                implode(' · ', array_filter([(string) $offer->displayName(), (string) $city, $first ? w('Early access') : null])),
                 '/discover/'.$offer->code,
                 $brand->profileImageUrl(),
                 $brand->user,

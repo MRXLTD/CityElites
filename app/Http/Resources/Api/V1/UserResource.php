@@ -9,6 +9,8 @@ use App\Domain\Membership\Setup;
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Team\Acting;
 use App\Domain\Team\TeamMember;
+use App\Domain\Words\Language;
+use App\Domain\Words\Words;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\User;
@@ -106,6 +108,14 @@ class UserResource extends JsonResource
             'notification_sound_enabled' => (bool) $login->notification_sound_enabled,
             /** Discover's invitations: `list` (large cards) or `grid` (tall ones side by side). */
             'discover_view' => (string) ($login->discover_view ?: 'list'),
+            /** What they read the app and their emails in. */
+            'language' => Words::of($login),
+            /**
+             * Those to choose from, English first; one alone is no choice.
+             *
+             * @var list<array{code: string, name: string}>
+             */
+            'languages' => Language::choices(),
             // The member's pick; the card shows it while their status allows (GET /me/card).
             'card_finish' => (string) ($login->card_finish ?: CardStyle::DEFAULT_FINISH),
             'card_shimmer' => (string) ($login->card_shimmer ?: CardStyle::DEFAULT_SHIMMER),
@@ -116,7 +126,7 @@ class UserResource extends JsonResource
             'home' => $this->home($creator, $brand),
             /** A creator's niches in their order (Discover's Eligible pills); empty for others. */
             'niches' => array_values(array_filter(array_map(
-                fn ($n) => (string) $n->contentNiche?->name,
+                fn ($n) => (string) $n->contentNiche?->label(),
                 $creator?->niches()->with('contentNiche')->orderBy('id')->get()->all() ?? [],
             ))),
             /** A creator who has not said yet which languages they make content in: Home asks (user decision 2026-12-30). */

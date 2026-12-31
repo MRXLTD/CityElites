@@ -28,7 +28,7 @@ class EmailChangeService
 
         if ($existing && $existing->last_sent_at?->gt(now()->subMinute())) {
             throw ValidationException::withMessages([
-                'email' => 'Please wait before requesting another code.',
+                'email' => w('Please wait before requesting another code.'),
             ]);
         }
 
@@ -55,19 +55,19 @@ class EmailChangeService
 
         if (! $otp || ! $user->pending_email) {
             throw ValidationException::withMessages([
-                'code' => 'No pending email change was found.',
+                'code' => w('No pending email change was found.'),
             ]);
         }
 
         if ($otp->expires_at->isPast()) {
             throw ValidationException::withMessages([
-                'code' => 'This confirmation code has expired.',
+                'code' => w('This confirmation code has expired.'),
             ]);
         }
 
         if ($otp->attempts >= 5) {
             throw ValidationException::withMessages([
-                'code' => 'Too many incorrect attempts. Please request a new code.',
+                'code' => w('Too many incorrect attempts. Please request a new code.'),
             ]);
         }
 
@@ -75,7 +75,7 @@ class EmailChangeService
             $otp->increment('attempts');
 
             throw ValidationException::withMessages([
-                'code' => 'The confirmation code is incorrect.',
+                'code' => w('The confirmation code is incorrect.'),
             ]);
         }
 

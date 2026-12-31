@@ -1074,7 +1074,7 @@ export const en = {
     brand: 'I represent a brand',
   },
   join: {
-    title: 'Become a member',
+    title: 'Request membership',
     subtitle: '{app} is a private club. Tell us where you create and we will review your request by hand.',
     brandTitle: 'Request brand access',
     brandSubtitle: 'Tell us about your business. We look at every brand before its first invitation goes out.',
@@ -1684,6 +1684,7 @@ export const en = {
     light: 'Light',
     dark: 'Dark',
     accent: 'Accent colour',
+    language: 'Language',
     notifications: 'Notifications',
     push: 'Push notifications',
     pushHint: 'Alerts on this device for messages, requests and bookings, even when the app is closed.',

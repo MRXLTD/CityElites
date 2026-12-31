@@ -60,17 +60,15 @@ enum Feature: string
     /** As a plan's list says it. */
     public function words(?int $limit): string
     {
-        $n = fn (string $one, string $many) => $limit === 1 ? "1 {$one}" : "{$limit} {$many}";
-
         return match ($this) {
-            self::LiveInvitations => $limit === null ? 'As many live invitations as you like' : $n('live invitation', 'live invitations at a time'),
-            self::Bookings => $limit === null ? 'As many bookings as you like' : $n('booking a month', 'bookings a month'),
-            self::Invites => $limit === null ? 'Invite as many creators as you like' : 'Invite '.$n('creator a month', 'creators a month'),
-            self::Locations => $limit === null ? 'All your locations' : $n('location', 'locations'),
-            self::Team => $limit === null ? 'Your entire team' : ($limit === 1 ? 'Just you, without a team' : "A team of {$limit}"),
-            self::InstantBook => 'Instant Book',
-            self::Club => 'The Club, with every creator',
-            self::Suggestions => 'Creators suggested for your invitations',
+            self::LiveInvitations => $limit === null ? w('As many live invitations as you like') : ($limit === 1 ? w('1 live invitation') : w('{limit} live invitations at a time', ['limit' => $limit])),
+            self::Bookings => $limit === null ? w('As many bookings as you like') : ($limit === 1 ? w('1 booking a month') : w('{limit} bookings a month', ['limit' => $limit])),
+            self::Invites => $limit === null ? w('Invite as many creators as you like') : ($limit === 1 ? w('Invite 1 creator a month') : w('Invite {limit} creators a month', ['limit' => $limit])),
+            self::Locations => $limit === null ? w('All your locations') : ($limit === 1 ? w('1 location') : w('{limit} locations', ['limit' => $limit])),
+            self::Team => $limit === null ? w('Your entire team') : ($limit === 1 ? w('Just you, without a team') : w('A team of {limit}', ['limit' => $limit])),
+            self::InstantBook => w('Instant Book'),
+            self::Club => w('The Club, with every creator'),
+            self::Suggestions => w('Creators suggested for your invitations'),
         };
     }
 
@@ -79,25 +77,23 @@ enum Feature: string
     {
         if ($limit === null || ! $this->isCounted()) {
             return match ($this) {
-                self::LiveInvitations => "{$plan} doesn’t include live invitations.",
-                self::Bookings => "{$plan} doesn’t include bookings.",
-                self::Invites => "{$plan} doesn’t include inviting creators.",
-                self::Locations => "{$plan} doesn’t include another location.",
-                self::Team => "{$plan} doesn’t include a team.",
-                self::InstantBook => "{$plan} doesn’t include Instant Book.",
-                self::Club => "{$plan} doesn’t include the Club.",
-                self::Suggestions => "{$plan} doesn’t include suggested creators.",
+                self::LiveInvitations => w('{plan} doesn’t include live invitations.', ['plan' => $plan]),
+                self::Bookings => w('{plan} doesn’t include bookings.', ['plan' => $plan]),
+                self::Invites => w('{plan} doesn’t include inviting creators.', ['plan' => $plan]),
+                self::Locations => w('{plan} doesn’t include another location.', ['plan' => $plan]),
+                self::Team => w('{plan} doesn’t include a team.', ['plan' => $plan]),
+                self::InstantBook => w('{plan} doesn’t include Instant Book.', ['plan' => $plan]),
+                self::Club => w('{plan} doesn’t include the Club.', ['plan' => $plan]),
+                self::Suggestions => w('{plan} doesn’t include suggested creators.', ['plan' => $plan]),
             };
         }
-        $n = fn (string $one, string $many) => $limit === 1 ? "1 {$one}" : "{$limit} {$many}";
-
         return match ($this) {
-            self::LiveInvitations => "{$plan} includes ".$n('live invitation', 'live invitations').' at a time.',
-            self::Bookings => "{$plan} includes ".$n('booking', 'bookings').' a month, and you’ve reached that.',
-            self::Invites => "{$plan} includes inviting ".$n('creator', 'creators').' a month, and you’ve reached that.',
-            self::Locations => "{$plan} includes ".$n('location', 'locations').'.',
-            self::Team => $limit === 1 ? "{$plan} doesn’t include a team." : "{$plan} includes a team of {$limit}.",
-            default => "{$plan} doesn’t include this.",
+            self::LiveInvitations => $limit === 1 ? w('{plan} includes 1 live invitation at a time.', ['plan' => $plan]) : w('{plan} includes {limit} live invitations at a time.', ['plan' => $plan, 'limit' => $limit]),
+            self::Bookings => $limit === 1 ? w('{plan} includes 1 booking a month, and you’ve reached that.', ['plan' => $plan]) : w('{plan} includes {limit} bookings a month, and you’ve reached that.', ['plan' => $plan, 'limit' => $limit]),
+            self::Invites => $limit === 1 ? w('{plan} includes inviting 1 creator a month, and you’ve reached that.', ['plan' => $plan]) : w('{plan} includes inviting {limit} creators a month, and you’ve reached that.', ['plan' => $plan, 'limit' => $limit]),
+            self::Locations => $limit === 1 ? w('{plan} includes 1 location.', ['plan' => $plan]) : w('{plan} includes {limit} locations.', ['plan' => $plan, 'limit' => $limit]),
+            self::Team => $limit === 1 ? w('{plan} doesn’t include a team.', ['plan' => $plan]) : w('{plan} includes a team of {limit}.', ['plan' => $plan, 'limit' => $limit]),
+            default => w('{plan} doesn’t include this.', ['plan' => $plan]),
         };
     }
 }

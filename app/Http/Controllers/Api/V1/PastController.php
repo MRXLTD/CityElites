@@ -39,7 +39,7 @@ class PastController extends Controller
             'description' => blank($agreed['description'] ?? null) ? null : (string) $agreed['description'],
             /** @var list<string> */
             'images' => array_values(array_map('strval', $c->offer->imageUrls())),
-            'niches' => $c->offer->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+            'niches' => $c->offer->niches->map(fn ($n) => (string) $n->contentNiche?->label())->filter()->values()->all(),
             'date' => ($at = $c->checked_in_at ?? $c->slot?->starts_at) === null ? null : (string) $at->toIso8601String(),
             /** Street and city. */
             'place' => $c->location === null ? null : $c->location->label(),

@@ -39,14 +39,14 @@ class AuthController extends Controller
     {
         $key = Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            return response()->json(['error' => ['code' => 'too_many_attempts', 'message' => 'Too many attempts. Wait a minute and try again.']], 429);
+            return response()->json(['error' => ['code' => 'too_many_attempts', 'message' => w('Too many attempts. Wait a minute and try again.')]], 429);
         }
 
         $user = User::findByEmail((string) $request->input('email'));
-        if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
+        if (! $user?->mayLogIn() || ! Hash::check((string) $request->input('password'), $user->password)) {
             RateLimiter::hit($key, 60);
 
-            return response()->json(['error' => ['code' => 'invalid_credentials', 'message' => 'The email or password is not correct.']], 422);
+            return response()->json(['error' => ['code' => 'invalid_credentials', 'message' => w('The email or password is not correct.')]], 422);
         }
         RateLimiter::clear($key);
 
@@ -90,8 +90,8 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
         $user = $codes->verifyCode($data['email'], $data['code']);
-        if (! $user) {
-            return response()->json(['error' => ['code' => 'invalid_code', 'message' => 'That code is not right or has expired.']], 422);
+        if (! $user?->mayLogIn()) {
+            return response()->json(['error' => ['code' => 'invalid_code', 'message' => w('That code is not right or has expired.')]], 422);
         }
 
         return $this->signIn($user, $request);
@@ -112,8 +112,8 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
         $user = $codes->verifyLink($data['token']) ?? $web->verifyLink($data['token']);
-        if (! $user) {
-            return response()->json(['error' => ['code' => 'invalid_link', 'message' => 'This link has been used or has expired. Ask for a new code.']], 422);
+        if (! $user?->mayLogIn()) {
+            return response()->json(['error' => ['code' => 'invalid_link', 'message' => w('This link has been used or has expired. Ask for a new code.')]], 422);
         }
 
         return $this->signIn($user, $request);
@@ -140,7 +140,7 @@ class AuthController extends Controller
         ]);
         $ipMisses = 'card-activate-ip:'.sha1((string) $request->ip());
         $allMisses = 'card-activate-all:'.now()->format('YmdH');
-        $refused = fn () => response()->json(['error' => ['code' => 'invalid_card', 'message' => 'That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.']], 422);
+        $refused = fn () => response()->json(['error' => ['code' => 'invalid_card', 'message' => w('That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.')]], 422);
         if ((int) Cache::get($ipMisses, 0) >= 5 || (int) Cache::get($allMisses, 0) >= self::GLOBAL_MISSES) {
             return $refused();
         }
@@ -183,7 +183,7 @@ class AuthController extends Controller
         $canSaySo = ! $request->filled('device_name') || AppVersion::atLeast($request, AppVersion::SAYS_SUSPENDED);
         $account = Acting::begin($user)->account;
         $shut = $user->isSuspended() ? $user : $account;
-        if ($shut->isSuspended() && ! ($user->mayLogIn() && $canSaySo)) {
+        if ($shut->isSuspended() && ! $canSaySo) {
             return response()->json(['error' => ['code' => 'account_suspended', 'message' => $shut->suspendedMessage()]], 403);
         }
         if (! $shut->isSuspended()) {
@@ -258,7 +258,7 @@ class AuthController extends Controller
         ]);
         $token = $codes->exchange($data['email'], $data['code']);
         if (! $token) {
-            return response()->json(['error' => ['code' => 'invalid_code', 'message' => 'That code is not right or has expired.']], 422);
+            return response()->json(['error' => ['code' => 'invalid_code', 'message' => w('That code is not right or has expired.')]], 422);
         }
 
         return response()->json(['token' => (string) $token]);
@@ -292,7 +292,7 @@ class AuthController extends Controller
         });
 
         if ($status !== Password::PASSWORD_RESET || ! $member) {
-            return response()->json(['error' => ['code' => 'invalid_reset_link', 'message' => 'This reset link is invalid or has expired. Ask for a new one.']], 422);
+            return response()->json(['error' => ['code' => 'invalid_reset_link', 'message' => w('This reset link is invalid or has expired. Ask for a new one.')]], 422);
         }
         $codes->spend($member);
         $member->signOutEverywhere();

@@ -108,12 +108,12 @@ final class NoticeKind
         $brand = $user->isBrandSide();
 
         return match ($kind) {
-            'requests' => $brand ? 'A creator asks for a spot or answers your invitation.' : 'A brand answers your request or invites you.',
-            'bookings' => 'A new date, new terms, a cancellation, content and ratings.',
-            'reminders' => $brand ? 'The day before a visit, and what waits for your answer.' : 'The day before a visit, and before your content is due.',
-            'messages' => 'The email comes once, when a message has waited for an hour.',
-            'invitations' => 'Push at most twice a day, and one email a week.',
-            'news' => 'What is new here, now and then.',
+            'requests' => $brand ? w('A creator asks for a spot or answers your invitation.') : w('A brand answers your request or invites you.'),
+            'bookings' => w('A new date, new terms, a cancellation, content and ratings.'),
+            'reminders' => $brand ? w('The day before a visit, and what waits for your answer.') : w('The day before a visit, and before your content is due.'),
+            'messages' => w('The email comes once, when a message has waited for an hour.'),
+            'invitations' => w('Push at most twice a day, and one email a week.'),
+            'news' => w('What is new here, now and then.'),
             default => '',
         };
     }
@@ -123,7 +123,7 @@ final class NoticeKind
     {
         return array_map(fn (string $kind) => [
             'kind' => $kind,
-            'label' => (self::LABELS + self::ADMIN_LABELS)[$kind],
+            'label' => w((self::LABELS + self::ADMIN_LABELS)[$kind]),
             'hint' => self::hint($user, $kind),
             'email' => self::wants($user, $kind, 'email'),
             'push' => self::wants($user, $kind, 'push'),

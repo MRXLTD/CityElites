@@ -13,7 +13,7 @@ export { SegmentedControl, type SegmentedOption, type SegmentedControlProps } fr
 export { RedCount } from './components/RedCount';
 export { LockedCard } from './components/LockedCard';
 export { Count } from './components/Count';
-export { ChipSelect, FilterChips, type FilterChipsProps } from './components/FilterChips';
+export { Chip, ChipSelect, FilterChips, type FilterChipsProps } from './components/FilterChips';
 export { FoldChips, type FoldChipsProps } from './components/FoldChips';
 export { TabPager, type TabPagerProps } from './components/TabPager';
 export { Rating } from './components/Rating';

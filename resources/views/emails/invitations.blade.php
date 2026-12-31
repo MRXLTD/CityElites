@@ -16,7 +16,7 @@
       </a>
       @endforeach
       @if ($more > 0)
-      @include('emails.partials.text', ['slot' => $more === 1 ? 'And 1 more.' : "And {$more} more.", 'gap' => 20])
+      @include('emails.partials.text', ['slot' => $more === 1 ? w('And 1 more.') : w('And {more} more.', ['more' => $more]), 'gap' => 20])
       @endif
       @include('emails.partials.button', $action)
 @endsection
