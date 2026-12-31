@@ -11,6 +11,7 @@ struct FoldChips: View {
     @State private var open = false
     @State private var room: CGFloat = 0
     @State private var needed: CGFloat = 0
+    @State private var hidden = HiddenSides()
 
     private var isWider: Bool { needed > room + 1 }
 
@@ -44,12 +45,31 @@ struct FoldChips: View {
 
     private var line: some View {
         ScrollViewReader { reader in
-            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { chips } }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) { chips }
+                    .onGeometryChange(for: HiddenSides.self) { [room] row in
+                        let place: CGRect = row.frame(in: .scrollView(axis: .horizontal))
+                        return HiddenSides(before: place.minX < -1, after: place.maxX > room + 1)
+                    } action: { hidden = $0 }
+            }
                 // Cut off at the sides only: the pills' soft shadows, cut off below, were a grey box.
                 .scrollClipDisabled()
                 .clipShape(SidesOnly(cut: isWider))
+                // Where there are more, the last one fades into the page (user decision 2026-12-31). The
+                // page's own colour over it, not a mask: glass loses what is behind it inside a mask.
+                .overlay(alignment: .leading) { fade(from: .leading, shows: isWider && hidden.before) }
+                .overlay(alignment: .trailing) { fade(from: .trailing, shows: isWider && hidden.after) }
                 .onChange(of: selection) { withAnimation(.snappy) { reader.scrollTo(selection) } }
         }
+    }
+
+    private func fade(from edge: UnitPoint, shows: Bool) -> some View {
+        LinearGradient(colors: [theme.bg, theme.bg.opacity(0)], startPoint: edge, endPoint: edge == .leading ? .trailing : .leading)
+            .frame(width: 44)
+            .opacity(shows ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: shows)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// How wide all of them are, whatever is shown.
@@ -81,6 +101,12 @@ struct FoldChips: View {
             .accessibilityAddTraits(on ? .isSelected : [])
         }
     }
+}
+
+/// On which sides of the row there are more.
+private struct HiddenSides: Equatable, Sendable {
+    var before = false
+    var after = false
 }
 
 private struct SidesOnly: Shape {

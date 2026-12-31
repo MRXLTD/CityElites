@@ -205,7 +205,7 @@ spec is not in the repo: ask the user.
   third: `large` (one in a row on phones: Discover, bookings, a brand's own Invitations; flat, 2:1) and `small` (8:5, words below; two in a row where
   more must fit). **Only the first photo stands on a card (U 2026-12-31; the small round previews are gone)**: the gallery is there once it is open. A tag stands
   top left on glass, a heart top right; never the other side's photo (U 2026-12-30). **People are squares of ONE size, City Elites a little larger (U)** (`PortraitCard`).
-- **A row of niches is one line that a round button unfolds (U 2026-12-30)** (`FoldChips`). **Fields with a least or most count along below (U)** (`Count`).
+- **A row of niches is one line that a round button unfolds (U 2026-12-30)** (`FoldChips`), fading out where there are more (U 2026-12-31). **Fields with a least or most count along below (U)** (`Count`).
   **Several photos are switched by small round photos on glass (U)** (`PhotoDots`), never by thin lines.
 - **What the plan leaves out stays visible, dimmed, and says which plan opens it (U 2026-12-30)** (`UpgradeCard`); on the iPhone "Included in {plan}", no price, no offer. **Everything about plans comes from the server (U 2026-12-31)**: names, features, limits, words and photos (`Feature::opens()`, `photo()`), so no change to them waits for an update of the app.
 - **Each kind of collaboration has one icon everywhere (U)**: review star, advertisement megaphone, attendance ticket, gift gift (`typeIcons.ts`).

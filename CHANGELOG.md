@@ -36,6 +36,7 @@ between two builds: those lines stand first and move under the next build's numb
 - iPhone: after Log out the login screen fades in as one; its links no longer turn in from elsewhere.
 - Under review, declined and deactivated: the app and the website open by themselves within 10 seconds of our decision, not a minute.
 - iPhone: a profile with several accounts no longer freezes and closes the app. It happened when an account's name was almost exactly as wide as its space.
+- Discover: the row of niches fades out where there are more, instead of being cut off.
 - An answer from Member Support shows as a number on Me, not only a dot.
 - Nothing is asked twice: birthday, social media profiles, name and city from the request, and a brand's contact name, are not asked again in the first setup.
 - Activate your card: the last digit checks the number by itself. A wrong one says what is wrong on the website too. The welcome that follows has no keyboard over it.

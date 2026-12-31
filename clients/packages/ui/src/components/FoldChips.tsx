@@ -35,11 +35,19 @@ export function FoldChips<T extends string>({ label, value, onValueChange, optio
       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
       setWider(chips.reduce((sum, c) => sum + c.offsetWidth + gap, -gap) > el.clientWidth + 1);
       setHeight(el.offsetHeight);
+      fades();
+    };
+    // How much is hidden on each side: the fade grows with it and is gone at either end.
+    const fades = () => {
+      const left = el.scrollWidth - el.clientWidth - el.scrollLeft;
+      el.style.setProperty('--ch-before', Math.min(1, Math.max(0, el.scrollLeft) / 44).toFixed(2));
+      el.style.setProperty('--ch-after', Math.min(1, Math.max(0, left) / 44).toFixed(2));
     };
     measure();
+    el.addEventListener('scroll', fades, { passive: true });
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); el.removeEventListener('scroll', fades); };
   }, [options, open]);
 
   // The chosen one stays in sight (only the row moves, never the page).

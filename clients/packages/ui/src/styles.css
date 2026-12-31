@@ -418,7 +418,8 @@
 @media (min-width: 64rem) { .ch-elite-row > li { flex-basis: 15rem; } }
 /* A line of pills that slides open: its height follows what is inside. */
 .ch-fold-chips { overflow: hidden; transition: height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.ch-fold-more { mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent); }
+/* Where there are more, the last one fades into the page, never cut off (user decision 2026-12-31). */
+.ch-fold-more { mask-image: linear-gradient(to right, transparent, black calc(2.75rem * var(--ch-before, 0)), black calc(100% - 2.75rem * var(--ch-after, 1)), transparent); }
 /* A map that runs up behind the clock of an installed app keeps its buttons below it. */
 @media (width < 48rem) { .ch-map-bleed .leaflet-top { top: env(safe-area-inset-top); } }
 .ch-map .leaflet-control-zoom { border: 0; box-shadow: var(--ch-shadow-md); }
