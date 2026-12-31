@@ -90,7 +90,7 @@ struct RootView: View {
         let route = ActivityAPI.route(url, brand: false)
         let to: AppTab
         switch route {
-        case .booking, .bookingStep, .pastBookings: to = .bookings
+        case .booking, .bookingStep, .pastBookings, .completedBookings: to = .bookings
         case .invitation: to = .discover
         case .thread: to = .inbox
         case .supportTicket, .support, .account, .accountAt, .about, .cardSettings, .appSettings, .privacy, .leave: to = .me

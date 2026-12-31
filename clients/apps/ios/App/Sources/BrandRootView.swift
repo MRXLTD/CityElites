@@ -85,7 +85,7 @@ struct BrandRootView: View {
         let route = ActivityAPI.route(url, brand: true)
         let to: HouseTab
         switch route {
-        case .booking, .bookingStep, .pastBookings: to = .requests
+        case .booking, .bookingStep, .pastBookings, .completedBookings: to = .requests
         case .houseInvitation, .editInvitation: to = .invitations
         case .thread: to = .inbox
         case .supportTicket, .support, .locations, .team, .plan, .account, .accountAt, .about, .appSettings, .privacy, .leave: to = .me

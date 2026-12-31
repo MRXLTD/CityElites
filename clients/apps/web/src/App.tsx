@@ -744,7 +744,7 @@ function HomeRoute() {
       onBrowse={() => navigate('/discover')}
       onCard={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
-      onBookings={(scope) => navigate(scope === 'past' ? '/bookings/past' : `/bookings?scope=${scope}`)}
+      onBookings={(scope) => navigate(scope === 'completed' ? '/bookings/past?status=completed' : `/bookings?scope=${scope}`)}
       onProfile={() => navigate('/me')}
       onBell={() => navigate('/notifications')}
     />

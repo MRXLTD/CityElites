@@ -2,7 +2,8 @@ import { t } from '@collabhub/i18n';
 import { Button, Card, CardTile, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, SkeletonTiles, SwipeCards, TileRow, Tiles } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
 import { useCard } from '../card/queries';
-import { InvitationCard, mainFacts } from '../discover/InvitationCard';
+import { InvitationCard } from '../discover/InvitationCard';
+import { mainFacts, tagOf } from '../discover/invitationTag';
 import { useInvitations } from '../discover/queries';
 import { folds } from '../folds';
 import { formatDay, slotLine, slotTime } from '../format';
@@ -34,7 +35,7 @@ export function HomeScreen({
   onCard: () => void;
   onOpenInvitation: (code: string) => void;
   /** A tile was tapped: open Bookings on that list. */
-  onBookings: (scope: 'upcoming' | 'requests' | 'past') => void;
+  onBookings: (scope: 'upcoming' | 'requests' | 'completed') => void;
   onProfile: () => void;
   onBell: () => void;
   /** Your profile, at the block a notice is about. */
@@ -45,7 +46,8 @@ export function HomeScreen({
   const now = useCollaborations('now');
   const upcoming = useCollaborations('upcoming');
   const requests = useCollaborations('requests');
-  const past = useCollaborations('past');
+  // Never the cancelled or declined ones (user decision 2026-12-31).
+  const completed = useCollaborations('past', 'completed');
   const invitations = useInvitations({});
   // The next ones, to swipe, as a brand's arrivals (user decision 2026-12-30).
   // What is happening right now stands before them.
@@ -103,7 +105,7 @@ export function HomeScreen({
           ) : next ? (
             booking(next, 'hero', true)
           ) : lead ? (
-            <PhotoTile size="hero" src={lead.cover_url} images={lead.images} tag={isNew(lead) ? t('home.newTag') : t('home.forYou')} tagState={isNew(lead) ? 'brand' : undefined} eyebrow={lead.brand.name ?? undefined} title={lead.title} facts={mainFacts(lead).slice(0, 1)} onClick={() => onOpenInvitation(lead.code)} />
+            <PhotoTile size="hero" src={lead.cover_url} images={lead.images} {...tagOf(lead)} eyebrow={lead.brand.name ?? undefined} title={lead.title} facts={mainFacts(lead).slice(0, 1)} onClick={() => onOpenInvitation(lead.code)} />
           ) : upcoming.isSuccess && invitations.isSuccess ? (
             <Card padding="none" className="ch-tile-hero">
               <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
@@ -122,7 +124,7 @@ export function HomeScreen({
           <NumberTile art={folds} value={invitations.data ? invitations.data.data.filter((i) => i.eligibility?.eligible).length : '–'} label={t('home.statEligible')} onClick={onBrowse} />
           <NumberTile icon="send" value={count(requests)} label={t('home.statRequests')} onClick={() => onBookings('requests')} />
           <NumberTile wide icon="calendar" value={count(upcoming)} label={t('home.statUpcoming')} onClick={() => onBookings('upcoming')} />
-          <NumberTile wide icon="check" value={count(past)} label={t('home.statCompleted')} onClick={() => onBookings('past')} />
+          <NumberTile wide icon="check" value={count(completed)} label={t('home.statCompleted')} onClick={() => onBookings('completed')} />
         </Tiles>
         )}
 

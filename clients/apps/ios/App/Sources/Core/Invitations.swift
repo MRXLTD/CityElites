@@ -197,22 +197,28 @@ struct Invitation: Decodable, Sendable, Identifiable {
         return ahead.count > 1 ? (tr("\(ahead.count) dates"), tr("From \(first.day)")) : (first.day, first.time)
     }
 
-    /// "2 left", only when they are about to be gone.
+    /// "2 left", only when they are about to be gone; once they are, the tag says Waitlist.
     var placesLine: String? {
         let left = slots.reduce(0) { $0 + $1.remaining }
-        guard !slots.isEmpty, left <= 3 else { return nil }
-        return left > 0 ? tr("\(left) left") : tr("Full")
+        return (1...3).contains(left) ? tr("\(left) left") : nil
     }
 
-    /// One word on its photo: what matters most about it.
+    /// One word on its photo: what matters most about it. Every invitation has one (user decision 2026-12-31).
     var photoTag: PhotoTag? {
+        // Asked or booked already, or been there: how that stands.
+        if let mine = myCollaboration, ask == "open" || ask == "over" {
+            return PhotoTag(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
+        }
         // Not a match, but the brand takes requests all the same.
         if let eligibility, !eligibility.eligible {
             return eligibility.mayRequest ? PhotoTag(tr("By request"), tone: .warning) : PhotoTag(tr("By invitation"), tone: .neutral)
         }
+        if isFull { return PhotoTag(tr("Waitlist"), tone: .warning) }
         if early == true { return PhotoTag(tr("Early access"), tone: .accent) }
         if isInstant { return PhotoTag(tr("Instant"), systemImage: "clock", tone: .positive) }
-        return isNew ? PhotoTag(tr("New"), tone: .brand) : nil
+        if isNew { return PhotoTag(tr("New"), tone: .brand) }
+        // In the member's own accent; nothing to take while it has no date or isn't open to them yet.
+        return slots.isEmpty || opensAt != nil ? nil : PhotoTag(tr("Available"), tone: .accent)
     }
 }
 

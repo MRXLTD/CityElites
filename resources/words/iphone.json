@@ -403,6 +403,9 @@
     "Auto": [
         "Appearance.swift"
     ],
+    "Available": [
+        "Invitations.swift"
+    ],
     "Back": [
         "BrandsSheet.swift",
         "BuilderScreen.swift",
@@ -1126,8 +1129,7 @@
         "SetupScreen.swift"
     ],
     "For you": [
-        "DiscoverScreen.swift",
-        "HomeScreen.swift"
+        "DiscoverScreen.swift"
     ],
     "Forgot password?": [
         "LoginScreen.swift"
@@ -1155,8 +1157,7 @@
         "Invitations.swift"
     ],
     "Full": [
-        "InvitationScreen.swift",
-        "Invitations.swift"
+        "InvitationScreen.swift"
     ],
     "Get support": [
         "SetupScreen.swift",
@@ -1771,7 +1772,6 @@
     ],
     "New": [
         "DeskScreen.swift",
-        "HomeScreen.swift",
         "Invitations.swift",
         "NotificationsScreen.swift",
         "ProfileTop.swift"
@@ -1997,7 +1997,8 @@
     ],
     "Not yet": [
         "BookingScreen.swift",
-        "ProfileScreen.swift"
+        "ProfileScreen.swift",
+        "ProfileTop.swift"
     ],
     "Note": [
         "Delivery.swift"
@@ -3275,6 +3276,9 @@
     ],
     "Waiting for {1}": [
         "ScanScreen.swift"
+    ],
+    "Waitlist": [
+        "Invitations.swift"
     ],
     "Waitlisted": [
         "Bookings.swift"

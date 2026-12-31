@@ -69,7 +69,7 @@ struct BookingsScreen: View {
             .onAppear {
                 if scope == .past {
                     scope = nil
-                    path = [.pastBookings]
+                    path = [.completedBookings]
                 }
                 Task { await load() }
             }
@@ -354,6 +354,9 @@ struct PastScreen: View {
     @State private var total = 0
     @State private var isLoadingMore = false
     @State private var failure: String?
+
+    /// Empty: every kind.
+    init(kind: String = "") { _kind = State(initialValue: kind) }
 
     var body: some View {
         PageScrollView {

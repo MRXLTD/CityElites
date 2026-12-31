@@ -266,7 +266,7 @@ struct ProfileTop: View {
                 rating
                 Spacer(minLength: 0)
             }
-            stat(tr("Collaborations"), p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
+            stat(tr("Collaborations"), p.standing.completed > 0 ? p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))) : tr("Not yet"))
             Spacer(minLength: 0)
             stat(tr("Replies"), StandingText.replyShort(p.replyMinutes))
             // A brand's too, once its accounts are counted (user decision 2026-12-30).

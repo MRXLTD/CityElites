@@ -462,6 +462,7 @@ spec is not in the repo: ask the user.
   card-light-v2` (reads every code too) and the pictures `dark-cards-*`. Number:
   `User::newCardNumber()` (first two digits in a pattern, never 0 or 2 first (U 2026-12-30), Luhn check digit),
   never the M-code, never reissued; the admin can give a member another one.
+- "Completed" counts completed ones alone, never cancelled ones; a profile with none says "Not yet", never 0 (U 2026-12-31).
 - The profile row shows Status, Collaborations, Replies; Audience = each
   platform's rounded count, linked.
 
@@ -657,7 +658,7 @@ spec is not in the repo: ask the user.
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then **two rows of pills (U 2026-12-30)**: the order as a small
   menu (Near you / Latest / Earliest) with For you (default) / All / Saved, then the niches, one's own under For you, every one under
-  All: always visible, never behind a button, and no trips (U 2026-12-26); no search. Tags (U 2026-12-30): New in our lime whatever the accent (token `brand`), Instant green, on dark glass in every theme (`ch-photo-tag`). Ineligible invitations are greyscale:
+  All: always visible, never behind a button, and no trips (U 2026-12-26); no search. Tags (U 2026-12-30): every invitation has one (U 2026-12-31, `tagOf`, iOS `photoTag`): one's own booking's status, By request / By invitation, Waitlist (orange, every date full: no "Full" at the foot any more), Early access, Instant, New, else Available in the member's accent. New in our lime whatever the accent (token `brand`), Instant green, on dark glass in every theme (`ch-photo-tag`). Ineligible invitations are greyscale:
   "By request" (the tag orange, the message grey) where one may still ask, "By invitation" (dim white) where only the brand can ask them (U 2026-12-30: never "Not eligible", never red). **Never say why, in any word (U 2026-12-30)**: no audience, status, niche or platform, two gentle lines alone (`invitation.byRequest`/`byInvitation`). A brand may
   invite anybody, who then sees "{brand} invited you." (`by_brand`). One wide card in a row on phones, two on wider screens. The heart on a card saves its brand.
 - **Both Homes are a mosaic of tiles (U 2026-12-26)**, the bell and one's own photo at the top right (U 2026-12-30): two columns, four from tablets

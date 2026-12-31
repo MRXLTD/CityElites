@@ -89,7 +89,7 @@ export function ProfileTop({ p, guest, onPhoto, onPlaces, index, onIndex, onMove
     // On a phone the status stands on the photo. Brands have none while brand statuses are off (user decision 2026-12-23).
     ...(status ? [{ label: t('standing.title'), value: status, only: 'wide' as const, seal: top }] : []),
     ...(brand ? [{ label: t('rating.brand'), value: p.rating?.label ? <Rating value={p.rating.label} /> : t('rating.brandNew') }] : []),
-    { label: t('standing.collaborations'), value: p.standing.completed.toLocaleString('en-GB') },
+    { label: t('standing.collaborations'), value: p.standing.completed ? p.standing.completed.toLocaleString('en-GB') : t('standing.notYet') },
     { label: t('standing.replies'), value: replyShort(p.reply_minutes) },
     // A brand's too, once its accounts are counted (user decision 2026-12-30).
     ...(brand && p.audience === null ? [] : [{ label: t('standing.audience'), value: shortCount(p.audience ?? 0) }]),

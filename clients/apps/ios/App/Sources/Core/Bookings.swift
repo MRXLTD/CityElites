@@ -567,9 +567,9 @@ enum BookingsAPI {
         return try await api.get("collaborations/counts")
     }
 
-    static func total(_ scope: String, session: Session) async throws -> Int {
-        guard let api = session.api, session.me != nil else { return Sample.bookings(scope).count }
-        let page: Page<Booking> = try await api.get("collaborations?scope=\(scope)&per_page=1")
+    static func total(_ scope: String, status: String, session: Session) async throws -> Int {
+        guard let api = session.api, session.me != nil else { return Sample.bookings(scope).filter { $0.status == status }.count }
+        let page: Page<Booking> = try await api.get("collaborations?scope=\(scope)&status=\(status)&per_page=1")
         return page.meta?.total ?? page.data.count
     }
 

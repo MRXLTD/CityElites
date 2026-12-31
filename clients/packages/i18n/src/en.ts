@@ -338,8 +338,6 @@ export const en = {
     nothingBookedBody: 'Find an invitation and request a spot.',
     browse: 'Browse invitations',
     showCard: 'Open card',
-    newTag: 'New',
-    forYou: 'For you',
     yourProfile: 'Your profile',
   },
   discover: {
@@ -358,6 +356,10 @@ export const en = {
     instantTag: 'Instant',
     /** On the card: what a status sees before everyone else. */
     earlyTag: 'Early access',
+    /** Every date is full. */
+    waitlistTag: 'Waitlist',
+    /** Open, with a place left, and nothing else to say about it. */
+    availableTag: 'Available',
     viewLabel: 'Show invitations as',
     viewGrid: 'Grid',
     viewList: 'List',
@@ -747,6 +749,8 @@ export const en = {
   },
 
   standing: {
+    /** Collaborations on a profile that has none (never 0). */
+    notYet: 'Not yet',
     title: 'Status',
     way: 'On your way to {status}',
     collaborations: 'Collaborations',

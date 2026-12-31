@@ -10,7 +10,7 @@ import { formatDay, formatSlot, slotTime, statusLabel, statusTone, whoseLine } f
 import { SaveButton } from '../house/SaveButton';
 import { PhotoCardTop } from '../photo/PhotoTop';
 import { RewardsList } from '../rewards';
-import { mainFacts, tagOf } from './InvitationCard';
+import { mainFacts, tagOf } from './invitationTag';
 import { ReportSheet } from '../trust/ReportSheet';
 import { useInvitation, useSavedBrands } from './queries';
 import { Similar } from './Similar';

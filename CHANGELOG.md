@@ -22,6 +22,8 @@ between two builds: those lines stand first and move under the next build's numb
 - iPhone app: the login's film never stops music or anything else that plays.
 - Under review stands on the film, on the website and in the iPhone app. The website's film pages are dimmed like the app's login.
 - The first setup has a round button at the top left that leads back a step, as far as the password.
+- Every invitation has a tag: a full one says Waitlist (and no longer "Full" at the foot), an open one without another tag says Available in the member's own colour, and one a creator has asked for or been to says how that stands.
+- "Completed" on a creator's Home counts completed collaborations only, no longer the cancelled ones, and opens exactly those. A profile without any says "Not yet", not 0.
 - Nothing is asked twice: birthday, social media profiles, name and city from the request, and a brand's contact name, are not asked again in the first setup.
 - Activate your card: the last digit checks the number by itself. A wrong one says what is wrong on the website too. The welcome that follows has no keyboard over it.
 - iPhone app: checkboxes are green like the switches.

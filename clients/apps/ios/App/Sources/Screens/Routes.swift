@@ -8,6 +8,8 @@ enum AppRoute: Hashable {
     case bookingStep(String, BookingStep)
     /// What is over.
     case pastBookings
+    /// The same, the completed ones alone.
+    case completedBookings
     /// A collaboration on somebody's profile, as everybody may see it.
     case past(String)
     case invitation(String)
@@ -119,6 +121,7 @@ private struct AppRoutes: ViewModifier {
         case .booking(let code): return BookingScreen(code: code, showsCard: showsCard).boxed()
         case .bookingStep(let code, let step): return BookingScreen(code: code, showsCard: showsCard, step: step).boxed()
         case .pastBookings: return PastScreen().boxed()
+        case .completedBookings: return PastScreen(kind: "completed").boxed()
         case .past(let code): return PastCollaborationScreen(code: code).boxed()
         case .invitation(let code): return InvitationScreen(code: code).boxed()
         case .thread(let code): return ThreadScreen(code: code).boxed()

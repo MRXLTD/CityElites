@@ -98,7 +98,7 @@ struct HomeScreen: View {
             booking(next)
         } else if let lead {
             NavigationLink(value: AppRoute.invitation(lead.code)) {
-                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: PhotoTag(lead.isNew ? tr("New") : tr("For you"), tone: lead.isNew ? StatusTone.brand : nil), seed: lead.id, images: lead.imageURLs)
+                PhotoCard(.large, eyebrow: lead.brand.name, title: lead.title, facts: lead.nextDay.map { [PhotoCard.Fact($0, systemImage: "calendar")] } ?? [], tag: lead.photoTag, seed: lead.id, images: lead.imageURLs)
             }
             .buttonStyle(.plain)
         } else if loaded {
@@ -186,7 +186,8 @@ struct HomeScreen: View {
             async let numbers = BookingsAPI.counts(session: session)
             async let now = BookingsAPI.list("now", session: session)
             async let upcoming = BookingsAPI.list("upcoming", session: session)
-            async let past = BookingsAPI.total("past", session: session)
+            // Never the cancelled or declined ones (user decision 2026-12-31).
+            async let past = BookingsAPI.total("past", status: "completed", session: session)
             async let open = InvitationsAPI.list(eligibleOnly: true, query: "", session: session)
             async let saved: Void = SavedBrands.shared.load(session)
             // The large tile first.

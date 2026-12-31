@@ -6,11 +6,11 @@ export type Scope = 'now' | 'requests' | 'sent' | 'upcoming' | 'delivery' | 'pas
 /** How a past booking stands. */
 export type Ended = 'delivered' | 'completed' | 'cancelled' | 'declined' | 'no_show' | 'expired';
 
-export function useCollaborations(scope: Scope | undefined) {
+export function useCollaborations(scope: Scope | undefined, status?: Ended) {
   const api = useApi();
   return useQuery({
-    queryKey: ['collaborations', scope ?? 'all'],
-    queryFn: async () => unwrap(await api.GET('/collaborations', { params: { query: { scope, per_page: 50 } } })),
+    queryKey: ['collaborations', scope ?? 'all', ...(status ? [status] : [])],
+    queryFn: async () => unwrap(await api.GET('/collaborations', { params: { query: { scope, status, per_page: 50 } } })),
   });
 }
 
