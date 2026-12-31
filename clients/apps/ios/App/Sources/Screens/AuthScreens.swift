@@ -149,6 +149,7 @@ struct ForgotPasswordScreen: View {
     @State private var confirm = ""
 
     private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var mismatch: Bool { !confirm.isEmpty && password != confirm }
 
     var body: some View {
         AuthPage(title: title, subtitle: subtitle) {
@@ -215,7 +216,20 @@ struct ForgotPasswordScreen: View {
     }
 
     @ViewBuilder private var passwordStep: some View {
-        NewPasswordFields(label: tr("New password"), password: $password, again: $confirm, onDone: save)
+        FilledField(tr("New password")) {
+            SecureField("", text: $password)
+                .textContentType(.newPassword)
+                .submitLabel(.next)
+        }
+        FilledField(tr("Repeat password")) {
+            SecureField("", text: $confirm)
+                .textContentType(.newPassword)
+                .submitLabel(.go)
+                .onSubmit(save)
+        }
+        if mismatch {
+            FormMessage(tr("The passwords do not match."))
+        }
         message
         primary(tr("Save and log in"), enabled: !password.isEmpty && password == confirm, action: save)
         link(tr("Ask for a new code"), action: startOver)
