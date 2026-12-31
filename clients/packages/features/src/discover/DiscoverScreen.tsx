@@ -301,9 +301,13 @@ function useDrawMap(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
     const desktop = window.matchMedia('(min-width: 1024px)');
     let from: { x: number; y: number; high: number } | null = null;
     let drawing = false;
+    // A swipe of its own (user decision 2026-12-31): the page has to have come to rest at its top
+    // first, so throwing it back up there never opens or closes the map too.
+    let moved = 0;
+    const scrolled = () => { moved = performance.now(); };
     const start = (e: TouchEvent) => {
       const at = e.touches[0];
-      from = at && e.touches.length === 1 && !desktop.matches && window.scrollY <= 0 ? { x: at.clientX, y: at.clientY, high: el.offsetHeight } : null;
+      from = at && e.touches.length === 1 && !desktop.matches && window.scrollY <= 0 && performance.now() - moved > 300 ? { x: at.clientX, y: at.clientY, high: el.offsetHeight } : null;
       drawing = false;
     };
     const move = (e: TouchEvent) => {
@@ -323,20 +327,22 @@ function useDrawMap(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
     };
     const end = () => {
       if (!drawing || !from) return;
-      const moved = el.offsetHeight - from.high;
+      const drawn = el.offsetHeight - from.high;
       from = null;
       drawing = false;
       delete el.dataset.drawn;
       // From where the finger left it to where it belongs, in one movement.
       void el.offsetHeight;
       el.style.height = '';
-      if (opened ? moved < -60 : moved > 60) setOpened(!opened);
+      if (opened ? drawn < -80 : drawn > 90) setOpened(!opened);
     };
+    window.addEventListener('scroll', scrolled, { passive: true });
     sheet.addEventListener('touchstart', start, { passive: true });
     sheet.addEventListener('touchmove', move, { passive: false });
     sheet.addEventListener('touchend', end);
     sheet.addEventListener('touchcancel', end);
     return () => {
+      window.removeEventListener('scroll', scrolled);
       sheet.removeEventListener('touchstart', start);
       sheet.removeEventListener('touchmove', move);
       sheet.removeEventListener('touchend', end);

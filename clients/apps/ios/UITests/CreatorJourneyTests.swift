@@ -110,6 +110,19 @@ final class CreatorJourneyTests: JourneyTestCase {
                 shot("04e-discover-map")
                 closeMap()
             }
+            // Thrown back to its top the page lands there; the map takes a swipe of its own (user decision 2026-12-31).
+            app.swipeUp(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            sleep(2)
+            XCTAssertTrue(button("Open the map").exists, "Throwing the page back to its top should leave the map closed")
+            let list = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: 330)), withVelocity: .default, thenHoldForDuration: 0.1)
+            sleep(2)
+            XCTAssertTrue(button("Close the map").exists, "Drawing the list down should open the map")
+            let handle = button("Close the map").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: -300)), withVelocity: .default, thenHoldForDuration: 0.1)
+            sleep(2)
+            XCTAssertTrue(button("Open the map").exists, "Drawing the list up should close the map")
             // Two small cards in a row, and back to one large one.
             film("discover-grid") {
                 thumbTap(button("Grid"))

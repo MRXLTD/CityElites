@@ -382,11 +382,16 @@ struct ScrollWatch: UIViewRepresentable {
         }
 
         private func find() {
-            var around: UIView? = superview
+            if let found = Self.nearest(to: self) { watch(found) }
+        }
+
+        static func nearest(to view: UIView) -> UIScrollView? {
+            var around: UIView? = view.superview
             while let view = around {
-                if let found = Self.scrollView(in: view) { return watch(found) }
+                if let found = scrollView(in: view) { return found }
                 around = view.superview
             }
+            return nil
         }
 
         private static func scrollView(in view: UIView) -> UIScrollView? {

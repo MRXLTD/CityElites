@@ -76,7 +76,6 @@ struct DiscoverScreen: View {
     @State private var restY: CGFloat?
     /// The map nearly fills the screen: the list was drawn down (user decision 2026-12-30).
     @State private var mapOpen = false
-    @State private var canTurn = true
 
     /// How far the list's rounded top reaches over the map (the web's -mt-6).
     private let overlap: CGFloat = 24
@@ -96,7 +95,6 @@ struct DiscoverScreen: View {
                             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
                                 if restY == nil { restY = y }
                                 scrolled = max(0, (restY ?? y) - y)
-                                drawMap(by: y - (restY ?? y))
                             }
                         mapBlock(height: mapHeight, topInset: geo.safeAreaInsets.top)
                         sheet
@@ -108,6 +106,8 @@ struct DiscoverScreen: View {
                 }
                 .ignoresSafeArea(.container, edges: .top)
                 .scrollDismissesKeyboard(.interactively)
+                // Drawn down from its rest the list opens the map, drawn up from the open map it closes it.
+                .turnsWhenDrawnAtTop(isOpen: mapOpen, turn: turnMap)
             }
             .background(theme.bg)
             .overlay(alignment: .top) {
@@ -127,14 +127,6 @@ struct DiscoverScreen: View {
                 if sort == .near, origin == nil { await locate() }
             }
         }
-    }
-
-    /// Drawn down from its rest the list opens the map, drawn up from the open map it closes it; one turn per touch.
-    private func drawMap(by pulled: CGFloat) {
-        if abs(pulled) < 4 { canTurn = true }
-        guard canTurn, mapOpen ? pulled < -30 : pulled > 70 else { return }
-        canTurn = false
-        turnMap()
     }
 
     private func turnMap() {
